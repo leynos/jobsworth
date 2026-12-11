@@ -134,7 +134,7 @@ content_digest = "sha256:0000000000000000000000000000000000000000000000000000000
 ```
 
 This synthetic draft grants nothing. Require
-`created_at <= reviewed_at < expires_at`. Expiry is **exclusive**: at
+`created_at <= reviewed_at <= now < expires_at`. Expiry is **exclusive**: at
 `now == expires_at`, the grant is invalid. Evaluate after scanning. Proposed
 lifetime ceilings are 90 days central and 30 days local from review, subject to
 pilot approval. Draft, withdrawn, and expired records never authorize. Every
@@ -238,11 +238,16 @@ would require proving equivalence.
 
 ## References
 
-- [Trivy language coverage](https://trivy.dev/docs/latest/guide/coverage/language/)
-- [Trivy filtering](https://trivy.dev/docs/latest/configuration/filtering/)
-- [Checkov CLI reference](https://www.checkov.io/2.Basics/CLI%20Command%20Reference.html)
-- [Checkov GitHub Actions rules](https://github.com/bridgecrewio/checkov/blob/main/docs/5.Policy%20Index/github_actions.md)
-- [Wildside audit exception contracts](https://github.com/leynos/wildside/blob/f682d1e47e4689ecb6a76fae05834c652b02baf6/tests/workflow_contracts/audit_exception_test.py)
-- [Axinite audit ignore guard](https://github.com/leynos/axinite/blob/fff22f8a137bcd01cba2b5729ae698afe41c2461/scripts/verify_audit_ignore_paths.py)
-- [Podbot audit target](https://github.com/leynos/podbot/blob/6e46a97fd0640bc7608674a31d5e05398da1afca/Makefile)
-- [typos-config-builder design](https://github.com/leynos/typos-config-builder/blob/ed29c47f3308a6197ebd5fe6be34e25442105963/docs/typos-config-builder-design.md)
+The design draws on these sources: Trivy language coverage,[^1] Trivy
+filtering,[^2] the Checkov CLI reference,[^3] the Checkov GitHub Actions
+rules,[^4] Wildside's audit exception contracts,[^5] Axinite's audit ignore
+guard,[^6] Podbot's audit target,[^7] and the typos-config-builder design.[^8]
+
+[^1]: <https://trivy.dev/docs/latest/guide/coverage/language/>
+[^2]: <https://trivy.dev/docs/latest/configuration/filtering/>
+[^3]: <https://www.checkov.io/2.Basics/CLI%20Command%20Reference.html>
+[^4]: <https://github.com/bridgecrewio/checkov/blob/main/docs/5.Policy%20Index/github_actions.md>
+[^5]: <https://github.com/leynos/wildside/blob/f682d1e47e4689ecb6a76fae05834c652b02baf6/tests/workflow_contracts/audit_exception_test.py>
+[^6]: <https://github.com/leynos/axinite/blob/fff22f8a137bcd01cba2b5729ae698afe41c2461/scripts/verify_audit_ignore_paths.py>
+[^7]: <https://github.com/leynos/podbot/blob/6e46a97fd0640bc7608674a31d5e05398da1afca/Makefile>
+[^8]: <https://github.com/leynos/typos-config-builder/blob/ed29c47f3308a6197ebd5fe6be34e25442105963/docs/typos-config-builder-design.md>

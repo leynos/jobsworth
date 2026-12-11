@@ -23,7 +23,10 @@ Start here to find the project's requirements, design, and delivery plans.
 
 ## Engineering practice
 
-- [Complexity antipatterns and refactoring strategies](complexity-antipatterns-and-refactoring-strategies.md):
+- [Complexity antipatterns and refactoring strategies][complexity-antipatterns]:
   cognitive complexity, the bumpy-road antipattern, and refactoring approaches.
-- [Local validation of GitHub Actions with act and pytest](local-validation-of-github-actions-with-act-and-pytest.md):
+- [Local validation of GitHub Actions with act and pytest][act-validation]:
   how to validate workflow behaviour locally.
+
+[complexity-antipatterns]: complexity-antipatterns-and-refactoring-strategies.md
+[act-validation]: local-validation-of-github-actions-with-act-and-pytest.md

@@ -1,6 +1,9 @@
 # Jobsworth technical design
 
-**Status:** proposed, revision 0.3, 2026-11-01. **Runtime:** Python 3.14. See
+**Status:** proposed, revision 0.3, 2026-11-01. **Scope:** the local and
+trusted-CI audit contract for the supported dependency and configuration
+inputs. **Audience:** maintainers implementing, reviewing, or operating the
+audit. **Runtime:** Python 3.14. See
 [terms](terms-of-reference.md), [ADR](adrs/adr-0001-scanner-and-policy-boundary.md),
 and [roadmap](roadmap.md).
 
@@ -187,8 +190,8 @@ The authoritative pull-request gate uses protected-base target configuration
 and local policy against proposed source content; a head-ledger proposal may be
 evaluated separately but cannot satisfy the required check. Never execute
 untrusted PR code with privileged pull_request_target credentials. Pin scanner
-artifacts, verify available digests, keep evidence in access-controlled CI
-artifacts, and redact publication separately from original bytes.
+artefacts, verify available digests, keep evidence in access-controlled CI
+artefacts, and redact publication separately from original bytes.
 
 | Exit | Meaning                                           |
 | ---- | ------------------------------------------------- |
@@ -233,7 +236,13 @@ alternative. Neither justifies adding a hosted service now. Native ignore-file
 compilation is deferred because matching source, scope, and expiry exactly
 would require proving equivalence.
 
-Sources:
-[Trivy coverage](https://trivy.dev/docs/latest/guide/coverage/language/), [Trivy filtering](https://trivy.dev/docs/latest/configuration/filtering/), [Checkov CLI](https://www.checkov.io/2.Basics/CLI%20Command%20Reference.html), [Checkov GitHub Actions rules](https://github.com/bridgecrewio/checkov/blob/main/docs/5.Policy%20Index/github_actions.md), [Wildside contracts](https://github.com/leynos/wildside/blob/f682d1e47e4689ecb6a76fae05834c652b02baf6/tests/workflow_contracts/audit_exception_test.py), [Axinite guard](https://github.com/leynos/axinite/blob/fff22f8a137bcd01cba2b5729ae698afe41c2461/scripts/verify_audit_ignore_paths.py), [Podbot audit](https://github.com/leynos/podbot/blob/6e46a97fd0640bc7608674a31d5e05398da1afca/Makefile),
-and
-[typos-config-builder design](https://github.com/leynos/typos-config-builder/blob/ed29c47f3308a6197ebd5fe6be34e25442105963/docs/typos-config-builder-design.md).
+## References
+
+- [Trivy language coverage](https://trivy.dev/docs/latest/guide/coverage/language/)
+- [Trivy filtering](https://trivy.dev/docs/latest/configuration/filtering/)
+- [Checkov CLI reference](https://www.checkov.io/2.Basics/CLI%20Command%20Reference.html)
+- [Checkov GitHub Actions rules](https://github.com/bridgecrewio/checkov/blob/main/docs/5.Policy%20Index/github_actions.md)
+- [Wildside audit exception contracts](https://github.com/leynos/wildside/blob/f682d1e47e4689ecb6a76fae05834c652b02baf6/tests/workflow_contracts/audit_exception_test.py)
+- [Axinite audit ignore guard](https://github.com/leynos/axinite/blob/fff22f8a137bcd01cba2b5729ae698afe41c2461/scripts/verify_audit_ignore_paths.py)
+- [Podbot audit target](https://github.com/leynos/podbot/blob/6e46a97fd0640bc7608674a31d5e05398da1afca/Makefile)
+- [typos-config-builder design](https://github.com/leynos/typos-config-builder/blob/ed29c47f3308a6197ebd5fe6be34e25442105963/docs/typos-config-builder-design.md)

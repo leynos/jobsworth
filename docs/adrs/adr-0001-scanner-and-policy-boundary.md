@@ -1,17 +1,21 @@
-# ADR 0001: Scanner and policy boundary
+# Architectural decision record (ADR) 0001: Scanner and policy boundary
 
 ## Status
 
 Accepted 2026-11-01 for technology selection. Implementation remains proposed.
 
-## Context
+## Date
+
+2026-11-01.
+
+## Context and problem statement
 
 Existing Wildside, Axinite, and Podbot audits duplicate temporary-exception
 plumbing. Reimplementing package resolution, vulnerability databases, and
 configuration rules would duplicate mature software. Python 3.15 was originally
 requested, but uv support requires the current project to remain on Python 3.14.
 
-## Decision
+## Decision outcome
 
 Use **Python 3.14**, **Trivy** for application dependency vulnerabilities, and
 **Checkov** for Terraform, Ansible, and GitHub Actions configuration findings.

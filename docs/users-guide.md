@@ -26,7 +26,7 @@ The Python baseline is `3.14` (minimum: 3.12). The `.python-version` file
 selects Python 3.14 for local uv commands.
 
 Git discovers Python sources from tracked and untracked files, including hidden
-action directories. `lint-python` runs Ruff 0.16.8 and Interrogate for 100%
+action directories. `lint-python` runs Ruff 0.17.8 and Interrogate for 100%
 docstring coverage, followed by the pinned base Pylint (`PYLINT_VERSION`). It
 uses the interpreter selected for the baseline:
 

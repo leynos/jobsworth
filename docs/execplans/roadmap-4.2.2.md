@@ -23,13 +23,13 @@ scanners, implement rules or authorize findings.
 
 ## Milestones and verification
 
-- [ ] Checkpoint the challenged plan after `make fmt`, `make check-fmt`,
+- [x] Checkpoint the challenged plan after `make fmt`, `make check-fmt`,
   `make markdownlint` and `make nixie`.
-- [ ] Add a pure reconciler using the outcomes API, tests and guide entries.
+- [x] Add a pure reconciler using the outcomes API, tests and guide entries.
   Exercise positive and negative examples with pytest and pytest-bdd. Test
   permutations with Hypothesis and preserve exact pointers. Run the above gates
   and `make lint`, `make typecheck`, `make test` and `make audit`.
-- [ ] Record local results separately from hosted checks. Leave 4.2.2 open
+- [x] Record local results separately from hosted checks. Leave 4.2.2 open
   until real input and expected inventory parity are demonstrated.
 
 ## Tolerances and recovery
@@ -65,3 +65,19 @@ the entire result under permutations. Run
 `uv run --locked pytest -q tests/test_check_coverage.py` before and after the
 implementation. Expect import failure then passing cases. A mutation counting
 skips as executed without a diagnostic must fail the skip example.
+
+## Implementation receipts
+
+The plan checkpoint passed documentation gates. The targeted suite first failed
+to import the absent module, then passed all 27 examples. An in-memory mutation
+treating skips as executed failed both the skipped behavioural example and its
+unit counterpart. The following receipts supersede that first run.
+
+All eight local Make gates passed. Both Pylint checks scored 10.00. The
+two-worker suite passed 571 tests. SlipCover replay passed 571 tests and
+covered 5168 of 5372 lines (96.20%). Branch coverage is unverified because the
+pytest hook rejected the installed signature. The initial 95.99% run included
+unexecuted multiline assertion messages. Extracting diagnostic sets and using
+shorter assertion messages preserved the assertions. Hosted checks, real
+scanner evidence and consumer parity remain open. No policy or release decision
+was made.

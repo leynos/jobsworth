@@ -427,3 +427,21 @@ A known target mismatch can coexist with unknown repository authority. The
 combined scope status excludes the grant, while the independent scope_unknown
 gap keeps decision completeness false. Known exclusions alone leave no evidence
 gap.
+
+## Reconciling supplied configuration evidence
+
+Use `jobsworth.check_coverage.reconcile_checks` once per canonical target and
+report. Pass tuples of `CheckPair` requirements and `CheckRecord` observations.
+Keep all strings exact. Use a relative slash-separated path, a qualified rule
+such as `checkov:CKV_A`, a state (`passed`, `failed`, `skipped` or
+`parsing_error`) and a non-root JSON pointer. For a file-level parser error
+without a rule, retain the record with an empty rule. Missing identity and the
+parser error will both be visible.
+
+The caller must supply bounded, typed inputs and independently verify
+inventory, file processing, provenance and pointer resolution. The result
+retains both multisets in canonical order. Diagnostic keys such as `check:0`
+index the private sorted `pairs` tuple for this result only. Never publish the
+private records or use these ordinals as authorization selectors. The coverage
+status alone cannot authorize a finding. Repeated resource-level executions of
+one pair remain ambiguous pending native qualification.

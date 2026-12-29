@@ -225,3 +225,30 @@ and expiry. Empty reasons establish temporal eligibility only. Consumers must
 supply one evaluation instant for the complete evaluation. The integer-timeline
 property oracle and exact-boundary mutation witness exercise these contracts
 without introducing a second production evaluator.
+
+## Central authority object acquisition
+
+`jobsworth.authority.acquire_snapshot` accepts a domain-owned object port,
+resolves its reference once and validates the index and every central ledger
+before returning an immutable snapshot. The index follows design section 5
+without a document-type discriminator. Namespace, qualified grant IDs and
+centrally defined group references are checked across all documents. Group
+names and exact repository members are sorted deterministically. Duplicate
+members fail validation. Explicit guardrail values are preserved as policy
+data, and the sample lifetime limits have not been ratified as defaults.
+
+`jobsworth.git_authority.LocalGitAuthority` reads an existing local Git object
+store. It performs no remote fetch. Unqualified names resolve in `refs/heads`,
+while `HEAD`, explicit references and full commit IDs remain explicit. Blob
+reads reject symlinks, gitlinks and noncanonical relative paths, preflight
+immutable object sizes and preserve original bytes outside the repository.
+Limits are 1 MiB per object, 8 MiB per snapshot and 128 referenced ledgers.
+Callers may lower the aggregate byte limit. Git replacement objects, lazy
+fetching, system/global configuration and hooks are disabled. Each plumbing
+command has a 15-second deadline. Git failures expose stable diagnostics.
+
+A snapshot contains the commit, original document paths, bytes, digests and
+normalized group membership. The caller must bind the authority identity and
+requested index path alongside it. Persistent caching, remote transport and
+live/pinned/local-only orchestration remain separate work in task 3.1.2. The
+local object-store tests establish no remote-live qualification claim.

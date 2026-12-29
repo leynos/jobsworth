@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD012 -->
 # Resolve and validate one central authority snapshot
 
-Status APPROVED under the standing owner authorization.
+Status IN PROGRESS following owner approval.
 
 Branch `roadmap-3.1.1`. Roadmap task 3.1.1.
 
@@ -61,8 +61,8 @@ port. Adapters do not call other adapters.
 
 
 Count changes against the immediate task 1.2.1 predecessor. ExecPlan files are
-excluded. Approved ceilings are 900 net code lines in source and tests, 120 net
-configuration lines in manifests and lockfiles, and 220 net documentation
+excluded. Approved ceilings are 1,050 net code lines in source and tests, 120
+net configuration lines in manifests and lockfiles, and 220 net documentation
 lines. Assign each file to exactly one category. Lockfile lines count as
 configuration. Record `git diff --numstat BASE` and category totals before each
 commit. The scaffold survey supports these budgets. Stop and report if any
@@ -158,11 +158,12 @@ fetch witnesses through the public API.
 
 - [x] 2026-12-29 Read governing design and roadmap task.
 - [x] 2026-12-29 Prepare plan for community review in leased scratch.
-- [ ] Inspect task 1.2.1 interfaces and finalize budgets and paths.
-- [ ] Commit reviewed plan in isolated task worktree.
-- [ ] Record red tests, implement and validate pure transaction.
-- [ ] Qualify Git adapter and independent negative controls.
-- [ ] Complete local gates and hand candidate receipts to the lead.
+- [x] 2026-12-29 Inspect published schema and integrate lifecycle dc4fba1.
+- [x] 2026-12-29 Commit reviewed plan as 53fc910 and push checkpoint.
+- [x] 2026-12-29 Record missing-module red stage and passing pure transaction
+      tests.
+- [x] 2026-12-29 Qualify the local Git adapter and negative controls.
+- [x] 2026-12-29 Complete full local gates and prepare publication receipts.
 
 ## Surprises & discoveries
 
@@ -182,9 +183,9 @@ is necessary for acceptance.
 ## Outcomes & retrospective
 
 
-Planning is prepared and an isolated worktree was supplied by the lead.
-Acceptance remains unverified. The next action is expert review and
-reconciliation against the predecessor's strict schema.
+Implementation is drafted in the isolated worktree supplied by the lead.
+Twenty-four focused tests and strict scoped lint pass. Complete candidate
+acceptance remains pending predecessor integration, full gates and publication.
 
 Revision note, 2026-12-29. Initial planning draft records the atomic
 acquisition contract, verification witnesses and predecessor dependency.
@@ -196,3 +197,83 @@ canonical relative paths, Git object-type checks and bounds before capture. Use
 a maximum 1 MiB per object, 8 MiB aggregate and 128 ledgers. Canonical group
 membership is sorted unique exact canonical repository identities. The red
 command is `uv run pytest -q tests/test_authority.py`.
+
+Revision note, 2026-12-29. Implemented the pure transaction and explicitly
+local Git object-store adapter. Remote transport remains unqualified.
+Acquisition uses size-preflighted immutable blobs and caller metadata binds
+authority identity/index path. Replaced planned CmdMox invocation assertions
+with real Git object tests because the fixed executable and replacement
+environment exclude PATH shims. This limits command fault injection evidence,
+which remains a gap.
+
+Revision note, 2026-12-29. Focused pytest now passes 24 tests, including the
+behavioural transaction scenario, real Git branch movement and symlink/size
+negative controls. Hypothesis exercises all admitted three-member ordering
+permutations without filtering. Focused lint passes through DF12, Skylos,
+Vulture, duplication and action validation at
+`/tmp/lint-focused-authority-8.out`. Latest focused replay is
+`/tmp/jobsworth-authority-green9.out`. Full candidate gates remain pending the
+committed task 1.2.1 predecessor. Temporary policy module symlinks are
+test-only and must be removed before integration. Current code accounting is
+865 Python lines plus five feature lines, below the 900-line ceiling.
+Configuration uses 20 net lines and documentation uses 27 net lines, excluding
+this ExecPlan.
+
+Revision note, 2026-12-29. The owner explicitly approved a revised code ceiling
+of 950 net lines after the raw Git proof primitive and direct object-kind and
+limit tests reached 901 lines against the original 900. The added primitive is
+a concrete dependency of task 3.1.2's verified cache, and reuses the bounded
+object reader. The overrun arose from this approved scope addition. The current
+accounting is 896 Python lines plus five feature lines, or 901/950 code lines.
+Configuration and documentation ceilings remain independent and unchanged.
+
+Revision note, 2026-12-29. The extracted raw-object reader accepts commit, tree
+and blob kinds, enforces the same 1 MiB maximum and validates full object IDs.
+Direct commit/tree witnesses and an excessive-limit rejection pass. Shared
+reference/object-name validation removes duplicated admission logic. Current
+code accounting is 912/950 lines including the feature specification. Focused
+lint passes at `/tmp/lint-focused-authority-10.out`; the latest 24-test replay
+passes at `/tmp/jobsworth-authority-green11.out`.
+
+Revision note, 2026-12-29. Source implementation is BLOCKED at a numerical
+exception. The cohesive CodeScene refactor reached 961 code lines after
+formatting, exceeding the approved 950 by 11. Work stopped immediately. The
+estimate missed the formatting and structured-docstring growth associated with
+extracting request binding, ledger references and bounded metadata operations.
+The lead has the request for a revised 1050-line ceiling. Alternatives are to
+approve that ceiling or explicitly rescope the task while retaining its safety
+contracts. CodeScene now reports 9.38 for each production file, with all method
+warnings resolved and only overall complexity remaining. Further feature-based
+module separation remains proposed and unimplemented. Ruff and type checking
+pass for the refactored production files; behavioural replay remains pending
+this exception. The earlier 24-test receipt covers the preceding implementation.
+
+Revision note, 2026-12-29. The owner raised the net code ceiling from 950 to
+1,050 lines for CodeScene complexity repairs. Current usage is 961 lines. Other
+limits remain unchanged. Resume implementation and requalify the revised
+candidate.
+
+Revision note, 2026-12-29. Integrated onto lifecycle dc4fba1 as the immediate
+predecessor. Recovery stashes and the original branch are retained. The plan
+replay was unchanged against schema149c2f2 before the lifecycle replay.
+Temporary schema symlinks are removed. Combined manifest retains Cyclopts and
+Cuprum. All five production modules score 10.00 in focused CodeScene.
+
+Revision note, 2026-12-29. The local implementation is complete. Full Make code
+gates, audit, Markdown and Mermaid gates passed against lifecycle dc4fba1. All
+seven owned Python files score 10.00 in CodeScene; staged delta has no issues.
+Additional invalid-index witnesses and specific assertion diagnostics produce
+153 passing tests and SlipCover 1550/1611 lines, or 96.21%, above the 96.04%
+floor. Retain the known SlipCover branch instrumentation warning. Current
+accounting is 1002/1050 code lines, 21/120 configuration and 27/220
+documentation lines. Source and wheel built successfully, and a fresh isolated
+CPython 3.14 environment installed the wheel with locked runtime dependencies
+and imported the authority APIs. Final repeated gates for test/doc edits remain
+to be recorded before commit and publication.
+
+Revision note, 2026-12-29. Final publication gates all pass in
+`/tmp/authority-publish-*.out`, including make test with 153 tests. All seven
+owned Python files score 10.00, and staged CodeScene delta reports no issues.
+The coverage receipt remains valid because the final edits affected prose and
+the roadmap only. Hosted CI and review remain the publication lead's next
+steps. Remote fetching and trust modes remain explicit task 3.1.2 work.

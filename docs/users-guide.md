@@ -220,8 +220,6 @@ permission can disable local exceptions while retaining their submitted records
 for explanation. Lifetime ceilings, when explicitly configured by policy
 owners, use exact instants without rounding. These library semantics are
 implemented independently of the pending scanner and audit command integration.
-| Stash base |
-| Stash base |
 
 ## Authority trust modes
 
@@ -237,3 +235,19 @@ Cached policy preserves original bytes and validates Git commit membership
 before reuse. Keep its private cache outside source trees and published
 artefacts. Operators choose cache retention separately from policy expiry. A
 retained cache entry never extends a grant's lifetime.
+
+
+### Policy freshness and grant expiry
+
+Policy authority mode and grant lifetime are independent decisions. A live
+lookup must fail if its authoritative source cannot be resolved, even when a
+previous snapshot is cached. An explicit commit pin can replay a verified
+historical snapshot offline and records that revocation has not been checked.
+Explicit local-only operation uses local policy without consulting a central
+source or cache. The policy interaction suite exercises these modes against
+local Git.
+
+A cached grant still expires at its exact recorded UTC instant. Central removal
+of one grant and a local withdrawal naming that grant each leave other
+overlapping grants visible. Temporal eligibility and composition alone do not
+establish that a specific audit occurrence is accepted.

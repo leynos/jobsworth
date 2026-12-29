@@ -135,7 +135,7 @@ sources and the exact candidate delta. Reuse valid exact predecessor receipts.
 
 - [x] 2026-12-29 task scope and predecessor APIs surveyed at planning level.
 - [x] Expert challenges incorporated.
-- [x] M1 checkpoint documentation gates passed, publication follows.
+- [x] M1 checkpoint 8f4d438 pushed and remote verified.
 - [ ] M2 focused red/green and negative controls recorded.
 - [ ] M3 integrated gates, receipts and milestone publication.
 
@@ -181,3 +181,88 @@ Revision note, 2026-12-29. All four checkpoint documentation gates pass. Logs
 use /tmp/*-jobsworth-roadmap-3.2.3-plan-3.out. The checkpoint has no runtime
 changes. Public typed decoding is decode_document in toml_adapter, returning
 Configuration or Ledger after admission.
+
+Revision note, 2026-12-29. The focused red run fails with missing
+jobsworth.authority_modes on the checkpoint-only predecessor, captured in
+/tmp/test-jobsworth-3.2.3-red.out. Draft tests now exercise actual Git commits,
+cache replay, decoded ledgers, composition and lifecycle APIs. Explicit
+local-only retains local policy with zero central port calls. Before any green
+claim, integrate the published predecessor and rerun these tests.
+
+Revision note, 2026-12-29. Lifecycle handoff supplies faithful hosted coverage
+replay using a fresh project environment with SlipCover 1.1.0, CPython 3.14 and
+the locked development dependencies. Run its branch/XML pytest invocation
+without extra include or exclude patterns. Compare the XML line rate against
+the unchanged 96.04 percent floor. Preserve the known pytest branch-hook
+warning and leave branch coverage unverified. Run this only on the fully
+integrated candidate through the exclusive scrutineer.
+
+Revision note, 2026-12-29. Focused lint passes for all three new Python test
+modules, and focused CodeScene 1.0.67 reports 10.00 on each. An initial
+support-file path typo in the CodeScene command was retried with the actual
+path. Logs are /tmp/cs-jobsworth-3.2.3-focused.out and the focused lint logs.
+The full integrated suite remains pending. Public decoder and authority import
+locations are moving, so provisional path replay is diagnostic only.
+
+Revision note, 2026-12-29. A disposable detached worktree at PR 67 head 80a9d54
+overlays owner-authorized read-only module copies with recorded SHA-256
+digests. The authority owner authorized its isolated import migration to
+toml_adapter. All 12 focused tests pass after fixture corrections for moved Git
+catalogue imports, empty local-only selectors, explicit synthetic index limits,
+runtime BDD annotations and expanded digest placeholders. This is provisional
+interface evidence, not a published stack qualification. Log is
+/tmp/test-jobsworth-3.2.3-isolated-4.out. A source-derived deny-local negative
+control is being added with the composition owner's public guardrails adapter.
+
+Revision note, 2026-12-29. A thirteenth integration case proves actual index
+permission reaches composition. With the old unconditional permission, the
+selected deny-local control failed its expected local_disabled assertion in
+/tmp/test-jobsworth-3.2.3-local-guardrail-negative.out. The composition owner
+added snapshot_guardrails to the central index adapter. Consuming that public
+conversion makes all 13 focused tests pass in the isolated overlay, logged at
+/tmp/test-jobsworth-3.2.3-isolated-5.out. Central overlapping grants remain
+available while the local grant is disabled. Local-only mode derives explicit
+local permission from its mode and makes zero central port calls. No authority
+or lifetime defaults are adopted. Final qualification still requires the actual
+published stack with this bridge integrated.
+
+Revision note, 2026-12-29. Final owner-certified overlay passes all 13 focused
+tests in 9.91 seconds with source-derived guardrails. Focused formatting and
+lint also pass. The canonical test log is
+/tmp/test-jobsworth-3.2.3-isolated-final.out. Exact source/configuration
+copies, digests and logs are retained in leased evidence
+e2e-draft/final-overlay. After verifying no process had its working directory
+there, the disposable worktree was removed under the lead's explicit cleanup
+authority. Original worker files were never changed. Own corrected tests remain
+uncommitted in the task branch. This run establishes API interoperability only;
+full candidate gates and actual stack replay remain pending.
+
+Revision note, 2026-12-29. Provisional replay now uses the real composition
+implementation ad7ce68 and the cache branch's rebased checkpoint 31329ca.
+Before replay, all own dirty work was preserved as explicit stash object
+d17db444ab6e55bca4756d15c438bf5d53e4b4db and a verified recovery bundle. Only
+that exact stash was applied. Range-diff shows the plan replay retained its
+content while dropping the predecessor spelling correction already upstream.
+Concurrent append conflicts in both guides retain both complete sections. Five
+cache modules are temporary read-only copies recorded by digest in
+e2e-draft/cache-provisional.json. Remove these temporary untracked copies
+before integrating the eventual published cache implementation. The task
+imports snapshot_guardrails from its public policy_authority adapter.
+
+Revision note, 2026-12-29. Locked environment synchronization and all 13
+focused interaction tests pass on the rebased real composition stack with the
+five digest-recorded cache modules. No import bootstrap or simulated schema is
+used. The focused run took 5.95 seconds and is recorded at
+/tmp/test-jobsworth-3.2.3-rebased-cache-provisional.out. This remains
+provisional until the cache implementation is committed and replayed as actual
+ancestry.
+
+Revision note, 2026-12-29. Actual integration now targets the published cache
+implementation fb8c4c36a50eec040980dc01d4e38c4a2f296af5, above composition
+5c663b5. All five provisional runtime copies were verified against their
+recorded digests and removed before replay. Own changes were saved in explicit
+stash object 325f570b3982dc58f69a1ba364b1cc9909c25ac2 with a verified recovery
+bundle. Only that object was applied. Range-diff confirms unchanged plan
+replay. Guide append conflicts preserve both upstream and task sections.
+Literal Stash base table rows already present upstream were removed as
+mechanical conflict residue. Full gates now apply to the real candidate.

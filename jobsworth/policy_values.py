@@ -1,12 +1,14 @@
-"""Policy field contracts, e.g. ``nonempty_text("local", "/")``."""
+"""Validate text, selector, timestamp and path primitives without I/O.
+
+The TOML and match codecs apply these contracts during lexical admission.
+Policy constructors reuse pure field checks using logical field labels.
+For example, ``nonempty_text("local", "/")`` admits a namespace string.
+"""
 
 import datetime as dt
 import re
 import typing as typ
 from pathlib import PurePosixPath
-
-from packaging.version import Version
-from semantic_version import Version as SemanticVersion
 
 
 class InvalidDocumentError(ValueError):
@@ -62,6 +64,22 @@ def nonempty_text(value: object, at: str) -> str:
     """
     if not isinstance(value, str):
         raise InvalidDocumentError(at, "expected_nonempty_text")
+    return _canonical_text(value, at)
+
+
+def _canonical_text(value: str, at: str) -> str:
+    """Admit canonical text, e.g. ``_canonical_text('local', '/')``.
+
+    Returns
+    -------
+    str
+        The original nonempty text without surrounding whitespace or controls.
+
+    Raises
+    ------
+    InvalidDocumentError
+        If the text violates the canonical field grammar.
+    """
     if not value or value != value.strip():
         raise InvalidDocumentError(at, "expected_nonempty_text")
     if re.search(r"[\x00-\x1f\x7f-\x9f]", value):
@@ -133,6 +151,13 @@ def repository(value: object, at: str) -> None:
     )
     if any(part in {".", ".."} for part in text.split("/")):
         raise InvalidDocumentError(at, "invalid_repository")
+    hostname(text.split("/", 1)[0], at)
+
+
+def hostname(value: object, at: str, *, code: str = "invalid_repository") -> None:
+    """Admit DNS label and total lengths with ``hostname('github.com', '/')``."""
+    label = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+    matching_text(value, rf"(?=.{{1,253}}\Z){label}(?:\.{label})*", at, code=code)
 
 
 def path(value: object, at: str, *, is_file: bool = False) -> None:
@@ -193,56 +218,6 @@ def timestamp(value: object, at: str) -> None:
         raise InvalidDocumentError(at, "invalid_timestamp") from error
 
 
-def _package_subject(value: object, at: str) -> None:
-    """Reject absent package identity with ``_package_subject({}, "/")``."""
-    subject = table(
-        value, {"type", "ecosystem", "name", "source", "versions"}, set(), at
-    )
-    for key in ("ecosystem", "name", "source"):
-        nonempty_text(subject[key], at + "/" + key)
-    versions = texts(subject["versions"], at + "/versions")
-    for version in versions:
-        matching_text(version, r"[^<>=~^*,\s]+", at + "/versions")
-        _exact_version(
-            version,
-            nonempty_text(subject["ecosystem"], at + "/ecosystem"),
-            at + "/versions",
-        )
-
-
-def _exact_version(version: str, ecosystem: str, at: str) -> None:
-    """Reject npm ``1.x`` while preserving the exact prerelease ``1.2.3-x``.
-
-    Raises
-    ------
-    InvalidDocumentError
-        If the ecosystem cannot interpret the value as an exact version.
-    """
-    if ecosystem not in {"python", "pypi", "cargo", "go", "npm", "pnpm", "bun"}:
-        raise InvalidDocumentError(
-            at.rsplit("/", 1)[0] + "/ecosystem", "unsupported_ecosystem"
-        )
-    try:
-        if ecosystem in {"python", "pypi"}:
-            Version(version)
-        else:
-            SemanticVersion(version.removeprefix("v") if ecosystem == "go" else version)
-    except ValueError as error:
-        raise InvalidDocumentError(at, "invalid_version") from error
-
-
-def _file_subject(value: object, identifier: str, at: str) -> None:
-    """Reject absent file identity with ``_file_subject({}, "checkov:X", "/")``."""
-    subject = table(value, {"type", "path", "content_digest"}, set(), at)
-    path(subject["path"], at + "/path", is_file=True)
-    matching_text(
-        subject["content_digest"], r"sha256:[0-9a-f]{64}", at + "/content_digest"
-    )
-    matching_text(
-        identifier, r"checkov:[A-Za-z0-9_]+", at.rsplit("/", 1)[0] + "/identifier"
-    )
-
-
 def matching_text(
     value: object, expression: str, at: str, *, code: str = "invalid_field"
 ) -> str:
@@ -262,20 +237,3 @@ def matching_text(
     if re.fullmatch(expression, text) is None:
         raise InvalidDocumentError(at, code)
     return text
-
-
-def match(value: object, at: str) -> None:
-    """Reject absent finding identity with ``match({}, "/")``."""
-    match_table = table(value, {"identifier", "subject"}, set(), at)
-    advisory = nonempty_text(match_table["identifier"], at + "/identifier")
-    subject = table(
-        match_table["subject"],
-        {"type"},
-        {"path", "content_digest", "ecosystem", "name", "source", "versions"},
-        at + "/subject",
-    )
-    kind = choice(subject["type"], {"package", "file"}, at + "/subject/type")
-    if kind == "file":
-        _file_subject(subject, advisory, at + "/subject")
-    else:
-        _package_subject(subject, at + "/subject")

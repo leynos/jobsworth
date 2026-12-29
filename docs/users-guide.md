@@ -168,3 +168,12 @@ Unknown ecosystem spellings fail explicitly. Wildcards such as `1.x` and `1.X`
 fail; an exact prerelease such as `1.2.3-x` remains valid. These are policy
 schema spellings and syntax rules. Scanner profile qualification and source
 binding remain separate roadmap work.
+
+Package names are checked by ecosystem. Python grants require normalized names
+such as `friendly-bard`; alternate spellings are rejected. Cargo keeps case and
+Unicode alphanumeric spelling. npm, pnpm and Bun keep exact legacy case and
+scoped names. Go keeps module path case. No codec silently merges these
+occurrence identities. Invalid names produce `invalid_name` without echoing the
+rejected value. Repository hosts require lowercase DNS labels, with no empty
+labels or leading/trailing hyphens. These are syntax checks; source identity
+and scanner coverage require separate qualification.

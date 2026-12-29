@@ -868,3 +868,260 @@ print(
     )
 )
 ```
+
+## Separate C2 draft-removal witness (assessment 8191299370)
+
+The approved nonempty synthetic draft-ledger condition is retained,
+independently of PR #74's active-grant witness. No plan waiver or active-grant
+substitution is used. A separate public `acquire_authority` run used an actual
+local Git repository and a sibling private cache in the renewed leased scratch
+area. The original rationale-change regression remains unchanged.
+
+At A, the ledger contains exactly `DRAFT_REVOKE` and `DRAFT_RETAIN`, both
+`state = "draft"`. At B, only `DRAFT_REVOKE` is removed; the retained draft
+keeps B's ledger nonempty too. Every selection parses the original validated
+ledger bytes and asserts that its record list is nonempty and all records
+remain draft. No record is activated, no consumer grant is invented and no live
+policy changes. The authority identity is the inert
+`github.com/example/draft-policy` fixture.
+
+The run uses the installed qualified wheel's unchanged package bytes at source
+candidate `345b44c1d5005a79c4071d947eb1df360887970b`. Assertions are enabled.
+Every Git call is argv-based with a 15-second deadline. Git fixture identities
+and UTC dates are fixed. Cache bytes stay outside the Git tree. Pinned replay
+deliberately uses an absent source path after B, proving that its retained A is
+explicit cached pin behaviour rather than an accidental live lookup. All three
+statuses are `complete`, diagnostics are absent, and snapshot commit fields
+match the recorded commits.
+
+| Public selection                      | Snapshot/selected commit                   | Original validated draft IDs   | Revocation unchecked | Raw ledger SHA-256                                                 |
+| ------------------------------------- | ------------------------------------------ | ------------------------------ | -------------------- | ------------------------------------------------------------------ |
+| live A before removal                 | `f1e1def332b83faa16333aca341cc947870bec01` | `DRAFT_RETAIN`, `DRAFT_REVOKE` | `False`              | `eb601b9581e437c97a3b6557ea667bc6ca1a5626cbf503189c62149c8cee9cba` |
+| live B after removal                  | `2942d2b108904a0503e0a4f2e8dacf6679a70b6b` | `DRAFT_RETAIN`                 | `False`              | `ba52d5d6bdded550ba4f7c706a3a3b534ccd95a5daee75269e58df253e85187d` |
+| pinned A after removal, source absent | `f1e1def332b83faa16333aca341cc947870bec01` | `DRAFT_RETAIN`, `DRAFT_REVOKE` | `True`               | `eb601b9581e437c97a3b6557ea667bc6ca1a5626cbf503189c62149c8cee9cba` |
+
+Live B's bytes equal native `git cat-file blob B:ledger.toml`, contain only the
+retained ID and differ from A. Pinned A's entire snapshot equals the earlier
+live A snapshot, retains both IDs and exactly the same raw ledger bytes, and
+reports `revocation_unchecked = True`. This is the specified draft-record
+removal/revocation witness; it does not claim that a draft ever authorized a
+finding. The independent active-grant effect remains covered by PR #74.
+
+The first fixture attempt inherited a setgid directory bit from the shared
+scratch parent. The product correctly returned `unsafe-cache-directory`. The
+private fixture root was then explicitly configured with mode 0700 before
+creating children. No product permission check was altered or suppressed. The
+failed setup receipt is preserved separately. The successful raw receipt is
+leased `cache-draft-revocation.json`, with the exact driver below retained as
+`cache-draft-revocation.py`. Its fixture Git store and both raw cache
+generations remain in the same leased area. Runtime/test source hashes still
+match `f07b4d41102d4f242c973d69dd9659415b61156d5451a015f4d9b9bbfa32f780`.
+
+To reproduce, use the qualified installed-wheel Python and pass a private
+leased scratch directory as the sole argument. Formatting the driver preserved
+its complete Python AST. This is separate witness evidence, not an added unit
+test or a change to the 1750-line source allowance.
+
+```python
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+for key in list(os.environ):
+    if key.startswith("GIT_CONFIG_") or key in {
+        "GH_TOKEN",
+        "GITHUB_TOKEN",
+        "BASH_ENV",
+        "GIT_SSH",
+        "GIT_SSH_COMMAND",
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+    }:
+        os.environ.pop(key)
+lody = str(Path.home() / ".lody")
+os.environ["PATH"] = os.pathsep.join(
+    part
+    for part in os.environ.get("PATH", "").split(os.pathsep)
+    if part != lody and not part.startswith(lody + os.sep)
+)
+os.environ["GIT_SSH_COMMAND"] = "/usr/bin/ssh"
+os.environ.update(
+    GIT_AUTHOR_NAME="Fixture",
+    GIT_AUTHOR_EMAIL="fixture@example.invalid",
+    GIT_COMMITTER_NAME="Fixture",
+    GIT_COMMITTER_EMAIL="fixture@example.invalid",
+    GIT_AUTHOR_DATE="2026-01-01T00:00:00Z",
+    GIT_COMMITTER_DATE="2026-01-01T00:00:00Z",
+)
+
+from jobsworth.authority_modes import AuthorityRequest, acquire_authority
+from jobsworth.cache_files import ProofCache
+from jobsworth.git_authority import LocalGitAuthority
+
+if sys.flags.optimize:
+    raise SystemExit("assertions must be enabled")
+lease = Path(sys.argv[1]).resolve()
+work = Path(tempfile.mkdtemp(prefix="draft-revocation-", dir=lease))
+work.chmod(0o700)
+repo = work / "authority"
+repo.mkdir()
+
+
+def git(*args):
+    argv = [
+        "/usr/bin/git",
+        "-c",
+        "core.hooksPath=/dev/null",
+        "-c",
+        "commit.gpgSign=false",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        str(repo),
+        *args,
+    ]
+    return subprocess.run(argv, capture_output=True, timeout=15, check=True).stdout
+
+
+INDEX = b"""schema_version = 1
+namespace = "central"
+exception_files = ["ledger.toml"]
+[groups]
+[guardrails]
+allow_local_exceptions = false
+max_exception_days = 7
+max_local_exception_days = 7
+"""
+HEADER = """schema_version = 1
+document_type = "central-exceptions"
+namespace = "central"
+"""
+
+
+def draft(identifier):
+    return f'''[[exceptions]]
+id = "{identifier}"
+state = "draft"
+category = "misconfiguration"
+owner = "team:fixture"
+reviewed_by = "team:fixture"
+issue = "https://example.invalid/fixture"
+rationale = "Synthetic draft removal witness"
+removal_criteria = "Never activated; remove after witness"
+created_at = "2026-01-01T00:00:00Z"
+reviewed_at = "2026-01-01T00:00:00Z"
+expires_at = "2026-01-02T00:00:00Z"
+[exceptions.scope]
+kind = "global"
+[exceptions.match]
+identifier = "checkov:CKV_GHA_2"
+[exceptions.match.subject]
+type = "file"
+path = "ci.yml"
+content_digest = "sha256:{"0" * 64}"
+'''
+
+
+def record_ids(selection):
+    assert selection.status == "complete" and selection.snapshot is not None
+    document = next(
+        item for item in selection.snapshot.documents if item.path == "ledger.toml"
+    )
+    records = tomllib.loads(document.content.decode())["exceptions"]
+    assert records and all(item["state"] == "draft" for item in records)
+    return sorted(item["id"] for item in records), document.content
+
+
+ledger_a = (HEADER + draft("DRAFT_REVOKE") + draft("DRAFT_RETAIN")).encode()
+ledger_b = (HEADER + draft("DRAFT_RETAIN")).encode()
+git("init", "-q", "-b", "main", "--object-format=sha1")
+(repo / "index.toml").write_bytes(INDEX)
+(repo / "ledger.toml").write_bytes(ledger_a)
+git("add", "--", "index.toml", "ledger.toml")
+git("commit", "-qm", "Draft fixture A")
+commit_a = git("rev-parse", "--verify", "HEAD").decode().strip()
+authority = "github.com/example/draft-policy"
+cache = ProofCache(work / "cache")
+source = LocalGitAuthority(repo / ".git")
+request = AuthorityRequest("live", authority, "main", "index.toml")
+live_a = acquire_authority(request, source, cache)
+ids_a, bytes_a = record_ids(live_a)
+assert ids_a == ["DRAFT_RETAIN", "DRAFT_REVOKE"]
+assert live_a.commit == live_a.snapshot.commit == commit_a
+assert bytes_a == ledger_a == git("cat-file", "blob", commit_a + ":ledger.toml")
+assert not live_a.revocation_unchecked and live_a.diagnostic is None
+(repo / "ledger.toml").write_bytes(ledger_b)
+os.environ.update(
+    GIT_AUTHOR_DATE="2026-01-02T00:00:00Z", GIT_COMMITTER_DATE="2026-01-02T00:00:00Z"
+)
+git("add", "--", "ledger.toml")
+git("commit", "-qm", "Remove only the synthetic draft")
+commit_b = git("rev-parse", "--verify", "HEAD").decode().strip()
+assert commit_a != commit_b
+live_b = acquire_authority(request, source, cache)
+ids_b, bytes_b = record_ids(live_b)
+assert ids_b == ["DRAFT_RETAIN"]
+assert live_b.commit == live_b.snapshot.commit == commit_b
+assert bytes_b == ledger_b == git("cat-file", "blob", commit_b + ":ledger.toml")
+assert bytes_b != bytes_a and not live_b.revocation_unchecked
+pinned = acquire_authority(
+    AuthorityRequest("pinned", authority, commit_a, "index.toml"),
+    LocalGitAuthority(work / "absent-source"),
+    cache,
+)
+ids_pin, bytes_pin = record_ids(pinned)
+assert pinned.commit == pinned.snapshot.commit == commit_a
+assert ids_pin == ids_a and bytes_pin == bytes_a
+assert pinned.revocation_unchecked and pinned.diagnostic is None
+assert pinned.snapshot == live_a.snapshot
+rows = [
+    {
+        "selection": "live A before removal",
+        "mode": live_a.mode,
+        "commit": live_a.commit,
+        "ids": ids_a,
+        "revocation_unchecked": live_a.revocation_unchecked,
+        "ledger_sha256": hashlib.sha256(bytes_a).hexdigest(),
+    },
+    {
+        "selection": "live B after removal",
+        "mode": live_b.mode,
+        "commit": live_b.commit,
+        "ids": ids_b,
+        "revocation_unchecked": live_b.revocation_unchecked,
+        "ledger_sha256": hashlib.sha256(bytes_b).hexdigest(),
+    },
+    {
+        "selection": "pinned A after removal, source absent",
+        "mode": pinned.mode,
+        "commit": pinned.commit,
+        "ids": ids_pin,
+        "revocation_unchecked": pinned.revocation_unchecked,
+        "ledger_sha256": hashlib.sha256(bytes_pin).hexdigest(),
+    },
+]
+print(
+    json.dumps(
+        {
+            "candidate": "345b44c1d5005a79c4071d947eb1df360887970b",
+            "status": "PASS",
+            "nonempty_draft_only_at_A_and_B": True,
+            "removed_id": "DRAFT_REVOKE",
+            "retained_id": "DRAFT_RETAIN",
+            "A": commit_a,
+            "B": commit_b,
+            "selections": rows,
+            "fixture_directory": work.name,
+            "live_policy_changes": False,
+            "source_files_modified": False,
+        },
+        indent=2,
+    )
+)
+```

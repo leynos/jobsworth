@@ -3,6 +3,7 @@
 authority.py validates; git_authority.py reads; policy_cache.py proves cache pins.
 """
 
+import collections.abc as cabc
 import dataclasses
 import re
 import typing as typ
@@ -21,14 +22,14 @@ class AuthoritySource(AuthorityObjects, ProofObjects, typ.Protocol):
     """Supply policy blobs and raw membership objects."""
 
 
-class SnapshotCache(typ.Protocol):
+class SnapshotCache[Evidence: AuthorityObjects](typ.Protocol):
     """Store and retrieve independently verified Git membership witnesses."""
 
-    def load(self, authority: str, commit: str, index: str) -> GitProof | None:
+    def load(self, authority: str, commit: str, index: str) -> Evidence | None:
         """Load a complete proof or return absent, for example on a cold cache."""
         ...
 
-    def store(self, authority: str, index: str, proof: GitProof) -> None:
+    def store(self, authority: str, index: str, proof: Evidence) -> None:
         """Publish a complete generation, for example after live acquisition."""
         ...
 
@@ -43,6 +44,7 @@ class AuthoritySelection:
     diagnostic: str | None = None
     document: int | None = None
     commit: str | None = None
+    cache: str = "bypassed"
 
     @property
     def status(self) -> str:
@@ -60,84 +62,196 @@ class AuthorityRequest:
     index: str
 
 
+type Admission = cabc.Callable[[AuthorityObjects, str, str], AuthoritySnapshot]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class PendingPublication:
+    """A cold miss, never an authorization result."""
+
+    request: AuthorityRequest
+    commit: str
+    proof: GitProof
+    expected: AuthoritySnapshot
+    binding: AuthorityRequest
+
+
 def acquire_authority(
     request: AuthorityRequest,
     source: AuthoritySource,
-    cache: SnapshotCache,
+    cache: SnapshotCache[GitProof],
+    *,
+    admit: Admission = acquire_snapshot,
 ) -> AuthoritySelection:
-    """Select policy with no automatic mode change or stale live fallback.
-
-    ``acquire_authority(AuthorityRequest('pinned', authority, full_commit,
-    index), source, cache)`` uses only that pin. Live mode resolves the
-    supplied local authority store before cache access. Cold acquisitions
-    publish a complete independently replayed Git proof.
+    """Query and publish a cold proof, e.g. for a newly resolved live ref.
 
     Returns
     -------
     AuthoritySelection
-        The selected mode and validated policy snapshot.
-
-    Expected evidence and filesystem failures return an incomplete selection.
-    Interruption and programming failures propagate to the caller.
+        A verified selection or an incomplete result without central grants.
     """
-    mode = request.mode
-    commit = None
-    try:
-        if mode == "local-only":
-            if any((request.authority, request.ref, request.index)):
-                return AuthoritySelection(mode, None, diagnostic="local-only-fields")
-            return AuthoritySelection(mode, None, revocation_unchecked=False)
-        _validate_central_request(mode, request.authority, request.index)
-        candidate = source.resolve(request.ref) if mode == "live" else request.ref
-        if re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", candidate) is None:
-            return AuthoritySelection(mode, None, diagnostic="full-commit-required")
-        commit = candidate
-        snapshot = _verified_snapshot(request, commit, source, cache)
-        return AuthoritySelection(mode, snapshot, mode == "pinned", commit=commit)
-    except (ProofError, AuthorityError, OSError) as error:
-        diagnostic = (
-            "authority-filesystem-error" if isinstance(error, OSError) else str(error)
-        )
-        return AuthoritySelection(
-            mode,
-            None,
-            mode == "pinned" and commit is not None,
-            diagnostic,
-            getattr(error, "document", None),
-            commit,
-        )
+    result = query_authority(request, source, cache, admit=admit)
+    if isinstance(result, PendingPublication):
+        return publish_proof(result, cache, admit=admit)
+    return result
 
 
-def _verified_snapshot(
-    request: AuthorityRequest,
-    commit: str,
-    source: AuthoritySource,
-    cache: SnapshotCache,
-) -> AuthoritySnapshot:
-    """Replay cached membership or validate and publish one cold acquisition.
+def _failure(
+    mode: str, commit: str | None, error: Exception, outcome: str
+) -> AuthoritySelection:
+    """Keep provenance and a static failure label, e.g. cache-load-failed.
 
     Returns
     -------
-    AuthoritySnapshot
-        The complete snapshot bound to the selected commit and request.
+    AuthoritySelection
+        No usable snapshot.
+    """
+    diagnostic = {
+        "publication-failed": "cache-publish-failed",
+        "rejected": "cache-load-failed",
+    }.get(outcome, "source-filesystem-error")
+    return AuthoritySelection(
+        mode,
+        None,
+        mode == "pinned" and commit is not None,
+        diagnostic if isinstance(error, OSError) else str(error),
+        getattr(error, "document", None),
+        commit,
+        outcome,
+    )
+
+
+def publish_proof(
+    pending: PendingPublication,
+    cache: SnapshotCache[GitProof],
+    *,
+    admit: Admission = acquire_snapshot,
+) -> AuthoritySelection:
+    """Replay the pending proof before writing, without resolving a live ref again.
+
+    Returns
+    -------
+    AuthoritySelection
+        For example, a failed store returns no snapshot.
+    """
+    request = pending.request
+    commit = pending.commit
+    try:
+        _validate_central_request(request.mode, request.authority, request.index)
+        if request.mode == "pinned":
+            _require_exact_commit(request.ref, commit)
+        snapshot = admit(pending.proof, commit, request.index)
+        _check_replay(pending, snapshot)
+        cache.store(request.authority, request.index, pending.proof)
+    except (ProofError, AuthorityError, OSError) as error:
+        return _failure(request.mode, commit, error, "publication-failed")
+    return AuthoritySelection(
+        request.mode,
+        snapshot,
+        request.mode == "pinned",
+        commit=commit,
+        cache="published",
+    )
+
+
+def _check_replay(pending: PendingPublication, snapshot: AuthoritySnapshot) -> None:
+    """Check policy and authority before exposing any cache mutation.
 
     Raises
     ------
     ProofError
-        Collected membership disagrees with acquired policy bytes.
+        A ledger, authority or commit changed, for example.
     """
-    proof = cache.load(request.authority, commit, request.index)
-    if proof is not None:
-        snapshot = acquire_snapshot(proof, commit, request.index)
-    else:
-        snapshot = acquire_snapshot(_Resolved(source, commit), commit, request.index)
-        proof = collect_proof(
-            source, commit, tuple(document.path for document in snapshot.documents)
+    if pending.request != pending.binding:
+        raise ProofError("publication-request-mismatch")
+    if snapshot != pending.expected:
+        raise ProofError("proof-snapshot-mismatch")
+
+
+def query_authority(
+    request: AuthorityRequest,
+    source: AuthoritySource,
+    cache: SnapshotCache[GitProof],
+    *,
+    admit: Admission = acquire_snapshot,
+) -> AuthoritySelection | PendingPublication:
+    """Read without publishing, e.g. return pending evidence on a cache miss.
+
+    Returns
+    -------
+    AuthoritySelection | PendingPublication
+        A final selection or a separate publication obligation.
+    """
+    mode = request.mode
+    if mode == "local-only":
+        diagnostic = (
+            "local-only-fields"
+            if any((request.authority, request.ref, request.index))
+            else None
         )
-        if acquire_snapshot(proof, commit, request.index) != snapshot:
-            raise ProofError("proof-snapshot-mismatch")
-        cache.store(request.authority, request.index, proof)
-    return snapshot
+        return AuthoritySelection(mode, None, diagnostic=diagnostic)
+    try:
+        _validate_central_request(mode, request.authority, request.index)
+        commit = source.resolve(request.ref) if mode == "live" else request.ref
+    except (ProofError, AuthorityError, OSError) as error:
+        return _failure(mode, None, error, "bypassed")
+    if re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", commit) is None:
+        return AuthoritySelection(mode, None, diagnostic="full-commit-required")
+    return _read_selected(request, commit, _Membership(source, admit), cache)
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class _Membership:
+    """Bridge the selected Git source to policy document admission."""
+
+    source: AuthoritySource
+    admit: Admission
+
+    def collect(self, request: AuthorityRequest, commit: str) -> PendingPublication:
+        """Collect a cold proof, e.g. after a pinned cache miss.
+
+        Returns
+        -------
+        PendingPublication
+            Evidence awaiting replay and publication.
+        """
+        snapshot = self.admit(_Resolved(self.source, commit), commit, request.index)
+        proof = collect_proof(
+            self.source, commit, tuple(document.path for document in snapshot.documents)
+        )
+        return PendingPublication(request, commit, proof, snapshot, request)
+
+
+def _read_selected(
+    request: AuthorityRequest,
+    commit: str,
+    membership: _Membership,
+    cache: SnapshotCache[GitProof],
+) -> AuthoritySelection | PendingPublication:
+    """Check membership at a fixed commit, e.g. a pinned snapshot.
+
+    Returns
+    -------
+    AuthoritySelection | PendingPublication
+        Cached admission, a structured failure or pending proof.
+    """
+    try:
+        proof = cache.load(request.authority, commit, request.index)
+        if proof is not None:
+            snapshot = membership.admit(proof, commit, request.index)
+            return AuthoritySelection(
+                request.mode,
+                snapshot,
+                request.mode == "pinned",
+                commit=commit,
+                cache="hit",
+            )
+    except (ProofError, AuthorityError, OSError) as error:
+        return _failure(request.mode, commit, error, "rejected")
+    try:
+        return membership.collect(request, commit)
+    except (ProofError, AuthorityError, OSError) as error:
+        return _failure(request.mode, commit, error, "miss")
 
 
 @dataclasses.dataclass(frozen=True, slots=True)

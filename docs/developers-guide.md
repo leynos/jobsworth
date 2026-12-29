@@ -363,11 +363,32 @@ failures to incomplete selections. It never silently changes authority mode.
 `AuthoritySelection.status` is `complete` or `incomplete`. Incomplete results
 carry no snapshot, a stable `diagnostic`, a document ordinal when available and
 the resolved `commit` when known. Filesystem failures use
-`authority-filesystem-error` without leaking paths. Interruption and
-programming failures propagate. For example,
+`source-filesystem-error`, `cache-load-failed` or `cache-publish-failed`.
+Interruption and programming failures propagate. For example,
 `AuthorityRequest("live", "github.com/example/policy", "main", "index.toml")`
 explicitly selects live local authority. Pass it with `LocalGitAuthority` and
 `ProofCache` to `acquire_authority`; inspect `status` before using its snapshot.
+
+### Cache commands and measurements
+
+In `jobsworth/authority_modes.py`, `query_authority` never writes. A cold read
+returns a pending proof. Only `publish_proof` replays that proof and stores it
+against the original request. The application command `acquire_authority`
+orchestrates these steps. Pass the same trusted admission callable at both
+steps and to the `ProofCache` facade. The default uses the TOML adapter.
+Pending data is internal to the trusted process. Never deserialize pending
+records from a client or treat them as authority selections.
+
+The `VerifiedCache` facade in `jobsworth/cache_files.py` validates before
+publication and after retrieval. The injected `EnvelopeStorage` handles opaque
+bytes. `ProofCache` wires the private file adapter. The envelope codec is
+`jobsworth/cache_codec.py`. Membership and Git object validation belong to
+`jobsworth/policy_cache.py` and `jobsworth/git_proof_codec.py`.
+
+Hosts can count one event per acquisition using the bounded cache outcomes
+below. Count `published`, `publication-failed` and `miss` as cold reads. Use
+only known mode and diagnostic labels, mapping others to unknown. Never attach
+paths, identities, commits or raw errors to counters.
 
 ## Policy interaction verification
 

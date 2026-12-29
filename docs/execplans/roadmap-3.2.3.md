@@ -435,3 +435,19 @@ size limit. The fresh private tmpfs test inputs use six workers and the same
 Hypothesis deadline. Prior parent and child receipts remain intact, scoped to
 their respective candidates. Final plan formatting, Markdown and Mermaid gates
 precede the ordinary merge commit and push. No PR metadata is changed.
+
+Revision note, 2026-12-30. Integrate the published cache boundary repair
+eb7d9554aec1ea515e3d5c7b262871a75807b35a by ordinary merge. The verified
+recovery bundle in leased e2e-draft/cache-m3 preserves the previous child
+cb6e7451bf81f221c3c962051f18688f820de011. Both guides now contain the exact
+parent followed by the unchanged child additions. The six child test files
+remain unchanged. Recheck all gates with two workers, private memory-backed
+test inputs and the existing deadlines. Keep earlier receipts historical.
+
+The integrated repair passes 457 tests, including the 30 policy cases, with two
+workers. All sequential Make gates passed. Both Pylint runs scored 10.00,
+including DF12. The staged CodeScene delta reported no issues. SlipCover
+measured 4,624 of 4,802 lines (96.29 percent). The pytest hook warning leaves
+branch coverage unverified. Logs use /tmp/*-jobsworth-74-m3.out. The child
+delta remains 955 code and feature lines and 31 non-plan prose lines. No
+configuration changed. Hosted review and remote transport remain outstanding.

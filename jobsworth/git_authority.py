@@ -35,10 +35,7 @@ class LocalGitAuthority:
     git_dir: Path
 
     def resolve(self, ref: str) -> str:
-        """Resolve an admitted reference and verify that it names a commit.
-
-                ``source.resolve("refs/heads/main")`` returns a full object ID.
-
+        """Resolve a verified commit via ``source.resolve('refs/heads/main')``.
 
         Returns
         -------
@@ -66,9 +63,7 @@ class LocalGitAuthority:
     def read_blob(self, commit: str, path: str, limit: int) -> bytes:
         """Preflight regular-file identity and byte size before capturing bytes.
 
-                ``source.read_blob(commit, "index.toml", 1048576)`` rejects symlinks,
-                gitlinks and oversized objects before reading their content.
-
+        ``source.read_blob(commit, "index.toml", 1024)`` rejects symlinks/gitlinks.
 
         Returns
         -------

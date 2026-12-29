@@ -220,3 +220,20 @@ four files. SlipCover reports 2295/2382 lines (96.35 percent), above the 96.04
 floor, with its documented branch instrumentation limitation. Scope source is
 unchanged through the replay. The real source-range delta and final plan
 formatting are checked before the explicit-lease push.
+
+Revision note, 2026-12-29. Confirmed authority SSH tracking and remote head
+e0bcbf8, then merged it normally into the scope branch without conflicts. The
+verified recovery bundle preserves e8627a0. Scope matching uses only the
+read-only selector fields and has no location metadata dependency. Typed ledger
+fixtures consume the current decoder. Qualification uses six pytest workers and
+tmpfs test data, preserving branch ancestry for downstream composition.
+
+Revision note, 2026-12-29. Normal-merge qualification passes all seven
+deterministic gates with 305 tests using six workers and tmpfs test data. Raw
+DF12 plugin execution is recorded in the e0bcbf8 lint log. Exact-base CodeScene
+JSON reports seven modified files, four eligible files and four checked files,
+with no issues. Coverage reports 2605/2702 lines (96.41 percent), above the
+unchanged 96.04 floor; branch metrics remain unverified due to the pytest hook
+warning. Logs and XML use /tmp/*jobsworth-scopes-e0bcbf8*. No scope production
+compatibility changes were needed. The merge will preserve both published
+parent histories and use an ordinary SSH push after final docs gates.

@@ -146,9 +146,12 @@ def test_duplicate_qualified_identifiers_are_rejected() -> None:
     record = LEDGER[LEDGER.index("[[exceptions]]") :]
     duplicate = check_documents([LEDGER + record])
     assert duplicate[0].code == "duplicate_id", "IDs within a ledger must be unique"
-    assert check_documents([LEDGER, LEDGER])[0].code == "duplicate_id", (
-        "Wrong diagnostic"
-    )
+    (error,) = check_documents([LEDGER, LEDGER])
+    assert (error.document, error.location, error.code) == (
+        1,
+        "/exceptions",
+        "duplicate_id",
+    ), "Duplicate must identify the second document"
     assert not check_documents([
         LEDGER,
         LEDGER.replace('namespace = "local"', 'namespace = "other"'),

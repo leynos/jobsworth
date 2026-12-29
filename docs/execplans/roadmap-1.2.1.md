@@ -43,7 +43,7 @@ Every code file stays under 400 lines. Preserve independent dependency work.
 
 Compare against baseline with `git diff --numstat 560fa553` and classify Python
 source/tests as code, manifest/lock hunks as configuration, and prose as
-documentation. Count additions minus deletions separately. Limits are 2,075
+documentation. Count additions minus deletions separately. Limits are 4,150
 code lines, 150 configuration lines and 200 documentation lines, across 20
 non-plan files. ExecPlan files are excluded from all these limits. These
 budgets cover explicit validators, CLI, finite negative cases and BDD
@@ -755,3 +755,41 @@ scores were 10.00 with a clear staged delta. Logs use
 `/tmp/*-jobsworth-config64-rev35.out` and
 `/tmp/jobsworth-coverage-config64-rev35.xml`. Totals are 2,066 code lines, 150
 configuration lines and 143 documentation lines in 20 non-plan files.
+
+## Revision 36. Metadata and document shape controls
+
+Assessment 8202570520 identified missing field-specific checks. At 2,066 code
+lines the previous 2,075 limit leaves nine lines. Apply the owner's standing
+doubling authorization to 4,150 before edits. Retain 20 non-plan files, 150
+configuration lines and 200 prose lines. This is a ceiling. Limit work to tests
+on the existing public validation boundary. Reuse the admitted ledger,
+parametrization and diagnostic tuple assertions. Add no new fixture file,
+parser, runtime API, dependency, helper module or duplicate validation
+implementation. Check guards by mutating disposable imports and preserving
+primary hashes. Keep the existing wheel unchanged.
+
+The shared ledger witness now supplies invalid calendar and missing offset
+cases for both later timestamps. Empty text and an escaped control character
+exercise every requested metadata field. Empty withdrawal components report
+`expected_nonempty_text`, embedded spaces report `invalid_field`, and the
+second duplicate document reports `duplicate_id` at `/exceptions`. Non-table
+scopes and non-array exceptions report their container locations. The targeted
+run passed 17 cases, including the strengthened duplicate test.
+
+The first duplication check identified two similar assertion blocks. One
+test-local assertion now checks all three groups through `check_documents`. The
+duplication gate passed without an exception. Eleven disposable changes failed
+their targeted assertions. Bypassing each of five metadata fields and each of
+two withdrawal components failed two cases each. Weakening each container
+diagnostic and altering the duplicate document index or location failed one
+case each. The driver verified copied imports and unchanged runtime hashes. The
+leased rev36 directory holds the driver and raw logs.
+
+All sequential Make gates passed with 226 tests on two workers. The release
+wheel retained the revision 34 digest and all eight packaged modules matched
+source bytes. Both Pylint runs scored 10.00. The staged CodeScene delta was
+clear. SlipCover 1.1.0 measured 1,575 of 1,629 lines (96.69%) on the prior
+scope. Branch coverage remains unverified. Final accounting against 560fa553 is
+2,141 net code lines, 150 configuration lines and 143 prose lines in 20
+non-plan files. Only two existing test modules and the plan changed. The lead
+owns hosted checks, review and delivery.

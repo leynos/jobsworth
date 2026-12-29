@@ -6,13 +6,12 @@ local exceptions. The index codec owns all TOML and field interpretation.
 
 import typing as typ
 
-from jobsworth.authority_index import decode_guardrails, decode_index
+from jobsworth.authority_index import decode_index
 from jobsworth.authority_types import AuthorityError
-from jobsworth.policy_values import InvalidDocumentError
+from jobsworth.policy_composition import Guardrails
 
 if typ.TYPE_CHECKING:
     from jobsworth.authority_types import AuthoritySnapshot
-    from jobsworth.policy_composition import Guardrails
 
 
 def snapshot_guardrails(snapshot: AuthoritySnapshot) -> Guardrails:
@@ -35,8 +34,9 @@ def snapshot_guardrails(snapshot: AuthoritySnapshot) -> Guardrails:
     """
     if not snapshot.documents:
         raise AuthorityError("snapshot-index-missing")
-    data = decode_index(snapshot.documents[0].content)
-    try:
-        return decode_guardrails(data.get("guardrails"))
-    except InvalidDocumentError:
-        raise AuthorityError("invalid-index") from None
+    index = decode_index(snapshot.documents[0].content)
+    return Guardrails(
+        allow_local_exceptions=index.allow_local_exceptions,
+        max_exception_days=index.max_exception_days,
+        max_local_exception_days=index.max_local_exception_days,
+    )

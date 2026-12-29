@@ -289,3 +289,20 @@ validation. Syntax helpers admit exact versions through Packaging or
 semantic-version according to the documented ecosystem spelling. Unknown
 ecosystems and wildcard versions fail. Parser recursion and oversized integer
 failures produce static invalid-policy diagnostics without parser excerpts.
+
+Task 1.2.1 domain constructors own authority mode/selector compatibility,
+pinned full-object-ID constraints, required inventories and target-ID
+uniqueness. Domain violations identify logical fields. Adapter-owned
+`Diagnostic` records and `policy_diagnostics` translate those fields to stable
+JSON pointers. Scope and grant records contain no document coordinates.
+`policy_match` owns ecosystem name/version parsing. The domain imports only the
+standard library, and lifecycle timestamp evaluation remains separate.
+
+Python grant names must already have the normalized PyPA spelling. Cargo names
+preserve case and Unicode alphanumeric code points without applying
+crates.io-only publishing restrictions. npm, pnpm and Bun names preserve exact
+legacy URI-safe and scoped spellings, including case. Go module path case is
+preserved and lexical path/hostname restrictions are checked. Local-source
+resolution and version-to-module binding belong to profile qualification.
+Repository identities reject empty DNS labels and invalid label boundaries.
+These checks validate selectors without claiming scanner or source coverage.

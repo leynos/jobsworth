@@ -49,9 +49,8 @@ def test_group_order_never_changes_membership(members: list[str]) -> None:
     literal = ", ".join('"' + member + '"' for member in members).encode()
     content = INDEX.replace(b'"github.com/example/product"', literal)
     snapshot = snapshot_for_index(content)
-    assert snapshot.groups == (("products", tuple(sorted(members))),), (
-        "group order changed"
-    )
+    expected = (("products", tuple(sorted(members))),)
+    assert snapshot.groups == expected, "group order changed"
 
 
 @given(st.from_regex("[a-z][a-z0-9_]{0,20}", fullmatch=True))
@@ -80,12 +79,10 @@ def test_group_declarations_have_canonical_order(names: list[str]) -> None:
     )
     content = INDEX.replace(b'products = ["github.com/example/product"]', declarations)
     groups = snapshot_for_index(content).groups
-    assert tuple(name for name, _ in groups) == tuple(sorted(names)), (
-        "declaration order leaked"
-    )
-    assert all(members == ("github.com/example/product",) for _, members in groups), (
-        "group membership changed"
-    )
+    actual_names = tuple(name for name, _ in groups)
+    assert actual_names == tuple(sorted(names)), "declaration order leaked"
+    expected = ("github.com/example/product",)
+    assert all(members == expected for _, members in groups), "group membership changed"
 
 
 @pytest.fixture
@@ -116,9 +113,8 @@ def test_object_limit_admission(
     """Admit precisely the supported integer range for a valid empty blob."""
     source, object_id = empty_object
     if 0 <= limit <= OBJECT_LIMIT:
-        assert source.read_object(object_id, limit) == ("blob", b""), (
-            "valid limit rejected"
-        )
+        actual = source.read_object(object_id, limit)
+        assert actual == ("blob", b""), "valid limit rejected"
     else:
         with pytest.raises(AuthorityError, match="invalid-object-limit"):
             source.read_object(object_id, limit)

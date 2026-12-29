@@ -1,7 +1,8 @@
 """Examples and mutation controls for exact additive policy composition.
 
 These tests exercise existing immutable policy records through the pure
-composition service. No scanner, authority lookup or current clock is used.
+composition service. Snapshot cases use an in-memory authority transaction;
+no scanner or current clock participates.
 """
 
 import dataclasses
@@ -11,8 +12,7 @@ import pytest
 
 from jobsworth import policy
 from jobsworth import policy_values as field_values
-from jobsworth.authority_index import decode_guardrails
-from jobsworth.authority_types import AuthorityError, AuthoritySnapshot, PolicyDocument
+from jobsworth.authority_types import AuthorityError, AuthoritySnapshot
 from jobsworth.policy import Scope
 from jobsworth.policy_authority import snapshot_guardrails
 from jobsworth.policy_composition import Guardrails, compose_policy
@@ -217,12 +217,7 @@ def test_central_ledger_cannot_withdraw() -> None:
 @pytest.mark.parametrize("permission", [False, True])
 def test_original_snapshot_controls_govern_composition(*, permission: bool) -> None:
     """The public snapshot conversion retains authority permission and caps."""
-    content = (
-        "[guardrails]\nallow_local_exceptions = "
-        + str(permission).lower()
-        + "\nmax_exception_days = 7\nmax_local_exception_days = 9\n"
-    ).encode()
-    snapshot = AuthoritySnapshot("a" * 40, (PolicyDocument("index.toml", content),), ())
+    snapshot = fixtures.acquired_snapshot(allow_local=permission)
     controls = snapshot_guardrails(snapshot)
     assert controls == Guardrails(
         allow_local_exceptions=permission,
@@ -236,23 +231,27 @@ def test_original_snapshot_controls_govern_composition(*, permission: bool) -> N
     )
 
 
-@pytest.mark.parametrize(
-    "content",
-    [
-        b"",
-        b"[guardrails]\nallow_local_exceptions = true\n",
-        b"""[guardrails]
-allow_local_exceptions = 'false'
-max_exception_days=1
-max_local_exception_days=1
-""",
-    ],
-)
-def test_snapshot_controls_cannot_fall_back_to_defaults(content: bytes) -> None:
-    """Missing or malformed controls cannot become local-only permission."""
-    snapshot = AuthoritySnapshot("a" * 40, (PolicyDocument("index.toml", content),), ())
+@pytest.mark.parametrize("mutation", ["empty", "missing-cap", "wrong-permission"])
+def test_snapshot_controls_cannot_fall_back_to_defaults(mutation: str) -> None:
+    """Malformed original controls cannot become local-only permission."""
+    snapshot = fixtures.acquired_snapshot()
+    content = snapshot.documents[0].content
+    match mutation:
+        case "empty":
+            content = b""
+        case "missing-cap":
+            content = content.replace(b"max_exception_days = 7\n", b"")
+        case _:
+            content = content.replace(
+                b"allow_local_exceptions = true", b"allow_local_exceptions = 'false'"
+            )
+    documents = (
+        dataclasses.replace(snapshot.documents[0], content=content),
+        *snapshot.documents[1:],
+    )
+    changed = dataclasses.replace(snapshot, documents=documents)
     with pytest.raises(AuthorityError, match=r"invalid-index|guardrail-type"):
-        snapshot_guardrails(snapshot)
+        snapshot_guardrails(changed)
 
 
 def test_empty_snapshot_has_no_controls() -> None:
@@ -264,14 +263,8 @@ def test_empty_snapshot_has_no_controls() -> None:
 def test_huge_explicit_cap_remains_exact_without_timedelta_overflow() -> None:
     """An admitted positive integer cap has no artificial platform maximum."""
     limit = 10**80
-    content = f"""[guardrails]
-allow_local_exceptions = true
-max_exception_days = {limit}
-max_local_exception_days = {limit}
-""".encode()
-    controls = snapshot_guardrails(
-        AuthoritySnapshot("a" * 40, (PolicyDocument("index.toml", content),), ())
-    )
+    snapshot = fixtures.acquired_snapshot(max_days=limit, max_local_days=limit)
+    controls = snapshot_guardrails(snapshot)
     context = dataclasses.replace(fixtures.composition_context(), guardrails=controls)
     result = compose_policy((fixtures.make_ledger((fixtures.GRANT,)),), (), context)
     assert not result.entries[0].reasons, (
@@ -283,19 +276,25 @@ max_local_exception_days = {limit}
 @pytest.mark.parametrize("field", ["max_exception_days", "max_local_exception_days"])
 def test_authority_caps_cannot_be_unknown(field: str) -> None:
     """Unknown authority ceilings cannot inherit optional domain defaults."""
-    controls: dict[str, object] = {
-        "allow_local_exceptions": True,
-        "max_exception_days": 7,
-        "max_local_exception_days": 9,
-    }
-    admitted = decode_guardrails(controls)
+    snapshot = fixtures.acquired_snapshot()
+    admitted = snapshot_guardrails(snapshot)
     expected = Guardrails(
         allow_local_exceptions=True, max_exception_days=7, max_local_exception_days=9
     )
     assert admitted == expected, "Positive controls are admitted"
-    controls[field] = None
-    with pytest.raises(AuthorityError, match="guardrail-lifetime"):
-        decode_guardrails(controls)
+    value = 7 if field == "max_exception_days" else 9
+    content = snapshot.documents[0].content.replace(
+        f"{field} = {value}\n".encode(), b""
+    )
+    changed = dataclasses.replace(
+        snapshot,
+        documents=(
+            dataclasses.replace(snapshot.documents[0], content=content),
+            *snapshot.documents[1:],
+        ),
+    )
+    with pytest.raises(AuthorityError, match="invalid-index"):
+        snapshot_guardrails(changed)
 
 
 @pytest.mark.parametrize(

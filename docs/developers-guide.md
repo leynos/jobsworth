@@ -181,14 +181,19 @@ a cold cache; an older uv needs that warm-up before the first `make` run.
 ## Policy admission boundary
 
 `jobsworth.policy` holds immutable configuration, ledger, grant and selector
-models. Its `admit_document` operation checks qualified-ID uniqueness across
-validated ledgers. `jobsworth.toml_adapter.decode_document` converts TOML text
-to a typed `Configuration` or `Ledger`. `check_documents` in that adapter
-returns sorted immutable `Diagnostic` records for a document list. These
-operations perform no filesystem, scanner, Git or clock operations. The CLI
-reads files and serializes diagnostic records. Static codes and schema-owned
-locations exclude arbitrary keys and parser excerpts. Authority adapters retain
-the snapshot commit alongside the decoded ledger.
+models. Constructors enforce scope, authority and inventory invariants.
+`admit_document` checks qualified-ID uniqueness across validated ledgers.
+`Ledger.qualified_ids` exposes their immutable namespace/ID view in record
+order. `jobsworth.toml_adapter.decode_document` converts TOML text to a typed
+`Configuration` or `Ledger`. `check_documents` in that adapter returns sorted
+immutable `Diagnostic` records for a document list. Those records and
+source-pointer rendering live in `jobsworth.policy_diagnostics`. Domain
+`PolicyViolationError` errors contain logical field coordinates. The adapter
+maps them to schema-owned pointers without adding document locations to models.
+These operations perform no filesystem, scanner, Git or clock operations. The
+CLI reads files and serializes diagnostic records. Static codes and
+schema-owned locations exclude arbitrary keys and parser excerpts. Authority
+adapters retain the snapshot commit alongside the decoded ledger.
 
 `make build-release` uses the development-only `build` frontend to produce
 source and wheel distributions. Install the locked development group first. The
@@ -213,6 +218,13 @@ The existing field-table validator defaults to no optional fields and a root
 location. Required-only wire shapes reuse those defaults. Nested shapes supply
 their location and shapes with optional fields supply those fields explicitly.
 
+`jobsworth.policy_match` is the concrete finding-identity codec. It owns the
+ecosystem grammars and Packaging/semantic-version calls. `jobsworth.policy`
+imports only the standard library. Lexical field admission remains in the
+codecs, while model constructors protect cross-field policy constraints. Tests
+keep the shared ledger text and its mutation matrix in a declarative TOML
+fixture. Direct model tests require no serialized documents.
+
 ## Lifecycle domain boundary
 
 `jobsworth.lifecycle.LifecycleTimes` is an immutable value containing the
@@ -236,6 +248,24 @@ centrally defined group references are checked across all documents. Group
 names and exact repository members are sorted deterministically. Duplicate
 members fail validation. Explicit guardrail values are preserved as policy
 data, and the sample lifetime limits have not been ratified as defaults.
+
+The public acquisition function is the composition root. The pure transaction
+receives object and document-decoder ports; it imports neither Git execution
+nor TOML codecs. The concrete decoder admits each document once per acquisition
+into an immutable `AuthorityIndex` or policy `Ledger`. Cross-document checks
+use typed grant identifiers and group selectors. All three central guardrail
+fields are required explicitly. Original byte evidence remains unchanged in the
+snapshot. A later replay may decode that immutable evidence separately; this is
+distinct from repeated admission inside one acquisition.
+
+`jobsworth.authority_index` is the dedicated authority-index TOML adapter. It
+owns UTF-8/TOML parsing and the closed section-5 wire schema, returning a frozen
+`AuthorityIndex` from `decode_index`. The separate ledger wire shape is owned
+by `jobsworth.toml_adapter.decode_document`. The composition root connects both
+codecs; the index adapter does not invoke the ledger adapter. Parsing and
+wire-field validation belong to these adapters; grant authorization and
+snapshot-wide relationships do not. This division does not require relocating
+one adapter's parser into another adapter.
 
 `jobsworth.git_authority.LocalGitAuthority` reads an existing local Git object
 store. It performs no remote fetch. Unqualified names resolve in `refs/heads`,
@@ -290,8 +320,8 @@ ledgers. Positive lifetime limits retain arbitrary integer precision.
 Comparisons use integer day, second and microsecond components, so a large
 ceiling does not overflow a platform duration constructor.
 
-The snapshot conversion adapter uses the public index codec functions
-`decode_index` and `decode_guardrails`. These are the extension boundary for
-original authority bytes. Acquisition and composition share that
-interpretation; the domain receives immutable controls and performs no document
-decoding.
+The snapshot conversion adapter uses `authority_index.decode_index` to obtain a
+frozen `AuthorityIndex` from original authority bytes. It projects explicit
+permission and both required lifetime caps into composition controls.
+Acquisition and later immutable-byte replay share this interpretation. The
+domain receives immutable controls and performs no document decoding.

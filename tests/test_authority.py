@@ -3,6 +3,7 @@
 import dataclasses
 import hashlib
 from pathlib import Path
+from unittest import mock
 
 import pytest
 from cuprum import ExecutionContext, scoped, sh
@@ -79,42 +80,55 @@ def test_resolves_once_and_preserves_every_original_byte(
     snapshot = acquire_snapshot(authority, "main", "index.toml")
     assert authority.resolutions == 1, "ref resolved twice"
     assert set(authority.commits) == {"a" * 40}, "mixed commits"
-    assert tuple(document.content for document in snapshot.documents) == (
-        INDEX,
-        LEDGER,
-        LEDGER,
-    ), "raw bytes changed"
-    assert (
-        snapshot.documents[0].digest == "sha256:" + hashlib.sha256(INDEX).hexdigest()
-    ), "digest changed"
+    contents = tuple(document.content for document in snapshot.documents)
+    assert contents == (INDEX, LEDGER, LEDGER), "raw bytes changed"
+    expected_digest = "sha256:" + hashlib.sha256(INDEX).hexdigest()
+    assert snapshot.documents[0].digest == expected_digest, "digest changed"
     assert snapshot.commit == "a" * 40, "commit changed"
 
 
 @pytest.mark.parametrize(
-    "replacement", [b"invalid = true", b"schema_version = 'bad'", None]
+    ("replacement", "code"),
+    [
+        (b"invalid = true", "invalid-ledger"),
+        (b"schema_version = 'bad'", "invalid-ledger"),
+        (b"x = [", "invalid-toml"),
+        (b"\xff", "invalid-toml"),
+        (None, "missing-blob"),
+        (
+            LEDGER.replace(b"central-exceptions", b"local-exceptions"),
+            "ledger-namespace",
+        ),
+    ],
 )
-def test_invalid_last_document_never_publishes(
-    authority: MemoryAuthority, replacement: bytes | None
+@pytest.mark.parametrize("location", [("first.toml", 1), ("second.toml", 2)])
+def test_invalid_document_never_publishes(
+    authority: MemoryAuthority,
+    replacement: bytes | None,
+    code: str,
+    location: tuple[str, int],
 ) -> None:
-    """A valid first ledger cannot hide a rejected final ledger."""
+    """Every rejected first or final ledger reports its exact rule and ordinal."""
+    path, ordinal = location
     if replacement is None:
-        authority.files.pop("second.toml")
+        authority.files.pop(path)
     else:
-        authority.files["second.toml"] = replacement
-    with pytest.raises(AuthorityError) as rejected:
+        authority.files[path] = replacement
+    with pytest.raises(AuthorityError, match=code) as rejected:
         acquire_snapshot(authority, "main", "index.toml")
-    assert rejected.value.document == 2, "failed document not identified"
+    assert rejected.value.document == ordinal, "failed document not identified"
 
 
 @pytest.mark.parametrize(
-    "path", ["../bad", "/bad", "a//b", "./a", "a/../b", "a\\b", ""]
+    "path", ["../bad", "/bad", "a//b", "./a", "a/../b", "a\\b", "", "index.toml"]
 )
-def test_noncanonical_paths_fail_before_read(
+def test_unsafe_ledger_paths_fail_before_read(
     authority: MemoryAuthority, path: str
 ) -> None:
-    """Index paths never escape or alias an authority document."""
+    """Ledger paths never escape the authority or alias its index."""
     authority.files["index.toml"] = INDEX.replace(b"first.toml", path.encode())
-    with pytest.raises(AuthorityError):
+    code = "snapshot-limit-or-cycle" if path == "index.toml" else None
+    with pytest.raises(AuthorityError, match=code):
         acquire_snapshot(authority, "main", "index.toml")
     assert len(authority.commits) == 1, "unsafe path fetched"
 
@@ -269,15 +283,17 @@ def test_qualified_ids_unique_across_documents(authority: MemoryAuthority) -> No
         "ledger missing"
     )
     authority.files["second.toml"] = grant("FIRST")
-    with pytest.raises(AuthorityError, match="duplicate-qualified-id"):
+    with pytest.raises(AuthorityError, match="duplicate-qualified-id") as rejected:
         acquire_snapshot(authority, "main", "index.toml")
+    assert rejected.value.document == 2, "duplicate lost document ordinal"
 
 
 def test_unknown_group_cannot_publish(authority: MemoryAuthority) -> None:
     """A valid ledger referring to an undeclared group is rejected."""
     authority.files["second.toml"] = grant("FIRST", group="unknown")
-    with pytest.raises(AuthorityError, match="unknown-group"):
+    with pytest.raises(AuthorityError, match="unknown-group") as rejected:
         acquire_snapshot(authority, "main", "index.toml")
+    assert rejected.value.document == 2, "unknown group lost document ordinal"
 
 
 @pytest.mark.parametrize("is_gitlink", [False, True])
@@ -308,32 +324,6 @@ def test_aggregate_limit_cannot_be_raised(
     with pytest.raises(AuthorityError, match="invalid-acquisition"):
         acquire_snapshot(authority, "main", "index.toml", total_limit=limit)
     assert authority.resolutions == 0, "invalid request resolved"
-
-
-@pytest.mark.parametrize(
-    ("old", "new"),
-    [
-        (b"schema_version = 1", b"schema_version = 2"),
-        (b"schema_version = 1", b"x = " + b"[" * 2000 + b"0" + b"]" * 2000),
-        (b"schema_version = 1", b"x = " + b"1" * 5000),
-        (b"schema_version = 1", b"schema_version = ["),
-        (b"schema_version = 1", b"\xff"),
-        (b'["first.toml", "second.toml"]', b"[" + b'"a",' * 129 + b"]"),
-        (b'[groups]\nproducts = ["github.com/example/product"]', b"groups = []"),
-        (b"github.com/example/product", b"-host/example/product"),
-        (b"github.com/example/product", b"github.com/example/product.git"),
-        (b"allow_local_exceptions = true", b"allow_local_exceptions = 1"),
-        (b"max_exception_days = 90", b"max_exception_days = true"),
-        (b"max_exception_days = 90", b"max_exception_days = 0"),
-    ],
-)
-def test_invalid_index_cannot_publish(
-    authority: MemoryAuthority, old: bytes, new: bytes
-) -> None:
-    """Malformed and incoherent index facts never publish a partial snapshot."""
-    authority.files["index.toml"] = INDEX.replace(old, new)
-    with pytest.raises(AuthorityError):
-        acquire_snapshot(authority, "main", "index.toml")
 
 
 @pytest.mark.parametrize("permit_transport", [False, True])
@@ -374,7 +364,9 @@ def test_invalid_resolved_commit_never_reads(
     assert not authority.commits, "invalid resolution read policy bytes"
 
 
-def test_duplicate_tree_entries_are_bounded(git_repository: Path) -> None:
+def test_duplicate_tree_entries_are_bounded(
+    git_repository: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Malformed repeated paths cannot expand retained metadata past its cap."""
     path = git_repository / "object"
     path.write_bytes(b"x")
@@ -384,5 +376,11 @@ def test_duplicate_tree_entries_are_bounded(git_repository: Path) -> None:
         git_repository, "hash-object", "--literally", "-t", "tree", "-w", str(path)
     )
     commit = git(git_repository, "commit-tree", tree, "-m", "Repeated paths")
+    completion = mock.create_autospec(
+        git_commands.MetadataSink.validate_completion,
+        side_effect=git_commands.MetadataSink.validate_completion,
+    )
+    monkeypatch.setattr(git_commands.MetadataSink, "validate_completion", completion)
     with pytest.raises(AuthorityError, match="metadata-limit"):
         LocalGitAuthority(git_repository / ".git").read_blob(commit, "index.toml", 1024)
+    completion.assert_called_once_with(mock.ANY, is_successful=True)

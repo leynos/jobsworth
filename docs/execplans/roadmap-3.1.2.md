@@ -1,7 +1,8 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is COMPLETE for the qualified local-transport implementation and review
-repairs. Remote transport and downstream integration remain unqualified. Branch
+Status is COMPLETE for local-profile normal-merge qualification on the new
+composition predecessor. Final publication requires the gated merge commit and
+remote readback. Earlier receipts retain their actual historical bases. Branch
 is `roadmap-3.1.2`, based on composition task 3.2.2 at
 `5c663b5ac46f0684d6ce8ec531664c6e2ed75a48`. The tracked plan is
 `docs/execplans/roadmap-3.1.2.md`.
@@ -391,7 +392,7 @@ and consolidate redundant fixture documentation without removing assertions.
 
 The final review repair is qualified on composition predecessor
 `5c663b5ac46f0684d6ce8ec531664c6e2ed75a48`, without a rebase. Current
-accounting is 1750 net code lines, 92 net documentation lines, zero
+accounting is 1750 net code lines, 93 net documentation lines, zero
 configuration lines and twelve non-plan files. The approved ceilings are 1750,
 220, 100 and twelve respectively. Code includes fixture data and docstrings.
 Review formatting/documentation forecasts briefly reached 1758 lines before
@@ -440,9 +441,10 @@ initial harness used the worktree directory instead of `.git`; its failed
 receipt is preserved separately. Logs are
 `/tmp/cache-review-proof-git-oracle.out` and
 `/tmp/cache-review-proof-git-oracle-harness-path-failure.out`. This qualifies
-object framing and membership representation, not remote transport or native
-SHA-256 authority acquisition. The committed real-Git mode witness uses the
-normal local repository profile.
+object framing only. The later native-path witness below separately verifies
+commit-to-path membership. Neither claims remote transport or full native
+SHA-256 policy authority acquisition. The committed real-Git mode witness uses
+the normal local repository profile.
 
 Atomic replacement partitions failures before staging creation, during
 prepublication writing and at/after publication. Committed cases inject
@@ -462,9 +464,9 @@ active-grant revocation and movement during acquisition require dependent 3.2.3
 replay. Its `test_branch_movement_and_pin_have_distinct_policy_evidence` cases
 retain FIRST/SECOND at A, delete FIRST at B and compare live B with pinned A.
 Resolution-outage and object-outage witnesses use actual local Git adapters.
-They still require replay on this command/result API; their older receipts are
-not current acceptance. The roadmap checkbox remains lead-owned at the stack's
-acceptance boundary.
+The immutable dependent replay below now supplies current witnesses on this
+command/result API. Earlier prototype receipts remain historical. The roadmap
+checkbox remains lead-owned at the stack's acceptance boundary.
 
 ### Final receipts and limitations
 
@@ -514,5 +516,703 @@ The final joint-state predicate passes all 375 tests and CodeScene reports
 the final default-scope coverage remains 3668/3795 (96.65%). The packaged
 modules are byte-identical to the installed-wheel qualification; the manifest
 records only the test file changing after that qualification. Wheel, native Git
-and disposable fault receipts therefore remain applicable. Final test repair
-publication still requires its exact committed delta to be clear.
+and disposable fault receipts therefore remain applicable. The final test
+repair was published as `e712f4bdbfbdeac946b6677f1daa65ab00e7c17a`; its exact
+committed delta is clear and the remote readback matches.
+
+## Follow-up verification receipt (assessment 8190527603)
+
+The assessment confirms structured incomplete results, complete policy evidence
+at public cache boundaries and nonblocking FIFO admission. This follow-up
+changes documentation only. The developer guide now distinguishes cache-port
+exceptions from the application's incomplete result. Runtime/test source
+manifest remains
+`f07b4d41102d4f242c973d69dd9659415b61156d5451a015f4d9b9bbfa32f780`. The Git
+hash-object receipt above is explicitly limited to object identity; the
+native-path comparison below is the separate membership oracle.
+
+### Immutable dependent C1/C2 witnesses
+
+[PR #74](https://github.com/leynos/jobsworth/pull/74) published
+`260e6c8e61bcdee081acc26c2926ca48cab24569` directly against this cache's
+`e712f4bdbfbdeac946b6677f1daa65ab00e7c17a`. These are implemented and tested
+witnesses rather than an open design proposal. The owner reports 30 focused and
+405 full cases passing, all Make gates, line coverage 4162/4317 (96.41%) and
+exact hosted CI green. Branch instrumentation remains unverified. Context pack
+`pk_ow3rajey`, revision 20, and leased
+`e2e-draft/structured-receipts/manifest.json` retain the source/log identities.
+
+- [Both branch timings](https://github.com/leynos/jobsworth/blob/260e6c8e61bcdee081acc26c2926ca48cab24569/tests/test_policy_interactions.py#L51-L83)
+  exercise movement between requests and during acquisition through
+  `acquire_authority`. The
+  [during-read source wrapper](https://github.com/leynos/jobsworth/blob/260e6c8e61bcdee081acc26c2926ca48cab24569/tests/test_policy_interaction_support.py#L234-L264)
+  moves the branch to B before reading A's immutable objects.
+- [Active-grant revocation](https://github.com/leynos/jobsworth/blob/260e6c8e61bcdee081acc26c2926ca48cab24569/tests/test_policy_interactions.py#L90-L99)
+  removes FIRST while retaining SECOND at B; the explicit pin at A retains
+  both. These disposable fixtures create no consumer or production grant.
+- [Warm live outage](https://github.com/leynos/jobsworth/blob/260e6c8e61bcdee081acc26c2926ca48cab24569/tests/test_policy_interactions.py#L103-L126)
+  returns incomplete with no snapshot/commit while the explicit cached pin is
+  complete. The
+  [object outage](https://github.com/leynos/jobsworth/blob/260e6c8e61bcdee081acc26c2926ca48cab24569/tests/test_policy_interactions.py#L178-L198)
+  retains the resolved commit and index ordinal 0, without a usable snapshot.
+- [Malformed new ledger](https://github.com/leynos/jobsworth/blob/260e6c8e61bcdee081acc26c2926ca48cab24569/tests/test_policy_evidence_failures.py#L121-L136)
+  retains the new commit and document ordinal 1 despite a warm older cache.
+
+These receipts establish the local mode-level C1/C2 cases at the exact
+specified descendant. They do not imply remote transport, scanner coverage,
+consumer migration or whole-roadmap completion.
+
+### Sanitized C4 write/flush receipt
+
+Both disposable cases used an existing valid cached generation and an updated
+proof whose encoded bytes would differ. An in-memory `fdopen` proxy wrapped a
+real staging stream, injected `OSError` at the named operation, and delegated
+normal context-manager exit to the real stream. The exact postconditions were:
+
+```python
+cache_files.os.fdopen = wrapped_fdopen
+try:
+    try:
+        cache.store("authority", "index.toml", updated)
+    except OSError as error:
+        assert error.errno == errno.EIO
+        assert error.strerror == f"injected-{site}"
+    else:
+        raise AssertionError(f"{site} injection did not fail")
+finally:
+    cache_files.os.fdopen = original_fdopen
+assert entry.read_bytes() == old_bytes, "Original bytes changed"
+assert list(cache.root.iterdir()) == [entry], "Staging file survived"
+assert captured["stream"].closed, "Underlying file remains open"
+try:
+    os.fstat(captured["fd"])
+except OSError as error:
+    assert error.errno == errno.EBADF
+else:
+    raise AssertionError("Staging descriptor remains valid")
+```
+
+| Injected operation | Injected error observed | Previous bytes identical | Only original entry remains | Real stream closed | Descriptor check |
+| ------------------ | ----------------------- | ------------------------ | --------------------------- | ------------------ | ---------------- |
+| `write`            | yes                     | yes                      | yes                         | `True`             | `EBADF`          |
+| `flush`            | yes                     | yes                      | yes                         | `True`             | `EBADF`          |
+
+For each operation, the harness created a fresh temporary directory, stored
+`Source().proof` unpatched and retained the sole entry and its bytes. The
+updated proof kept the same commit and required policy objects plus one
+additional correctly hashed blob. The `fdopen` wrapper affected `wb` mode only,
+retained the real stream/descriptor and delegated normal entry/exit. Its
+selected method raised `OSError(errno.EIO, f"injected-{site}")`. The original
+wrapper was restored in `finally`. The two errno/string checks above express
+the original executed conjunction without strengthening its condition.
+
+The source diff digest before and after the disposable run matched
+`fcdf24e7dd88abcc5c33f139b1d350766c56e45617fd1415bcca4ff8ba9545e4`. The receipt
+deliberately claims these observed postconditions, not every possible
+filesystem failure. Complementary
+[committed failure cases](https://github.com/leynos/jobsworth/blob/e712f4bdbfbdeac946b6677f1daa65ab00e7c17a/tests/test_cache_rejections.py#L293)
+cover staging creation, file sync and replacement; the
+[post-replacement interruption case](https://github.com/leynos/jobsworth/blob/e712f4bdbfbdeac946b6677f1daa65ab00e7c17a/tests/test_cache_rejections.py#L233)
+proves the fully published generation remains readable and interruption is
+preserved. Raw bounded logs are retained in leased `cache-qualified-repair`;
+this sanitized table makes the essential receipt available in the repository.
+
+## Native Git commit-to-path witness
+
+This disposable witness used the installed wheel at source candidate
+`e712f4bdbfbdeac946b6677f1daa65ab00e7c17a`, Git 2.52.0 and CPython 3.14.7.
+Assertions were enabled (`sys.flags.optimize == 0`). It compared owned
+`GitProof.read_blob` with native `git cat-file blob COMMIT:PATH` and
+`git rev-parse --verify COMMIT:PATH`, not merely two object-hash commands. The
+fixture contains inert bytes rather than policy grants. No remote, scanner or
+production policy was used. Source/test manifest remained
+`f07b4d41102d4f242c973d69dd9659415b61156d5451a015f4d9b9bbfa32f780`.
+
+Fixture author and committer are `Fixture <fixture@example.invalid>`. Commit A
+uses `2026-01-01T00:00:00Z`; B uses `2026-01-02T00:00:00Z`. Paths and payloads
+are `one/same.toml` = `first tree\n`, `two/same.toml` = `second tree\n`, and
+`nested/deep.toml` = `deep tree\n`. B changes only the last payload to
+`changed deep tree\n`. The replacement negative uses `replacement\n`.
+
+### Native path results
+
+- sha1: A `30831b8de6b486d719e8e7545e67b8a073467222`; B
+  `939cd80bf786d3bfae404f902a72b72187ebc181`.
+- sha256: A `9ca7d1272fd3ce3652d8f682c0369922ed443f2a1d5078b5d0fa44afbd47978c`;
+  B `cc3c75d6da32cd1fc89a3177f748a5c90313d4f0f63a8f0fd6d790d687412bef`.
+
+| Git format | Canonical path at A | Native blob ID                                                     | Content SHA-256                                                    | Native/proof/fixture equality |
+| ---------- | ------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------------------- |
+| sha1       | `one/same.toml`     | `7cbe69fca1b9cecc0985ad25e66388b61ce4073b`                         | `d49250bf0384451f09fad670d8303801fcaf6b32b3d55ba4c546f339b457d500` | match                         |
+| sha1       | `two/same.toml`     | `25368ecec1428f7e7098a0ec0f3926a83c1c62af`                         | `eb411a29d40f4470e33a580b47b95c7c9b0335aa9cfd748e7b080933d3847d27` | match                         |
+| sha1       | `nested/deep.toml`  | `94be0898f1070e35f519d98477abd12d6fd0cd4b`                         | `4ee74f6fb256e6987d46b742e44496d1ae4c767432e43158b048a8b0a1dcb22d` | match                         |
+| sha256     | `one/same.toml`     | `369f1aadcdd1328b37eb69a2b085546c2759e22dacb69e41d50c55e9c1d58a4d` | `d49250bf0384451f09fad670d8303801fcaf6b32b3d55ba4c546f339b457d500` | match                         |
+| sha256     | `two/same.toml`     | `f025f9adcf50a6da0c37f53bdeb80862ea7c73e0b7e55ad13c9363cd44caa9fc` | `eb411a29d40f4470e33a580b47b95c7c9b0335aa9cfd748e7b080933d3847d27` | match                         |
+| sha256     | `nested/deep.toml`  | `ab430781c65d325ccb9b4c663de4062dee2ead88c8c8d66f5142aa92047053ef` | `4ee74f6fb256e6987d46b742e44496d1ae4c767432e43158b048a8b0a1dcb22d` | match                         |
+
+For both formats, the same basename in different directories has different blob
+IDs and bytes. Native Git and the proof reject `missing.toml`; the proof
+diagnostic is `missing-path`. Removing the required original blob and inserting
+a replacement with its recomputed native blob ID, while retaining A and its
+tree, yields `missing-object`. Native A:path remains the original bytes. After
+B, proof B matches native B:path, proof A still matches native A:path, and
+requesting B through proof A yields `pin-mismatch`. These checks passed for
+both formats. No symlink/submodule claim is made by this fixture.
+
+### Native path reproduction
+
+Install the qualified wheel in a fresh Python 3.14 environment. Run this code
+from outside the checkout with that environment's Python and no source-tree
+`PYTHONPATH`. Every Git call uses argv, a 15-second deadline and captured
+output. The fixture disables hooks/signing only in its disposable repositories
+and sets fixed fixture identities/dates. It does not change global Git
+settings. The full result JSON is retained as
+`cache-native-path-membership-final.json`. The earlier setup-recipe failure is
+preserved separately and is not acceptance evidence. Formatting this driver
+preserved its complete Python AST.
+
+```python
+import hashlib
+import json
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+
+for key in list(os.environ):
+    if key.startswith("GIT_CONFIG_") or key in {
+        "GH_TOKEN",
+        "GITHUB_TOKEN",
+        "BASH_ENV",
+        "GIT_SSH",
+        "GIT_SSH_COMMAND",
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+    }:
+        os.environ.pop(key)
+lody = str(Path.home() / ".lody")
+os.environ["PATH"] = os.pathsep.join(
+    part
+    for part in os.environ.get("PATH", "").split(os.pathsep)
+    if part != lody and not part.startswith(lody + os.sep)
+)
+os.environ["GIT_SSH_COMMAND"] = "/usr/bin/ssh"
+os.environ.update(
+    GIT_AUTHOR_NAME="Fixture",
+    GIT_AUTHOR_EMAIL="fixture@example.invalid",
+    GIT_COMMITTER_NAME="Fixture",
+    GIT_COMMITTER_EMAIL="fixture@example.invalid",
+    GIT_AUTHOR_DATE="2026-01-01T00:00:00Z",
+    GIT_COMMITTER_DATE="2026-01-01T00:00:00Z",
+)
+
+import jobsworth
+from jobsworth.git_authority import LocalGitAuthority
+from jobsworth.policy_cache import GitProof, ProofError, collect_proof
+
+assert "site-packages" in Path(jobsworth.__file__).parts
+FIXTURES = {
+    "one/same.toml": b"first tree\n",
+    "two/same.toml": b"second tree\n",
+    "nested/deep.toml": b"deep tree\n",
+}
+
+
+def git(repo, *args, data=None, check=True):
+    argv = [
+        "/usr/bin/git",
+        "-c",
+        "core.hooksPath=/dev/null",
+        "-c",
+        "commit.gpgSign=false",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        str(repo),
+        *args,
+    ]
+    return subprocess.run(
+        argv, input=data, capture_output=True, timeout=15, check=check
+    )
+
+
+results = []
+for algorithm in ("sha1", "sha256"):
+    with tempfile.TemporaryDirectory(prefix="jobsworth-membership-") as directory:
+        repo = Path(directory)
+        git(repo, "init", "-q", "-b", "main", "--object-format=" + algorithm)
+        for path, data in FIXTURES.items():
+            target = repo / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        git(repo, "add", "--", ".")
+        git(repo, "commit", "-qm", "Fixture A")
+        commit_a = git(repo, "rev-parse", "--verify", "HEAD").stdout.decode().strip()
+        proof_a = collect_proof(
+            LocalGitAuthority(repo / ".git"), commit_a, tuple(FIXTURES)
+        )
+        rows = []
+        for path, expected in FIXTURES.items():
+            native = git(repo, "cat-file", "blob", commit_a + ":" + path).stdout
+            actual = proof_a.read_blob(commit_a, path, 1048576)
+            assert actual == native == expected
+            oid = (
+                git(repo, "rev-parse", "--verify", commit_a + ":" + path)
+                .stdout.decode()
+                .strip()
+            )
+            rows.append({
+                "path": path,
+                "blob": oid,
+                "sha256": hashlib.sha256(actual).hexdigest(),
+                "outcome": "native=proof=fixture",
+            })
+        assert (
+            rows[0]["blob"] != rows[1]["blob"]
+            and rows[0]["sha256"] != rows[1]["sha256"]
+        )
+        assert (
+            git(
+                repo, "cat-file", "blob", commit_a + ":missing.toml", check=False
+            ).returncode
+            != 0
+        )
+        try:
+            proof_a.read_blob(commit_a, "missing.toml", 1048576)
+        except ProofError as error:
+            missing = str(error)
+        else:
+            raise AssertionError("missing path admitted")
+        replacement = b"replacement\n"
+        replacement_oid = (
+            git(repo, "hash-object", "-t", "blob", "--stdin", data=replacement)
+            .stdout.decode()
+            .strip()
+        )
+        changed_objects = dict(proof_a.objects)
+        del changed_objects[rows[0]["blob"]]
+        changed_objects[replacement_oid] = ("blob", replacement)
+        changed_proof = GitProof(commit_a, changed_objects)
+        try:
+            changed_proof.read_blob(commit_a, rows[0]["path"], 1048576)
+        except ProofError as error:
+            replacement_rejection = str(error)
+        else:
+            raise AssertionError("replacement inherited old tree membership")
+        assert (
+            git(repo, "cat-file", "blob", commit_a + ":" + rows[0]["path"]).stdout
+            == FIXTURES[rows[0]["path"]]
+        )
+        changed_path = "nested/deep.toml"
+        updated = b"changed deep tree\n"
+        (repo / changed_path).write_bytes(updated)
+        os.environ.update(
+            GIT_AUTHOR_DATE="2026-01-02T00:00:00Z",
+            GIT_COMMITTER_DATE="2026-01-02T00:00:00Z",
+        )
+        git(repo, "add", "--", changed_path)
+        git(repo, "commit", "-qm", "Fixture B")
+        commit_b = git(repo, "rev-parse", "--verify", "HEAD").stdout.decode().strip()
+        proof_b = collect_proof(
+            LocalGitAuthority(repo / ".git"), commit_b, tuple(FIXTURES)
+        )
+        assert (
+            proof_b.read_blob(commit_b, changed_path, 1048576)
+            == git(repo, "cat-file", "blob", commit_b + ":" + changed_path).stdout
+            == updated
+        )
+        assert (
+            proof_a.read_blob(commit_a, changed_path, 1048576)
+            == git(repo, "cat-file", "blob", commit_a + ":" + changed_path).stdout
+            == FIXTURES[changed_path]
+        )
+        try:
+            proof_a.read_blob(commit_b, changed_path, 1048576)
+        except ProofError as error:
+            pin_rejection = str(error)
+        else:
+            raise AssertionError("A proof accepted B pin")
+        results.append({
+            "format": algorithm,
+            "A": commit_a,
+            "B": commit_b,
+            "paths": rows,
+            "missing": missing,
+            "replacement": replacement_rejection,
+            "wrong_pin": pin_rejection,
+            "old_A_retained": True,
+            "new_B_matches": True,
+        })
+        os.environ.update(
+            GIT_AUTHOR_DATE="2026-01-01T00:00:00Z",
+            GIT_COMMITTER_DATE="2026-01-01T00:00:00Z",
+        )
+print(
+    json.dumps(
+        {
+            "git": subprocess
+            .run(
+                ["/usr/bin/git", "--version"],
+                capture_output=True,
+                timeout=15,
+                check=True,
+            )
+            .stdout.decode()
+            .strip(),
+            "fixture_payloads": {
+                path: data.decode() for path, data in FIXTURES.items()
+            },
+            "results": results,
+        },
+        indent=2,
+    )
+)
+```
+
+## Separate C2 draft-removal witness (assessment 8191299370)
+
+The approved nonempty synthetic draft-ledger condition is retained,
+independently of PR #74's active-grant witness. No plan waiver or active-grant
+substitution is used. A separate public `acquire_authority` run used an actual
+local Git repository and a sibling private cache in the renewed leased scratch
+area. The original rationale-change regression remains unchanged.
+
+At A, the ledger contains exactly `DRAFT_REVOKE` and `DRAFT_RETAIN`, both
+`state = "draft"`. At B, only `DRAFT_REVOKE` is removed; the retained draft
+keeps B's ledger nonempty too. Every selection parses the original validated
+ledger bytes and asserts that its record list is nonempty and all records
+remain draft. No record is activated, no consumer grant is invented and no live
+policy changes. The authority identity is the inert
+`github.com/example/draft-policy` fixture.
+
+The run uses the installed qualified wheel's unchanged package bytes at source
+candidate `345b44c1d5005a79c4071d947eb1df360887970b`. Assertions are enabled.
+Every Git call is argv-based with a 15-second deadline. Git fixture identities
+and UTC dates are fixed. Cache bytes stay outside the Git tree. Pinned replay
+deliberately uses an absent source path after B, proving that its retained A is
+explicit cached pin behaviour rather than an accidental live lookup. All three
+statuses are `complete`, diagnostics are absent, and snapshot commit fields
+match the recorded commits.
+
+| Public selection                      | Snapshot/selected commit                   | Original validated draft IDs   | Revocation unchecked | Raw ledger SHA-256                                                 |
+| ------------------------------------- | ------------------------------------------ | ------------------------------ | -------------------- | ------------------------------------------------------------------ |
+| live A before removal                 | `f1e1def332b83faa16333aca341cc947870bec01` | `DRAFT_RETAIN`, `DRAFT_REVOKE` | `False`              | `eb601b9581e437c97a3b6557ea667bc6ca1a5626cbf503189c62149c8cee9cba` |
+| live B after removal                  | `2942d2b108904a0503e0a4f2e8dacf6679a70b6b` | `DRAFT_RETAIN`                 | `False`              | `ba52d5d6bdded550ba4f7c706a3a3b534ccd95a5daee75269e58df253e85187d` |
+| pinned A after removal, source absent | `f1e1def332b83faa16333aca341cc947870bec01` | `DRAFT_RETAIN`, `DRAFT_REVOKE` | `True`               | `eb601b9581e437c97a3b6557ea667bc6ca1a5626cbf503189c62149c8cee9cba` |
+
+Live B's bytes equal native `git cat-file blob B:ledger.toml`, contain only the
+retained ID and differ from A. Pinned A's entire snapshot equals the earlier
+live A snapshot, retains both IDs and exactly the same raw ledger bytes, and
+reports `revocation_unchecked = True`. This is the specified draft-record
+removal/revocation witness; it does not claim that a draft ever authorized a
+finding. The independent active-grant effect remains covered by PR #74.
+
+The first fixture attempt inherited a setgid directory bit from the shared
+scratch parent. The product correctly returned `unsafe-cache-directory`. The
+private fixture root was then explicitly configured with mode 0700 before
+creating children. No product permission check was altered or suppressed. The
+failed setup receipt is preserved separately. The successful raw receipt is
+leased `cache-draft-revocation.json`, with the exact driver below retained as
+`cache-draft-revocation.py`. Its fixture Git store and both raw cache
+generations remain in the same leased area. Runtime/test source hashes still
+match `f07b4d41102d4f242c973d69dd9659415b61156d5451a015f4d9b9bbfa32f780`.
+
+To reproduce, use the qualified installed-wheel Python and pass a private
+leased scratch directory as the sole argument. Formatting the driver preserved
+its complete Python AST. This is separate witness evidence, not an added unit
+test or a change to the 1750-line source allowance.
+
+```python
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+for key in list(os.environ):
+    if key.startswith("GIT_CONFIG_") or key in {
+        "GH_TOKEN",
+        "GITHUB_TOKEN",
+        "BASH_ENV",
+        "GIT_SSH",
+        "GIT_SSH_COMMAND",
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+    }:
+        os.environ.pop(key)
+lody = str(Path.home() / ".lody")
+os.environ["PATH"] = os.pathsep.join(
+    part
+    for part in os.environ.get("PATH", "").split(os.pathsep)
+    if part != lody and not part.startswith(lody + os.sep)
+)
+os.environ["GIT_SSH_COMMAND"] = "/usr/bin/ssh"
+os.environ.update(
+    GIT_AUTHOR_NAME="Fixture",
+    GIT_AUTHOR_EMAIL="fixture@example.invalid",
+    GIT_COMMITTER_NAME="Fixture",
+    GIT_COMMITTER_EMAIL="fixture@example.invalid",
+    GIT_AUTHOR_DATE="2026-01-01T00:00:00Z",
+    GIT_COMMITTER_DATE="2026-01-01T00:00:00Z",
+)
+
+from jobsworth.authority_modes import AuthorityRequest, acquire_authority
+from jobsworth.cache_files import ProofCache
+from jobsworth.git_authority import LocalGitAuthority
+
+if sys.flags.optimize:
+    raise SystemExit("assertions must be enabled")
+lease = Path(sys.argv[1]).resolve()
+work = Path(tempfile.mkdtemp(prefix="draft-revocation-", dir=lease))
+work.chmod(0o700)
+repo = work / "authority"
+repo.mkdir()
+
+
+def git(*args):
+    argv = [
+        "/usr/bin/git",
+        "-c",
+        "core.hooksPath=/dev/null",
+        "-c",
+        "commit.gpgSign=false",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        str(repo),
+        *args,
+    ]
+    return subprocess.run(argv, capture_output=True, timeout=15, check=True).stdout
+
+
+INDEX = b"""schema_version = 1
+namespace = "central"
+exception_files = ["ledger.toml"]
+[groups]
+[guardrails]
+allow_local_exceptions = false
+max_exception_days = 7
+max_local_exception_days = 7
+"""
+HEADER = """schema_version = 1
+document_type = "central-exceptions"
+namespace = "central"
+"""
+
+
+def draft(identifier):
+    return f'''[[exceptions]]
+id = "{identifier}"
+state = "draft"
+category = "misconfiguration"
+owner = "team:fixture"
+reviewed_by = "team:fixture"
+issue = "https://example.invalid/fixture"
+rationale = "Synthetic draft removal witness"
+removal_criteria = "Never activated; remove after witness"
+created_at = "2026-01-01T00:00:00Z"
+reviewed_at = "2026-01-01T00:00:00Z"
+expires_at = "2026-01-02T00:00:00Z"
+[exceptions.scope]
+kind = "global"
+[exceptions.match]
+identifier = "checkov:CKV_GHA_2"
+[exceptions.match.subject]
+type = "file"
+path = "ci.yml"
+content_digest = "sha256:{"0" * 64}"
+'''
+
+
+def record_ids(selection):
+    assert selection.status == "complete" and selection.snapshot is not None
+    document = next(
+        item for item in selection.snapshot.documents if item.path == "ledger.toml"
+    )
+    records = tomllib.loads(document.content.decode())["exceptions"]
+    assert records and all(item["state"] == "draft" for item in records)
+    return sorted(item["id"] for item in records), document.content
+
+
+ledger_a = (HEADER + draft("DRAFT_REVOKE") + draft("DRAFT_RETAIN")).encode()
+ledger_b = (HEADER + draft("DRAFT_RETAIN")).encode()
+git("init", "-q", "-b", "main", "--object-format=sha1")
+(repo / "index.toml").write_bytes(INDEX)
+(repo / "ledger.toml").write_bytes(ledger_a)
+git("add", "--", "index.toml", "ledger.toml")
+git("commit", "-qm", "Draft fixture A")
+commit_a = git("rev-parse", "--verify", "HEAD").decode().strip()
+authority = "github.com/example/draft-policy"
+cache = ProofCache(work / "cache")
+source = LocalGitAuthority(repo / ".git")
+request = AuthorityRequest("live", authority, "main", "index.toml")
+live_a = acquire_authority(request, source, cache)
+ids_a, bytes_a = record_ids(live_a)
+assert ids_a == ["DRAFT_RETAIN", "DRAFT_REVOKE"]
+assert live_a.commit == live_a.snapshot.commit == commit_a
+assert bytes_a == ledger_a == git("cat-file", "blob", commit_a + ":ledger.toml")
+assert not live_a.revocation_unchecked and live_a.diagnostic is None
+(repo / "ledger.toml").write_bytes(ledger_b)
+os.environ.update(
+    GIT_AUTHOR_DATE="2026-01-02T00:00:00Z", GIT_COMMITTER_DATE="2026-01-02T00:00:00Z"
+)
+git("add", "--", "ledger.toml")
+git("commit", "-qm", "Remove only the synthetic draft")
+commit_b = git("rev-parse", "--verify", "HEAD").decode().strip()
+assert commit_a != commit_b
+live_b = acquire_authority(request, source, cache)
+ids_b, bytes_b = record_ids(live_b)
+assert ids_b == ["DRAFT_RETAIN"]
+assert live_b.commit == live_b.snapshot.commit == commit_b
+assert bytes_b == ledger_b == git("cat-file", "blob", commit_b + ":ledger.toml")
+assert bytes_b != bytes_a and not live_b.revocation_unchecked
+pinned = acquire_authority(
+    AuthorityRequest("pinned", authority, commit_a, "index.toml"),
+    LocalGitAuthority(work / "absent-source"),
+    cache,
+)
+ids_pin, bytes_pin = record_ids(pinned)
+assert pinned.commit == pinned.snapshot.commit == commit_a
+assert ids_pin == ids_a and bytes_pin == bytes_a
+assert pinned.revocation_unchecked and pinned.diagnostic is None
+assert pinned.snapshot == live_a.snapshot
+rows = [
+    {
+        "selection": "live A before removal",
+        "mode": live_a.mode,
+        "commit": live_a.commit,
+        "ids": ids_a,
+        "revocation_unchecked": live_a.revocation_unchecked,
+        "ledger_sha256": hashlib.sha256(bytes_a).hexdigest(),
+    },
+    {
+        "selection": "live B after removal",
+        "mode": live_b.mode,
+        "commit": live_b.commit,
+        "ids": ids_b,
+        "revocation_unchecked": live_b.revocation_unchecked,
+        "ledger_sha256": hashlib.sha256(bytes_b).hexdigest(),
+    },
+    {
+        "selection": "pinned A after removal, source absent",
+        "mode": pinned.mode,
+        "commit": pinned.commit,
+        "ids": ids_pin,
+        "revocation_unchecked": pinned.revocation_unchecked,
+        "ledger_sha256": hashlib.sha256(bytes_pin).hexdigest(),
+    },
+]
+print(
+    json.dumps(
+        {
+            "candidate": "345b44c1d5005a79c4071d947eb1df360887970b",
+            "status": "PASS",
+            "nonempty_draft_only_at_A_and_B": True,
+            "removed_id": "DRAFT_REVOKE",
+            "retained_id": "DRAFT_RETAIN",
+            "A": commit_a,
+            "B": commit_b,
+            "selections": rows,
+            "fixture_directory": work.name,
+            "live_policy_changes": False,
+            "source_files_modified": False,
+        },
+        indent=2,
+    )
+)
+```
+
+## Normal-merge integration with the qualified composition predecessor
+
+The owner authorized ordinary merging of published PR #72 head
+`6200642eac58c5321a60f16e62f72f8e7a5074a0`, preserving both histories. The
+cache side is gated checkpoint `984493e8bdd6df339eb0aeb9ef4019745ea181b9`,
+which includes the separate C2 draft-removal receipt above. Recovery ref
+`refs/recovery/cache-5037-before-72-normal-merge` and verified leased bundle
+`cache-before-72-normal-merge-984493e.bundle` retain that exact state.
+
+Only the developer guide conflicted. Keep the incoming frozen AuthorityIndex
+projection explanation and the complete cache section; replace the obsolete
+raw-dictionary codec paragraph. Both user-guide and design changes merge
+without conflict. No cache source/test edits are made to resolve integration.
+The immediate predecessor for new task accounting is now PR #72's published
+head, while the older 5c663b5 receipts describe their actual former base.
+
+Requalify the actual merged working tree through sequential Make gates, raw
+DF12 and complete CodeScene delta. Use six pytest workers and a fresh private
+0700 tmpfs base directory for test data; retain the existing Hypothesis
+deadlines and all tests. Build outputs remain outside tmpfs. Replay the C2
+public-API fixture against the integrated source and qualify a newly built
+installed wheel before publishing the merge. No prior dependency qualification
+is substituted for these integrated results. Final merge identity, counts and
+receipts follow after verification.
+
+### Actual integrated qualification receipts
+
+The normal-merge working tree passes all sequential Make gates after one
+Markdown table-format repair. `make test` passes 419 tests with six workers and
+private mode-0700 tmpfs test data. Lint retains the full raw DF12 invocation
+covering all merged modules and runs duplication checks. Audit reports no known
+vulnerabilities. Strict staged CodeScene delta from predecessor
+`6200642eac58c5321a60f16e62f72f8e7a5074a0` reports no warnings; all nine cache
+task Python files score 10.00. The cache's nine-file source/test manifest
+remains unchanged. The task delta against the new predecessor is exactly 1750
+code lines, 93 counted documentation lines, zero configuration lines and 12
+non-plan files. ExecPlans remain excluded.
+
+The exact default-scope coverage run on private tmpfs passes 419 tests and
+measures 3991/4130 executable lines (96.63%), above the unchanged 96.04% floor.
+No test, scope or deadline is weakened. Branch instrumentation remains
+unverified despite its reported 94.03%, because the pytest hook warning
+persists. An earlier coverage command misread a pointer file and used disk;
+that receipt is auxiliary only, and the required tmpfs run was repeated with
+the literal directory path. Qualifying receipts are
+`/tmp/jobsworth-cache-coverage-integrated-tmpfs.out` and
+`/tmp/jobsworth-cache-coverage-integrated-tmpfs.xml`.
+
+The separate C2 draft-removal driver passes again against the actual merged
+source. It is also replayed through a newly built installed wheel, not an old
+prototype. Live A contains both drafts; live B contains only DRAFT_RETAIN;
+offline pinned A preserves both exact records/bytes and reports unchecked
+revocation. The native policy commits and raw digests match the earlier
+reproducible receipt, confirming the fixture itself is unchanged.
+
+An initially supplied artefact receipt reused the old wheel and resolved
+packaging 26.4 outside the lock. Direct ZIP inspection rejected it: the new
+typed modules were missing and authority source bytes differed. That receipt is
+not credited. A real `make build-release` then built the integrated tree with
+disk-backed build output. Runtime requirements were exported from `uv.lock` with
+`--locked --no-default-groups --no-emit-project`, installed with
+`--require-hashes` into a fresh environment, and the actual wheel installed with
+`--no-deps`. Packaging is exactly the locked 26.3, alongside Cuprum 0.2.0b2,
+Cyclopts 4.25.2 and semantic-version 2.10.0. All 23 packaged Python modules are
+byte-identical to the merged working tree; the new authority transaction and
+policy-match modules are present.
+
+The actual integrated wheel SHA-256 is
+`67db2590f75268882da669c729899ae2d4c2f6d4a66676093b46b11200064ebb`.
+Outside-checkout imports resolve to site-packages, both new typed modules
+import, CLI help succeeds and the complete C2 draft-removal driver passes. The
+installed-wheel C2 receipt is leased
+`cache-draft-revocation-actual-wheel.json`; build/locked install logs use
+`/tmp/cache-actual-integration-*.out`. Earlier wheel SHA 68683f9 is historical
+and is not the integrated artefact. Package manifest SHA-256 follows:
+`e1b5f768110e49485e54ae3403184a2e3d43ca6d8daadbeb6df197ea54a1c30f`.
+
+Final normal-merge commit identity and remote readback follow local receipts.
+Both original parent histories remain intact. No remote authority transport,
+published release, consumer migration or full branch proof is claimed.
+
+An independent verifier confirms the actual integrated wheel's 23 package
+modules match both the merged source and installed site-packages byte for byte.
+The fresh environment's locked versions match the exported requirements;
+`uv pip check` reports 12 packages compatible. Receipt:
+`/tmp/cache-actual-integration-independent.out`. The stale old-wheel receipt is
+explicitly rejected, not silently relabelled. PR #74's active-grant integration
+will replay on this newly published cache merge under the lead's sequencing;
+its earlier immutable receipt retains its original e712f4b base.

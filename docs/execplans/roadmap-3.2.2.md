@@ -17,8 +17,8 @@ immutable Ledger and Grant types in jobsworth/policy.py. Composition consumes
 these existing types, retaining each full Grant in its result, and calls the
 scope matcher with the caller-supplied context. No comparable completed
 composition plan exists. Initial predecessor checkpoint was 42041fc. The final
-implementation is based on published scopes
-f0d43549b967fa273f01a44abc8da2218d6f5b6a.
+implementation integrates published scopes
+06435041553feb36a2d0336fdd94ec18fbc6d969 through a normal merge.
 
 ## Conformance basis
 
@@ -354,3 +354,38 @@ final restack receipt commit follows narrow documentation checks and is
 published with the explicit lease bound to ad7ce68. Logs use
 /tmp/*-jobsworth-3.2.2-restack830c3.out and the coverage XML is
 /tmp/jobsworth-composition-coverage-restack830c3.xml.
+
+Revision note, 2026-12-29. Typed authority integration uses a normal merge to
+preserve all published ancestry. The provisional authority-only merge was not
+committed; its intended adapter and fixture edits were saved before abort. The
+final merge parent is qualified scopes 0643504, which already contains normal
+authority merge e0bcbf8. Conflicts adopt the upstream authority wiring, index
+codec and transaction unchanged. Both user-guide additions are retained. The
+child snapshot adapter now projects required flattened AuthorityIndex fields
+into the existing pure Guardrails value. The obsolete raw dictionary codec API
+is removed, with no aliases or duplicate interpretation. The composition
+fixture drops the removed Grant location field. Positive control witnesses
+acquire complete index and ledger bytes through the real public transaction
+using the existing MemoryAuthority fixture; malformed controls and unknown-cap
+cases mutate required original bytes and must still fail before projection. All
+case intentions remain, including absent caps and huge integer ceilings. Later
+immutable-byte replay decodes separately; once-only decoding is an
+acquisition-transaction invariant. Full qualification will use six workers and
+an executable tmpfs test root before the normal merge is committed.
+
+Revision note, 2026-12-29. Normal-merge integration is qualified against scopes
+06435041553feb36a2d0336fdd94ec18fbc6d969. All Make gates pass and 349 tests
+pass with six workers and an executable tmpfs test root. The initial DF12
+preference for a match statement in a new negative control was repaired before
+qualification. SlipCover records 3078/3201 lines (96.16 percent), above the
+unchanged 96.04 floor. Branch measurements remain unverified because of the
+known pytest hook warning. CodeScene reports 10.00 on all eight selected files
+and no delta issues against the exact scopes parent. No source or gate settings
+were weakened. Net task code is 911/1200 lines in six files; guide changes are
+39/180 lines and configuration remains unchanged. The final normal merge
+preserves first parent 5c663b5 and second parent 0643504. Durable receipts are
+in the leased composition-receipts sidecar; logs use
+/tmp/*-jobsworth-3.2.2-typed-normal3.out and the XML is
+/tmp/jobsworth-composition-coverage-typed-normal3.xml. Roadmap completion
+remains unchecked pending the separately assigned occurrence and scanner
+integration.

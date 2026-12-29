@@ -2,9 +2,10 @@
 
 Status is COMPLETE for local M1 implementation and verification. Hosted
 acceptance, formal review and merge remain with the lead and are pending.
-Branch is `roadmap-1.2.2`, based on `roadmap-1.2.1` at
-`e43c24159dd918882cb89b57fa463d73ea37bfd7`. The frozen implementation head is
-`561f5c3c6b129fcb9a26c7de7e437b542830c6b8`. This plan is
+Branch is `roadmap-1.2.2`. The frozen reviewed merge tree is
+`b48ad4b2c0b8663e27a91d7dcaa2923f5071a637`, with first parent
+`f8ae9b126f5133908f7aa3f9a63c7f7e3a5a16c2` and typed-schema parent
+`62c74b2b21285dfd4136c38b52335a6328bfd1ad`. This plan is
 `docs/execplans/roadmap-1.2.2.md`.
 
 ## Purpose and context
@@ -20,8 +21,8 @@ immutable `LifecycleTimes`, immutable `LifecycleResult` and
 `evaluate_lifecycle`. Unit boundaries, Gregorian integer-oracle properties, and
 BDD scenarios live in `tests/test_lifecycle.py`,
 `tests/test_lifecycle_properties.py`, `tests/test_lifecycle_behaviour.py` and
-`tests/features/policy_lifecycle.feature`. Local gates pass with 167 tests and
-96.89 percent line coverage. The frozen predecessor provides the real typed
+`tests/features/policy_lifecycle.feature`. Local gates pass with 194 tests and
+96.24 percent line coverage. The frozen predecessor provides the real typed
 schema through `jobsworth.toml_adapter.decode_document` and `check_documents`,
 with immutable models in `jobsworth.policy`. Grants retain validated timestamp
 strings. The lifecycle operation takes explicit aware datetimes. Later audit
@@ -30,7 +31,7 @@ orchestration owns conversion and exact matching.
 The scaffold at `560fa553` was the historical starting point. The initial
 planning and replay notes below record that history. They do not describe the
 current implementation state. No previous lifecycle ExecPlan budget history was
-available when the initial limits were set. The implementation uses 441 net
+available when the initial limits were set. The implementation uses 468 net
 code lines in five files, zero configuration lines and 22 net documentation
 lines in three files, with the ExecPlan excluded.
 
@@ -39,8 +40,8 @@ lines in three files, with the ExecPlan excluded.
 The basis is roadmap task 1.2.2 in `docs/roadmap.md`, design section 4 in
 `docs/jobsworth-design.md`, G1 and G3 in `docs/terms-of-reference.md`, and
 accepted ADR 0001 in `docs/adrs/adr-0001-scanner-and-policy-boundary.md`. The
-frozen conformance base is `e43c24159dd918882cb89b57fa463d73ea37bfd7`, and the
-implementation head is `561f5c3c6b129fcb9a26c7de7e437b542830c6b8`. G3 and
+frozen conformance base is `62c74b2b21285dfd4136c38b52335a6328bfd1ad`, and the
+reviewed merge tree is `b48ad4b2c0b8663e27a91d7dcaa2923f5071a637`. G3 and
 design section 4 map to milestone M1 and tests of the exact exclusive expiry
 boundary. G1 maps to preservation of identity and ownership through the
 evaluator input rather than any invented grant.
@@ -97,21 +98,20 @@ components and offsets into integer microseconds for the oracle without reusing
 the production datetime comparison pathway. Generate separate eligible and
 ineligible classes without rejection filters. Record witness counts for each
 class and include distinct nonzero offsets representing identical instants.
-Exercise each individual false conjunct. The predecessor parser currently
-validates dictionaries without a shared grant type. Introduce a frozen
-lifecycle input value containing state and three aware instants, validating UTC
-representability on construction. This input establishes the temporal
-representation invariant while the predecessor owns full policy validation.
-Finalize the module path, structured result and deterministic reason ordering
-after its schema is frozen. Naive or UTC-overflowing instants produce explicit
-invalid-input diagnostics at the caller boundary. Schema parsing must reject
-leap seconds and precision finer than microseconds to avoid normalization that
-silently rounds expiry. Use a seeded local mutation changing `< expires_at` to
-`<= expires_at` and require the exact expiry test to fail for its stated
-assertion. Discard the mutation after capturing evidence. Finite tests and
-property tests give sampled evidence, with the conjunction proof sketch
-explaining the complete predicate. A standalone Rust model adds no material
-benefit here. Verus is therefore deferred for this task.
+Exercise each individual false conjunct. The predecessor exposes typed policy
+models through `jobsworth.toml_adapter`. Its grants retain validated timestamp
+strings. `LifecycleTimes` separately validates three aware, UTC-representable
+datetime values and stored state. `LifecycleResult` retains stable reasons.
+This input establishes the temporal representation invariant while the
+predecessor owns full policy validation. Naive or UTC-overflowing instants
+produce explicit invalid-input diagnostics at the caller boundary. Schema
+parsing must reject leap seconds and precision finer than microseconds to avoid
+normalization that silently rounds expiry. Use a seeded local mutation changing
+`< expires_at` to `<= expires_at` and require the exact expiry test to fail for
+its stated assertion. Discard the mutation after capturing evidence. Finite
+tests and property tests give sampled evidence, with the conjunction proof
+sketch explaining the complete predicate. A standalone Rust model adds no
+material benefit here. Verus is therefore deferred for this task.
 
 ## Milestone M1
 
@@ -132,9 +132,10 @@ Feature: Evaluate grant lifecycle at one explicit instant
     Given a valid active grant whose review precedes its expiry
     When its lifecycle is evaluated exactly at expiry
     Then the grant is temporally ineligible with an expiry reason
+
   Scenario: Draft grants remain ineligible before expiry
     Given a valid draft grant whose review precedes its expiry
-    When its lifecycle is evaluated
+    When its lifecycle is evaluated between review and expiry
     Then the grant is temporally ineligible with a draft reason
 ```
 
@@ -360,3 +361,92 @@ sound, and found no remaining local M1 gap. The reviewed documentation closes
 the stale status/context findings. This appended confirmation records that
 verdict without changing the reviewed contract or code. Hosted acceptance and
 merge readiness remain outside this receipt and pending with the lead.
+
+Revision note, 2026-12-29. Assessment 8186418089 identified a valid remaining
+plan omission. The mixed calendar class included ineligible examples but did
+not provide the separately constructed ineligible generator promised above.
+Added five generated classes isolating draft, withdrawn, reversed creation /
+review ordering, future review and exact expiry. Each directly constructs valid
+aware inputs using integer offsets and positive gaps, without `filter` or
+`assume`. Every class checks its sole reason, ineligibility and repeated-input
+determinism. Existing eligible, calendar, mixed-offset, boundary and BDD tests
+remain. Corrected the verification section's draft-era dictionary-parser
+wording to the current typed predecessor API. Full qualification, witness
+counts and a fresh frozen expert receipt precede publication.
+
+The obligation audit maps I1 to repeated-input assertions in every constructive
+ineligible class and the pure four-condition evaluator. I2 and L1 use the
+independent Gregorian oracle, named false-conjunct truth table and constructive
+eligible/ineligible classes. I3 and L2 use mixed-offset full-result equality,
+the cross-month leap-day witness and both valid and overflowing extrema. I4
+uses exact-expiry, one-microsecond-before and isolated-expiry witnesses plus
+the previously rejected comparator mutation, whose production predicate is
+unchanged. Invalid state and naive timestamps have rejection tests. The BDD
+text above now matches the executable feature exactly. Every mandatory living
+section and every M1 scope exclusion has been reconciled. No scanner, complete
+occurrence matching, central policy or lifetime ceilings were introduced.
+
+Revision note, 2026-12-29. Final qualification passes all seven Make gates, 172
+tests and clear CodeScene staged analysis. Each constructive ineligible class
+(draft, withdrawn, reversed creation/review, future review, expiry) produced
+100 passing examples with zero invalid draws, totalling 500 direct ineligible
+witnesses. The constructive eligible and mixed-offset classes each passed 100
+examples with zero invalid draws. The mixed calendar class passed 100 examples,
+observed both outcomes, and retains explicit eligible witnesses. Counts are in
+`/tmp/property-stats-jobsworth-1.2.2-ineligible.out`. Line coverage is
+1516/1566 (96.81 percent), above the 96.04 percent floor. Branch
+instrumentation retains its documented limitation. All new receipts are
+retained with SHA-256 digests in `ineligible-local-logs.json` in the leased
+marathon evidence area. That manifest's SHA-256 is
+`d8fabfd21694ae002917e3069d42b534d26cafa25ca4fa0feb49ae8ff5c1ddc1`.
+
+Fresh independent expert review returned **clear for full local M1 acceptance**
+on base `e43c24159dd918882cb89b57fa463d73ea37bfd7`, parent head
+`1202f4079479d80b08cd481b6ad7e8ba6a24a34e`, proposed immutable tree
+`887feca1489b94973b2b96b69956fe9151049d1e` and reviewed plan blob
+`0e98bff10dd758cf049971f63f6e961fa1d9f164`, through context pack `pk_z2o46c4u`
+revision 4. The expert verified the exact staged tree and source blobs, all
+gate and witness-count receipts, every I1-I4 and L1-L2 obligation, individual
+falsifiers, oracle, extrema and overflow witnesses, deterministic replay, BDD
+synchronization and scope exclusions. No local M1 omission remains. This
+receipt applies to the new property-test blob
+`645cb4dc708cd95eb884c0fccf848cb8081df7b3`; runtime code remains unchanged.
+Final receipt and count updates change plan metadata only. Hosted acceptance
+remains separate. Final accounting is 468 net code lines across five files,
+zero configuration lines and 22 net documentation lines across three files,
+with the plan excluded. All category limits hold.
+
+Revision note, 2026-12-29. Integrated parent schema 62c74b2 by a normal merge
+into the existing child, preserving all prior ancestry for descendants. Only
+the two guides conflicted. Retained all parent guide paragraphs and both full
+child lifecycle sections, with schema paragraphs before lifecycle headings. New
+parent descriptions supersede their older inherited policy descriptions. No
+stash operation was used and no unrelated stash-applied files remain. Recovery
+bundle of f8ae9b1 was verified before merging. Lifecycle runtime and tests are
+unchanged. Renewed qualification uses six pytest workers and tmpfs temporary
+test data, including DF12 linting and default-scope line coverage. Fresh frozen
+review and all local receipts precede the merge commit and ordinary gated push.
+
+Revision note, 2026-12-29. Normal-merge qualification retained exact staged
+tree b48ad4b before and after the full run. All seven Make gates passed,
+including DF12 linting. Tests passed 194 cases with six workers and temporary
+data in tmpfs. Default-scope coverage also used six workers and reports
+1663/1728 covered lines (96.24 percent), above the 96.04 percent floor.
+CodeScene staged analysis reports no issues. The branch-instrumentation and
+local ShellCheck limitations remain explicit. Ten raw log/XML receipts and a
+SHA-256 manifest are retained under `lifecycle-receipts/merge-62c` in the
+leased marathon evidence area. Manifest SHA-256 is
+`c77422a834efc092db712396d7fd0dc8e2b2a9f5539f0a763e5006a2355a57ef`.
+
+Fresh independent expert review through context pack `pk_ajanleiy`, revision 4,
+returned **clear for full local M1 acceptance** on exact merge tree
+`b48ad4b2c0b8663e27a91d7dcaa2923f5071a637` and reviewed plan blob
+`8c67225d687451bbc12c4d633176e7572434c6e8`. The expert verified the frozen
+source and typed-policy integration, full guide preservation, unchanged tree
+through qualification, all gate receipts and coverage. Prior constructive
+ineligible evidence remains applicable because the lifecycle and its tests are
+unchanged: each of the five strata has 100 passing examples and zero invalid
+draws. No local M1 gap remains. Hosted acceptance remains separate. These final
+plan-receipt updates change no source or tests. The merge commit retains both
+parents and all descendant ancestry, and will be published by an ordinary
+fast-forward push after narrow documentation gates pass.

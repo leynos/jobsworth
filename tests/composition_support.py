@@ -1,10 +1,16 @@
 """Shared immutable policy witnesses and explicit composition context builders."""
 
 import dataclasses
+import typing as typ
 
 from jobsworth import policy
 from jobsworth import policy_scopes as scopes
+from jobsworth.authority import acquire_snapshot
 from jobsworth.policy_composition import CompositionContext, Guardrails
+from tests import test_authority as authority_fixtures
+
+if typ.TYPE_CHECKING:
+    from jobsworth.authority_types import AuthoritySnapshot
 
 CONTEXT = scopes.ScopeContext(
     "github.com/example/project", ".", "cargo-v1", "github.com/example/project"
@@ -30,7 +36,6 @@ GRANT = policy.Grant(
         "registry+https://example.invalid",
         ("1.0.0",),
     ),
-    "/exceptions/0",
 )
 
 
@@ -82,3 +87,35 @@ LOCAL_GRANT = dataclasses.replace(
     GRANT, scope=policy.Scope("local", (".",), ("cargo-v1",))
 )
 LOCAL_LEDGER = make_ledger((LOCAL_GRANT,), namespace="local", is_local=True)
+
+
+def acquired_snapshot(
+    *, allow_local: bool = True, max_days: int = 7, max_local_days: int = 9
+) -> AuthoritySnapshot:
+    """Acquire original index and ledger bytes through the real public transaction.
+
+    Returns
+    -------
+    AuthoritySnapshot
+        A complete snapshot with explicitly selected controls.
+    """
+    content = (
+        authority_fixtures.INDEX
+        .replace(
+            b"allow_local_exceptions = true",
+            b"allow_local_exceptions = " + str(allow_local).lower().encode(),
+        )
+        .replace(
+            b"max_exception_days = 90", f"max_exception_days = {max_days}".encode()
+        )
+        .replace(
+            b"max_local_exception_days = 30",
+            f"max_local_exception_days = {max_local_days}".encode(),
+        )
+    )
+    source = authority_fixtures.MemoryAuthority({
+        "index.toml": content,
+        "first.toml": authority_fixtures.LEDGER,
+        "second.toml": authority_fixtures.LEDGER,
+    })
+    return acquire_snapshot(source, "main", "index.toml")

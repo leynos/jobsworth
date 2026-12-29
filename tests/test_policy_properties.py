@@ -1,4 +1,9 @@
-"""Generated policy invariants; ``path('.', '/')`` admits a target root."""
+"""Generate invariants for policy admission and pure field contracts.
+
+Counter and path-segment oracles exercise policy and policy_values independently
+of the TOML codec. Name cases verify codec-produced identities stay unchanged.
+For example, ``path('.', '/')`` admits a target root.
+"""
 
 import collections
 import datetime as dt
@@ -6,9 +11,11 @@ import datetime as dt
 import hypothesis
 import hypothesis.strategies as st
 import pytest
+from test_policy_documents import PACKAGE
 
-from jobsworth.policy import admit_ids
+from jobsworth.policy import Ledger, PolicyViolationError, admit_ids
 from jobsworth.policy_values import InvalidDocumentError, path, repository, timestamp
+from jobsworth.toml_adapter import check_documents, decode_document
 
 ID = st.tuples(st.sampled_from(("local", "central")), st.sampled_from(("A", "B", "C")))
 type QualifiedId = tuple[str, str]
@@ -30,7 +37,7 @@ def test_ids(ids: list[QualifiedId], prior: list[QualifiedId]) -> None:
         seen = set(before)
         try:
             admit_ids(ordered, seen)
-        except InvalidDocumentError:
+        except PolicyViolationError:
             assert not expected, "Unexpected rejection"
             assert seen == before, "Reject changed ID state"
         else:
@@ -115,3 +122,46 @@ def test_repositories(mutation: str, host: str, owner: str, name: str) -> None:
     with pytest.raises(InvalidDocumentError) as error:
         repository(malformed, "/repository")
     assert error.value.location == "/repository", "Repository rejection must be static"
+
+
+@pytest.mark.parametrize(
+    ("ecosystem", "name", "accepted"),
+    [
+        ("cargo", "***", False),
+        ("cargo", "Δelta_\u00b5", True),
+        ("cargo", "Crate_Name", True),
+        ("python", "Friendly_Bard", False),
+        ("python", "friendly--bard", False),
+        ("python", "friendly-bard", True),
+        ("pypi", "_name", False),
+        ("npm", "@Scope/LegacyPkg", True),
+        ("npm", "two/parts", False),
+        ("npm", "space name", False),
+        ("npm", "LegacyPkg", True),
+        ("npm", "@scope/", False),
+        ("pnpm", "@scope/pkg", True),
+        ("bun", "@Scope/Pkg", True),
+        ("go", "github.com/Owner/Module/v2", True),
+        ("go", "gopkg.in/yaml.v2", True),
+        ("go", "example/../path", False),
+        ("go", "github..com/mod", False),
+        ("go", "example/CON", False),
+        ("go", "example/EXAMPL~1", False),
+        ("go", "/absolute", False),
+    ],
+)
+def test_package_name_identity(ecosystem: str, name: str, *, accepted: bool) -> None:
+    """Native identities remain exact and invalid names have static diagnostics."""
+    document = PACKAGE.replace('ecosystem = "cargo"', f'ecosystem = "{ecosystem}"')
+    document = document.replace('name = "example"', f'name = "{name}"')
+    errors = check_documents([document])
+    expected = (
+        [] if accepted else [("invalid_name", "/exceptions/0/match/subject/name")]
+    )
+    assert [(error.code, error.location) for error in errors] == expected, (
+        "Wrong name admission"
+    )
+    if accepted:
+        model = decode_document(document)
+        assert isinstance(model, Ledger), "Expected a decoded ledger"
+        assert model.grants[0].match.name == name, "Name spelling must remain exact"

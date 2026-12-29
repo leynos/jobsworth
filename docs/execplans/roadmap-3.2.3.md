@@ -1,10 +1,11 @@
 # Verify policy authority and lifecycle interactions (3.2.3)
 
-Status COMPLETE for the assigned local verification plateau after replay onto
-published cache repair `e712f4bdbfbdeac946b6677f1daa65ab00e7c17a`. The prior
-local plateau was published as `9f3c6bbbd36236b45d74040fe37fa1885b733d95`. Its
-receipts remain historical evidence. The current replay preserves both guide
-sections and uses the actual parent command and structured incomplete results.
+Status COMPLETE for the assigned local verification plateau after ordinary
+integration of published cache predecessor
+`3e4ca38de9e62f643785b49d544fc5c2d7fa2d89`. The previously qualified child head
+`260e6c8e61bcdee081acc26c2926ca48cab24569` remains a preserved parent. Both
+histories and prior receipts survive. Full gates qualify the combined candidate
+described below.
 
 ## Purpose and context
 
@@ -402,3 +403,35 @@ seeded faults all remain qualified. No production policy or scanner was used.
 The roadmap checkbox remains pending for remote transport and audit integration
 outside this assigned local policy plateau. Final publication uses an exact
 lease on the previously published PR head. Hosted review remains with the lead.
+
+Revision note, 2026-12-29. The lead authorized an ordinary merge of published
+cache head 3e4ca38, which incorporates the typed authority predecessor. Live
+SSH lookup and fetch confirmed that exact remote head before integration. The
+clean child head was preserved under refs/recovery/e2e-5037-before-typed-merge
+with a verified recovery bundle in leased e2e-draft/typed-parent-merge. No
+stash, force or history rewrite is used. The merge is conflict-free and
+preserves both guide sections and existing child tests without changes. Full
+sequential gates, coverage and exact CodeScene delta must qualify this combined
+tree. Test inputs use a fresh private tmpfs directory with six workers and the
+unchanged Hypothesis deadline. Prior qualification remains scoped to its exact
+historical candidate.
+
+Revision note, 2026-12-29. The combined typed-predecessor candidate passes all
+30 focused cases and all 449 full-suite tests. All sequential Make gates pass.
+Raw DF12 invocation includes the typed modules and all five child modules. Line
+coverage is 4480/4652 lines, or 96.30 percent, above the unchanged 96.04 floor.
+Branch coverage remains unverified because of the recorded pytest hook warning.
+Logs use /tmp/*-jobsworth-3.2.3-typed-merge.out, and coverage XML is
+/tmp/jobsworth-policy-e2e-coverage-typed-merge.xml. All five child modules
+retain CodeScene 10.00. Raw staged delta reports a fixed complexity issue in
+GitCommands.run, improving 9.68 to 10.00, with no new issue. The update notice
+is informational. These raw results were inspected rather than inferred from
+exit status.
+
+No child test needed changing. Against the immediate predecessor, accounting
+remains 955 net code lines in six files, zero configuration lines and 31 net
+prose lines in two files. The ExecPlan is excluded. No file exceeds the code
+size limit. The fresh private tmpfs test inputs use six workers and the same
+Hypothesis deadline. Prior parent and child receipts remain intact, scoped to
+their respective candidates. Final plan formatting, Markdown and Mermaid gates
+precede the ordinary merge commit and push. No PR metadata is changed.

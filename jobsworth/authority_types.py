@@ -11,6 +11,9 @@ import typing as typ
 
 from jobsworth import policy_values as fields
 
+if typ.TYPE_CHECKING:
+    from jobsworth.policy import Ledger
+
 OBJECT_LIMIT = 1024 * 1024
 TOTAL_LIMIT = 8 * OBJECT_LIMIT
 MAX_LEDGERS = 128
@@ -32,6 +35,30 @@ class AuthorityObjects(typ.Protocol):
 
     def read_blob(self, commit: str, path: str, limit: int) -> bytes:
         """Read a regular blob after enforcing its byte limit before capture."""
+        ...
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class AuthorityIndex:
+    """Admitted index values with explicitly configured central guardrails."""
+
+    namespace: str
+    exception_files: tuple[str, ...]
+    groups: tuple[tuple[str, tuple[str, ...]], ...]
+    allow_local_exceptions: bool
+    max_exception_days: int
+    max_local_exception_days: int
+
+
+class AuthorityDocumentDecoder(typ.Protocol):
+    """Admit original bytes once per acquisition into immutable policy values."""
+
+    def decode_index(self, content: bytes) -> AuthorityIndex:
+        """Decode an index, for example original bytes from index.toml."""
+        ...
+
+    def decode_ledger(self, content: bytes) -> Ledger:
+        """Decode a ledger, for example original bytes from grants.toml."""
         ...
 
 

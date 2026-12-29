@@ -1,6 +1,6 @@
 # Admit a selected Python lock inventory (2.2.1)
 
-Status: Approved for planning and execution by the owner. Reviewed.
+Status: Inventory implementation locally qualified. Integration pending.
 
 ## Purpose / big picture
 
@@ -33,9 +33,10 @@ as untrusted and return bounded diagnostic codes without raw source values.
 ## Progress
 
 - [x] 2026-12-29. Reconcile design, dependencies and Ghillie input shapes.
-- [ ] Review and publish this checkpoint.
-- [ ] Implement and qualify admission, traversal and failure controls.
-- [ ] Replay Ghillie and record publication evidence.
+- [x] Review and publish this checkpoint.
+- [x] Implement and qualify admission, traversal and failure controls.
+- [x] Replay Ghillie and record local evidence.
+- [ ] Qualify hosted checks and integration.
 
 ## Surprises & discoveries
 
@@ -55,7 +56,7 @@ availability or lock regeneration equivalence.
 
 ## Outcomes & retrospective
 
-Pending implementation. No consumer gate or production policy changes.
+Ghillie replay and 61 focused cases passed. See the final receipts below.
 
 ## Context and orientation
 
@@ -142,3 +143,56 @@ The TOML adapter consumes bytes. Pure selection performs no I/O.
 
 Revision 2 incorporates binding and bounds review and records the independent
 inventory boundary and early Ghillie probe.
+
+## Real input witness
+
+Ghillie commit `c5ef8f02139440b57bda5f9dcd87271016dcc667` supplied the
+following exact SHA-256 digests.
+
+- pyproject.toml
+  `03e0326b30b6fd2be0a01cf4724ab8554eda0cb2de742a94dbfeac1360e16467`
+- uv.lock
+  `c3cfc465d903f7b59053ccaedf31267dbe088c0ba613be5cd2dee291330aec46`
+
+Run admit_python twice per selection with CPython 3.14.0 on x86_64. Set
+platform release and version to 1. Linux uses posix and linux. Windows uses nt
+and win32. Compare each package against the locked name, version and source.
+Independently seed each root edge set and add transitive names until stable,
+including greenlet on both platforms and the two Windows-only dependencies only
+on Windows. The dev extra asyncpg also has a direct dev edge. Synthetic tests
+separately require a unique extra dependency.
+
+| Target  | Groups          | Selected | Excluded |
+| ------- | --------------- | -------: | -------: |
+| Linux   | Runtime         | 26       | 31       |
+| Linux   | Runtime and dev | 55       | 2        |
+| Windows | Runtime         | 27       | 30       |
+| Windows | Runtime and dev | 57       | 0        |
+
+All four inventories agreed on direct and transitive memberships with zero
+unsupported records. The editable root is outside these totals. Runtime Git
+identity femtologging used `691a73962df8f99308a82348d99c4f707c245e63`.
+Development Git identity hecate used
+`46f8c8798e7a80a3a1ab5a13c2a000a4423ffc12`. Changing one manifest Git revision,
+lock fragment agreement, generation, registry to local path or direct version
+constraint each yielded the expected error and no packages. Leased evidence
+contains uv-pilot.py and uv-controls.py. These checks cover inventory only. No
+package was installed from either input.
+
+## Local qualification
+
+Revision 3, 2026-12-29. The entry point initially failed to import. Focused
+controls then exposed a missing extra marker context on ordinary dependencies
+and a malformed registry host. Both regressions now pass. The complete
+candidate passed make fmt, check-fmt, lint, typecheck, test, audit,
+markdownlint and nixie. Staged CodeScene delta is clear. Two workers with
+private memory-backed test data passed 510 tests after earlier inherited
+Hypothesis deadline failures on shared resources. No deadline changed.
+SlipCover 1.1.0 reported 96.23 percent line coverage. Its pytest hook warning
+leaves branch instrumentation unverified. Local actionlint omits ShellCheck
+integration. Hosted checks remain pending.
+
+The implementation adds 1,089 code and feature lines and 52 guide lines across
+nine non-plan files. No runtime dependency changed. Qualification logs have
+prefix /tmp/uv221-fifth-. The scanner and audit prerequisites remain
+outstanding. A selected package alone cannot determine a grant.

@@ -271,3 +271,58 @@ A cached grant still expires at its exact recorded UTC instant. Central removal
 of one grant and a local withdrawal naming that grant each leave other
 overlapping grants visible. Temporal eligibility and composition alone do not
 establish that a specific audit occurrence is accepted.
+
+## Python inventory admission
+
+Use `jobsworth.python_profile.admit_python` with the raw bytes of
+`pyproject.toml`, the raw bytes of `uv.lock`, and an explicit
+`packaging.markers.Environment` containing all eleven target values. The
+optional fourth argument is a frozen set of group names. Runtime dependencies
+are always selected. For example, `frozenset({"dev"})` adds the development
+group. A package reached from both roots records both memberships. Inspect
+`direct_groups` for direct requirements and `extras` for the union of selected
+extra activations.
+
+The supported input is a single static project with an editable root at `.`,
+lock version 1 revision 5, one record per canonical package name and matching
+Python constraints. Registry sources require HTTPS. Git sources require an
+HTTPS URL with the same full commit in the revision and fragment. Direct Git
+requirements must explicitly pin that commit. Other local sources, workspaces,
+dynamic declarations, root extras, multiple version candidates, source
+overrides and unknown groups are unsupported. Group entries must be individual
+requirement strings. Specify the target environment independently of the
+machine running Jobsworth.
+
+A successful result contains sorted packages and both input SHA-256 digests. On
+failure, `error` contains a stable code and `packages` is empty. Treat this as
+incomplete coverage. An inventory alone cannot establish audit coverage,
+advisory applicability, artefact availability or lock regeneration parity. The
+library performs no installation, fetching or execution.
+
+## npm and pnpm workspace inventories
+
+The Python library accepts supplied npm package-lock generation 3 and pnpm lock
+generation 9. Use `jobsworth.js_inventory.admit_npm(manifests, lock)` or
+`admit_pnpm(manifests, lock, workspace)`. Supply bytes for the lock and pnpm
+workspace YAML. Map each directory, including `.` for the root, to its
+package.json bytes. The caller must supply the complete manifest inventory. For
+example, a single package can use `{".": manifest_bytes}` and omit the pnpm
+workspace argument.
+
+Rows retain the workspace, category, installed slot, package name, exact
+version, declared tarball URL and integrity string. A package reached from both
+development and runtime dependencies has two rows. A nonempty `errors` tuple
+means the result is incomplete. Missing sources, integrity declarations,
+orphaned slots and missing edges permit inspection of known rows. Malformed
+documents, stale declarations, ambiguous owners and unsupported versions reject
+the inventory atomically.
+
+The admitted subset permits literal directories and terminal single-level
+wildcards such as `apps/*`. Direct selectors support full SemVer versions,
+caret or tilde followed by a full version, and `*`. Peer contexts, aliases,
+local dependency selectors, overrides, optional or platform-dependent packages
+and registry URLs with credentials or queries are unsupported. npm workspace
+links establish ownership only. Missing explicit pnpm tarball URLs remain
+unknown even when integrity metadata is present. No registry is inferred. The
+library does not install dependencies, verify downloaded bytes or supply an
+audit verdict.

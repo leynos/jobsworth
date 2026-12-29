@@ -1,6 +1,6 @@
 # Admit npm and pnpm workspace inventories (4.1.2)
 
-Status: Approved for execution by the owner, pending team challenge.
+Status: Locally qualified library. Hosted assessment pending.
 
 ## Purpose / big picture
 
@@ -37,9 +37,9 @@ packages. Missing resolved sources must remain visible.
 ## Progress
 
 - [x] 2026-12-29 22:41 UTC. Check dependencies and fast-forward to 6274add.
-- [ ] Challenge and publish the checkpoint.
-- [ ] Implement and qualify both inventory adapters and the shared reducer.
-- [ ] Integrate the Python parent and publish the tested candidate.
+- [x] 2026-12-29 22:44 UTC. Publish challenged checkpoint 1fea797.
+- [x] 2026-12-29 22:59 UTC. Qualify both adapters and the shared reducer.
+- [x] 2026-12-29 22:59 UTC. Integrate and verify Python parent 4c957d4.
 
 ## Surprises & discoveries
 
@@ -92,7 +92,7 @@ Record commands, versions, digests and evidence in this plan.
 Gate this document with make fmt, make check-fmt, make markdownlint and make
 nixie. Commit and push the checkpoint. Deliver library, docs, tests and lock as
 a single implementation milestone. Run make fmt, make check-fmt, make lint,
-make typecheck, make test PYTEST_XDIST_WORKERS=6, make audit, make
+make typecheck, make test PYTEST_XDIST_WORKERS=2, make audit, make
 markdownlint, make nixie and make build-release sequentially with logs and
 private memory-backed test inputs. Require raw DF12, CodeScene delta and 96.04%
 line coverage. Update the developers' and users' guides and design. Revert only
@@ -127,3 +127,78 @@ Proposed BDD acceptance text for the focused pytest command above:
 - Given a workspace with runtime app and development tool both using shared
 - When the supported lock is admitted
 - Then shared at 1.0.0 belongs to both categories of that owner
+
+## Inventory qualification
+
+On 29 December 2026, the initial focused suite failed because
+`jobsworth.js_inventory` was absent. The two public functions now accept an
+explicit manifest map and lock bytes. The pnpm adapter also accepts workspace
+YAML. The command `uv run --locked pytest tests/test_js*.py -q` passed 47 cases
+including the BDD scenarios and generated graph oracle. Four additional
+controls first failed on contradictory owner declarations, non-finite JSON,
+stale pnpm metadata and registry shadowing of workspace names. Each now rejects
+the complete inventory. Omitting npm development seeds in a disposable copy
+failed `test_workspace[npm]` with an orphaned slot. Import origin was verified
+inside the copy.
+
+For a native inventory comparison, write the member() manifest and npm_rows()
+root and lock from tests/test_js_inventory.py as JSON in an empty directory.
+Use a sibling directory for pnpm_lock() serialized via yaml.safe_dump, an empty
+root object, the same member in apps/web, and a single apps/* workspace
+selector. Disable scripts and set npm_config_offline=true. No fixture
+dependency was installed. Native commands were:
+
+- `npm ls --offline --workspaces --package-lock-only --json --all`
+  using npm 10.9.9.
+- `pnpm list --recursive --lockfile-only --json --depth 3`
+  using pnpm 10.33.2.
+
+Both native trees matched all four Jobsworth owner, category, name and version
+tuples. Under apps/web, app and shared are runtime, tool and shared are
+development, and all versions are 1.0.0. npm lists both direct dependencies
+together, so the category comparator used the independent manifest split. The
+pnpm output reports the two categories separately. These are synthetic
+inventory checks only.
+
+The exact serialized lock SHA-256 values were:
+
+- npm
+  `e79af5f70a8824a3c3f0a819382a94c70b9be61664adde4b365228e76beae1db`
+- pnpm
+  `ec73be94608cf3e3b8d9b2b0f94dadf95ba8387d16c1f55cd9f4a2d7574f3b8a`
+
+The implemented parent 4c957d4 was merged on 29 December 2026. A byte
+comparison of the staged JavaScript patch against the pre-merge checkpoint
+verified that the child implementation was preserved. The independent graph
+oracle uses four bounded relaxation steps for five vertices. The replay case
+exercises all three BDD inputs and checks that manifests are unchanged.
+
+## Local qualification
+
+On 29 December 2026, the integrated candidate passed make fmt, check-fmt, lint
+(including DF12 and duplication), typecheck, test, audit, markdownlint, nixie
+and build-release. The two-worker run using private memory-backed test data
+passed all 557 tests. Earlier lint findings led to workspace and resolution
+helper extraction, explicit assertions, BDD fixture replay and structural YAML
+dispatch. The final staged CodeScene delta found no issues across 14 eligible
+files. Local actionlint skips ShellCheck integration.
+
+The initial coverage command did not produce usable results. The corrected
+SlipCover 1.1.0 run passed 557 tests with 5,674 of 5,901 lines covered
+(96.15%). It used the locked environment with `--branch --xml` and
+`--omit '.venv/*'`. All tracked Python files except the vendored
+`scripts/uv_gate.py` appeared in the XML, consistent with the predecessor. The
+pytest hook warning leaves branch instrumentation unverified.
+
+The fresh CPython 3.14.7 installation used a hash-enforced, wheel-only runtime
+export including PyYAML 6.0.3. The built wheel SHA-256 was
+`f161c3c374cf3ed8b6074800ae5367af3ef83a9f209fc9ecb49c168ca196378c`. All 32
+installed modules matched both source and archive bytes. Running from outside
+the checkout with Python isolated mode reproduced both four-row native
+comparisons, rejection of a missing generation and rejection of explicit YAML
+tags. The installed dependency check passed.
+
+Against 4c957d4 the candidate adds 1,281 code and feature lines and 58 guide
+lines across 15 non-plan files. The dependency manifest and lock each have zero
+net lines. This milestone leaves Jobsworth audit integration open, with no
+consumer policy changes or release claim.

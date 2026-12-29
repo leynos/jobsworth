@@ -335,3 +335,24 @@ preserved and lexical path/hostname restrictions are checked. Local-source
 resolution and version-to-module binding belong to profile qualification.
 Repository identities reject empty DNS labels and invalid label boundaries.
 These checks validate selectors without claiming scanner or source coverage.
+
+## Python inventory selection (task 2.2.1)
+
+An independent admission function accepts supplied manifest and lock bytes, a
+complete marker environment and explicit groups. The TOML adapter binds direct
+requirements to unique source-qualified identities before selection. The pure
+selector tracks visited package, group and extra combinations. This preserves
+overlap and terminates on cycles. Only a complete traversal can publish an
+inventory. Permission to accept a finding never derives from inventory
+membership. Scanner reconciliation remains pending.
+
+### Supplied JavaScript workspace data
+
+The inventory boundary accepts explicitly supplied npm generation 3 or pnpm
+generation 9 documents. Retain installed location separately from package
+identity to distinguish nested copies. Ownership is checked against the
+complete manifest map before traversal. Missing evidence remains a diagnostic
+even when known packages are reachable. The adapters share category traversal
+and immutable output only after format-specific binding. PyYAML 6.0.3 moves
+from the development group into the runtime lock for bounded pnpm node parsing.
+This library introduces no new policy authority or native report capability.

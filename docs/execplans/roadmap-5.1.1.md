@@ -1,0 +1,135 @@
+# Reconcile local project inputs (5.1.1)
+
+Status: Approved for execution, pending team challenge.
+
+## Purpose / big picture
+
+A maintainer runs `jobsworth discover ROOT --config FILE` to compare observed
+project files with accepted repository-relative paths. New, missing, ambiguous
+or unsupported inputs must remain visible. Exit zero means only that the file
+inventory agrees. It says nothing about checks performed on those files.
+
+## Constraints
+
+Use CPython 3.14, Cyclopts and the existing typed Configuration decoder. No new
+dependencies, subprocess, network, consumer edits, policy evaluation or
+scanner. Follow ADR 0001, design sections 1, 3 and 7, G4 and roadmap 5.1.1.
+Build on #77 and merge its repair before qualification. The profile contracts
+of 4.1.3, 4.2.4 and 4.2.6 remain outstanding. Leave the roadmap unchecked.
+
+## Tolerances (exception triggers)
+
+Allow 1,800 net code lines including tests, 16 non-plan files and zero
+configuration and 160 guide lines. Escalate before changing a predecessor API,
+dependency or limit.
+
+## Risks
+
+Traversal must not follow symlinks, open special files or consume unlimited
+memory. Use Linux directory descriptors and no-follow opens for each component,
+a depth limit of 32 and 20,000 total entries. Exclude only the root Git
+administrative entry. Bound configuration to 1 MiB. Treat unsupported file
+kinds, invalid names, read errors and exhaustion as incomplete. Emit relative
+paths only and never include file contents or exception values.
+
+## Progress
+
+- [x] 2026-12-29. Reconcile roadmap and typed configuration.
+- [ ] Challenge and publish the checkpoint.
+- [ ] Implement, qualify and publish.
+
+## Surprises & discoveries
+
+Target display identifiers are unique but cannot prove single ownership.
+CodeGraph found no existing reconciliation API.
+
+## Decision log
+
+Keep the filesystem adapter separate from a pure classifier and reducer. Accept
+explicit target input claims only within their root and profile, require
+conventional manifest and lock pairs, reject overlapping owners and nested
+manifests without established ownership. Recognize static dependency filenames,
+Terraform, workflow YAML and conservative Ansible candidates. Unsupported
+binary or mixed locks and ambiguous workspaces remain incomplete. Do not parse
+lock contents or infer workspace membership. Use deterministic version-one JSON
+with sorted observations and diagnostics, and explicit coverage-unverified
+status. Missing or invalid configuration is exit three. Any reconciliation gap
+is exit two. Preserve outer interruption and internal failure handling.
+
+## Outcomes & retrospective
+
+Pending. No coverage qualification or trusted CI integration is claimed.
+
+## Verification plan
+
+Assume a stable supplied tree and an independently trusted configuration. Let
+expected ownership map each declared path to its claimant set. Each recognized
+file must have exactly one compatible owner, and every declared input must
+exist. Since both sets are checked independently, deleting an expected file or
+adding an unclaimed file cannot yield success. Inspection failures contribute
+diagnostics even with otherwise equal sets. Sorting erases traversal order. No
+grant or target display ID affects this decision.
+
+First run `uv run --locked pytest tests/test_discovery.py` against the absent
+API. Then prove positive paired inputs, empty/missing/new inputs, duplicate
+claims, nested roots, unknown profiles, mixed locks, symlinks, FIFO, invalid
+configuration, exact and overflow bounds and permutation invariance. Add
+`tests/features/discovery.feature` with an accepted tree, an extra input and an
+incomplete result, backed by pytest-bdd. Remove the new-input guard in
+isolation and verify its assertion fails. Replay the installed wheel outside
+the checkout for deterministic JSON and statuses zero, two and three.
+
+## Milestones and concrete steps
+
+Gate the plan with make fmt, check-fmt, markdownlint and nixie. Commit and push
+the checkpoint. Implement the domain, adapter, CLI, tests and guides. After
+parent integration run make fmt, check-fmt, lint, typecheck, test with two
+workers and private memory-backed test inputs, audit, markdownlint, nixie and
+build-release sequentially. Check raw DF12, CodeScene and SlipCover line
+coverage against 96.04 percent. Record exact candidate receipts.
+
+## Recovery
+
+Revert this milestone alone. No persistent data or authority changes. Preserve
+failed evidence and requalify changed candidates.
+
+## Conformance basis
+
+Base 6d9c2a8, task 5.1.1 in [the roadmap](../roadmap.md), inventory semantics in
+[the design](../jobsworth-design.md) and G4 in
+[the terms](../terms-of-reference.md). This CLI milestone separates filesystem
+enumeration from reconciliation and leaves execution coverage to later
+integrations.
+
+## Revision note 1
+
+Team review sharpened candidate scope and exact boundary tests. Admit root
+pairs Cargo.toml and Cargo.lock (cargo-locked-v1), pyproject.toml and uv.lock
+(uv-locked-v1), go.mod and optional go.sum (go-mod-v1), package.json with
+exactly one corresponding bun.lock, package-lock.json or pnpm-lock.yaml
+(bun-locked-v1, npm-locked-v1 or pnpm-locked-v1), .tf and .tf.json
+(terraform-v1), and direct .github/workflows YAML (github-actions-v1). Other
+YAML, nested manifests, go.work, pnpm-workspace.yaml, yarn.lock, bun.lockb and
+unsupported ownership are incomplete. Other ordinary files, including
+jobsworth.toml, have no ambient claim. A configuration path is never exempted
+from candidate rules. Root Git metadata files and directories are skipped.
+Nested Git metadata, symlinks, special files, inaccessible files and unsafe
+names are incomplete. No atomic snapshot claim. Never output control, surrogate
+or bidi filenames. A directory cannot satisfy a file claim.
+
+Check status zero with coverage unverified and no diagnostics, two with sorted
+missing, unexpected or duplicate input diagnostics, and three with invalid
+configuration. All responses are JSON on stdout with schema version, observed
+paths, diagnostics and coverage. Verify inherited interruption and internal
+error precedence. Bound output via a 1 MiB cumulative path budget and the
+configuration cap. Test 32 versus 33 levels, 20,000 versus 20,001 entries and 1
+MiB versus one extra byte. Mutate each missing and extra guard.
+
+Proposed BDD scenario in tests/features/discovery.feature:
+
+```gherkin
+Scenario: An unexpected input cannot pass
+  Given a declared Cargo project
+  When an unclaimed lock appears
+  Then inventory is incomplete and coverage is unverified
+```

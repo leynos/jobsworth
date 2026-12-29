@@ -2,7 +2,7 @@
 
 import dataclasses
 import hashlib
-import typing as typ
+from pathlib import Path
 
 import pytest
 from cuprum import ExecutionContext, scoped, sh
@@ -12,9 +12,6 @@ from hypothesis import strategies as st
 from jobsworth.authority import AuthorityError, acquire_snapshot
 from jobsworth.git_authority import LocalGitAuthority
 from jobsworth.git_commands import CATALOGUE, GIT
-
-if typ.TYPE_CHECKING:
-    from pathlib import Path
 
 INDEX = b"""schema_version = 1
 namespace = "central"
@@ -68,6 +65,8 @@ class MemoryAuthority:
             Policy or object evidence violates the required contract.
         """
         self.commits.append(commit)
+        if path not in self.files:
+            raise AuthorityError("missing-blob")
         content = self.files[path]
         if len(content) > limit:
             raise AuthorityError("object-limit")
@@ -108,14 +107,20 @@ def test_resolves_once_and_preserves_every_original_byte(
     assert snapshot.commit == "a" * 40, "commit changed"
 
 
-@pytest.mark.parametrize("replacement", [b"invalid = true", b"schema_version = 'bad'"])
+@pytest.mark.parametrize(
+    "replacement", [b"invalid = true", b"schema_version = 'bad'", None]
+)
 def test_invalid_last_document_never_publishes(
-    authority: MemoryAuthority, replacement: bytes
+    authority: MemoryAuthority, replacement: bytes | None
 ) -> None:
     """A valid first ledger cannot hide a rejected final ledger."""
-    authority.files["second.toml"] = replacement
-    with pytest.raises(AuthorityError):
+    if replacement is None:
+        authority.files.pop("second.toml")
+    else:
+        authority.files["second.toml"] = replacement
+    with pytest.raises(AuthorityError) as rejected:
         acquire_snapshot(authority, "main", "index.toml")
+    assert rejected.value.document == 2, "failed document not identified"
 
 
 @pytest.mark.parametrize(
@@ -197,14 +202,39 @@ def commit_changes(repository: Path, message: str) -> None:
     git(repository, "commit", "-qm", message)
 
 
-def test_real_git_commit_survives_branch_movement(git_repository: Path) -> None:
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class MovingAuthority(LocalGitAuthority):
+    """Move the real audited branch at the transaction read boundary."""
+
+    is_head_relative: bool = False
+
+    def read_blob(self, commit: str, path: str, limit: int) -> bytes:
+        """Move the selected branch after reading the transaction index.
+
+        Returns
+        -------
+        bytes
+            Original bytes, or head-relative bytes under the seeded fault.
+        """
+        commit = self.resolve("HEAD") if self.is_head_relative else commit
+        content = LocalGitAuthority.read_blob(self, commit, path, limit)
+        if path == "index.toml":
+            (self.git_dir.parent / "second.toml").write_bytes(b"invalid")
+            commit_changes(self.git_dir.parent, "Move")
+        return content
+
+
+@pytest.mark.parametrize("is_head_relative", [False, True])
+def test_real_git_commit_survives_branch_movement(
+    git_repository: Path, *, is_head_relative: bool
+) -> None:
     """A real local repository supplies immutable commit and blob witnesses."""
     (git_repository / "index.toml").write_bytes(INDEX)
     for name in ("first.toml", "second.toml"):
         (git_repository / name).write_bytes(LEDGER)
     commit_changes(git_repository, "Initial")
     source = LocalGitAuthority(git_repository / ".git")
-    git(git_repository, "branch", "authority-witness")
+    git(git_repository, "checkout", "-qb", "authority-witness")
     commit = source.resolve("authority-witness")
     for object_id, kind in (
         (commit, "commit"),
@@ -213,8 +243,14 @@ def test_real_git_commit_survives_branch_movement(git_repository: Path) -> None:
         assert source.read_object(object_id, 1048576)[0] == kind, "object kind changed"
     with pytest.raises(AuthorityError, match="invalid-object-limit"):
         source.read_object(commit, 1048577)
-    (git_repository / "second.toml").write_bytes(b"invalid")
-    commit_changes(git_repository, "Move")
+    moving = MovingAuthority(source.git_dir, is_head_relative=is_head_relative)
+    if is_head_relative:
+        with pytest.raises(AuthorityError):
+            acquire_snapshot(moving, "authority-witness", "index.toml")
+    else:
+        assert (
+            acquire_snapshot(moving, "authority-witness", "index.toml").commit == commit
+        ), "mixed revision"
     assert source.read_blob(commit, "second.toml", 1024) == LEDGER, "old blob changed"
     assert (
         source.read_blob(source.resolve("HEAD"), "second.toml", 1024) == b"invalid"
@@ -233,30 +269,9 @@ def grant(identifier: str, *, group: str = "products") -> bytes:
     object
         The validated result described above.
     """
-    return LEDGER.replace(
-        b"exceptions = []",
-        f"""[[exceptions]]
-id = "{identifier}"
-state = "draft"
-category = "misconfiguration"
-owner = "example"
-reviewed_by = "example"
-issue = "https://example.invalid/1"
-rationale = "Fixture"
-removal_criteria = "Fixture removal"
-created_at = "2026-01-01T00:00:00Z"
-reviewed_at = "2026-01-01T00:00:00Z"
-expires_at = "2026-02-01T00:00:00Z"
-[exceptions.scope]
-kind = "group"
-groups = ["{group}"]
-[exceptions.match]
-identifier = "checkov:CKV_GHA_2"
-[exceptions.match.subject]
-type = "file"
-path = "ci.yml"
-content_digest = "sha256:{"0" * 64}"
-""".encode(),
+    content = (Path(__file__).parent / "fixtures/authority-grant.toml").read_bytes()
+    return content.replace(b"FIXTURE", identifier.encode()).replace(
+        b'groups = ["products"]', f'groups = ["{group}"]'.encode()
     )
 
 
@@ -279,10 +294,21 @@ def test_unknown_group_cannot_publish(authority: MemoryAuthority) -> None:
         acquire_snapshot(authority, "main", "index.toml")
 
 
-def test_symlink_blob_is_rejected(git_repository: Path) -> None:
+@pytest.mark.parametrize("is_gitlink", [False, True])
+def test_symlink_blob_is_rejected(git_repository: Path, *, is_gitlink: bool) -> None:
     """Git symlink entries cannot become central policy documents."""
     (git_repository / "ledger.toml").symlink_to("/etc/passwd")
     commit_changes(git_repository, "Symlink")
+    if is_gitlink:
+        git(
+            git_repository,
+            "update-index",
+            "--cacheinfo",
+            "160000",
+            git(git_repository, "rev-parse", "HEAD"),
+            "ledger.toml",
+        )
+        git(git_repository, "commit", "-qm", "Gitlink")
     source = LocalGitAuthority(git_repository / ".git")
     with pytest.raises(AuthorityError, match="regular-blob-required"):
         source.read_blob(source.resolve("HEAD"), "ledger.toml", 1024)
@@ -324,6 +350,8 @@ def test_group_order_never_changes_membership(members: list[str]) -> None:
     ("old", "new"),
     [
         (b"schema_version = 1", b"schema_version = 2"),
+        (b"schema_version = 1", b"x = " + b"[" * 2000 + b"0" + b"]" * 2000),
+        (b"schema_version = 1", b"x = " + b"1" * 5000),
         (b"schema_version = 1", b"schema_version = ["),
         (b"schema_version = 1", b"\xff"),
         (b'["first.toml", "second.toml"]', b"[" + b'"a",' * 129 + b"]"),

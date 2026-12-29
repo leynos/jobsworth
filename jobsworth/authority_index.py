@@ -22,7 +22,7 @@ def _decode(content: bytes) -> dict[str, object]:
     """
     try:
         return tomllib.loads(content.decode("utf-8"))
-    except UnicodeDecodeError, tomllib.TOMLDecodeError:
+    except ValueError, RecursionError:
         raise AuthorityError("invalid-toml") from None
 
 

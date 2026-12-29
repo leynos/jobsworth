@@ -1,6 +1,6 @@
 # 2.1.3 Aggregate coverage and diagnostics independently
 
-Status: Approved for implementation under the marathon mandate.
+Status: Independent implementation qualified. Integration pending.
 
 ## Purpose / big picture
 
@@ -26,7 +26,7 @@ observations can hide gaps. Retain every supplied diagnostic.
 ## Progress
 
 - [x] 2026-12-29. Check design and search for existing aggregation.
-- [ ] Implement and qualify the independent library.
+- [x] 2026-12-29. Implement and qualify the independent library.
 - [ ] Integrate with the audit command after prerequisites land.
 
 ## Surprises & discoveries
@@ -41,7 +41,7 @@ incomplete because no capability was established.
 
 ## Outcomes & retrospective
 
-Qualification pending. This branch cannot establish scanner or consumer parity.
+This branch cannot establish scanner or consumer parity.
 
 ## Context and orientation
 
@@ -129,3 +129,11 @@ Expert review clarified that requirements remain a sequence through duplicate
 validation. Callers pass only required observations, filtering optional extras
 before evaluation. Test empty requirements separately as a conservative library
 assumption pending integration. These refinements leave the CLI deferred.
+
+The implementation now covers the independent result. The full formatting,
+lint, type and test targets above passed with 73 tests. SlipCover measured 553
+of 570 lines (97.02%). Its pytest hook warned that branch measurement could not
+activate, so branch coverage remains unverified. Substituting `min` for `max`
+in memory failed exactly the 26 precedence cases with two or more problems. The
+six remaining cases passed as expected. No dependency audit or scanner
+qualification was performed. CLI and consumer evidence remain outstanding.

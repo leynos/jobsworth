@@ -177,3 +177,15 @@ the Python targets and from the duplication gate. A `uv` that reports only
 online by the helper: warm the cache once with `uv tool run` on that source.
 The helper was verified here with uv 0.13.7, which names the offline reason for
 a cold cache; an older uv needs that warm-up before the first `make` run.
+
+## Aggregating audit outcomes
+
+Use `jobsworth.outcomes.summarize` with typed tuples of required keys,
+observations for required capabilities and reported diagnostics. Keep optional
+observations separate. Supply the original sequences so duplicate keys remain
+detectable. Empty requirements, blank keys, missing or unexpected observations,
+duplicates and partial or failed states yield incomplete diagnostics. Pass
+blocking findings after policy evaluation. Keep accepted occurrences in the
+evidence store. The summary preserves all supplied diagnostics and observations
+in canonical order while choosing one exit according to the design. This pure
+library does not implement the audit command or authenticate evidence.

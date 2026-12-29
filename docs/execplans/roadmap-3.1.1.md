@@ -277,3 +277,25 @@ owned Python files score 10.00, and staged CodeScene delta reports no issues.
 The coverage receipt remains valid because the final edits affected prose and
 the roadmap only. Hosted CI and review remain the publication lead's next
 steps. Remote fetching and trust modes remain explicit task 3.1.2 work.
+
+Revision note, 2026-12-29. PR66 identifies parser overflow normalization,
+missing document positions and incomplete transaction witnesses. Repairs will
+preserve all safety limits and assertions. A genuine standalone central-policy
+TOML fixture will replace the inline policy text, following the repository's
+external-test-data guidance. This declarative file counts as configuration; all
+substitutions and test execution remain counted code. The projected totals are
+approximately1035/1050 code and65/120 configuration lines, across14 changed
+files including this plan. Exact totals will be checked after formatting.
+
+Revision note, 2026-12-29. PR66 repairs pass every local Make gate with 158
+passing tests and SlipCover line-rate 0.9632. The real Git transaction moves
+the selected branch after the index read; a concrete test adapter also supplies
+the seeded head-relative failure. Missing final reads and real gitlinks reject
+publication. Parser depth and huge integer failures become AuthorityError. Its
+document field is a safe zero-based ordinal (index 0, then referenced ledgers),
+preserving the policy-byte privacy boundary. All seven Python files score 10.00
+in CodeScene, and staged delta has no issues. Final accounting is 1050/1050
+code and 45/120 configuration lines across 14 files including this plan. Logs
+are `/tmp/authority-final2-*.out` and
+`/tmp/jobsworth-authority-coverage-final.xml`. Known SlipCover branch warnings
+remain explicit. Hosted review remains pending the published repair.

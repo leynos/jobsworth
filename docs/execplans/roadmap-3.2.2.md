@@ -109,7 +109,7 @@ Feature: Compose reviewed policy grants
 ```
 
 Run focused pytest before production changes to observe the expected missing
-module or failing behavior, then rerun after implementation. A scrutineer runs
+module or failing behaviour, then rerun after implementation. A scrutineer runs
 make fmt, make check-fmt, make lint, make typecheck, make test, make audit,
 make markdownlint and make nixie sequentially. Preserve logs in /tmp and
 durable receipts in the leased marathon evidence directory. Run CodeScene

@@ -347,3 +347,35 @@ def test_unselected_dev_metadata() -> None:
     result = admit_python(_MANIFEST, lock, _environment())
     assert result.error == "metadata_bounds", "Unselected stale bounds ignored"
     assert not result.packages, "Partial runtime closure escaped"
+
+
+@pytest.mark.parametrize("groups", [frozenset(), _DEV])
+@pytest.mark.parametrize(
+    "marker",
+    [
+        "'db' in extras",
+        "'dev' in dependency_groups",
+        "sys_platform == 'linux' or ('db' in extras)",
+        "sys_platform == dependency_groups",
+        "extras == 'db'",
+    ],
+)
+def test_unsupported_marker_context(groups: frozenset[str], marker: str) -> None:
+    """Even a dormant edge must be valid in the supplied metadata context."""
+    edge = f"""{{ name = "driver", marker = "{marker}" }}""".encode()
+    lock = _LOCK.replace(b'{ name = "driver" }', edge)
+    result = admit_python(_MANIFEST, lock, _environment(), groups)
+    assert result.error == "unsupported_marker_variable", "Marker bypassed validation"
+    assert not result.packages, "Unsupported edge exposed a partial inventory"
+
+
+def test_marker_values_are_not_variables() -> None:
+    """Preserve singular extra activation and quoted set-variable spellings."""
+    lock = _LOCK.replace(
+        b'{ name = "driver" }',
+        b"""{ name = "driver", marker = "extra == 'db' and """
+        b"""sys_platform not in 'extras dependency_groups'" }""",
+    )
+    result = admit_python(_MANIFEST, lock, _environment(), _DEV)
+    assert result.error is None, "A marker value was mistaken for a variable"
+    assert "driver" in {item.name for item in result.packages}, "Extra marker lost"

@@ -293,7 +293,10 @@ requirements must explicitly pin that commit. Other local sources, workspaces,
 dynamic declarations, root extras, multiple version candidates, source
 overrides and unknown groups are unsupported. Group entries must be individual
 requirement strings. Specify the target environment independently of the
-machine running Jobsworth.
+machine running Jobsworth. Every locked edge must use supported marker
+variables, even in excluded groups. The singular `extra` is supported. The
+set-valued `extras` and `dependency_groups` produce
+`unsupported_marker_variable` before selection.
 
 A successful result contains sorted packages and both input SHA-256 digests. On
 failure, `error` contains a stable code and `packages` is empty. Treat this as

@@ -273,3 +273,32 @@ warning prevents a branch coverage claim. The shared rejection helper resolved
 a duplicate-test finding. DF12 scored 10.00/10 and the staged CodeScene delta
 is clear. Logs use /tmp/uv221-follow2-. Totals are 1,459 code and feature lines
 and 67 guide lines across ten non-plan files.
+
+## Revision 8. Marker context
+
+Review 8203248334 identified a selection-dependent admission error. Test
+unsupported set-valued marker variables in optional edges of a development
+package, both with and without that group. Check names independently of whether
+an expression would be true. Quoted values and the singular extra variable
+remain valid. Reject unsupported variables while decoding all edges, before the
+first selection. Repeat Ghillie and the full local gates.
+
+## Revision 9. Marker qualification
+
+All ten unsupported marker controls failed before the repair, while a quoted
+value control passed. All 92 focused tests now pass. Packaging normalizes the
+expression. The adapter checks name tokens against the supported environment,
+the singular extra and marker operators. Quoted values cannot introduce a
+marker variable. Truth evaluation remains in the bound predicate.
+
+All four original Ghillie selections and seven previous mutations replayed.
+Adding either set-valued marker to the optional asyncpg edge in memory produced
+`unsupported_marker_variable` and no packages under both runtime and dev
+selections. The pinned inputs remained unchanged.
+
+All eight Make gates passed with 541 tests. SlipCover repeated all 541 and
+measured 5,258 of 5,464 lines (96.23 percent). Branch coverage remains
+unverified because of the pytest hook warning. Both Pylint passes scored
+10.00/10. Staged CodeScene delta found no issues. The 1,514 code and feature
+lines, 70 guide lines and ten non-plan files remain within tolerance. Logs use
+/tmp/uv221-marker- and leased evidence uv221-marker.

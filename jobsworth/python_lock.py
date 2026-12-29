@@ -1,6 +1,8 @@
 """Decode the supported bounded uv lock format into unique package nodes."""
 
+import io
 import re
+import tokenize
 import tomllib
 import typing as typ
 
@@ -199,6 +201,26 @@ def _source(record: Table) -> Source | None:
     return _parse_git(source["git"], _GIT, "git_source")
 
 
+def _validate_variables(marker: Marker) -> None:
+    """Check all variable names, including those on unreachable edges.
+
+    Packaging normalizes aliases before this check. Tokenizing the canonical
+    expression keeps quoted values distinct from variables such as extras.
+
+    Raises
+    ------
+    AdmissionError
+        If a name requires facts outside the metadata context.
+    """
+    allowed = Environment.__required_keys__ | {"extra", "and", "or", "not", "in"}
+    try:
+        for token in tokenize.generate_tokens(io.StringIO(str(marker)).readline):
+            if token.type == tokenize.NAME:
+                require(token.string in allowed, "unsupported_marker_variable")
+    except tokenize.TokenError as exc:
+        raise AdmissionError("invalid_input") from exc
+
+
 def _edge(value: object, environment: Environment) -> Edge:
     """Decode a simple edge, e.g. an extra guarded by a marker.
 
@@ -214,6 +236,7 @@ def _edge(value: object, environment: Environment) -> Edge:
     key = name(item.get("name"))
     if marker is None:
         return Edge(key, extras, None)
+    _validate_variables(marker)
     return Edge(
         key,
         extras,

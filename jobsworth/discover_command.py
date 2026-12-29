@@ -46,7 +46,7 @@ def discover(root: str = "", *, config: str = "") -> None:
         raise SystemExit(status)
 
 
-def invalid_request() -> None:
+def emit_failure(code: str) -> None:
     """Emit a private inventory response, for example after an unknown flag."""
-    inventory = discovery.Inventory((), (discovery.Gap("invalid_request"),))
+    inventory = discovery.Inventory((), (discovery.Gap(code),))
     print(json.dumps(discovery.document(inventory), sort_keys=True))

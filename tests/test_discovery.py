@@ -165,3 +165,39 @@ def test_unsafe_input_preserves_safe_gaps() -> None:
     assert d.Gap("missing", "Cargo.lock") in actual.diagnostics, (
         "Missing lock concealed"
     )
+
+
+@pytest.mark.parametrize(
+    ("manager", "lock", "extra"),
+    [
+        ("npm", "package-lock.json", "pnpm-lock.yaml"),
+        ("pnpm", "pnpm-lock.yaml", "bun.lock"),
+        ("bun", "bun.lock", "package-lock.json"),
+    ],
+)
+def test_mixed_package_managers(manager: str, lock: str, extra: str) -> None:
+    """The same manifest cannot establish ownership of an alternative lock."""
+    pair = ("package.json", lock)
+    target = dataclasses.replace(TARGET, inputs=pair, profile=f"{manager}-locked-v1")
+    assert not result(*pair, targets=(target,)).diagnostics, "Valid pair rejected"
+    actual = result(*pair, extra, targets=(target,))
+    assert actual.diagnostics == (d.Gap("unexpected", extra),), (
+        "Alternative lock accepted"
+    )
+
+
+def test_competing_manager_targets() -> None:
+    """Two complete pairs cannot share their manifest even if all files exist."""
+    npm = dataclasses.replace(
+        TARGET, inputs=("package.json", "package-lock.json"), profile="npm-locked-v1"
+    )
+    bun = dataclasses.replace(
+        TARGET,
+        identifier="other",
+        inputs=("package.json", "bun.lock"),
+        profile="bun-locked-v1",
+    )
+    actual = result(*npm.inputs, "bun.lock", targets=(npm, bun))
+    assert d.Gap("duplicate", "package.json") in actual.diagnostics, (
+        "Shared manifest admitted"
+    )

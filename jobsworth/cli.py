@@ -10,7 +10,7 @@ import sys
 
 import cyclopts
 
-from jobsworth.discover_command import discover, invalid_request
+from jobsworth.discover_command import discover, emit_failure
 from jobsworth.policy_diagnostics import Diagnostic
 from jobsworth.toml_adapter import check_documents
 
@@ -68,6 +68,20 @@ def _dispatch() -> None:
         app()
 
 
+def _internal_error() -> None:
+    """Emit the selected command's envelope without including exception values."""
+    if sys.argv[1:2] == ["discover"]:
+        emit_failure("internal_error")
+        return
+    print(
+        json.dumps({
+            "schema_version": 1,
+            "valid": False,
+            "diagnostics": [dataclasses.asdict(Diagnostic(0, "/", "internal_error"))],
+        })
+    )
+
+
 def main() -> None:
     """Run the installed command with a sanitized final error boundary.
 
@@ -83,20 +97,12 @@ def main() -> None:
         _dispatch()
     except cyclopts.CycloptsError:
         if sys.argv[1:2] == ["discover"]:
-            invalid_request()
+            emit_failure("invalid_request")
         else:
             print("invalid_request", file=sys.stderr)
         sys.exit(3)
     except KeyboardInterrupt:
         sys.exit(130)
     except Exception as error:
-        print(
-            json.dumps({
-                "schema_version": 1,
-                "valid": False,
-                "diagnostics": [
-                    dataclasses.asdict(Diagnostic(0, "/", "internal_error"))
-                ],
-            })
-        )
+        _internal_error()
         raise SystemExit(4) from error

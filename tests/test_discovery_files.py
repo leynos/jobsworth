@@ -123,41 +123,72 @@ def test_depth(tmp_path: pathlib.Path) -> None:
     )
 
 
-def test_count(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Feed the production traversal exact and oversized virtual directories."""
+@pytest.mark.parametrize(
+    ("name", "count"),
+    [("a", 20000), ("é" * 64, 8192)],
+    ids=["entry-count", "encoded-byte-budget"],
+)
+def test_traversal_bound(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, name: str, count: int
+) -> None:
+    """Fill one resource exactly, then exceed it with one more ASCII byte."""
     import contextlib
     import types
 
-    (tmp_path / "a").touch()
-    entry = types.SimpleNamespace(name="a")
-    directory = [entry] * 20000
+    (tmp_path / name).touch()
+    entry = types.SimpleNamespace(name=name)
+    directory = [entry] * count
     monkeypatch.setattr(
         os, "scandir", lambda _: contextlib.nullcontext(iter(directory))
     )
-    assert len(fs.enumerate_inputs(tmp_path)[0]) == 20000, "exact count rejected"
-    directory.append(entry)
+    paths, gaps = fs.enumerate_inputs(tmp_path)
+    assert not gaps, "Exact cap reported incomplete"
+    assert len(paths) == count, "Exact boundary truncated"
+    (tmp_path / "a").touch()
+    directory.append(types.SimpleNamespace(name="a"))
     actual = fs.enumerate_inputs(tmp_path)
-    assert actual == ((), (d.Gap("inventory_limit"),)), "prefix escaped"
+    assert actual == ((), (d.Gap("inventory_limit"),)), "Overflow prefix escaped"
 
 
-def test_bad_flags(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("case", [("invalid_request", 3), ("internal_error", 4)])
+def test_discovery_errors(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    case: tuple[str, int],
 ) -> None:
-    """Unexpected options must not be echoed."""
+    """Parser and unexpected failures keep private values out of the envelope."""
     import sys
+    from unittest import mock
 
     from jobsworth import cli as command
 
-    monkeypatch.setattr(sys, "argv", ["jobsworth", "discover", "--private-option"])
-    with pytest.raises(SystemExit) as exc:
-        command.main()
-    assert exc.value.code == 3, "bad option returned wrong status"
-    output = capsys.readouterr()
-    assert not output.err, "option disclosed"
-    expected = d.document(d.Inventory((), (d.Gap("invalid_request"),)))
-    assert json.loads(output.out) == json.loads(json.dumps(expected)), (
-        "missing JSON error"
+    code, status = case
+    project(tmp_path)
+    args = (
+        [str(tmp_path), "--config", str(tmp_path / "jobsworth.toml")]
+        if status == 4
+        else ["--private-option"]
     )
+    monkeypatch.setattr(sys, "argv", ["jobsworth", "discover", *args])
+    with (
+        mock.patch.object(
+            fs, "enumerate_inputs", side_effect=RuntimeError("private-canary")
+        ) as boundary,
+        pytest.raises(SystemExit) as exc,
+    ):
+        command.main()
+    assert boundary.called == (status == 4), "Unexpected dispatch boundary"
+    assert exc.value.code == status, "Discovery failure status changed"
+    output = capsys.readouterr()
+    assert not output.err, "Private failure appeared on standard error"
+    expected = {
+        "schema_version": 1,
+        "observed": [],
+        "coverage": "unverified",
+        "diagnostics": [{"code": code, "path": ""}],
+    }
+    assert json.loads(output.out) == expected, "Wrong inventory error envelope"
 
 
 def test_root_metadata_and_nested_boundary(tmp_path: pathlib.Path) -> None:

@@ -209,3 +209,40 @@ directories remained excluded and two successes produced identical JSON. A bad
 option returned three with an empty error stream and an unverified inventory
 diagnostic. No raw option or unsafe declaration appeared. The leased inputs511
 evidence directory retains replay-review.sh and wheel-review.py.
+
+## Revision note 5
+
+Review 8203570503 requires the discovery envelope on unexpected command
+failure. Inject a private exception through the real parser and require status
+four, empty standard error, and only the inventory diagnostic. Preserve
+existing policy-command behaviour and silent interruption. Exercise the
+production traversal with exactly 1 MiB of multibyte names and a one-byte
+overflow, independently of configuration and entry count limits. Compare
+matched package-manager pairs with mixed npm, pnpm and Bun locks, including two
+targets claiming one manifest. Verify the negative controls and requalify the
+installed wheel and full candidate.
+
+## Revision note 6
+
+The first focused run reproduced the policy envelope on discovery error. Seven
+other cases already passed. After repair, ten focused checks passed including
+inherited policy behaviour. The entry-count and cumulative-byte cases share a
+virtual directory fixture. The second case repeats an encoded 128-byte name
+8,192 times, then adds a one-byte name. Overflows discard the entire prefix.
+The mixed-lock controls first require exact agreement for one pair and then add
+an alternative lock. Two complete target declarations also fail when both claim
+the same package manifest.
+
+All Make gates passed including 547 tests. SlipCover measured 5,630 of 5,862
+lines (96.042 percent), above the 96.04 percent floor. The earlier branch
+instrumentation caveat remains. Six Python files scored 10.00. The staged delta
+was clear. The change totals 954 code and feature lines.
+
+Wheel SHA-256
+`02faac23d4a8a16aed292868a36416b1d93682a6f43065fd8b40ff509730e643` matched all
+29 modules across source, wheel and isolated installation. The fresh
+hash-checked environment repeated the earlier controls. Identical npm pairs
+returned zero twice. Adding a Bun lock returned two. Injecting a private
+runtime exception at the installed traversal boundary returned four and only
+the unverified inventory envelope. The leased inputs511 directory retains
+replay-boundaries.sh and wheel-boundaries.py.

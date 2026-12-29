@@ -438,5 +438,5 @@ files. The root Git exclusion also checks the kind first. The reducer omits
 unsafe declared targets and observed names before constructing diagnostics and
 reports an independent `unsafe_name` gap. Recognized lock names overlapping
 workflow YAML cause `ambiguous_kind`. The parser adapter uses the inventory
-envelope for invalid discovery options while other commands retain their
-existing error contracts.
+envelope for invalid discovery options and internal failures while other
+commands retain their existing error contracts.

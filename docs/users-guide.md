@@ -317,7 +317,9 @@ agreement only. No package or configuration check has run. Exit two indicates
 incomplete inventory. Inspect each diagnostic before updating the trusted
 configuration. Exit three indicates invalid configuration or request. Invalid
 options return the same unverified inventory JSON on standard output with an
-`invalid_request` diagnostic. The invalid option text is withheld.
+`invalid_request` diagnostic. The invalid option text is withheld. Unexpected
+command failures return four with the same envelope and an `internal_error`
+diagnostic. Interruption returns 130 silently.
 
 - A `missing` path was declared but absent. An `unexpected` path has no owner.
   A `duplicate` has multiple claims. A `missing_pair` identifies an omitted

@@ -1,0 +1,62 @@
+# Compare exact file identities (4.2.3)
+
+Status: approved for the independent library milestone by the roadmap mandate.
+
+## Purpose and conformance basis
+
+Start from PR #64 at 4748fd7 on branch `roadmap-4.2.3`. Read
+[task 4.2.3](../roadmap.md) and the [file example](../jobsworth-design.md). ADR
+0001 separates evidence and policy. A maintainer can determine whether a
+supplied file still matches a decoded selector. Full integration depends on
+4.2.2 and 2.1.3. Keep the task open.
+
+## Constraints
+
+Keep comparison pure and use the schema's admitted identifiers and paths. No
+scanner execution, filesystem access, coverage changes or authorization.
+
+## Tolerances (exception triggers)
+
+Escalate beyond 350 net code lines, seven files or any new dependency.
+
+## Risks
+
+Normalizing line endings or paths could silently broaden scope. Compare exact
+bytes and strings. Missing evidence cannot imply equality.
+
+## Progress
+
+- [x] 2026-12-29 12:32 UTC. Wyvern and domain review completed.
+- [ ] Implement and qualify the comparison.
+
+## Surprises and discoveries
+
+The existing Match carries the selector. Reuse its representation.
+
+## Decision log
+
+Expert review distinguished empty bytes from missing bytes. Check evidence
+before inequality, so missing facts cannot become a definite mismatch.
+
+## Milestone and verification plan
+
+Add a file comparison module under `jobsworth`, tests under `tests` and the
+interface contract to the developers' guide. Given an admitted selector and
+complete bytes, equality requires the exact rule and canonical path and the
+SHA-256 of those bytes. By conjunction any differing field prevents equality.
+Assuming SHA-256 collision resistance, a changed byte changes the digest. Prove
+the implementation relation with a known vector, generated one-byte mutations,
+missing fields, aliases and a behavioural example.
+
+Run make targets fmt, check-fmt, lint, typecheck, test, markdownlint and nixie
+sequentially. Check line coverage and CodeScene. Retain failure logs under
+/tmp. Repair failures before pushing. Revert the isolated implementation commit
+to recover without changing schema admission.
+
+## Outcomes and retrospective
+
+Pending qualification. No consumer evidence or release is claimed.
+
+## Revision note
+
+Initial checkpoint records review and the integration boundary.

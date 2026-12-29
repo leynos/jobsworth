@@ -14,20 +14,20 @@ from test_policy_interaction_support import (
     IDENTITY,
     INDEX,
     MovingAuthority,
+    acquire,
+    acquire_committed,
     active_fixture,
     authority_fixture,
     decisions,
     local_ledger,
     retained_pin,
-    select,
-    select_committed,
 )
 
 from jobsworth.authority import AuthorityError
 from jobsworth.authority_modes import (
     AuthorityRequest,
     AuthoritySelection,
-    select_authority,
+    acquire_authority,
 )
 from jobsworth.git_authority import LocalGitAuthority
 
@@ -38,7 +38,7 @@ if typ.TYPE_CHECKING:
 def test_local_only_retains_local_policy_without_central_reads() -> None:
     """Explicit local mode retains local grants while reading zero central ports."""
     ports = mock.Mock()
-    result = select_authority(AuthorityRequest("local-only", "", "", ""), ports, ports)
+    result = acquire_authority(AuthorityRequest("local-only", "", "", ""), ports, ports)
     assert result.snapshot is None, "Local-only must not obtain central evidence"
     assert result.mode == "local-only", "Mode must be explicit"
     assert not result.revocation_unchecked, "Local mode has no pin warning"
@@ -59,7 +59,7 @@ def test_branch_movement_and_pin_have_distinct_policy_evidence(
     original_commit = fixture.source.resolve("main")
     if during_read:
         moving = MovingAuthority(fixture)
-        original = select_authority(
+        original = acquire_authority(
             AuthorityRequest("live", IDENTITY, "main", INDEX), moving, fixture.cache
         )
         assert moving.resolutions == 1, "A transaction resolves exactly once"
@@ -67,7 +67,7 @@ def test_branch_movement_and_pin_have_distinct_policy_evidence(
             "Concurrent acquisition must retain object evidence"
         )
     else:
-        original = select(fixture, "live", "main")
+        original = acquire(fixture, "live", "main")
     assert original.snapshot is not None, "Initial live selection must succeed"
     assert original.snapshot.commit == original_commit, (
         "Provenance must bind revision A"
@@ -79,7 +79,7 @@ def test_branch_movement_and_pin_have_distinct_policy_evidence(
         fixture.source.resolve("main") if during_read else fixture.commit(first=False)
     )
     assert replacement_commit != original_commit, "Branch movement must be real"
-    current = select_committed(fixture, replacement_commit)
+    current = acquire_committed(fixture, replacement_commit)
     pinned = retained_pin(fixture, original)
     assert not current.revocation_unchecked, "Live must observe current authority"
     assert pinned.snapshot is not None, "A retained pin must contain its snapshot"
@@ -104,12 +104,16 @@ def test_warm_cache_cannot_hide_live_resolution_outage(tmp_path: Path) -> None:
     """A cache can replay a pin but cannot replace live authority resolution."""
     fixture = active_fixture(tmp_path)
     commit = fixture.source.resolve("main")
-    original = select(fixture, "live", "main")
+    original = acquire(fixture, "live", "main")
     unavailable = LocalGitAuthority(tmp_path / "absent")
     live = AuthorityRequest("live", IDENTITY, "main", INDEX)
-    with pytest.raises(AuthorityError):
-        select_authority(live, unavailable, fixture.cache)
-    pinned = select_authority(
+    failure = acquire_authority(live, unavailable, fixture.cache)
+    assert failure.status == "incomplete", "Live outage must remain incomplete"
+    assert failure.mode == "live", "An outage must retain the requested mode"
+    assert failure.snapshot is None, "Live outage must not reuse stale grants"
+    assert failure.commit is None, "Failed resolution has no known commit"
+    assert failure.diagnostic == "git-object-unavailable", "Preserve source diagnostic"
+    pinned = acquire_authority(
         AuthorityRequest("pinned", IDENTITY, commit, INDEX), unavailable, fixture.cache
     )
     assert pinned.snapshot == original.snapshot, (
@@ -118,6 +122,8 @@ def test_warm_cache_cannot_hide_live_resolution_outage(tmp_path: Path) -> None:
     assert pinned.revocation_unchecked, (
         "Offline pin must disclose unobserved revocation"
     )
+    assert pinned.status == "complete", "A verified cached pin remains complete"
+    assert pinned.commit == commit, "Pin provenance must retain its exact commit"
 
 
 @pytest.fixture
@@ -130,7 +136,7 @@ def cached_pin(tmp_path: Path) -> AuthoritySelection:
         A real verified pin equal to its original live evidence.
     """
     fixture = active_fixture(tmp_path)
-    return retained_pin(fixture, select(fixture, "live", "main"))
+    return retained_pin(fixture, acquire(fixture, "live", "main"))
 
 
 @pytest.mark.parametrize(
@@ -155,7 +161,7 @@ def test_named_withdrawal_preserves_overlapping_policy(
 ) -> None:
     """A namespace or ID mutation prevents withdrawal of unrelated grants."""
     fixture = active_fixture(tmp_path)
-    selection = select(fixture, "live", "main")
+    selection = acquire(fixture, "live", "main")
     facts = decisions(
         selection, (local_ledger(withdrawal),), EXPIRY - dt.timedelta(microseconds=1)
     )
@@ -172,16 +178,21 @@ def test_named_withdrawal_preserves_overlapping_policy(
 def test_object_outage_cannot_reuse_an_older_live_snapshot(tmp_path: Path) -> None:
     """Successful ref resolution cannot hide unavailable new-commit evidence."""
     fixture = active_fixture(tmp_path)
-    original = select(fixture, "live", "main")
-    fixture.commit(first=False)
+    original = acquire(fixture, "live", "main")
+    commit = fixture.commit(first=False)
     failed = mock.Mock(
         wraps=fixture.source,
         read_blob=mock.Mock(side_effect=AuthorityError("fixture-object-outage")),
     )
-    with pytest.raises(AuthorityError, match="fixture-object-outage"):
-        select_authority(
-            AuthorityRequest("live", IDENTITY, "main", INDEX), failed, fixture.cache
-        )
+    failure = acquire_authority(
+        AuthorityRequest("live", IDENTITY, "main", INDEX), failed, fixture.cache
+    )
+    assert failure.status == "incomplete", "Object outage must stay incomplete"
+    assert failure.mode == "live", "Partial reads must not change authority mode"
+    assert failure.snapshot is None, "Partial objects cannot produce a snapshot"
+    assert failure.commit == commit, "Retain the known selected commit"
+    assert failure.document == 0, "Identify the unavailable index document"
+    assert failure.diagnostic == "fixture-object-outage", "Retain stable source failure"
     failed.resolve.assert_called_once_with("main")
     assert original.snapshot is not None, (
         "A warm snapshot must exist for this negative control"
@@ -192,7 +203,7 @@ def test_selected_index_guardrails_disable_only_local_grants(tmp_path: Path) -> 
     """The selected authority's denial must survive decoding and composition."""
     fixture = authority_fixture(tmp_path)
     fixture.commit(first=True, allow_local=False)
-    selected = select(fixture, "live", "main")
+    selected = acquire(fixture, "live", "main")
     facts = decisions(
         selected, (local_ledger(),), EXPIRY - dt.timedelta(microseconds=1)
     )
@@ -231,14 +242,14 @@ def test_central_control_changes_revoke_only_their_own_permission(
     ledger_path = fixture.repository / "grants.toml"
     ledger = ledger_path.read_text(encoding="utf-8").replace(*ledger_change)
     ledger_path.write_text(ledger, encoding="utf-8")
-    original = select_committed(fixture, fixture.publish())
+    original = acquire_committed(fixture, fixture.publish())
     controls = (
         (fixture.repository / INDEX)
         .read_text(encoding="utf-8")
         .replace(*control_change)
     )
     (fixture.repository / INDEX).write_text(controls, encoding="utf-8")
-    selected = select_committed(fixture, fixture.publish())
+    selected = acquire_committed(fixture, fixture.publish())
     instant = EXPIRY - dt.timedelta(microseconds=1)
     assert decisions(original, (), instant) == {
         "central:FIRST": ((), ()),

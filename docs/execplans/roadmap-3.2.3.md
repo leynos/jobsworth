@@ -1,11 +1,10 @@
 # Verify policy authority and lifecycle interactions (3.2.3)
 
-Status COMPLETE for the assigned local policy verification plateau. Hosted
-review and subsequent parent integration remain with the lead. Branch
-roadmap-3.2.3 builds on published cache
-9ef2731a07160eb62faf29cb2d9b6c1254dfa46c. The checkpoint replay is
-`4ba4379148dcc9cda33c7f0461e30190cdfdebee`. The original pushed checkpoint
-8f4d438 remains historical evidence.
+Status COMPLETE for the assigned local verification plateau after replay onto
+published cache repair `e712f4bdbfbdeac946b6677f1daa65ab00e7c17a`. The prior
+local plateau was published as `9f3c6bbbd36236b45d74040fe37fa1885b733d95`. Its
+receipts remain historical evidence. The current replay preserves both guide
+sections and uses the actual parent command and structured incomplete results.
 
 ## Purpose and context
 
@@ -368,3 +367,38 @@ expected failures. A pending parent review repair renames the command and
 introduces structured incomplete results. That later parent requires explicit
 replay and renewed evidence. This plateau adds no compatibility layer or waiver
 for that future candidate.
+
+Revision note, 2026-12-29. The lead authorized replay onto the published cache
+repair e712f4b. Before rebase, the clean published head was preserved under
+refs/recovery/e2e-5037-before-structured and a verified recovery bundle in
+leased e2e-draft/cache-result-replay. No stash was needed. Both upstream and
+task guide sections survive the append conflicts. Tests now call
+acquire_authority and inspect incomplete results for warm-cache live outage,
+uncached object outage and malformed policy. Known commit and document ordinal
+are asserted without treating an incomplete result as usable policy. Lower
+level Git process errors still raise at their public boundary. The stale-live
+seeded fault now requires the structured incomplete assertion to fail. Final
+gates and coverage must qualify this actual integrated candidate before push.
+
+Revision note, 2026-12-29. Actual structured-result integration qualifies
+against e712f4b with all 30 focused cases and all 405 full-suite tests passing.
+The full sequential Make gates pass. Logs use
+/tmp/*-jobsworth-3.2.3-structured.out. Raw lint output confirms DF12 includes
+all five task modules, with no violations. CodeScene reports 10.00 for each
+module and no staged delta issues. Raw output was inspected. Coverage is
+4162/4317 lines, or 96.41 percent, above the unchanged 96.04 floor. The XML is
+/tmp/jobsworth-policy-e2e-coverage-structured.xml. The pytest branch-hook
+warning persists, so branch coverage remains unverified. Private tmpfs test
+data, six workers and the unchanged Hypothesis deadline remain explicit runner
+conditions. Accounting against e712f4b is 955 net code lines in six files, zero
+configuration lines and 31 net documentation lines in two files. Every code
+file remains below 400 lines. This plan is excluded from that accounting.
+
+The published repair replaces the historical exception-based command contract.
+There is no compatibility alias. Failed authority acquisition retains its mode,
+known commit and stable diagnostic while exposing no usable snapshot. Actual
+active-grant deletion, pin replay, exact expiry, named withdrawals and the four
+seeded faults all remain qualified. No production policy or scanner was used.
+The roadmap checkbox remains pending for remote transport and audit integration
+outside this assigned local policy plateau. Final publication uses an exact
+lease on the previously published PR head. Hosted review remains with the lead.

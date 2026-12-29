@@ -23,16 +23,16 @@ if typ.TYPE_CHECKING:
     [
         (
             probes.test_branch_movement_and_pin_have_distinct_policy_evidence,
-            "select",
+            "acquire",
             AssertionError,
             "Live must bind expected commit",
             {"during_read": False},
         ),
         (
             probes.test_warm_cache_cannot_hide_live_resolution_outage,
-            "select_authority",
-            pytest.fail.Exception,
-            "DID NOT RAISE",
+            "acquire_authority",
+            AssertionError,
+            "Live outage must remain incomplete",
             {},
         ),
     ],
@@ -47,8 +47,8 @@ def test_stale_live_result_is_detected(
     """Reject cached success substituted for current live authority evidence."""
     probe, attribute, failure, diagnostic, arguments = case
     fixture = support.active_fixture(tmp_path)
-    original = support.select(fixture, "live", "main")
-    target = support if attribute == "select" else probes
+    original = support.acquire(fixture, "live", "main")
+    target = support if attribute == "acquire" else probes
     with (
         mock.patch.object(probes, "active_fixture", return_value=fixture),
         mock.patch.object(target, attribute, return_value=original),
@@ -76,7 +76,7 @@ def test_lost_central_denial_is_detected(tmp_path: Path) -> None:
 def test_inclusive_expiry_is_detected(tmp_path: Path) -> None:
     """Reject the single-microsecond extension introduced by inclusive expiry."""
     fixture = support.active_fixture(tmp_path)
-    pin = support.retained_pin(fixture, support.select(fixture, "live", "main"))
+    pin = support.retained_pin(fixture, support.acquire(fixture, "live", "main"))
     actual = support.evaluate_lifecycle
     with (
         mock.patch.object(

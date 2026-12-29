@@ -15,7 +15,7 @@ import cuprum
 from jobsworth.authority_modes import (
     AuthorityRequest,
     AuthoritySelection,
-    select_authority,
+    acquire_authority,
 )
 from jobsworth.cache_files import ProofCache
 from jobsworth.git_authority import LocalGitAuthority
@@ -173,7 +173,7 @@ def local_ledger(withdrawal: str = "") -> Ledger:
     return ledger
 
 
-def select(fixture: PolicyFixture, mode: str, ref: str) -> AuthoritySelection:
+def acquire(fixture: PolicyFixture, mode: str, ref: str) -> AuthoritySelection:
     """Invoke the trust-mode API with one exact authority identity.
 
     Returns
@@ -181,7 +181,7 @@ def select(fixture: PolicyFixture, mode: str, ref: str) -> AuthoritySelection:
     AuthoritySelection
         Selected policy and explicit mode provenance.
     """
-    return select_authority(
+    return acquire_authority(
         AuthorityRequest(mode, IDENTITY, ref, INDEX), fixture.source, fixture.cache
     )
 
@@ -300,13 +300,13 @@ def retained_pin(
     """
     snapshot = original.snapshot
     assert snapshot is not None, "Pin witness needs an acquired snapshot"
-    pinned = select(fixture, "pinned", snapshot.commit)
+    pinned = acquire(fixture, "pinned", snapshot.commit)
     assert pinned.snapshot == snapshot, "Pin must retain original bytes and commit"
     assert pinned.revocation_unchecked, "Pin must disclose unobserved revocation"
     return pinned
 
 
-def select_committed(fixture: PolicyFixture, commit: str) -> AuthoritySelection:
+def acquire_committed(fixture: PolicyFixture, commit: str) -> AuthoritySelection:
     """Select the live branch and bind its complete evidence to a known commit.
 
     Returns
@@ -314,7 +314,7 @@ def select_committed(fixture: PolicyFixture, commit: str) -> AuthoritySelection:
     AuthoritySelection
         A complete live snapshot corresponding to the published fixture revision.
     """
-    selected = select(fixture, "live", "main")
+    selected = acquire(fixture, "live", "main")
     assert selected.snapshot is not None, "Live evidence must be complete"
     assert selected.snapshot.commit == commit, "Live must bind expected commit"
     return selected

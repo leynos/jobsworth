@@ -7,13 +7,12 @@ integration suite, preserving original snapshot bytes throughout evaluation.
 import dataclasses
 from pathlib import Path
 
-import pytest
 import pytest_bdd as bdd
 import test_policy_interaction_support as support
 from pytest_bdd import given as given_step
 
 import jobsworth.authority_modes as modes
-from jobsworth import authority, git_authority
+from jobsworth import git_authority
 
 
 @dataclasses.dataclass(slots=True)
@@ -52,7 +51,7 @@ def test_cached_expiry() -> None:
     target_fixture="interaction",
 )
 def interaction(tmp_path: Path) -> Interaction:
-    """Create and select actual authority policy before every scenario.
+    """Create and acquire actual authority policy before every scenario.
 
     Returns
     -------
@@ -61,19 +60,21 @@ def interaction(tmp_path: Path) -> Interaction:
     """
     fixture = support.authority_fixture(tmp_path)
     fixture.commit(first=True)
-    return Interaction(fixture, support.select(fixture, "live", "main"))
+    selected = support.acquire(fixture, "live", "main")
+    assert selected.status == "complete", "Given authority must be complete"
+    assert selected.snapshot is not None, "Given authority must retain evidence"
+    return Interaction(fixture, selected)
 
 
 @bdd.when("that authoritative repository is unavailable in live mode")
 def live_outage(interaction: Interaction, tmp_path: Path) -> None:
     """Exercise the authority-ref failure after warming cache."""
-    with pytest.raises(authority.AuthorityError):
-        modes.select_authority(
-            modes.AuthorityRequest("live", support.IDENTITY, "main", support.INDEX),
-            git_authority.LocalGitAuthority(tmp_path / "absent"),
-            interaction.fixture.cache,
-        )
-    interaction.failed = True
+    interaction.selected = modes.acquire_authority(
+        modes.AuthorityRequest("live", support.IDENTITY, "main", support.INDEX),
+        git_authority.LocalGitAuthority(tmp_path / "absent"),
+        interaction.fixture.cache,
+    )
+    interaction.failed = interaction.selected.status == "incomplete"
 
 
 @bdd.then("policy selection fails without a local-only fallback")
@@ -81,6 +82,10 @@ def outage_visible(interaction: Interaction) -> None:
     """Confirm failure while prior evidence remains distinctly live."""
     assert interaction.failed, "Live lookup must fail despite warm cache"
     assert interaction.selected.mode == "live", "No local-only fallback is allowed"
+    assert interaction.selected.snapshot is None, "An outage cannot retain grants"
+    assert interaction.selected.diagnostic == "git-object-unavailable", (
+        "Retain the cause"
+    )
 
 
 @bdd.when("a grant is removed and selection uses the original explicit commit")
@@ -89,7 +94,7 @@ def select_historical_pin(interaction: Interaction) -> None:
     snapshot = interaction.selected.snapshot
     assert snapshot is not None, "Initial authority must exist"
     interaction.fixture.commit(first=False)
-    interaction.selected = support.select(
+    interaction.selected = support.acquire(
         interaction.fixture, "pinned", snapshot.commit
     )
 

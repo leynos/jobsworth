@@ -121,11 +121,16 @@ def test_object_capture_requires_consistent_metadata(
 def test_malformed_new_ledger_cannot_reuse_old_live_grants(tmp_path: Path) -> None:
     """Fail a new malformed authority revision despite a complete warm cache."""
     fixture = support.active_fixture(tmp_path)
-    previous = support.select(fixture, "live", "main")
+    previous = support.acquire(fixture, "live", "main")
     (fixture.repository / "grants.toml").write_text(
         support.HEADER + 'exceptions = "private_value"\n', encoding="utf-8"
     )
-    fixture.publish()
-    with pytest.raises(AuthorityError, match="invalid-ledger"):
-        support.select(fixture, "live", "main")
+    commit = fixture.publish()
+    failure = support.acquire(fixture, "live", "main")
+    assert failure.status == "incomplete", "Malformed policy must stay incomplete"
+    assert failure.mode == "live", "Invalid policy must not select local-only"
+    assert failure.snapshot is None, "Malformed new policy cannot reuse old grants"
+    assert failure.commit == commit, "Retain the new invalid policy commit"
+    assert failure.diagnostic == "invalid-ledger", "Retain policy rejection"
+    assert failure.document == 1, "Identify the rejected ledger ordinal"
     assert previous.snapshot is not None, "A genuine prior snapshot must exist"

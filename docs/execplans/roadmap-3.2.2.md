@@ -1,7 +1,8 @@
 # Compose local and central grants deterministically (3.2.2)
 
-Status IN PROGRESS under standing owner execution authorization. Branch is
-roadmap-3.2.2, based on the scope implementation roadmap-3.2.1.
+Status COMPLETE for the local pure-policy plateau. Hosted review and remaining
+roadmap integration are managed by the lead. Branch is roadmap-3.2.2, based on
+the scope implementation roadmap-3.2.1.
 
 ## Purpose and context
 
@@ -10,12 +11,14 @@ qualified identifier and a deterministic reason when a named withdrawal or
 central guardrail prevents use. An overlapping grant remains independently
 visible. This pure composition stage does not establish occurrence eligibility.
 The parent task is roadmap step 3.2, deterministic merge, under the central
-policy composition goal. Scope implementation is still in progress. The new
-schema exposes immutable Ledger and Grant types in jobsworth/policy.py.
-Composition consumes these existing types, retaining each full Grant in its
-result, and calls the scope matcher with the caller-supplied context. No
-comparable completed composition plan exists. Initial predecessor checkpoint is
-42041fc, with final replay required before milestone acceptance.
+policy composition goal. Qualified scope implementation f0d4354 supplies the
+matcher, and the repaired schema supplies the typed records. The schema exposes
+immutable Ledger and Grant types in jobsworth/policy.py. Composition consumes
+these existing types, retaining each full Grant in its result, and calls the
+scope matcher with the caller-supplied context. No comparable completed
+composition plan exists. Initial predecessor checkpoint was 42041fc. The final
+implementation is based on published scopes
+f0d43549b967fa273f01a44abc8da2218d6f5b6a.
 
 ## Conformance basis
 
@@ -93,10 +96,11 @@ timestamps and exact timedelta comparisons. A cap applies to central grants or
 local grants according to its named field. Equal duration meets the cap, and
 one microsecond beyond fails it. None means no configured ceiling. The local
 permission is an explicit boolean, with false disabling only local grants.
-Wrong types and nonpositive caps fail input validation. These mechanics do not
-ratify the proposed policy values. Do not invent a clock abstraction. CPython
-immutable tuple and dataclass semantics are runtime assumptions. No formal
-proof is claimed.
+Wrong types and nonpositive caps fail input validation. Positive caps retain
+arbitrary integer precision, matching admitted authority controls. These
+mechanics do not ratify the proposed policy values. Do not invent a clock
+abstraction. CPython immutable tuple and dataclass semantics are runtime
+assumptions. No formal proof is claimed.
 
 Proposed tests/features/policy_composition.feature contains the scenario.
 
@@ -109,7 +113,7 @@ Feature: Compose reviewed policy grants
 ```
 
 Run focused pytest before production changes to observe the expected missing
-module or failing behavior, then rerun after implementation. A scrutineer runs
+module or failing behaviour, then rerun after implementation. A scrutineer runs
 make fmt, make check-fmt, make lint, make typecheck, make test, make audit,
 make markdownlint and make nixie sequentially. Preserve logs in /tmp and
 durable receipts in the leased marathon evidence directory. Run CodeScene
@@ -119,14 +123,20 @@ candidate.
 ## Progress
 
 - [x] 2026-12-29 selected task and parent requirements reconciled.
-- [ ] Expert review and predecessor API reconciliation.
-- [ ] M1 plan checkpoint gated and pushed.
-- [ ] M2 red evidence, implementation, independent verification and publication.
+- [x] Expert reviews and provisional API reconciliation.
+- [x] Final predecessor integration on published f0d4354.
+- [x] M1 plan checkpoint gated and pushed as dfceff0.
+- [x] M2 red evidence, implementation and independent qualification.
 
 ## Surprises & discoveries
 
-The scope checkpoint and implementation are not yet published. Plan API and
-final acceptance are deliberately unresolved until their exact evidence exists.
+The first provisional test counts included unintended modules. Exact isolated
+collection corrected the count to 34, then 40 after snapshot integration. The
+snapshot did not expose validated guardrails, so the public adapter now uses
+the shared codec. Arbitrary positive caps required an integer duration
+comparison instead of a timedelta constructor with a platform maximum. An
+obsolete Make file list briefly referenced removed test modules during staging;
+those failed commands were retained and fresh qualification passed.
 
 ## Decision log
 
@@ -136,7 +146,12 @@ or accepted ADR changes are proposed.
 
 ## Outcomes & retrospective
 
-Planning is underway. No implementation outcome is claimed.
+The pure composition plateau is implemented and qualified on the published
+scope predecessor. Every original grant remains visible with exact identity and
+independent reasons. Snapshot-derived guardrails use the same authority codec
+as acquisition. The roadmap remains unchecked because occurrence and scanner
+integration remain upstream requirements. No policy lifetime values, consumer
+grants or security exceptions were adopted.
 
 Revision note, 2026-12-29. Initial plan records the additive composition
 contract and validation strategy while predecessor interfaces are pending.
@@ -152,3 +167,151 @@ duplicate grant models. compose_policy accepts tuples of central and local
 Ledger values, ScopeContext, central group facts and explicit Guardrails.
 CompositionEntry retains its full grant, qualified ID, origin, scope result and
 all disabling reasons. It does not evaluate current time or lifecycle.
+
+Revision note, 2026-12-29. The missing composition module established the red
+stage. Fourteen focused tests pass against temporary predecessor package paths,
+covering overlaps, exact withdrawals, disabled locals, duplicate identities and
+explicit lifetime boundaries. This is provisional evidence, with final
+integration and full gates still pending.
+
+Revision note, 2026-12-29. Focused red evidence is a missing module. Initial 14
+examples passed using provisional predecessor package paths. Composition
+context now bundles scope context, groups and explicit guardrails to keep a
+small public function. Added BDD and independent set/permutation properties. No
+scanner integration acceptance or roadmap completion is claimed.
+
+Revision note, 2026-12-29. Provisional focused tests pass 61 cases against the
+actual in-progress schema and scope modules. CodeScene reports 10.00 on all
+five Python files. A scratch-only mutant that ignored every withdrawal failed
+the exact per-entry disposition witness for the intended reason. The repository
+source was untouched by the mutation experiment. Logs are
+/tmp/test-jobsworth-3.2.2-focus4.out and /tmp/mutation-jobsworth-3.2.2.out.
+Scoped lint and final integration remain pending.
+
+Revision note, 2026-12-29. Scoped full lint and format checks now pass.
+Independent stable-source review found no semantic or non-vacuity defect.
+Source and tests total 701 code lines across six files, with 24 documentation
+lines across two files and zero configuration changes. Added four explicit
+offset-equivalent lifetime boundary cases before final integration gates. The
+schema/scopes implementation commits remain the actual integration
+prerequisites. Formal review does not block this work.
+
+Revision note, 2026-12-29. The final provisional test suite passes 65 cases,
+including the offset-equivalent cap boundaries. Format, Markdown, spelling and
+Mermaid gates pass. Durable copies of focused receipts are in the leased
+marathon composition-receipts directory. No final candidate or completion claim
+is made until typed-schema and scope integration followed by all gates.
+
+Revision note, 2026-12-29. Replayed the plan onto published scope 80a9d54. The
+sole plan conflict discarded the already-integrated formatting repair to the
+predecessor plan and retained its full completed progress. Range-diff records
+only that dropped formatting patch. A verified bundle and full patch plus
+retained stash preserve the old checkpoint and unpublished work. Guide append
+conflicts retain every upstream and composition section. Typed schema models
+remain the actual final qualification dependency.
+
+Revision note, 2026-12-29. Exact isolated composition collection has 34 tests;
+the earlier provisional 61/65 counts included unintended modules and are
+superseded for this task. All 34 composition cases pass with the real scope
+module. The shared fixture and context builders now live in composition_support
+to eliminate actual repetition. The redundant availability convenience property
+was removed; callers use the retained reasons. No behaviour or cases were
+dropped. The duplication gate still requires requalification after this change.
+
+Revision note, 2026-12-29. Scoped qualification on scope 80a9d54 now passes
+format checks, full lint including duplication, and all 34 isolated composition
+tests. Shared immutable LOCAL_LEDGER removes repeated local grant setup; no
+exceptions or thresholds changed. The withdrawal-ignore mutant is still
+rejected after this refactor. Logs use integrated-6 and newbase suffixes. Only
+final typed-schema integration and whole-candidate gates remain.
+
+Revision note, 2026-12-29. Public snapshot-to-composition integration was
+missing because authority validation discarded its guardrail result. The
+existing authority index codec now returns the pure Guardrails value and
+exposes snapshot_guardrails for original acquired index bytes. Composition
+never decodes TOML. Imports point from the authority adapter into the domain;
+the domain imports neither authority acquisition nor the index codec, so no
+cycle is introduced. Focused cases cover literal denial, both exact limits,
+missing/malformed controls and empty snapshot evidence. No second
+interpretation of index TOML was added. One inherited code file changes,
+reaching eight code files within the approved limit.
+
+Revision note, 2026-12-29. The snapshot path exposed an invented upper limit in
+composition, although authority accepts every positive integer cap. Removed
+that limit. Lifetime comparison now compares integer duration components with
+(limit_days, 0, 0), retaining exact microseconds without timedelta-constructor
+overflow. A huge-cap witness and existing equality/one-microsecond cases cover
+this representation relation. No gates or commit run on this unintegrated
+revision under the lead's current instruction.
+
+Revision note, 2026-12-29. The lead authorized focused replay of the public
+snapshot path before full integration. All 40 isolated composition cases pass,
+including original false/true permission, exact literal caps, malformed and
+missing controls, empty snapshot evidence and a 10**80-day cap. Source hashes
+were identical before and after the run. The existing central/local equality
+and one-microsecond-over-cap cases pass with the integer comparison. Receipt is
+/tmp/test-jobsworth-3.2.2-snapshot-controls.out. Whole-candidate gates and
+commit remain deferred until actual prerequisite integration.
+
+Revision note, 2026-12-29. Early real integration replayed the sole checkpoint
+onto local scopes 9ce509a, producing 4d08a27. A verified bundle, binary patch
+and exact retained stash object preserve the prior unpublished work. Range-diff
+identifies an unchanged checkpoint replay. Weave merged the restored authority
+index; inspection confirms only the intended shared Guardrails return value and
+snapshot conversion remain in its diff, preserving current upstream parser and
+schema changes. The actual typed Grant and Ledger models are present. Focused
+tests now use the candidate environment without borrowing modules. Final
+whole-candidate qualification waits for published scopes.
+
+Revision note, 2026-12-29. Real typed integration passes focused Ruff, ty and
+all 40 composition cases in the candidate environment without bootstrap paths.
+Formatting passes. Removed one redundant boolean cast and wrapped two static
+TOML witnesses without changing test predicates. Logs use
+/tmp/*-jobsworth-3.2.2-realtyped-preflight-2.out. Qualified parent publication
+remains the next integration boundary before full Make, coverage and CodeScene.
+
+Revision note, 2026-12-29. Final integration now uses published, qualified
+scopes f0d43549b967fa273f01a44abc8da2218d6f5b6a. Exact stash restoration
+preserves unpublished source, and range-diff identifies the checkpoint replay
+as unchanged at c3be481. No merge conflicts occurred. The final candidate will
+run every repository code gate sequentially, then faithful line-coverage and
+CodeScene qualification before an implementation commit and lease push. The
+parent roadmap dependency on occurrence integration remains disclosed; this
+pure-policy plateau does not complete scanner-dependent acceptance.
+
+Revision note, 2026-12-29. First full qualification passes all Make gates and
+301 tests. Faithful SlipCover line coverage is 96.19 percent against 96.04;
+branch coverage remains unverified due its pytest hook warning. CodeScene
+reports aggregate complexity in authority_index. The index adapter duplicated
+type and positivity rules already enforced by the pure Guardrails value. It now
+delegates those rules to the domain constructor and translates its static
+errors back to the existing authority diagnostics. Authority still requires
+both lifetime fields; explicit None values cannot select domain optional
+defaults. This removes repeated enforcement without changing TOML schema, error
+codes, limits or checks. Requalify the revised candidate.
+
+Revision note, 2026-12-29. The measured aggregate index complexity remained
+above its threshold. The lead approved a cohesive adapter boundary. Original
+index decoding and guardrail field admission are public codec functions;
+snapshot-to-domain conversion lives in policy_authority. Acquisition uses the
+same public decoder. No compatibility aliases or second schema interpretation
+were added. Unit and boundary cases are consolidated in one module, and BDD and
+identity properties in another, preserving every case while freeing file budget
+for the adapter and updated acquisition caller. Both combined modules remain
+below 400 lines. This keeps eight code files and the existing line cap.
+
+Revision note, 2026-12-29. Final qualification is complete. All named Make code
+and documentation gates pass with 301 tests. CodeScene reports 10.00 on all
+seven changed Python files and no staged delta issues. The exact-disposition
+witness rejects a seeded withdrawal-ignore mutation in the candidate
+environment. SlipCover 1.1.0 XML records 2727/2838 covered lines, or 96.09
+percent, above the unchanged 96.04 floor. Its pytest hook warning leaves branch
+metrics unverified. The existing project coverage environment was synchronized
+to the lockfile; no test scope, skip or baseline changed. Source uses 865 net
+code lines in eight code files, 39 documentation lines in two guide files, and
+no configuration changes, with this plan excluded. All category limits hold.
+Logs use /tmp/*-jobsworth-3.2.2-qualified5.out and the coverage XML is
+/tmp/jobsworth-composition-coverage-qualified5.xml. Durable receipts are
+retained in the renewed marathon composition-receipts sidecar. The gated
+milestone is ready for its implementation commit and lease-protected SSH
+publication.

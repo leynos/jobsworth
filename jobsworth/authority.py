@@ -9,7 +9,7 @@ import re
 import typing as typ
 from pathlib import PurePosixPath
 
-from jobsworth.authority_index import _decode, _index
+from jobsworth.authority_index import _index, decode_index
 from jobsworth.authority_types import (
     OBJECT_LIMIT,
     TOTAL_LIMIT,
@@ -31,7 +31,7 @@ def _ledger(
     ------
     AuthorityError
     """
-    data = _decode(content)
+    data = decode_index(content)
     if check_documents([content.decode("utf-8")]):
         raise AuthorityError("invalid-ledger")
     if (
@@ -90,7 +90,7 @@ def acquire_snapshot(
     try:
         index = source.read_blob(commit, index_path, min(OBJECT_LIMIT, total_limit))
         remaining = total_limit - len(index)
-        namespace, paths, groups = _index(_decode(index))
+        namespace, paths, groups = _index(decode_index(index))
         documents = [PolicyDocument(index_path, index)]
         seen: set[str] = set()
         for position in range(1, len(paths) + 1):

@@ -1,18 +1,24 @@
 """Validate the closed central index schema and exact group declarations.
 
-The authority transaction calls _decode and _index to reject incoherent policy
+The authority transaction calls decode_index and _index to reject incoherent policy
 before publication. Shared authority_types limits, AuthorityError and
 canonical_path keep this validation aligned with object acquisition.
 """
 
 import re
 import tomllib
+import typing as typ
 
 from jobsworth import policy_values as fields
-from jobsworth.authority_types import MAX_LEDGERS, AuthorityError, canonical_path
+from jobsworth.authority_types import (
+    MAX_LEDGERS,
+    AuthorityError,
+    canonical_path,
+)
+from jobsworth.policy_composition import CompositionError, Guardrails
 
 
-def _decode(content: bytes) -> dict[str, object]:
+def decode_index(content: bytes) -> dict[str, object]:
     """Decode an object as TOML while keeping parser excerpts private.
 
     Returns
@@ -52,7 +58,7 @@ def _index(
         if type(data["schema_version"]) is not int or data["schema_version"] != 1:
             raise AuthorityError("index-version")
         namespace = fields.identifier(data["namespace"], "/namespace")
-        _guardrails(data["guardrails"])
+        decode_guardrails(data["guardrails"])
         return namespace, _files(data["exception_files"]), _groups(data["groups"])
     except fields.InvalidDocumentError:
         raise AuthorityError("invalid-index") from None
@@ -131,8 +137,13 @@ def _members(value: object) -> tuple[str, ...]:
     return tuple(sorted(members))
 
 
-def _guardrails(value: object) -> None:
+def decode_guardrails(value: object) -> Guardrails:
     """Validate explicitly configured central guardrails.
+
+    Returns
+    -------
+    Guardrails
+        Exact authority controls with no policy defaults.
 
     Raises
     ------
@@ -144,11 +155,23 @@ def _guardrails(value: object) -> None:
         set(),
         "/guardrails",
     )
-    if type(guardrails["allow_local_exceptions"]) is not bool:
-        raise AuthorityError("guardrail-type")
-    for field in ("max_exception_days", "max_local_exception_days"):
-        lifetime = guardrails[field]
-        if type(lifetime) is not int:
-            raise AuthorityError("guardrail-lifetime")
-        if lifetime <= 0:
-            raise AuthorityError("guardrail-lifetime")
+    limits = (guardrails["max_exception_days"], guardrails["max_local_exception_days"])
+    if None in limits:
+        raise AuthorityError("guardrail-lifetime")
+    try:
+        return Guardrails(
+            allow_local_exceptions=typ.cast(
+                "bool", guardrails["allow_local_exceptions"]
+            ),
+            max_exception_days=typ.cast("int", guardrails["max_exception_days"]),
+            max_local_exception_days=typ.cast(
+                "int", guardrails["max_local_exception_days"]
+            ),
+        )
+    except CompositionError as error:
+        code = (
+            "guardrail-type"
+            if str(error) == CompositionError.LOCAL_PERMISSION
+            else "guardrail-lifetime"
+        )
+        raise AuthorityError(code) from None

@@ -175,14 +175,26 @@ def test_package_selectors_require_source_and_exact_versions(
     if ecosystem == "go":
         prerelease = "v" + prerelease
     assert not check_documents([document.replace("1.0.0", prerelease)]), "Prerelease"
-    assert check_documents([
+    (version_error,) = check_documents([
         document.replace('versions = ["1.0.0"]', f"versions = {versions}")
-    ]), "Must reject mutation"
-    assert check_documents([
+    ])
+    code = {"[]": "empty_selector", '["*"]': "invalid_field"}.get(
+        versions, "invalid_version"
+    )
+    subject = "/exceptions/0/match/subject"
+    assert (version_error.code, version_error.location) == (
+        code,
+        subject + "/versions",
+    ), "Wrong version diagnostic"
+    (source_error,) = check_documents([
         document.replace(
             'source = "registry+https://example.invalid/index"', 'source = ""'
         )
-    ]), "Must reject mutation"
+    ])
+    assert (source_error.code, source_error.location) == (
+        "expected_nonempty_text",
+        subject + "/source",
+    ), "Wrong source diagnostic"
 
 
 @bdd.scenario("features/policy_check.feature", "Policy structure determines admission")

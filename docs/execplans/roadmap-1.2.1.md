@@ -728,3 +728,30 @@ of 83,985 result (49.87%). The separate `--source jobsworth,scripts,tests`
 experiment counts the unexecuted vendored `scripts/uv_gate.py` too, yielding
 1,488 of 1,956 (76.07%). Only the first scope matches the preceding local
 receipt. Hosted checks remain separate.
+
+## Revision 35. Exact configuration rejection witnesses
+
+Each supplied configuration mutation must produce exactly one diagnostic at
+document zero, with the expected location and reason. A TOML literal keeps the
+backslash path distinct from a backspace escape. Both live and pinned
+authorities exercise each bad path and both repository whitespace boundaries.
+Version and source tests now require the exact rejection pair, including
+`empty_selector` for the empty version list.
+
+All 43 focused cases passed on the unchanged implementation. In disposable
+copies, removing the target path, profile, capability and input checks failed
+four, one, one and one cases respectively. Removing authority path validation
+failed four cases. Removing text padding validation failed four more. Replacing
+the versions pointer in its three validation paths and the source pointer in a
+separate run each failed all 28 ecosystem cases. The driver asserted the copied
+package origin before running pytest. All eight runs exited 1 with the expected
+failure counts. Revert this test commit to restore the previous test scope
+without changing the shipped wheel.
+
+All sequential Make gates passed with 210 tests. The rebuilt wheel retains the
+revision 34 digest. The same 17-file SlipCover scope measured 1,530 of 1,587
+lines (96.41%). Branch instrumentation remains unverified. All ten CodeScene
+scores were 10.00 with a clear staged delta. Logs use
+`/tmp/*-jobsworth-config64-rev35.out` and
+`/tmp/jobsworth-coverage-config64-rev35.xml`. Totals are 2,066 code lines, 150
+configuration lines and 143 documentation lines in 20 non-plan files.

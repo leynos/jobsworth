@@ -2,11 +2,10 @@
 
 import dataclasses
 import re
-import typing as typ
 
 from semantic_version import NpmSpec, Version
 
-from .bun_document import InvalidBunError, mapping, require, strings
+from .bun_document import InvalidBunError, mapping, optional_peers, require, strings
 
 _NAME = r"(?:@[\w.-]+/)?[\w.-]+"
 _SLOT = re.compile(rf"{_NAME}(?:/{_NAME})*", re.ASCII)
@@ -54,15 +53,10 @@ def _edges(value: object) -> tuple[tuple[str, bool], ...]:
     for key in ("dependencies", "optionalDependencies", "peerDependencies"):
         names.update(strings(meta.get(key, {})))
     require(all(re.fullmatch(_NAME, n, re.ASCII) for n in names), "name")
-    optional = meta.get("optionalPeers", [])
-    require(
-        isinstance(optional, list) and all(isinstance(n, str) for n in optional),
-        "metadata",
-    )
-    optional = typ.cast("list[str]", optional)
+    optional = optional_peers(meta, "metadata")
     peers = strings(meta.get("peerDependencies", {}))
-    require(set(optional) <= peers.keys(), "metadata")
-    absent = set(optional) - strings(meta.get("dependencies", {})).keys()
+    require(optional <= peers.keys(), "metadata")
+    absent = optional - strings(meta.get("dependencies", {})).keys()
     return tuple((name, name in absent) for name in sorted(names))
 
 
@@ -161,8 +155,13 @@ def _resolve(path: str, name: str, slots: dict[str, Record]) -> str:
     return name
 
 
-def _children(record: Record, slots: dict[str, Record]) -> set[str]:
-    """Resolve children while permitting omitted optional peers.
+type MissingEdges = set[tuple[str, str]]
+
+
+def _children(
+    record: Record, slots: dict[str, Record], missing: MissingEdges
+) -> set[str]:
+    """Record unresolved children, except omitted optional peers.
 
     Returns
     -------
@@ -171,30 +170,41 @@ def _children(record: Record, slots: dict[str, Record]) -> set[str]:
     children = set()
     for name, optional in record.edges:
         target = _resolve(record.path, name, slots)
-        if not optional or target in slots:
+        if target in slots:
             children.add(target)
+        elif not optional:
+            missing.add((record.path, name))
     return children
 
 
-def reachable(roots: set[str], slots: dict[str, Record], gaps: set[str]) -> set[str]:
+def _walk(roots: set[str], graph: dict[str, set[str]]) -> set[str]:
     """Compute one class closure, e.g. a development-only cycle.
 
     Returns
     -------
     set[str]
     """
-    pending = roots.copy()
+    pending = roots.intersection(graph)
     visited: set[str] = set()
     while pending:
         path = pending.pop()
-        if path in visited:
-            continue
         visited.add(path)
-        if path not in slots:
-            gaps.add("missing-edge")
-            continue
-        pending.update(_children(slots[path], slots))
+        pending.update(graph[path] - visited)
     return visited
+
+
+def reachable(
+    runtime: set[str], development: set[str], slots: dict[str, Record]
+) -> tuple[set[str], set[str], MissingEdges]:
+    """Resolve edges once, including missing edges on unclassified slots.
+
+    Returns
+    -------
+    tuple[set[str],set[str],MissingEdges]
+    """
+    missing = {("", name) for name in (runtime | development) - slots.keys()}
+    graph = {key: _children(record, slots, missing) for key, record in slots.items()}
+    return _walk(runtime, graph), _walk(development, graph), missing
 
 
 def satisfies(version: str, request: str) -> bool:

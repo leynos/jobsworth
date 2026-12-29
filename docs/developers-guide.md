@@ -404,3 +404,10 @@ missing optional peer is permissible. A missing required edge is a gap. The
 adapter checks direct version requests and exact overrides. It does not
 replicate Bun's transitive version solver. Unknown sources, mismatched names
 and unclassified slots prevent treating this as a verified installation.
+
+The immutable `Inventory.missing_edges` tuple records sorted, unique (owner
+path, dependency name) pairs. The graph resolves all locked records once before
+the two independent walks. Shared paths produce one diagnostic per missing
+edge. Unclassified slots still contribute missing edge evidence. The root uses
+Bun's empty workspace key. The existing policy DNS validator also checks the
+host in the restricted HTTPS registry origin format.

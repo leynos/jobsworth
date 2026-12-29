@@ -179,3 +179,31 @@ Its pytest hook warning leaves branch coverage unverified. Qualification covers
 816 net code and feature lines across five files. Raw logs and replay scripts
 are in the leased marathon-5037/bun-profile evidence area. Hosted checks, task
 4.1.2 integration and scanner comparison remain outstanding.
+
+## Revision note 5
+
+Review 8202689349 on #77 exposed four inventory defects. Nine regression cases
+failed before the repair. Reconcile flat manifest resolutions against lock
+overrides and reject simultaneous declarations. Reconcile explicit root
+optional peer metadata before traversal. Reuse hostname validation to keep
+invalid registry hosts unknown. Preserve sorted owner and dependency pairs for
+every missing edge. Resolve slots once so shared walks cannot duplicate or
+erase edge diagnostics. All 37 focused cases pass. Requalify the complete
+candidate with two workers and repeat the independent consumer oracle.
+
+## Revision note 6
+
+The first full repair missed the line coverage floor with 5,010 of 5,219 lines.
+Add tests for scoped parent lookup, invalid peer requests and whitespace before
+a final comma. The final candidate passes all 40 focused tests and 489 full
+tests with two workers. All Make gates passed. Both Pylint passes scored 10.00.
+The staged CodeScene delta is clear. SlipCover 1.1.0 covered 5,043 of 5,248
+lines (96.09 percent). Branch coverage remains unverified because of the pytest
+hook warning.
+
+Independent single mutations removed resolution mapping, optional peer
+handling, hostname validation and missing-edge ownership. Each failed its
+specific regression. The pinned pilot replay and independent oracle produced
+the same classifications, digest and evidence gaps as before the repair. The
+full change against cb6e745 uses 1,098 code and feature lines and nine non-plan
+files. Hosted review and profile integration remain pending.

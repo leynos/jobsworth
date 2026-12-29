@@ -2,14 +2,23 @@
 
 import dataclasses
 import hashlib
-import re
 import typing as typ
 
-from .bun_document import MAX_BYTES, InvalidBunError, decode, mapping, require, strings
+from .bun_document import (
+    MAX_BYTES,
+    InvalidBunError,
+    decode,
+    mapping,
+    optional_peers,
+    require,
+    strings,
+)
 from .bun_graph import Record, reachable, records, satisfies
+from .policy_values import InvalidDocumentError, hostname
 
 if typ.TYPE_CHECKING:
     from .bun_document import Document
+    from .bun_graph import MissingEdges
 
 _CLASSES = (
     "dependencies",
@@ -17,7 +26,7 @@ _CLASSES = (
     "optionalDependencies",
     "peerDependencies",
 )
-_FIELDS = ("name", *_CLASSES)
+_FIELDS = ("name", "optionalPeers", *_CLASSES)
 _OPTIONS = ("patchedDependencies", "overrides")
 
 
@@ -36,6 +45,54 @@ class Inventory:
 
     slots: tuple[Slot, ...]
     gaps: tuple[str, ...]
+    missing_edges: tuple[tuple[str, str], ...] = ()
+
+
+def _expected_peers(root: Document, manifest: Document) -> set[str]:
+    """Derive optional peers from the manifest metadata.
+
+    Returns
+    -------
+    set[str]
+    """
+    meta = mapping(manifest.get("peerDependenciesMeta", {}))
+    peers = strings(root.get("peerDependencies", {}))
+    require(meta.keys() <= peers.keys(), "manifest")
+    expected = set()
+    for name, raw in meta.items():
+        declaration = mapping(raw)
+        require(declaration.keys() <= {"optional"}, "manifest")
+        optional = declaration.get("optional", False)
+        require(isinstance(optional, bool), "manifest")
+        if optional:
+            expected.add(name)
+    return expected
+
+
+def _optional_peers(root: Document, manifest: Document) -> None:
+    """Compare optional root peer names with explicit manifest metadata."""
+    expected = _expected_peers(root, manifest)
+    require(optional_peers(root, "manifest") == expected, "manifest")
+
+
+def _options(lock: Document, manifest: Document) -> None:
+    """Map flat resolutions to Bun overrides without assuming precedence."""
+    require(not {"resolutions", "overrides"} <= manifest.keys(), "manifest")
+    effective = manifest.get("resolutions", manifest.get("overrides", {}))
+    require(strings(lock.get("overrides", {})) == strings(effective), "manifest")
+    key = "patchedDependencies"
+    require(strings(lock.get(key, {})) == strings(manifest.get(key, {})), "manifest")
+
+
+def _generation(lock: Document) -> None:
+    """Reject other generations before interpreting workspace records."""
+    for key in ("lockfileVersion", "configVersion"):
+        require(type(lock.get(key)) is int and lock[key] == 1, "generation")
+    require(
+        lock.keys()
+        <= {"lockfileVersion", "configVersion", "workspaces", "packages", *_OPTIONS},
+        "generation",
+    )
 
 
 def _root(lock: Document, manifest: Document) -> Document:
@@ -45,13 +102,7 @@ def _root(lock: Document, manifest: Document) -> Document:
     -------
     Document
     """
-    for key in ("lockfileVersion", "configVersion"):
-        require(type(lock.get(key)) is int and lock[key] == 1, "generation")
-    require(
-        lock.keys()
-        <= {"lockfileVersion", "configVersion", "workspaces", "packages", *_OPTIONS},
-        "generation",
-    )
+    _generation(lock)
     spaces = mapping(lock.get("workspaces"))
     require(list(spaces) == [""] and "workspaces" not in manifest, "ownership")
     root = mapping(spaces[""])
@@ -59,10 +110,8 @@ def _root(lock: Document, manifest: Document) -> Document:
     require(isinstance(root.get("name"), str) and bool(root["name"]), "manifest")
     for key in _CLASSES:
         require(root.get(key) == manifest.get(key), "manifest")
-    for key in _OPTIONS:
-        require(
-            strings(lock.get(key, {})) == strings(manifest.get(key, {})), "manifest"
-        )
+    _options(lock, manifest)
+    _optional_peers(root, manifest)
     return root
 
 
@@ -91,27 +140,65 @@ def _patches(
     return result
 
 
+def _requests(root: Document, key: str, slots: dict[str, Record]) -> dict[str, str]:
+    """Exclude optional root peers only when they have no slot.
+
+    Returns
+    -------
+    dict[str,str]
+    """
+    names = strings(root.get(key, {}))
+    if key != "peerDependencies":
+        return names
+    omitted = optional_peers(root, "manifest") - slots.keys()
+    return {name: spec for name, spec in names.items() if name not in omitted}
+
+
+def _versions(
+    names: dict[str, str],
+    slots: dict[str, Record],
+    overrides: dict[str, str],
+    gaps: set[str],
+) -> None:
+    """Check selected direct slots independently of absent-edge reporting."""
+    for name in names.keys() & slots.keys():
+        if not satisfies(slots[name].version, overrides.get(name, names[name])):
+            gaps.add("version-request")
+
+
 def _classes(
     root: Document, slots: dict[str, Record], overrides: dict[str, str], gaps: set[str]
-) -> tuple[set[str], set[str]]:
+) -> tuple[set[str], set[str], MissingEdges]:
     """Check direct specifications before independent graph traversal.
 
     Returns
     -------
-    tuple[set[str], set[str]]
+    tuple[set[str], set[str],MissingEdges]
     """
     runtime: set[str] = set()
     development: set[str] = set()
     for key in _CLASSES:
-        names = strings(root.get(key, {}))
-        for name, spec in names.items():
-            if name in slots and not satisfies(
-                slots[name].version, overrides.get(name, spec)
-            ):
-                gaps.add("version-request")
+        names = _requests(root, key, slots)
+        _versions(names, slots, overrides, gaps)
         (development if key == "devDependencies" else runtime).update(names)
     require(bool(runtime or development), "empty")
-    return reachable(runtime, slots, gaps), reachable(development, slots, gaps)
+    return reachable(runtime, development, slots)
+
+
+def _registry_known(registry: str) -> bool:
+    """Require the HTTPS origin subset, e.g. https://registry.npmjs.org/.
+
+    Returns
+    -------
+    bool
+    """
+    if not registry.startswith("https://"):
+        return False
+    try:
+        hostname(registry.removeprefix("https://").removesuffix("/"), "/")
+    except InvalidDocumentError:
+        return False
+    return True
 
 
 def _check_sources(
@@ -120,7 +207,7 @@ def _check_sources(
     """Keep unknown registry and ineffective overrides visible."""
     seen = set()
     for slot in slots.values():
-        if not re.fullmatch(r"https://[a-z0-9.-]+/?", slot.registry):
+        if not _registry_known(slot.registry):
             gaps.add("unknown-registry")
         if slot.name in overrides and slot.version != overrides[slot.name]:
             gaps.add("override")
@@ -144,7 +231,9 @@ def _admit(lock: Document, manifest: Document, patches: dict[str, bytes]) -> Inv
     overrides = strings(lock.get("overrides", {}))
     _check_sources(slots, overrides, gaps)
     digests = _patches(lock, patches, slots, gaps)
-    runtime, development = _classes(root, slots, overrides, gaps)
+    runtime, development, missing = _classes(root, slots, overrides, gaps)
+    if missing:
+        gaps.add("missing-edge")
     if slots.keys() - runtime - development:
         gaps.add("unclassified")
     items = tuple(
@@ -156,7 +245,7 @@ def _admit(lock: Document, manifest: Document, patches: dict[str, bytes]) -> Inv
         )
         for path in sorted(slots)
     )
-    return Inventory(items, tuple(sorted(gaps)))
+    return Inventory(items, tuple(sorted(gaps)), tuple(sorted(missing)))
 
 
 def inventory(

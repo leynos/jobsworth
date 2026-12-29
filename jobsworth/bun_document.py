@@ -65,6 +65,23 @@ def strings(value: object) -> dict[str, str]:
     return typ.cast("dict[str,str]", result)
 
 
+def optional_peers(document: Document, reason: str) -> set[str]:
+    """Decode distinct optional peer names from root or package metadata.
+
+    Returns
+    -------
+    set[str]
+    """
+    raw = document.get("optionalPeers", [])
+    require(
+        isinstance(raw, list) and all(isinstance(name, str) for name in raw), reason
+    )
+    names = typ.cast("list[str]", raw)
+    unique = set(names)
+    require(len(names) == len(unique), reason)
+    return unique
+
+
 def _bounded(value: object, depth: int = 0) -> int:
     """Count nested values, including each array or object itself.
 

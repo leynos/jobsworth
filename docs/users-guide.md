@@ -291,3 +291,11 @@ A root may declare only development or only runtime dependencies. The other
 class then has no direct roots. A root without either class is rejected.
 Membership records declared reachability across all platforms. It cannot
 establish applicability to a selected operating system or processor.
+
+Flat manifest resolutions must agree with lock overrides. Declaring both
+resolutions and overrides in the manifest is unsupported. Root optional peers
+may be absent only when both documents agree on optionality. A present peer
+still participates in runtime classification. Invalid DNS registry hosts retain
+the unknown-registry gap. For each missing required dependency, inspect
+`result.missing_edges` for the owning slot and dependency name. The empty owner
+denotes the root workspace.

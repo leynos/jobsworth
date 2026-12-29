@@ -133,3 +133,12 @@ matching rules and directory options.
 Run `make clean` to remove local build and cache outputs, including `.venv`,
 `.uv-cache`, `.uv-tools`, Python cache directories, coverage outputs, and Rust
 `target` output when the Rust extension is enabled.
+
+## Grant lifecycle
+
+Temporal eligibility uses a single caller-supplied UTC instant. A grant must be
+active and satisfy `created_at <= reviewed_at <= now < expires_at`. At the
+exact expiry instant it becomes ineligible. Draft and withdrawn records never
+become eligible. Lifecycle evaluation retains every failed condition in
+deterministic order. Eligibility still requires complete evidence and exact
+occurrence matching in the audit evaluator.

@@ -142,7 +142,7 @@ matching and central composition, assigned to later roadmap tasks.
 - [x] 2026-12-29 Read task and design lifecycle requirements.
 - [x] 2026-12-29 Prepare draft in the leased marathon evidence area.
 - [ ] Freeze predecessor and complete exact API and command mapping.
-- [ ] Obtain expert review and commit the plan checkpoint.
+- [x] 2026-12-29 Obtain expert review and commit plan d96ff94.
 - [ ] Execute M1 and publish acceptance receipts.
 
 ## Surprises & discoveries
@@ -172,3 +172,23 @@ Revision note, 2026-12-29. Lead authorized isolated execution. Implement
 `jobsworth/lifecycle.py` with immutable `LifecycleTimes`, `LifecycleResult` and
 `evaluate_lifecycle`, exercised by `tests/test_lifecycle.py` and
 `tests/test_lifecycle_properties.py`. Final integration awaits schema SHA.
+
+Revision note, 2026-12-29. Plan checkpoint d96ff94 was pushed after check-fmt,
+markdownlint and nixie passed. Red evidence is
+`/tmp/jobsworth-lifecycle-red.log` (missing lifecycle module). Green evidence is
+`/tmp/jobsworth-lifecycle-green-final.log`. The single comparator mutation was
+rejected by the exact-expiry assertion in
+`/tmp/jobsworth-lifecycle-mutation.log`, and production code was restored. The
+first generated oracle run produced only ineligible examples, so an explicit
+eligible offset witness and separately generated eligible class were retained
+to establish non-vacuity. Final integration and full gates await the schema
+implementation predecessor.
+
+Revision note, 2026-12-29. Immutable lifecycle implementation now passes
+independent focused Ruff and all 22 tests, including two BDD scenarios and
+three properties. Focused `ty` passed before the final documentation-only
+fixes. Logs are `/tmp/lint-jobsworth-roadmap-1.2.2-focus-3.out` and
+`/tmp/test-jobsworth-roadmap-1.2.2-focus-3.out`. Expert implementation review
+found no temporal defect and requested mixed-offset equivalence coverage,
+which is now exercised. Only the plan checkpoint is committed. Full gates,
+implementation commit and hosted acceptance await predecessor integration.

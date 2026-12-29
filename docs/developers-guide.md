@@ -177,3 +177,16 @@ the Python targets and from the duplication gate. A `uv` that reports only
 online by the helper: warm the cache once with `uv tool run` on that source.
 The helper was verified here with uv 0.13.7, which names the offline reason for
 a cold cache; an older uv needs that warm-up before the first `make` run.
+
+## Lifecycle domain boundary
+
+`jobsworth.lifecycle.LifecycleTimes` is an immutable value containing the
+stored state and three timezone-aware instants. Construction normalizes UTC and
+rejects unsupported states, naive instants and UTC overflow. Policy parsing
+owns timestamp syntax and the complete grant schema.
+`evaluate_lifecycle(times, now)` performs no I/O and returns a
+`LifecycleResult`. Its reasons follow state, creation ordering, review ordering
+and expiry. Empty reasons establish temporal eligibility only. Consumers must
+supply one evaluation instant for the complete evaluation. The integer-timeline
+property oracle and exact-boundary mutation witness exercise these contracts
+without introducing a second production evaluator.

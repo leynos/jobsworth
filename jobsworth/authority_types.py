@@ -1,4 +1,9 @@
-"""Define immutable policy evidence and the authority object port."""
+"""Share immutable evidence, safety limits and the AuthorityObjects port.
+
+The port defines the commit resolution and object reads needed by acquisition;
+LocalGitAuthority implements it. PolicyDocument retains original bytes and
+shares their digest identity with the transaction and its consumers.
+"""
 
 import dataclasses
 import hashlib
@@ -39,13 +44,7 @@ class PolicyDocument:
 
     @property
     def digest(self) -> str:
-        """The SHA-256 identity of the complete original bytes.
-
-        Returns
-        -------
-        object
-            The validated result described above.
-        """
+        """The SHA-256 identity of unchanged bytes, including terminators."""
         return "sha256:" + hashlib.sha256(self.content).hexdigest()
 
 
@@ -63,8 +62,7 @@ def canonical_path(path: str) -> bool:
 
     Returns
     -------
-    object
-        The validated result described above.
+    bool
     """
     try:
         fields.path(path, "/", is_file=True)

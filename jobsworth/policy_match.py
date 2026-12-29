@@ -61,6 +61,7 @@ def _go_element(part: str, at: str) -> None:
 
 def _go_name(name: str, at: str) -> None:
     """Check native spelling, e.g. ``_go_name('gopkg.in/yaml.v2', '/')``."""
+    values.matching_text(name, r"[^-].*", at, code="invalid_name")
     for part in name.split("/"):
         _go_element(part, at)
     host = name.split("/", 1)[0]

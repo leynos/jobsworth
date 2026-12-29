@@ -147,6 +147,8 @@ def test_repositories(mutation: str, host: str, owner: str, name: str) -> None:
         ("npm", "@scope/", False),
         ("pnpm", "@scope/pkg", True),
         ("bun", "@Scope/Pkg", True),
+        ("go", "-example/pkg", False),
+        *(("go", name, True) for name in ("example/pkg", "example/-pkg")),
         ("go", "github.com/Owner/Module/v2", True),
         ("go", "gopkg.in/yaml.v2", True),
         ("go", "example/../path", False),

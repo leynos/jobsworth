@@ -1,8 +1,9 @@
 # Implement strict policy document validation (1.2.1)
 
-Status is LOCALLY QUALIFIED for Cargo name-start review repairs under the
-owner's standing execution authorization. The lead owns hosted qualification
-and PR lifecycle. Branch is `roadmap-1.2.1`. Roadmap task is 1.2.1.
+Status is LOCALLY QUALIFIED for the minimal Go name-start review repair under
+the owner's standing execution authorization. The lead owns hosted
+qualification and PR lifecycle. Branch is `roadmap-1.2.1`. Roadmap task is
+1.2.1.
 
 ## Purpose and context
 
@@ -594,3 +595,38 @@ retained. The final wheel digest remains
 `13a64550f5023584bab7182d2587f727ec102f7f4e6373c65e3d9a07696d08e2`. Usage
 remains exactly 1,950/150/141 lines and 20 non-plan files. Additional Testing
 gaps remain reported; publication does not claim their completion.
+
+Revision 30 addresses the verified Go defect independently of the pending
+larger Testing preview. Offline Go 1.26.10, with proxy, sum database and
+workspaces disabled and local toolchain selected, rejects `-example/pkg` as a
+leading dash. It accepts `example/pkg`, `example/-pkg` and a case-preserving
+remote module path. No dependency was downloaded, built or installed. The raw
+`go list -m -json` receipts and current policy's incorrect admission are
+retained in `domain-boundary-repair/go-path-probe.json`.
+
+The lead authorizes this minimal repair within the existing 1,950-line ceiling.
+A concise supplied-set uniqueness docstring recovers three code lines without
+changing its contract. Add one invalid and two valid local Go controls, keeping
+all prior cases. Before the one-line grammar repair, the focused test must fail
+for the leading-dash input alone. Afterwards, full gates and an independent
+removed-guard control must pass. Forecast is exactly 1,950 code lines, 150
+configuration lines and 20 files. The larger preview and typed-model changes
+remain unapplied pending their separate budget and compatibility decisions.
+
+Revision 31 records final Go qualification. The focused Red has one failure and
+30 passes. The repaired candidate passes all sequential Make gates, 168 tests
+with six workers and private test TMPDIR, and `build-release`. SlipCover XML
+reports 1,458 of 1,509 lines, or 96.620278 percent, above the 96.04 floor. The
+branch-hook warning remains retained. All ten CodeScene files score 10.00; raw
+DF12 lint scores 10.00 and duplication passes. Gate logs use
+`/tmp/*-jobsworth-go-dash*.out`; XML is `/tmp/jobsworth-coverage-go-dash2.xml`.
+The rebuilt wheel SHA-256 is
+`a47cfa5d865c5d4e2814133086c662674cc3df4298f11bd139a8d37a6c0b481c`.
+
+Removing only the Go leading-dash grammar in a disposable copy fails the
+specified negative case; import origin is verified and the primary source hash
+is unchanged. Raw receipts are `/tmp/jobsworth-go-mutant/leading-dash.out` and
+`/tmp/jobsworth-go-mutant-matrix.out`. All existing controls remain. Code usage
+is exactly 1,950 lines, configuration 150 lines and the non-plan file count 20.
+The larger precise-oracle preview is still unapplied pending its own budget;
+this repair does not claim those outstanding tests are complete.

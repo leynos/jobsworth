@@ -271,3 +271,30 @@ A cached grant still expires at its exact recorded UTC instant. Central removal
 of one grant and a local withdrawal naming that grant each leave other
 overlapping grants visible. Temporal eligibility and composition alone do not
 establish that a specific audit occurrence is accepted.
+
+## Python inventory admission
+
+Use `jobsworth.python_profile.admit_python` with the raw bytes of
+`pyproject.toml`, the raw bytes of `uv.lock`, and an explicit
+`packaging.markers.Environment` containing all eleven target values. The
+optional fourth argument is a frozen set of group names. Runtime dependencies
+are always selected. For example, `frozenset({"dev"})` adds the development
+group. A package reached from both roots records both memberships. Inspect
+`direct_groups` for direct requirements and `extras` for the union of selected
+extra activations.
+
+The supported input is a single static project with an editable root at `.`,
+lock version 1 revision 5, one record per canonical package name and matching
+Python constraints. Registry sources require HTTPS. Git sources require an
+HTTPS URL with the same full commit in the revision and fragment. Direct Git
+requirements must explicitly pin that commit. Other local sources, workspaces,
+dynamic declarations, root extras, multiple version candidates, source
+overrides and unknown groups are unsupported. Group entries must be individual
+requirement strings. Specify the target environment independently of the
+machine running Jobsworth.
+
+A successful result contains sorted packages and both input SHA-256 digests. On
+failure, `error` contains a stable code and `packages` is empty. Treat this as
+incomplete coverage. An inventory alone cannot establish audit coverage,
+advisory applicability, artefact availability or lock regeneration parity. The
+library performs no installation, fetching or execution.

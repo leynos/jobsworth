@@ -22,7 +22,6 @@ def _decode(content: bytes) -> dict[str, object]:
     Raises
     ------
     AuthorityError
-        Policy or object evidence violates the required contract.
     """
     try:
         return tomllib.loads(content.decode("utf-8"))
@@ -42,7 +41,6 @@ def _index(
     Raises
     ------
     AuthorityError
-        Policy or object evidence violates the required contract.
     """
     try:
         fields.table(
@@ -70,7 +68,6 @@ def _files(value: object) -> tuple[str, ...]:
     Raises
     ------
     AuthorityError
-        Policy or object evidence violates the required contract.
     """
     files = fields.texts(value, "/exception_files")
     if len(files) > MAX_LEDGERS:
@@ -92,7 +89,6 @@ def _groups(value: object) -> tuple[tuple[str, tuple[str, ...]], ...]:
     Raises
     ------
     AuthorityError
-        Policy or object evidence violates the required contract.
     """
     if not isinstance(value, dict):
         raise AuthorityError("index-groups")
@@ -141,7 +137,6 @@ def _guardrails(value: object) -> None:
     Raises
     ------
     AuthorityError
-        Policy or object evidence violates the required contract.
     """
     guardrails = fields.table(
         value,

@@ -47,7 +47,6 @@ class LocalGitAuthority:
         Raises
         ------
         AuthorityError
-            Policy or object evidence violates the required contract.
         """
         _require_name(r"[A-Za-z0-9_][A-Za-z0-9_./-]{0,255}", ref)
         is_commit = bool(re.fullmatch(_OBJECT_ID, ref))
@@ -78,7 +77,6 @@ class LocalGitAuthority:
         Raises
         ------
         AuthorityError
-            Policy or object evidence violates the required contract.
         """
         _require_name(_OBJECT_ID, commit)
         if limit < 0 or not canonical_path(path):

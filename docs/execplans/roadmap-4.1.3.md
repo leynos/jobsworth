@@ -1,6 +1,6 @@
 # Admit a bounded Bun text inventory (4.1.3)
 
-Status: Approved for execution, pending team challenge.
+Status: Independent inventory qualified locally. Integration pending.
 
 ## Purpose / big picture
 
@@ -29,8 +29,8 @@ registry or missing patch bytes cannot establish resolved source.
 ## Progress
 
 - [x] 2026-12-29. Inspect pinned inputs and dependencies.
-- [ ] Challenge and publish plan checkpoint.
-- [ ] Implement, qualify and publish inventory.
+- [x] Challenge and publish plan checkpoint.
+- [x] Implement and qualify inventory locally.
 
 ## Surprises & discoveries
 
@@ -46,7 +46,7 @@ additional workspaces. Keep omitted patch identity unresolved.
 
 ## Outcomes & retrospective
 
-Pending. Preserve the existing consumer controls.
+The inventory retains both consumer gaps. Consumer controls are unchanged.
 
 ## Verification plan
 
@@ -139,3 +139,43 @@ witnesses. Remove the development traversal as a negative control. Run uv run
 --locked pytest tests/test_bun_profile.py and expect all cases to pass after
 the red baseline. The proposed tests/features/bun.feature scenario checks a
 runtime and development root sharing a dependency.
+
+## Revision note 3
+
+The plan checkpoint d5c8d84 passed all documentation gates. The initial test
+failed to import the absent module. A later negative case caught incorrect
+treatment of an omitted optional peer. All 20 focused tests then passed.
+
+The actual manifest name simulacat-core differs from the lock root
+@simulacrum/github-api-simulator. Their dependency, development, patch and
+override declarations otherwise agree. Preserve the observed inventory with
+root-name and unknown-registry gaps. Of 676 slots, 113 are runtime-only, 524
+development-only and 39 shared. The 23 absent peer edges are explicitly
+optional. Supplying patches/typedoc@0.28.20.patch at the same revision binds
+the exact digest below. Omission adds a patch gap. Changing bytes changes the
+recorded digest.
+
+```text
+0ea89c8f6b9291b1492e508788ad748ca13fd42bc1eb740d562ae790b4ecea29
+```
+
+## Revision note 4
+
+The independent pilot oracle selected the longest existing slot prefix and
+iterated set union to a fixed point. Its exact paths from eight runtime and 19
+development declarations agreed with both traversals. Replacing just the
+manifest name in memory removed only the root-name gap. Removing the
+development traversal in a disposable copy failed the shared scenario on b.
+Single-class and empty-root tests distinguish intentional omission from vacuous
+success. This profile covers all locked platform variants and makes no claim
+about the installed platform.
+
+The full local sequence passed 477 tests with six workers and private
+memory-backed test inputs, including 28 profile tests. Both Pylint passes
+scored 10.00. The staged CodeScene delta is clear after extracting child
+resolution and simplifying the independent Boolean closure. SlipCover 1.1.0
+recorded 4,892 of 5,089 lines (96.13 percent), above the 96.04 percent floor.
+Its pytest hook warning leaves branch coverage unverified. Qualification covers
+816 net code and feature lines across five files. Raw logs and replay scripts
+are in the leased marathon-5037/bun-profile evidence area. Hosted checks, task
+4.1.2 integration and scanner comparison remain outstanding.

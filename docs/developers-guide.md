@@ -384,3 +384,23 @@ authoritative Git adapter. Remote fetching and audit occurrence evaluation need
 their own qualification evidence. Explicit local-only selection reads no
 central ports and leaves the caller's supplied local ledgers available to
 composition.
+
+## Replaying a Bun profile
+
+Pass immutable input bytes to the pure inventory adapter. Only supply patch
+bytes from a separately verified snapshot. The keys must exactly match the
+declared relative paths.
+
+```python
+from jobsworth.bun_profile import inventory
+
+result = inventory("bun.lock", lock_bytes, manifest_bytes, patch_bytes_by_path)
+print(len(result.slots), result.gaps)
+```
+
+The observation includes all locked platform variants. Resolution follows full
+nested slots, then successive enclosing scopes and finally root slots. A
+missing optional peer is permissible. A missing required edge is a gap. The
+adapter checks direct version requests and exact overrides. It does not
+replicate Bun's transitive version solver. Unknown sources, mismatched names
+and unclassified slots prevent treating this as a verified installation.

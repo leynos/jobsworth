@@ -1,0 +1,293 @@
+"""Exercise Bun root admission and source gaps independently."""
+
+import base64
+import json
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+from pytest_bdd import given as precondition
+from pytest_bdd import scenario, then
+
+from jobsworth.bun_profile import inventory
+
+_HASH = "sha512-" + base64.b64encode(bytes(64)).decode()
+_ROOT = {"name": "demo", "dependencies": {"a": "^1"}, "devDependencies": {"b": "1.0.0"}}
+
+
+def _slot(name: str, children: str = "") -> list[object]:
+    """Build a locked record, e.g. a referencing c.
+
+    Returns
+    -------
+    list[object]
+    """
+    return [name + "@1.0.0", "", {"dependencies": dict.fromkeys(children, "*")}, _HASH]
+
+
+def _lock() -> dict[str, object]:
+    """Return one graph with runtime a and development b sharing c.
+
+    Returns
+    -------
+    dict[str, object]
+    """
+    return {
+        "lockfileVersion": 1,
+        "configVersion": 1,
+        "workspaces": {"": _ROOT},
+        "packages": {"a": _slot("a", "c"), "b": _slot("b", "c"), "c": _slot("c")},
+    }
+
+
+@scenario("features/bun.feature", "A shared package")
+def test_shared() -> None:
+    """Check independent traversal of both classes."""
+
+
+@precondition(
+    "a runtime and a development dependency sharing c", target_fixture="graph"
+)
+def shared_input() -> bytes:
+    """Encode the shared graph.
+
+    Returns
+    -------
+    bytes
+    """
+    return json.dumps(_lock()).encode()
+
+
+@then("both classes include c and only development includes b")
+def check_classes(graph: bytes) -> None:
+    """Check missing source retains class evidence."""
+    result = inventory("bun.lock", graph, json.dumps(_ROOT).encode())
+    assert [(s.path, s.runtime, s.development) for s in result.slots] == [
+        ("a", True, False),
+        ("b", False, True),
+        ("c", True, True),
+    ], "wrong runtime or development class"
+    assert result.gaps == ("unknown-registry",), "source gap lost"
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "reason"),
+    [
+        ("configVersion", True, "generation"),
+        ("lockfileVersion", 2, "generation"),
+        ("workspaces", {"": _ROOT, "sub": {}}, "ownership"),
+        ("packages", {"a": []}, "tuple"),
+        ("overrides", {"a": "1.0.0"}, "manifest"),
+    ],
+)
+def test_bad_lock(key: str, value: object, reason: str) -> None:
+    """Reject malformed input atomically."""
+    result = inventory(
+        "bun.lock",
+        json.dumps(_lock() | {key: value}).encode(),
+        json.dumps(_ROOT).encode(),
+    )
+    assert result.gaps == (reason,), "wrong admission diagnostic"
+    assert not result.slots, "partial inventory leaked"
+
+
+def _closure(bits: list[bool]) -> list[list[bool]]:
+    """Compute an independent reflexive closure of three-node graphs.
+
+    Returns
+    -------
+    list[list[bool]]
+    """
+    reach = [[i == j or bits[3 * i + j] for j in range(3)] for i in range(3)]
+    for k in range(3):
+        for row in reach:
+            if row[k]:
+                row[:] = map(max, row, reach[k], strict=True)
+    return reach
+
+
+@given(st.lists(st.booleans(), min_size=9, max_size=9))
+def test_closure(bits: list[bool]) -> None:
+    """Compare graph walks with a Boolean transitive closure."""
+    names = "abc"
+    records = {
+        n: _slot(n, "".join(c for j, c in enumerate(names) if bits[3 * i + j]))
+        for i, n in enumerate(names)
+    }
+    graph = json.dumps(_lock() | {"packages": records}).encode()
+    result = inventory("bun.lock", graph, json.dumps(_ROOT).encode())
+    reach = _closure(bits)
+    assert [s.runtime for s in result.slots] == reach[0], (
+        "runtime disagrees with closure"
+    )
+    assert [s.development for s in result.slots] == reach[1], (
+        "development disagrees with closure"
+    )
+
+
+def test_optional_peer() -> None:
+    """Distinguish omitted optional peers from required edges."""
+    first = _slot("a")
+    first[2] = {"peerDependencies": {"c": "*"}, "optionalPeers": ["c"]}
+    data = _lock() | {"packages": {"a": first, "b": _slot("b")}}
+    assert inventory(
+        "bun.lock", json.dumps(data).encode(), json.dumps(_ROOT).encode()
+    ).gaps == ("unknown-registry",), "optional omission counted as missing"
+    first[2] = {"peerDependencies": {"c": "*"}}
+    assert (
+        "missing-edge"
+        in inventory(
+            "bun.lock", json.dumps(data).encode(), json.dumps(_ROOT).encode()
+        ).gaps
+    ), "required omission lost"
+
+
+def test_nested_slot() -> None:
+    """Keep distinct same-name same-version nested slots."""
+    records = {
+        "a": _slot("a", "c"),
+        "b": _slot("b", "c"),
+        "a/c": _slot("c"),
+        "c": _slot("c"),
+    }
+    data = _lock() | {"packages": records}
+    result = inventory(
+        "bun.lock", json.dumps(data).encode(), json.dumps(_ROOT).encode()
+    )
+    assert [s.path for s in result.slots if s.runtime] == ["a", "a/c"], (
+        "runtime selected a sibling slot"
+    )
+    assert [s.path for s in result.slots if s.development] == ["b", "c"], (
+        "development selected nested slot"
+    )
+
+
+def test_patch() -> None:
+    """Require the patch and preserve its entire digest."""
+    options = {"patchedDependencies": {"a@1.0.0": "fix.patch"}}
+    raw = json.dumps(_lock() | options).encode()
+    manifest = json.dumps(_ROOT | options).encode()
+    assert "patch" in inventory("bun.lock", raw, manifest).gaps, (
+        "missing patch accepted"
+    )
+    first = inventory("bun.lock", raw, manifest, {"fix.patch": b"one"})
+    second = inventory("bun.lock", raw, manifest, {"fix.patch": b"two"})
+    assert first.gaps == ("unknown-registry",), "opaque patch not bound"
+    assert first.slots[0].patch_digest != second.slots[0].patch_digest, (
+        "changed bytes retained identity"
+    )
+
+
+@pytest.mark.parametrize(
+    ("raw", "reason"),
+    [
+        (b'{"a":1,"a":2}', "duplicate"),
+        (b'{"x":[,]}', "json"),
+        (b"{}", "generation"),
+        (b"\xff", "json"),
+        (b'{"a":1.1}', "number"),
+        (b"[" * 50 + b"]" * 50, "limit"),
+    ],
+)
+def test_decode(raw: bytes, reason: str) -> None:
+    """Reject malformed or unsupported shapes without partial slots."""
+    assert inventory("bun.lock", raw, b"{}").gaps == (reason,), (
+        "wrong malformed-input diagnostic"
+    )
+
+
+def test_binary() -> None:
+    """Reject binary lock names before parsing."""
+    assert inventory("bun.lockb", b"{}", b"{}").gaps == ("unsupported-lock",), (
+        "binary lock accepted"
+    )
+
+
+def test_realistic_text() -> None:
+    """Keep bracket and comma inside quotation marks unchanged."""
+    root = _ROOT | {"name": "a,]"}
+    data = json.dumps(_lock() | {"workspaces": {"": root}})[:-1] + ",}"
+    assert inventory("bun.lock", data.encode(), json.dumps(root).encode()).gaps == (
+        "unknown-registry",
+    ), "quoted punctuation changed"
+
+
+def test_root_name() -> None:
+    """Different root names leave declarations visible and incomplete."""
+    result = inventory(
+        "bun.lock",
+        json.dumps(_lock()).encode(),
+        json.dumps(_ROOT | {"name": "other"}).encode(),
+    )
+    assert len(result.slots) == 3, "root mismatch hid inventory"
+    assert "root-name" in result.gaps, "root mismatch went unnoticed"
+
+
+def test_override() -> None:
+    """An ineffective override remains incomplete despite matching text."""
+    options = {"overrides": {"a": "2.0.0", "x": "1.0.0"}}
+    result = inventory(
+        "bun.lock",
+        json.dumps(_lock() | options).encode(),
+        json.dumps(_ROOT | options).encode(),
+    )
+    assert result.gaps == (
+        "override",
+        "unknown-registry",
+        "unused-override",
+        "version-request",
+    ), "override gaps incomplete"
+
+
+def test_replay_order() -> None:
+    """Preserve inventory after permuting document keys."""
+    first = inventory("bun.lock", shared_input(), json.dumps(_ROOT).encode())
+    second = inventory(
+        "bun.lock",
+        json.dumps(_lock(), sort_keys=True).encode(),
+        json.dumps(_ROOT, sort_keys=True).encode(),
+    )
+    assert first == second, "permutation affected inventory"
+    assert len(first.slots) == 3, "permutation affected inventory"
+
+
+@pytest.mark.parametrize("kind", ["dependencies", "devDependencies", None])
+def test_single_class(kind: str | None) -> None:
+    """Permit one declared class but reject an empty root."""
+    root: dict[str, object] = {"name": "demo"}
+    if kind:
+        root[kind] = {"a": "1.0.0"}
+    locked = _slot("a")
+    locked[1] = "https://registry.npmjs.org"
+    locked[2] = {"os": ["linux"], "cpu": ["arm64"]}
+    data = _lock() | {"workspaces": {"": root}, "packages": {"a": locked}}
+    result = inventory("bun.lock", json.dumps(data).encode(), json.dumps(root).encode())
+    if not kind:
+        assert result.gaps == ("empty",), "empty root admitted"
+        assert not result.slots, "empty root admitted"
+        return
+    assert not result.gaps, "single class rejected"
+    assert len(result.slots) == 1, "single class rejected"
+    assert result.slots[0].runtime == (kind == "dependencies"), "wrong runtime class"
+    assert result.slots[0].development == (kind == "devDependencies"), "wrong dev class"
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "reason"),
+    [
+        (0, "a@latest", "version"),
+        (1, None, "registry"),
+        (2, {"alien": 1}, "metadata"),
+        (3, "sha512-no", "integrity"),
+    ],
+)
+def test_invalid_record(field: int, value: object, reason: str) -> None:
+    """Reject unsupported tuple fields atomically."""
+    record = _slot("a")
+    record[field] = value
+    data = _lock() | {"packages": {"a": record}}
+    result = inventory(
+        "bun.lock", json.dumps(data).encode(), json.dumps(_ROOT).encode()
+    )
+    assert result.gaps == (reason,), "incorrect tuple diagnostic"
+    assert not result.slots, "incorrect tuple diagnostic"

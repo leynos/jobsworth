@@ -1,0 +1,210 @@
+"""Model single-root Bun registry slots and cycle-safe class membership."""
+
+import dataclasses
+import re
+import typing as typ
+
+from semantic_version import NpmSpec, Version
+
+from .bun_document import InvalidBunError, mapping, require, strings
+
+_NAME = r"(?:@[\w.-]+/)?[\w.-]+"
+_SLOT = re.compile(rf"{_NAME}(?:/{_NAME})*", re.ASCII)
+_HASH = re.compile(r"sha512-[A-Za-z0-9+/]{85}[AQgw]==")
+_WIDTH = 4
+_MAX_SLOTS = 10_000
+_MAX_PATH = 512
+_MAX_EDGES = 100_000
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Record:
+    """Represent a locked registry occurrence, e.g. a/b at 1.0.0."""
+
+    path: str
+    name: str
+    version: str
+    registry: str
+    integrity: str
+    edges: tuple[tuple[str, bool], ...]
+
+
+def _edges(value: object) -> tuple[tuple[str, bool], ...]:
+    """Include optional and peer declarations for conservative inventory.
+
+    Returns
+    -------
+    tuple[tuple[str,bool], ...]
+    """
+    meta = mapping(value)
+    require(
+        meta.keys()
+        <= {
+            "dependencies",
+            "optionalDependencies",
+            "peerDependencies",
+            "optionalPeers",
+            "bin",
+            "os",
+            "cpu",
+        },
+        "metadata",
+    )
+    names = set()
+    for key in ("dependencies", "optionalDependencies", "peerDependencies"):
+        names.update(strings(meta.get(key, {})))
+    require(all(re.fullmatch(_NAME, n, re.ASCII) for n in names), "name")
+    optional = meta.get("optionalPeers", [])
+    require(
+        isinstance(optional, list) and all(isinstance(n, str) for n in optional),
+        "metadata",
+    )
+    optional = typ.cast("list[str]", optional)
+    peers = strings(meta.get("peerDependencies", {}))
+    require(set(optional) <= peers.keys(), "metadata")
+    absent = set(optional) - strings(meta.get("dependencies", {})).keys()
+    return tuple((name, name in absent) for name in sorted(names))
+
+
+def _version(version: str) -> None:
+    """Check that a locked version is literal, e.g. 1.0.0.
+
+    Raises
+    ------
+    InvalidBunError
+        For malformed semantic versions.
+    """
+    try:
+        Version(version)
+    except ValueError as error:
+        raise InvalidBunError("version") from error
+
+
+def _identity(path: str, identity: object) -> tuple[str, str]:
+    """Bind the final slot component to the named registry package.
+
+    Returns
+    -------
+    tuple[str, str]
+    """
+    require(len(path) <= _MAX_PATH and bool(_SLOT.fullmatch(path)), "slot")
+    require(isinstance(identity, str), "identity")
+    name, _, version = str(identity).rpartition("@")
+    require(bool(re.fullmatch(_NAME, name, re.ASCII)), "name")
+    require(path in {name, _parent(path) + "/" + name}, "identity")
+    _version(version)
+    return name, version
+
+
+def _record(path: str, value: object) -> Record:
+    """Read one registry tuple, e.g. a resolved nested package.
+
+    Returns
+    -------
+    Record
+
+    Raises
+    ------
+    InvalidBunError
+        For unsupported tuple shapes.
+    """
+    if not isinstance(value, list) or len(value) != _WIDTH:
+        raise InvalidBunError("tuple")
+    identity, registry, meta, integrity = value
+    name, version = _identity(path, identity)
+    require(isinstance(registry, str), "registry")
+    require(
+        isinstance(integrity, str) and bool(_HASH.fullmatch(integrity)), "integrity"
+    )
+    return Record(path, name, version, str(registry), str(integrity), _edges(meta))
+
+
+def records(value: object) -> dict[str, Record]:
+    """Return bounded records keyed by exact slot, e.g. a/b.
+
+    Returns
+    -------
+    dict[str, Record]
+    """
+    packages = mapping(value)
+    require(0 < len(packages) <= _MAX_SLOTS, "limit")
+    result = {k: _record(k, v) for k, v in packages.items()}
+    require(sum(len(r.edges) for r in result.values()) <= _MAX_EDGES, "limit")
+    return result
+
+
+def _parent(path: str) -> str:
+    """Remove a final package including its scope, e.g. a/@s/b becomes a.
+
+    Returns
+    -------
+    str
+    """
+    prefix = path.rpartition("/")[0]
+    if prefix.rpartition("/")[2].startswith("@"):
+        return prefix.rpartition("/")[0]
+    return prefix
+
+
+def _resolve(path: str, name: str, slots: dict[str, Record]) -> str:
+    """Look up an edge in the enclosing slot chain before the root.
+
+    Returns
+    -------
+    str
+    """
+    while path:
+        candidate = f"{path}/{name}"
+        if candidate in slots:
+            return candidate
+        path = _parent(path)
+    return name
+
+
+def _children(record: Record, slots: dict[str, Record]) -> set[str]:
+    """Resolve children while permitting omitted optional peers.
+
+    Returns
+    -------
+    set[str]
+    """
+    children = set()
+    for name, optional in record.edges:
+        target = _resolve(record.path, name, slots)
+        if not optional or target in slots:
+            children.add(target)
+    return children
+
+
+def reachable(roots: set[str], slots: dict[str, Record], gaps: set[str]) -> set[str]:
+    """Compute one class closure, e.g. a development-only cycle.
+
+    Returns
+    -------
+    set[str]
+    """
+    pending = roots.copy()
+    visited: set[str] = set()
+    while pending:
+        path = pending.pop()
+        if path in visited:
+            continue
+        visited.add(path)
+        if path not in slots:
+            gaps.add("missing-edge")
+            continue
+        pending.update(_children(slots[path], slots))
+    return visited
+
+
+def satisfies(version: str, request: str) -> bool:
+    """Check direct requests, e.g. 1.0.0 satisfies ^1.
+
+    Returns
+    -------
+    bool
+    """
+    try:
+        return NpmSpec(request).match(Version(version))
+    except ValueError:
+        return False

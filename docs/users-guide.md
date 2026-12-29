@@ -271,3 +271,23 @@ A cached grant still expires at its exact recorded UTC instant. Central removal
 of one grant and a local withdrawal naming that grant each leave other
 overlapping grants visible. Temporal eligibility and composition alone do not
 establish that a specific audit occurrence is accepted.
+
+## Bun text inventory preview
+
+The Python library accepts one root package.json paired with bun.lock
+(lockfileVersion and configVersion both 1). It rejects bun.lockb and additional
+workspaces. Matching direct declarations and overrides are required. Slots
+retain runtime and development membership independently. Optional and peer
+dependencies present in the lock participate in this conservative inventory
+regardless of installation platform.
+
+Inspect every gap. An empty registry string cannot identify the registry used
+for installation. A root-name mismatch preserves the observed slots with an
+explicit gap. Supplying a declared patch records its SHA-256 without applying
+it. Missing patch bytes remain a gap. This surface does not evaluate grants,
+import historical ignores, invoke scanners or establish coverage.
+
+A root may declare only development or only runtime dependencies. The other
+class then has no direct roots. A root without either class is rejected.
+Membership records declared reachability across all platforms. It cannot
+establish applicability to a selected operating system or processor.

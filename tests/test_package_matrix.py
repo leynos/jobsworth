@@ -268,3 +268,31 @@ def alternate_status(boundary: Case, status: str) -> None:
     """Compare the full decision against the surviving grant and named exit."""
     assert boundary.matches() == {"alternate:FIX"}, "Expected survivor"
     assert _check_case(boundary).status.name == status, "Expected outcome"
+
+
+@scenario(
+    "package_matrix.feature", "Changing the source invalidates both active grants"
+)
+def test_changed_source() -> None:
+    """A known source mismatch blocks even with complete coverage."""
+
+
+@when("only the resolved package source changes", target_fixture="changed")
+def change_source(pair: Case) -> Case:
+    """Keep both grants active and every capability complete.
+
+    Returns
+    -------
+    Case
+        The positive control with a different known source.
+    """
+    return dataclasses.replace(pair, source="changed")
+
+
+@then("both grants reject the source and complete coverage yields a blocking outcome")
+def both_reject_source(changed: Case) -> None:
+    """Distinguish two exact source mismatches from missing evidence."""
+    decision = _check_decision(changed)
+    reasons = tuple(item.reasons for item in decision.assessments)
+    assert reasons == (("source_mismatch",), ("source_mismatch",)), "Both reject"
+    assert _check_case(changed).status == Exit.BLOCKING, "Complete but unaccepted"

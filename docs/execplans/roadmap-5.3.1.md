@@ -161,3 +161,14 @@ branch hook warned about its incompatible signature, so branch coverage remains
 unverified. The change adds 281 test lines across two files. No production code
 changed. Native suppression, real authority outages and the prerequisite
 integration matrix remain open.
+
+## PR #83 review follow-up
+
+- [x] 2026-12-29 23:37 UTC. Added the planned changed-source behavioural
+  example. The matrix already covered this combination, but the feature omitted
+  the readable witness. The scenario failed before the new step definitions and
+  then all 113 focused tests passed. Starting from the overlapping positive
+  control, change only the source and verify two explicit source mismatches
+  plus a blocking outcome with complete coverage.
+
+This revision retains the existing controls and all integration limitations.

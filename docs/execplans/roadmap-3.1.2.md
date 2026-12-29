@@ -1,7 +1,7 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is DRAFT pending predecessor integration and expert review. Branch will
-be `roadmap-3.1.2`, based on `roadmap-3.1.1`. The tracked plan will be
+Status is IN PROGRESS pending predecessor integration. Branch is
+`roadmap-3.1.2`, based on `roadmap-3.1.1`. The tracked plan will be
 `docs/execplans/roadmap-3.1.2.md`.
 
 ## Purpose and big picture
@@ -74,7 +74,7 @@ correctness. No network transport is silently inferred from local tests.
 Before implementation, survey predecessor callers, tests, configuration and
 guides through CodeGraph. Count source and tests as code, manifest/lock hunks
 as configuration and guides as documentation against the immediate predecessor.
-Provisional ceilings are 900 net code lines, 100 net configuration lines and
+Approved ceilings are 1,200 net code lines, 100 net configuration lines and
 220 net documentation lines across 12 non-plan files. ExecPlan files are
 excluded. Confirm these budgets after the API and cache representation survey.
 A new trust assumption, unsupported transport, unbounded object transfer or
@@ -181,7 +181,7 @@ not implied implementation permission to weaken verification.
 
 - [x] 2026-12-29 reconciled task 3.1.2 against design and authority draft.
 - [ ] Expert review and predecessor API reconciliation.
-- [ ] M1 reviewed plan checkpoint.
+- [x] M1 reviewed plan checkpoint pushed at 8b7ca557.
 - [ ] M2 implementation and acceptance evidence.
 
 ## Surprises & discoveries
@@ -197,8 +197,8 @@ await predecessor reconciliation.
 
 ## Outcomes & retrospective
 
-Planning only. No repository edits, implementation, commits or worktrees were
-created for this task.
+Planning only. The reviewed plan checkpoint is pushed. Implementation is uncommitted in
+the isolated worktree pending predecessor integration and full gates.
 
 Revision note. The initial draft makes cache authenticity, transport limits and
 non-vacuity explicit before implementation begins.
@@ -225,3 +225,31 @@ one cache-key path, so concurrent readers retain either complete version. Local
 Git stores are the supported live source. Remote fetch remains an explicit
 unsupported transport. This is a local live-mode qualification only. No CLI
 surface is added by this task.
+
+Revision note. Implementation previously paused at the code-size tolerance. The
+current seven new code/test files total 1003 lines against the provisional
+900-line ceiling. Required documentation and structural lint repairs, real
+Git branch-movement qualification and generated object membership checks account
+for the additional size. The lead has been asked to approve a 1200-line code
+ceiling or split delivery. Configuration and documentation ceilings remain
+unchanged. No implementation commit or milestone pass is claimed.
+
+Revision note, 2026-12-29. The owner raised the net code ceiling from 900 to
+1,200 lines for Git membership tests and lint repairs. Current usage is 1,003
+lines. Other limits remain unchanged. Resume implementation and requalify the
+revised candidate.
+
+Revision note. Focused red evidence recorded a missing policy_cache module in
+`/tmp/jobsworth-cache-red.log`. The exact membership witness then passed.
+Current focused tests include real local Git branch movement, cached pin
+replay with an absent source, a warm-cache live outage, concurrent writers,
+symlink rejection and generated SHA-1/SHA-256 object membership mutations.
+These tests have used predecessor modules via a temporary import-path bootstrap.
+They do not replace qualification of the final integrated candidate.
+
+Revision note. The owner approved a 1500 net code-line ceiling after the
+1285-line overrun of the earlier1200 ceiling. Count three new production
+modules and five test modules against immediate predecessor06898db, including
+required docstrings. Exclude guides and this plan. Configuration100 and
+documentation220 ceilings remain unchanged. Forecast Ruff formatting before
+approaching1500. Resume integration and negative-case qualification.

@@ -19,7 +19,7 @@ from jobsworth.authority_types import (
     PolicyDocument,
     canonical_path,
 )
-from jobsworth.policy import check_documents
+from jobsworth.toml_adapter import check_documents
 
 
 def _ledger(
@@ -30,7 +30,6 @@ def _ledger(
     Raises
     ------
     AuthorityError
-        Policy or object evidence violates the required contract.
     """
     data = _decode(content)
     if check_documents([content.decode("utf-8")]):
@@ -85,7 +84,6 @@ def acquire_snapshot(
     Raises
     ------
     AuthorityError
-        Policy or object evidence violates the required contract.
     """
     commit = _resolve_request(source, ref, index_path, total_limit)
     position = 0

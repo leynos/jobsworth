@@ -187,3 +187,20 @@ permission can disable local exceptions while retaining their submitted records
 for explanation. Lifetime ceilings, when explicitly configured by policy
 owners, use exact instants without rounding. These library semantics are
 implemented independently of the pending scanner and audit command integration.
+||||||| Stash base
+||||||| Stash base
+
+## Authority trust modes
+
+Policy authority integration currently exposes an internal application API for
+explicitly selected local Git stores. Remote network authority retrieval and
+the audit CLI remain unqualified. Live mode requires a successful ref
+resolution for every invocation. Cached policy cannot hide a live outage.
+Pinned mode uses one full immutable commit and reports that later revocations
+have not been checked. Local-only mode deliberately avoids central authority.
+No failure automatically selects local-only mode.
+
+Cached policy preserves original bytes and validates Git commit membership
+before reuse. Keep its private cache outside source trees and published
+artefacts. Operators choose cache retention separately from policy expiry. A
+retained cache entry never extends a grant's lifetime.

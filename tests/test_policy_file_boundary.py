@@ -1,0 +1,41 @@
+"""Verify direct and nested inputs at the local policy adapter boundary."""
+
+import os
+import typing as typ
+
+import pytest
+
+from jobsworth.policy_files import read_policy_file
+
+if typ.TYPE_CHECKING:
+    from pathlib import Path
+
+
+@pytest.mark.parametrize("relative", ["", ".", "../outside", "/absolute"])
+def test_relative_only(tmp_path: Path, relative: str) -> None:
+    """Reject missing names and non-relative input before any file access."""
+    with pytest.raises(OSError, match=r"^$") as exc:
+        read_policy_file(tmp_path, relative)
+    assert exc.value.filename is None, "Refuse the path before opening it"
+
+
+def test_file_limit(tmp_path: Path) -> None:
+    """Measure bytes before decoding and include the exact boundary."""
+    nested = tmp_path / "policies" / "local"
+    nested.mkdir(parents=True)
+    file = nested / "grants.toml"
+    content = "é" * (512 * 1024)
+    file.write_bytes(content.encode())
+    relative = file.relative_to(tmp_path).as_posix()
+    assert read_policy_file(tmp_path, relative) == content, "Read exactly one MiB"
+    file.write_bytes(content.encode() + b" ")
+    with pytest.raises(OSError, match=r"^$"):
+        read_policy_file(tmp_path, relative)
+
+
+def test_fifo(tmp_path: Path) -> None:
+    """A FIFO cannot substitute for an empty regular ledger."""
+    pipe = tmp_path / "policy.toml"
+    os.mkfifo(pipe)
+    with pytest.raises(OSError, match=r"^$"):
+        read_policy_file(tmp_path, pipe.name)

@@ -302,7 +302,8 @@ It cannot establish coverage of the entire audit.
 Exit zero means the historical explanation was rendered. A verified rejection
 also returns zero. Missing, inconsistent or unreadable evidence returns two with
 `incomplete_evidence`. Missing arguments return three with `invalid_request`.
-Unexpected failures return four. Interruption returns
+Unexpected failures return four with `internal_error` on standard error.
+Interruption returns
 130. The command checks report bytes and pointer resolution. A writer who
 replaces a sidecar can change its claims. Obtain the record from trusted
 storage and never follow a path supplied inside it.
@@ -311,3 +312,41 @@ Use regular files up to 1 MiB for the sidecar and 32 MiB for the report. The
 Linux reader refuses final symbolic links and special files. No native audit
 producer is available yet. The Python projection in the developers' guide
 creates a record from an existing package decision.
+
+## Explain configured policy
+
+Inspect grants and withdrawals at one explicit UTC instant. Supply a trusted
+configuration file. Select exactly one configured root and profile pair.
+Display IDs cannot select a target.
+
+```sh
+jobsworth policy explain --config jobsworth.toml --root . \
+  --profile cargo-locked-v1 --at 2026-12-29T10:00:00Z
+```
+
+Include seconds and the final `Z`. Optionally use one to six fractional digits.
+Jobsworth reads `local_exceptions` relative to the configuration directory. Use
+regular files up to 1 MiB each and avoid symbolic links. Protect the directory
+and all its ancestors.
+
+For local-only mode omit `--cache`. For pinned mode add
+`--cache /private/policy-cache` to read an existing verified proof for the
+configured authority, commit and index. Use an owner-only directory with mode
+0700 for the cache root. Pinned policy misses revocations made after that
+commit. This offline command refuses live mode and never refreshes the cache or
+falls back to local policy.
+
+Protect standard output like the original ledger. Version-one JSON includes
+repository, root, profile, UTC evaluation time, authority mode, commit (null
+locally), delayed revocation flag, guardrails, unmatched withdrawals and every
+grant in qualified ID order. A null lifetime limit means no configured cap.
+Each record includes review metadata, scope results, composition and timing
+reasons, and eligibility. Review text must be safe for the intended reader.
+Keep credentials out of ledger prose. Raw matching selectors are omitted.
+
+An eligible record still requires an exact occurrence match. This command
+evaluates no occurrences and establishes no scan coverage. Zero means the
+explanation succeeded, even when every grant expired. Missing or unsafe files,
+unavailable proof and live mode return two with `incomplete_evidence`. Invalid
+arguments or policy return three with `invalid_request`. Unexpected errors
+return four and interruption returns 130.

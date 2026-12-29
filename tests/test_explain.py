@@ -5,14 +5,27 @@ import json
 import os
 import sys
 import typing as typ
+from unittest import mock
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from jobsworth import explain_command
 from jobsworth.explain_command import explain
 from jobsworth.explanation import explain_record
-from jobsworth.explanation_json import EvidenceError, digest, occurrence_id
+from jobsworth.explanation_json import (
+    EvidenceError,
+    decode_json,
+    digest,
+    occurrence_id,
+    verify_pointer,
+)
+from jobsworth.package_evaluation import (
+    GrantOutcome,
+    any_grant_matches,
+    evidence_complete,
+)
 from tests.cli_support import assert_exit_status
 
 if typ.TYPE_CHECKING:
@@ -221,3 +234,138 @@ def test_same_report_different_pointer() -> None:
     changed = "/a~1b/~0/1"
     with pytest.raises(EvidenceError):
         explain_record(occurrence_id(DIGEST, POINTER), record(pointer=changed), REPORT)
+
+
+@pytest.mark.parametrize("case", [(RuntimeError, 4), (KeyboardInterrupt, 130)])
+def test_explain_failure_streams(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: pathlib.Path,
+    case: tuple[type[BaseException], int],
+) -> None:
+    """Reserve stdout for verified explanations even on unexpected failure."""
+    failure, status = case
+    path = tmp_path / "private-id"
+    path.write_bytes(REPORT)
+    args = [
+        "jobsworth",
+        "explain",
+        "private-id",
+        "--report",
+        str(path),
+        "--sidecar",
+        str(path),
+    ]
+    monkeypatch.setattr(sys, "argv", args)
+    with mock.patch.object(
+        explain_command, "explain_record", side_effect=failure("canary")
+    ) as boundary:
+        assert_exit_status(status)
+    boundary.assert_called_once_with("private-id", REPORT, REPORT)
+    output = capsys.readouterr()
+    assert not output.out, "Unexpected failure polluted the explanation stream"
+    expected = "internal_error\n" if status == 4 else ""
+    assert output.err == expected, "Unexpected diagnostic or private value"
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_main_explanation(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    changed: bool,
+) -> None:
+    """The real parser verifies both paths before returning a decision."""
+    report = tmp_path / "secret-path"
+    report.write_bytes(REPORT + (b" " if changed else b""))
+    sidecar = tmp_path / "sidecar"
+    sidecar.write_bytes(record())
+    identifier = occurrence_id(DIGEST, POINTER)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "jobsworth",
+            "explain",
+            identifier,
+            "--report",
+            str(report),
+            "--sidecar",
+            str(sidecar),
+        ],
+    )
+    if changed:
+        assert_exit_status(2)
+        assert capsys.readouterr() == ("", "incomplete_evidence\n"), (
+            "Unsafe evidence failure"
+        )
+    else:
+        assert_exit_status(0)
+        output = capsys.readouterr()
+        assert not output.err, "Valid explanation wrote diagnostics"
+        assert json.loads(output.out)["accepted"] is False, "Rejection lost"
+        assert json.loads(output.out)["occurrence"] == identifier, (
+            "Wrong record selected"
+        )
+
+
+@given(st.data(), st.lists(st.booleans(), max_size=12), st.text(max_size=20))
+def test_nested_duplicate(data: st.DataObject, layers: list[bool], name: str) -> None:
+    """Reject duplicate object members at varied positions and depths."""
+    siblings = data.draw(st.lists(st.text(max_size=12), unique=True, max_size=8))
+    keys = [key for key in siblings if key != name]
+    keys.insert(data.draw(st.integers(0, len(keys))), name)
+    valid = dict.fromkeys(keys, 0)
+    keys.insert(data.draw(st.integers(0, len(keys))), name)
+    raw = "{" + ",".join(json.dumps(key) + ":0" for key in keys) + "}"
+    control = json.dumps(valid)
+    for array in layers:
+        prefix, suffix = ("[null,", "]") if array else ('{"nested":', "}")
+        raw = prefix + raw + suffix
+        control = prefix + control + suffix
+    assert decode_json(control.encode()) == json.loads(control), "valid nesting lost"
+    with pytest.raises(EvidenceError):
+        decode_json(raw.encode())
+
+
+@given(st.data(), st.integers(1, 100))
+def test_array_indices(data: st.DataObject, size: int) -> None:
+    """Only canonical, in-range decimal indices reach the selected child."""
+    index = data.draw(st.integers(0, size - 1))
+    raw = json.dumps([{str(i): None} for i in range(size)]).encode()
+    verify_pointer(raw, f"/{index}/{index}")
+    for invalid in (
+        f"0{index}",
+        f"-{index}",
+        f"+{index}",
+        str(size),
+        str(size * 100),
+        "\u0661",
+        "9" * 5000,
+    ):
+        with pytest.raises(EvidenceError):
+            verify_pointer(raw, f"/{invalid}")
+
+
+@given(
+    st.data(),
+    st.lists(st.tuples(st.booleans(), st.booleans()), max_size=20),
+    st.lists(st.text(min_size=1, max_size=12), max_size=6),
+)
+def test_grant_predicates(
+    data: st.DataObject, facts: list[tuple[bool, bool]], gaps: list[str]
+) -> None:
+    """A rejection never cancels a match or repairs an evidence gap."""
+    outcomes = tuple(
+        GrantOutcome(scope_matched=scope, reasons=("expired",) if rejected else ())
+        for scope, rejected in facts
+    )
+    expected = any(scope and not rejected for scope, rejected in facts)
+    assert any_grant_matches(outcomes) is expected, "overlap mismatch"
+    permuted = tuple(data.draw(st.permutations(outcomes)))
+    assert any_grant_matches(permuted) is expected, "order dependence"
+    match = GrantOutcome(scope_matched=True, reasons=())
+    refusal = GrantOutcome(scope_matched=True, reasons=("withdrawn",))
+    assert any_grant_matches((*outcomes, match, refusal)), "rejection cancelled match"
+    assert evidence_complete(tuple(gaps)) is (len(gaps) == 0), "incorrect completeness"

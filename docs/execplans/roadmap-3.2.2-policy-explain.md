@@ -1,6 +1,6 @@
 # Explain composed policy for an exact context (3.2.2)
 
-Status: Approved for execution, pending expert challenge.
+Status: Locally qualified. Hosted review remains pending.
 
 ## Purpose / big picture
 
@@ -33,8 +33,9 @@ root and profile pair. Ignore display IDs for scope.
 ## Progress
 
 - [x] 2026-12-29 UTC. Inspect policy, lifecycle and authority boundaries.
-- [ ] Challenge and gate this checkpoint.
-- [ ] Integrate #78, qualify and publish.
+- [x] Challenge and gate this checkpoint (ff48233).
+- [x] Observe red expiry scenario, then 25 focused passes.
+- [x] Integrate #78 and qualify the merged candidate.
 
 ## Surprises & discoveries
 
@@ -59,7 +60,8 @@ dimensions, reasons, owner, expiry and removal criteria. Missing evidence exits
 
 ## Outcomes & retrospective
 
-Pending. Native audit and remote authority remain outside this milestone.
+Local receipts follow. Native audit and remote authority remain outside this
+milestone.
 
 ## Conformance basis
 
@@ -140,3 +142,43 @@ selectors, source URLs, cache paths or group lists. Operators must protect the
 output like the original policy and keep secrets out of review prose. Use
 ProofCache.load with the exact repository, full commit and index. Missing proof
 exits two. Live mode touches no Git or cache port.
+
+## Qualification of the merged candidate
+
+Integrated #78 at `224d793509414d42412debea5b1fcd12dd01cd02`. Preserved the
+parent error boundary for both explanation commands and the new package outcome
+fields. CodeScene checked all eight eligible files against that parent with no
+findings. The implementation uses 880 net code, feature and snapshot lines. Ten
+implementation and test files plus two guides are in scope.
+
+The initial expiry scenario failed because Cyclopts lacked the command. All 35
+focused tests subsequently passed. Two disposable copies loaded their own
+modules. Replacing the timing reasons with an empty tuple failed
+`test_exclusive_expiry` on the exclusive expiry assertion. Dropping composition
+reasons failed `test_pinned_explanation` on the named withdrawal assertion.
+Original SHA-256 digests for projection and CLI tests respectively were
+`248c3fc9448909f51bd53d41f156f31df5ea108db0dd501d69a2a904662c1c89` and
+`fb1b73524b5649d1c6885b2ad7e4a08f2a2a4f3b0c7ca54b4e8a9a4f91d03b7f`.
+
+The snapshot address check rejected the synthetic tracking URL. The test now
+asserts that exact value separately and redacts it in the snapshot. Raw DF12
+uses the repository's pinned Pylint plugin. The initial standalone package
+lookup was invalid and supplied no evidence.
+
+The complete sequential Make gates passed including formatting, lint, type
+checks, tests, audit, Markdown, Mermaid and release build. Raw DF12 passed. The
+first complete candidate measured 95.97% lines. Added direct adapter controls
+covering path rejection, the byte boundary and FIFO input. The final candidate
+passed 593 tests and serial replay. SlipCover measured 5,875 of 6,102 lines
+(96.28%). The pytest branch plug-in reported an incompatible `_write_pyc`
+signature, so no branch coverage claim follows.
+
+The local candidate wheel had SHA-256
+`225d375d21206988b5add04f4aa726f48ae1f15918b3f7452e2d330a4300be38`. Installed
+outside the checkout with hash-checked locked dependencies on CPython 3.14.7,
+it passed dependency consistency and installed module byte checks. The local
+and pinned replays each returned identical bytes twice. Expiry disabled the
+active record. Missing proof returned two and empty standard output. The first
+pinned fixture inherited a group inheritance bit, which the cache correctly
+rejected. The successful replay explicitly created the private fixture
+directory with mode 0700. No publication or consumer adoption is implied.

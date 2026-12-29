@@ -1,4 +1,8 @@
-"""Installed policy validation command.
+"""Define the installed ``jobsworth`` Cyclopts application.
+
+This module implements ``policy check`` and registers ``explain`` from
+``jobsworth.explain_command``. For ``explain``, ``main()`` uses ``_dispatch()``
+to suppress parser output and reports sanitized parser and internal errors.
 
 For example, ``jobsworth policy check policy.toml`` prints a JSON result.
 """
@@ -12,6 +16,7 @@ import cyclopts
 
 from jobsworth.explain_command import explain
 from jobsworth.policy_diagnostics import Diagnostic
+from jobsworth.policy_explain_command import policy_explain
 from jobsworth.toml_adapter import check_documents
 
 app = cyclopts.App(help="Validate Jobsworth policy documents.")
@@ -58,6 +63,26 @@ def check(*files: str) -> None:
 
 
 app.command(explain)
+app["policy"].command(policy_explain, name="explain")
+
+
+def _is_explanation() -> bool:
+    """Identify both private explanation commands before argument decoding.
+
+    Returns
+    -------
+    bool
+        True for either form, for example ``policy explain --config FILE``.
+    """
+    return sys.argv[1:2] == ["explain"] or sys.argv[1:3] == ["policy", "explain"]
+
+
+def _dispatch() -> None:
+    """Keep parser failures private for explain, including unknown options."""
+    if _is_explanation():
+        app(sys.argv[1:], print_error=False, exit_on_error=False)
+    else:
+        app()
 
 
 def main() -> None:
@@ -72,16 +97,16 @@ def main() -> None:
         With status four for an unexpected execution failure.
     """
     try:
-        if sys.argv[1:2] == ["explain"]:
-            app(sys.argv[1:], print_error=False, exit_on_error=False)
-        else:
-            app()
+        _dispatch()
     except cyclopts.CycloptsError:
         print("invalid_request", file=sys.stderr)
         sys.exit(3)
     except KeyboardInterrupt:
         sys.exit(130)
     except Exception as error:
+        if _is_explanation():
+            print("internal_error", file=sys.stderr)
+            raise SystemExit(4) from error
         print(
             json.dumps({
                 "schema_version": 1,

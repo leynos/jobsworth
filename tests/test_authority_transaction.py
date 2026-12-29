@@ -138,15 +138,14 @@ def test_invalid_index_cannot_publish(
         ),
     ],
 )
-def test_command_faults_have_static_diagnostics(
-    monkeypatch: pytest.MonkeyPatch, error: Exception, code: str
-) -> None:
+def test_command_faults_have_static_diagnostics(error: Exception, code: str) -> None:
     """Controlled command faults cannot expose their private exception text."""
-    monkeypatch.setattr(
-        git_commands, "sh", mock.Mock(make=mock.Mock(side_effect=error))
-    )
+    execute = mock.Mock(side_effect=error)
     with pytest.raises(AuthorityError, match=code) as rejected:
-        git_commands.GitCommands(Path()).run("cat-file", "-t", "a" * 40)
+        git_commands.GitCommands(Path(), execute=execute).run(
+            "cat-file", "-t", "a" * 40
+        )
+    execute.assert_called_once()
     assert str(rejected.value) == code, "command fault exposed private text"
 
 
@@ -224,3 +223,78 @@ def test_transaction_prefix(
     assert source.mock_calls == [mock.call.resolve("main"), *reads], (
         "incorrect read prefix"
     )
+
+
+def test_bound_runner_needs_no_repository(tmp_path: Path) -> None:
+    """One injected runner handles reference, metadata and byte capture."""
+    from jobsworth.git_authority import LocalGitAuthority
+
+    commit = "1" * 40
+    runner = mock.Mock(spec=git_commands.GitCommands)
+    runner.run = mock.Mock(side_effect=[commit, "commit", "blob", "3"])
+    runner.capture = mock.Mock(return_value=b"abc")
+    source = LocalGitAuthority(tmp_path / "absent", runner=runner)
+    assert source.resolve("main") == commit, "Resolve only through injected runner"
+    blob = "2" * 40
+    assert source.read_object(blob, 3) == ("blob", b"abc"), "Exact capture"
+    runner.capture.assert_called_once_with("blob", blob, 3)
+    assert not list(tmp_path.iterdir()), "No repository or temporary outputs"
+
+
+def test_query_preserves_repository(tmp_path: Path) -> None:
+    """A complete acquisition preserves refs, object inventory and worktree bytes."""
+    from jobsworth.git_authority import LocalGitAuthority
+    from tests.test_authority import commit_changes, git
+
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "config", "user.name", "Fixture")
+    git(tmp_path, "config", "user.email", "fixture@example.invalid")
+    (tmp_path / "index.toml").write_bytes(INDEX)
+    for name in ("first.toml", "second.toml"):
+        (tmp_path / name).write_bytes(LEDGER)
+    commit_changes(tmp_path, "Read-only fixture")
+    (tmp_path / "first.toml").write_bytes(b"uncommitted")
+    (tmp_path / "untracked").write_bytes(b"untracked")
+
+    def state() -> tuple[str, str, str, dict[str, bytes]]:
+        """Record repository state independently of the object adapter.
+
+        Returns
+        -------
+        tuple[str, str, str, dict[str, bytes]]
+        """
+        return (
+            git(tmp_path, "show-ref"),
+            git(tmp_path, "count-objects", "-v"),
+            git(tmp_path, "status", "--porcelain"),
+            {
+                path.name: path.read_bytes()
+                for path in tmp_path.iterdir()
+                if path.is_file()
+            },
+        )
+
+    before = state()
+    source = LocalGitAuthority(tmp_path / ".git")
+    result = acquire_snapshot(source, "HEAD", "index.toml")
+    assert len(result.documents) == 3, "The query must actually read both ledgers"
+    assert state() == before, "Acquisition changed the repository"
+
+
+def test_capture_rejects_mismatched_output(tmp_path: Path) -> None:
+    """A short capture cannot publish even when Git reports success."""
+
+    def short_capture(invocation: git_commands.GitInvocation) -> bool:
+        """Simulate a successful subprocess with incomplete bytes.
+
+        Returns
+        -------
+        bool
+        """
+        assert invocation.output is not None, "Use a private destination"
+        invocation.output.write_bytes(b"x")
+        return True
+
+    runner = git_commands.GitCommands(tmp_path, execute=short_capture)
+    with pytest.raises(AuthorityError, match="object-size-mismatch"):
+        runner.capture("blob", "a" * 40, 2)

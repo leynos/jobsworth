@@ -1,9 +1,10 @@
 <!-- markdownlint-disable MD012 -->
 # Resolve and validate one central authority snapshot
 
-Status bounded commit/budget model verified: 112,896 core combinations, 13
-boundary probes and four mutant witnesses. Runtime is unchanged from e0bcbf8;
-hosted review of this proof follow-up remains lead-owned.
+Status: local authority boundary repair verified locally. The previous
+transaction proof and 112,896-case model remain recorded below. Remote live
+transport is outside this local acquisition task. Hosted review of this proof
+follow-up remains lead-owned.
 
 Branch `roadmap-3.1.1`. Roadmap task 3.1.1.
 
@@ -969,3 +970,36 @@ CodeScene delta was clear. SlipCover 1.1.0 reported 2,451 of 2,543 lines
 changed. The new property uses 78 additional test lines. Against b677e205 the
 counts are 1,526 of 2,900 code lines, 47 of 120 configuration lines and 96 of
 220 documentation lines excluding plans.
+
+## Local authority boundary review repair
+
+The review of `f0cc38bbb8cbc7c4b666b255b42b032355cb9f4d` identified repeated
+construction of Git commands, global process wiring, hidden capture and an
+underspecified public module contract. Keep the existing object port and public
+acquisition call. Bind one trusted runner per local authority, with immutable
+executable, environment and deadline settings. Preserve Cuprum catalogue
+enforcement, transport denial and the complete metadata sink. Separate pure
+reference and tree interpretation. The process adapter owns private temporary
+capture and checks exact byte counts before returning. No new provider,
+transport or runtime dependency is needed.
+
+Verify that acquisition leaves refs, object counts and working tree unchanged.
+Use injected execution faults and a recording seam around real metadata
+collection instead of patching globals. Replay the focused authority tests, all
+sequential gates, the coverage receipt and a downstream cache witness. Revert
+only this repair on failure. Existing line ceilings remain unchanged.
+
+The recording runner test initially failed because the old command port lacked
+capture. All 68 focused tests passed after the repair. Staged CodeScene and all
+local Make gates passed, including 262 tests with two workers. SlipCover
+measured 2,531 of 2,626 lines (96.38%). The pytest branch hook warning prevents
+a branch coverage claim. Against b677e205 the counts are 1,732 of 2,900 code
+lines, 47 of 120 configuration lines and 103 of 220 guide lines.
+
+The locally built wheel has SHA-256
+`e3b30485394234c7d91fe7b9213526adfda06075b26e17dcd34d1db781f1109a`. All 15
+Python modules matched the source, archive and fresh CPython 3.14.7
+installation byte for byte. Locked runtime installation, dependency checks and
+installed help passed. Overlaying the three changed modules on cache revision
+`26503c71fb5ff83957f7e4a1f6e67dac28f16c36` passed all 82 cache and authority
+mode tests in an isolated copy. Hosted checks remain pending.

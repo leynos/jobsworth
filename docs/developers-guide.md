@@ -277,6 +277,13 @@ Callers may lower the aggregate byte limit. Git replacement objects, lazy
 fetching, system/global configuration and hooks are disabled. Each plumbing
 command has a 15-second deadline. Git failures expose stable diagnostics.
 
+The local authority binds one `GitRunner` per object store. The Cuprum
+implementation uses immutable `GitSettings` supplied by trusted application
+wiring. Neither settings nor invocation callbacks come from policy. Reference
+qualification and regular tree entry parsing are pure. The runner captures
+object bytes in private temporary storage outside the checkout and rejects a
+size mismatch before returning any bytes.
+
 A snapshot contains the commit, original document paths, bytes, digests and
 normalized group membership. The caller must bind the authority identity and
 requested index path alongside it. Persistent caching, remote transport and

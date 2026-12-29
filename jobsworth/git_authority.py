@@ -7,11 +7,13 @@ authority transaction without fetching remote objects.
 
 import dataclasses
 import re
-import tempfile
-from pathlib import Path
+import typing as typ
 
 from jobsworth.authority_types import OBJECT_LIMIT, AuthorityError, canonical_path
 from jobsworth.git_commands import GitCommands
+
+if typ.TYPE_CHECKING:
+    from pathlib import Path
 
 _OBJECT_ID = r"(?:[0-9a-f]{40}|[0-9a-f]{64})"
 
@@ -28,11 +30,69 @@ def _require_name(pattern: str, value: str) -> None:
         raise AuthorityError("invalid-git-name")
 
 
+class GitRunner(typ.Protocol):
+    """Supply metadata and isolated capture for the selected local store."""
+
+    def run(self, *arguments: str) -> str:
+        """Read metadata, for example a commit identifier."""
+        ...
+
+    def capture(self, kind: str, object_id: str, size: int) -> bytes:
+        """Capture preflighted bytes, for example a ledger blob."""
+        ...
+
+
+def _reference(ref: str) -> str:
+    """Normalize a reference, for example main to refs/heads/main.
+
+    Returns
+    -------
+    str
+        An explicit name suitable for commit resolution.
+    """
+    _require_name(r"[A-Za-z0-9_][A-Za-z0-9_./-]{0,255}", ref)
+    explicit = ref == "HEAD" or ref.startswith("refs/")
+    if explicit or re.fullmatch(_OBJECT_ID, ref):
+        return ref
+    return "refs/heads/" + ref
+
+
+def _regular_blob(entry: str) -> str:
+    """Parse exactly one NUL-terminated regular tree entry.
+
+    Returns
+    -------
+    str
+        The immutable blob ID.
+
+    Raises
+    ------
+    AuthorityError
+        A symlink, for example, is not a regular blob.
+    """
+    match = re.fullmatch(
+        r"100(?:644|755) blob ([0-9a-f]{40}|[0-9a-f]{64})\t[^\x00]+\x00", entry
+    )
+    if match is None:
+        raise AuthorityError("regular-blob-required")
+    return match[1]
+
+
 @dataclasses.dataclass(frozen=True, slots=True)
 class LocalGitAuthority:
     """Resolve references and read regular blobs from a local Git object store."""
 
     git_dir: Path
+    runner: dataclasses.InitVar[GitRunner | None] = None
+    _commands: GitRunner = dataclasses.field(init=False, repr=False, compare=False)
+
+    def __post_init__(self, runner: GitRunner | None) -> None:
+        """Bind one trusted runner, e.g. the local Cuprum adapter."""
+        object.__setattr__(
+            self,
+            "_commands",
+            runner if runner is not None else GitCommands(self.git_dir),
+        )
 
     def resolve(self, ref: str) -> str:
         """Resolve a verified commit via ``source.resolve('refs/heads/main')``.
@@ -45,18 +105,11 @@ class LocalGitAuthority:
         ------
         AuthorityError
         """
-        _require_name(r"[A-Za-z0-9_][A-Za-z0-9_./-]{0,255}", ref)
-        is_commit = bool(re.fullmatch(_OBJECT_ID, ref))
-        is_qualified = ref == "HEAD" or ref.startswith("refs/")
-        if not is_commit and not is_qualified:
-            ref = "refs/heads/" + ref
-        commit = (
-            GitCommands(self.git_dir)
-            .run("rev-parse", "--verify", "--end-of-options", ref + "^{commit}")
-            .strip()
-        )
+        commit = self._commands.run(
+            "rev-parse", "--verify", "--end-of-options", _reference(ref) + "^{commit}"
+        ).strip()
         _require_name(_OBJECT_ID, commit)
-        if GitCommands(self.git_dir).run("cat-file", "-t", commit).strip() != "commit":
+        if self._commands.run("cat-file", "-t", commit).strip() != "commit":
             raise AuthorityError("commit-required")
         return commit
 
@@ -76,15 +129,11 @@ class LocalGitAuthority:
         _require_name(_OBJECT_ID, commit)
         if limit < 0 or not canonical_path(path):
             raise AuthorityError("invalid-object-request")
-        entry = GitCommands(self.git_dir).run(
+        entry = self._commands.run(
             "ls-tree", "--full-tree", "-z", commit, "--", ":(literal)" + path
         )
-        match = re.fullmatch(
-            r"100(?:644|755) blob ([0-9a-f]{40}|[0-9a-f]{64})\t[^\x00]+\x00", entry
-        )
-        if match is None:
-            raise AuthorityError("regular-blob-required")
-        kind, content = self.read_object(match[1], limit)
+        blob = _regular_blob(entry)
+        kind, content = self.read_object(blob, limit)
         if kind != "blob":
             raise AuthorityError("blob-required")
         return content
@@ -106,14 +155,7 @@ class LocalGitAuthority:
         if type(limit) is not int or not 0 <= limit <= OBJECT_LIMIT:
             raise AuthorityError("invalid-object-limit")
         kind, size_text = self._object_metadata(object_id, limit)
-        with tempfile.TemporaryDirectory(prefix="jobsworth-policy-") as temporary:
-            destination = Path(temporary) / "object"
-            GitCommands(self.git_dir).run(
-                "cat-file", kind, object_id, output=destination
-            )
-            if destination.stat().st_size != int(size_text):
-                raise AuthorityError("object-size-mismatch")
-            return kind, destination.read_bytes()
+        return kind, self._commands.capture(kind, object_id, int(size_text))
 
     def _object_metadata(self, object_id: str, limit: int) -> tuple[str, str]:
         """Admit an object's kind and bounded declared size before capture.
@@ -128,10 +170,10 @@ class LocalGitAuthority:
         AuthorityError
             The object kind or size is unsupported.
         """
-        kind = GitCommands(self.git_dir).run("cat-file", "-t", object_id).strip()
+        kind = self._commands.run("cat-file", "-t", object_id).strip()
         if kind not in {"commit", "tree", "blob"}:
             raise AuthorityError("unsupported-object-kind")
-        size_text = GitCommands(self.git_dir).run("cat-file", "-s", object_id).strip()
+        size_text = self._commands.run("cat-file", "-s", object_id).strip()
         if not size_text.isdecimal() or int(size_text) > limit:
             raise AuthorityError("object-limit")
         return kind, size_text

@@ -214,10 +214,7 @@ def _assert_ledger_error(document: str, location: str, code: str) -> None:
 )
 def test_ledger_metadata(field: str, replacement: str, code: str) -> None:
     """Reject an isolated bad value without confusing its sibling fields."""
-    (original,) = (
-        line for line in LEDGER.splitlines() if line.startswith(f"{field} = ")
-    )
-    changed = LEDGER.replace(original, f'{field} = "{replacement}"', 1)
+    changed = _replace_ledger_value(field, f'"{replacement}"')
     _assert_ledger_error(changed, f"/exceptions/0/{field}", code)
 
 
@@ -258,3 +255,42 @@ def test_qualified_components(reference: str, code: str) -> None:
 def test_ledger_shapes(document: str, location: str, code: str) -> None:
     """A malformed container must identify the exact structural boundary."""
     _assert_ledger_error(document, location, code)
+
+
+def _replace_ledger_value(field: str, value: str) -> str:
+    """Replace exactly one complete TOML field in the shared valid witness.
+
+    Returns
+    -------
+    str
+        A single-field mutation, for example an unsupported subject type.
+    """
+    (original,) = (
+        line for line in LEDGER.splitlines() if line.startswith(f"{field} = ")
+    )
+    return LEDGER.replace(original, f"{field} = {value}", 1)
+
+
+@pytest.mark.parametrize(
+    ("field", "location"),
+    [
+        ("document_type", "/document_type"),
+        ("type", "/exceptions/0/match/subject/type"),
+        ("kind", "/exceptions/0/scope/kind"),
+        ("state", "/exceptions/0/state"),
+        ("category", "/exceptions/0/category"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("value", "code"),
+    [
+        ('"bogus"', "unsupported_value"),
+        ('""', "expected_nonempty_text"),
+        ("123", "expected_nonempty_text"),
+    ],
+)
+def test_ledger_discriminators(
+    field: str, location: str, value: str, code: str
+) -> None:
+    """Closed choices distinguish unknown strings from missing usable text."""
+    _assert_ledger_error(_replace_ledger_value(field, value), location, code)

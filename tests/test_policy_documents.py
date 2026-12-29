@@ -278,9 +278,8 @@ def test_empty_check_invocation_reports_invalid_policy(
     with pytest.raises(SystemExit) as error:
         check(*([str(tmp_path / filename)] if filename else []))
     assert error.value.code == 3, "Wrong diagnostic"
-    assert json.loads(capsys.readouterr().out)["diagnostics"][0]["code"] == (
-        "unreadable_document" if filename else "missing_document"
-    ), "Wrong diagnostic"
+    reason = "unreadable_document" if filename else "missing_document"
+    _assert_input_errors(capsys.readouterr().out, [("/", reason)])
 
 
 @hypothesis.given(st.text(alphabet=string.ascii_lowercase, min_size=1, max_size=30))
@@ -292,7 +291,7 @@ def test_unknown_fields_are_closed_at_nested_boundaries(suffix: str) -> None:
     assert diagnostics[0].location == "/exceptions/0/match/subject", "Wrong diagnostic"
 
 
-def test_offset_hours_are_admitted_without_normalization() -> None:
+def test_largest_offset_hours_are_admitted() -> None:
     """Largest representable hours remain supported while hour 24 fails."""
     assert not check_documents([
         LEDGER.replace("2026-01-01T00:00:00Z", "2026-01-01T00:00:00+23:59")
@@ -366,3 +365,30 @@ def test_deep_toml_error_is_structural() -> None:
     assert [(error.document, error.location, error.code) for error in errors] == [
         (0, "/", "invalid_toml")
     ], "Parser recursion must retain the structural diagnostic"
+
+
+def test_mixed_document_diagnostics(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """Suppress placeholder errors only at the unreadable document indices."""
+    invalid = tmp_path / "invalid.toml"
+    invalid.write_text("schema_version = 2", encoding="utf-8")
+    missing = str(tmp_path / "absent.toml")
+    with pytest.raises(SystemExit) as error:
+        check(missing, str(invalid), missing)
+    assert error.value.code == 3, "Mixed input must fail validation"
+    unreadable = ("/", "unreadable_document")
+    _assert_input_errors(
+        capsys.readouterr().out,
+        [unreadable, ("/schema_version", "unsupported_schema"), unreadable],
+    )
+
+
+def _assert_input_errors(output: str, expected: list[tuple[str, str]]) -> None:
+    """Expect one exact failure per index, including unreadable placeholders."""
+    diagnostics = [
+        {"document": index, "location": location, "code": code}
+        for index, (location, code) in enumerate(expected)
+    ]
+    response = {"schema_version": 1, "valid": False, "diagnostics": diagnostics}
+    assert json.loads(output) == response, "Keep only genuine errors in document order"

@@ -793,3 +793,30 @@ scope. Branch coverage remains unverified. Final accounting against 560fa553 is
 2,141 net code lines, 150 configuration lines and 143 prose lines in 20
 non-plan files. Only two existing test modules and the plan changed. The lead
 owns hosted checks, review and delivery.
+
+## Revision 37. Closed choices and complete CLI diagnostics
+
+Assessment 8203538123 confirms the revision 36 controls. The remaining cases
+need exact ledger discriminator and CLI list assertions. Reuse the single-field
+replacement and exact diagnostic checks across document type, subject type,
+scope kind, state and category. Compare an unsupported string, empty string and
+integer for each with exactly one error. Check the whole response for missing
+and unreadable documents and a mixed sequence with independent schema failure
+between two unreadable inputs. Rename the offset test to state its actual
+acceptance check. No fixture or runtime edits.
+
+The first DF12 run flagged large inline literals. One shared test oracle now
+generates the exact response from ordered location and code pairs. All 29
+focused cases passed. Removing unreadable filtering failed three cases.
+Filtering all errors after any unreadable document failed the mixed case.
+Changing the missing document index failed one. Admitting the unknown ledger or
+subject type and changing each of the three other discriminator diagnostics
+failed one case per mutation. The leased rev37 directory holds the disposable
+driver, copied import checks and all eight failures.
+
+All sequential Make gates passed with 242 tests on two workers. Both Pylint
+passes scored 10.00. Staged CodeScene was clear. The wheel digest remained
+unchanged. SlipCover measured 1,603 of 1,655 lines (96.86%). Branch coverage
+remains unverified. Totals against 560fa553 are 2,203 code lines, 150
+configuration lines and 143 prose lines in 20 non-plan files. The lead owns
+hosted qualification and reassessment.

@@ -210,3 +210,26 @@ measured 5,005 of 5,208 lines (96.10%) against 96.04%. Branch instrumentation
 remains unverified after the pytest hook warning. The staged CodeScene delta
 was clear. Local actionlint leaves ShellCheck integration to hosted CI. The
 audit command and scanner integration remain outstanding.
+
+## Package status review follow-up
+
+The
+[assessment](https://github.com/leynos/jobsworth/pull/70#issuecomment-8202903298)
+identified two missing integration witnesses. Exercise statuses 1, 2, 3, 4 and
+130 in a single call, requiring interruption and the exact ordered diagnostics
+including both blocking occurrences. Pass an absent pointer through the
+evaluator with all other facts fixed and verify that the summary retains the
+rejection and incomplete evidence. No runtime contract changed.
+
+All 11 focused tests passed. In separate disposable copies, retaining only the
+first caller diagnostic preserved interruption but failed the combined
+diagnostic assertion. Dropping occurrence gaps changed the absent-pointer
+result to blocking and failed its status assertion. Both copies imported their
+own module. The original source digest remained unchanged.
+
+The review candidate adds 34 test lines for a total of 474 code and feature
+lines within the eight files. All Make gates passed. The inherited refresh
+property took 1,212.91 ms and then 0.90 ms with two workers. One worker
+retained the 200 ms deadline and passed all 544 tests. SlipCover reported 5,030
+of 5,233 lines (96.12%) with the branch hook warning still present. The staged
+CodeScene delta was clear.

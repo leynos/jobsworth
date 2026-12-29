@@ -119,3 +119,37 @@ def test_overlap() -> None:
     result = summarize_packages(_KEYS, _SEEN, (("packages", unknown),))
     gap = Diagnostic(Exit.INCOMPLETE, "scope_unknown", "packages")
     assert result.diagnostics == (gap,), "Keep authority gap"
+
+
+def test_all_failures_together() -> None:
+    """An interruption wins without hiding simultaneous lower-priority causes."""
+    supplied = (
+        Diagnostic(Exit.INTERRUPTED, "cancelled"),
+        Diagnostic(Exit.INTERNAL, "unexpected_error"),
+        Diagnostic(Exit.INVALID, "invalid_configuration"),
+    )
+    result = summarize_packages(_KEYS, _SEEN, _ROWS, supplied)
+    blocked = Diagnostic(Exit.BLOCKING, "unaccepted", "packages")
+    expected = (
+        blocked,
+        blocked,
+        Diagnostic(Exit.INCOMPLETE, "invalid_pointer", "packages"),
+        Diagnostic(Exit.INCOMPLETE, "missing_source", "packages"),
+        *reversed(supplied),
+    )
+    assert result.status == Exit.INTERRUPTED, "Interruption outranks every failure"
+    assert result.diagnostics == expected, "Preserve all five statuses and duplicates"
+
+
+def test_absent_pointer() -> None:
+    """An otherwise exact grant cannot compensate for a missing pointer."""
+    occurrence = dataclasses.replace(FACTS, pointer=None)
+    decision = evaluate_package(occurrence, POLICY, NOW)
+    assert decision.evidence_gaps == ("invalid_pointer",), "Only the pointer is absent"
+    result = summarize_packages(_KEYS, _SEEN, (("packages", decision),))
+    expected = (
+        Diagnostic(Exit.BLOCKING, "unaccepted", "packages"),
+        Diagnostic(Exit.INCOMPLETE, "invalid_pointer", "packages"),
+    )
+    assert result.status == Exit.INCOMPLETE, "Missing evidence outranks rejection"
+    assert result.diagnostics == expected, "Keep the rejection and evidence gap"

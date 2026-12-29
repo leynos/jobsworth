@@ -177,3 +177,26 @@ the Python targets and from the duplication gate. A `uv` that reports only
 online by the helper: warm the cache once with `uv tool run` on that source.
 The helper was verified here with uv 0.13.7, which names the offline reason for
 a cold cache; an older uv needs that warm-up before the first `make` run.
+
+## Binding supplied Cargo evidence
+
+Use `jobsworth.cargo_graph.bind_metadata` as the sole adapter between supplied
+Cargo format 1 bytes and the ancestry graph. The caller must bound the bytes
+and independently authenticate a `Capture` containing their SHA-256 digest and
+invocation context. Construct the expected `CargoSelection` from trusted target
+and inventory evidence. Copying these facts out of the same unchecked document
+defeats the comparison.
+
+Supply the workspace path, selected member IDs, platform, feature flags
+(including default-feature choices), lockfile digest and complete package
+inventory. Each package includes its opaque Cargo ID, name, version, source,
+absolute manifest path and activated features. A null source requires an
+independently matched local manifest path. Use only a complete resolution
+filtered to the requested platform with all dependency kinds. Runtime-only
+graphs are unsupported. Paths currently require absolute POSIX spelling.
+
+A successful binding provides frozen roots and read-only adjacency including
+leaves. Resolve occurrences and approved ancestors within that capture only. An
+absent receipt, incompatible selection or malformed graph returns `None`.
+Propagate this as unknown. Do not infer success from absent graph evidence. The
+capture adapter and audit integration remain pending task 2.1.2.

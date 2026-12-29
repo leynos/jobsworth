@@ -31,8 +31,10 @@ closed. Null sources require an explicit local manifest identity.
 ## Progress
 
 - [x] Reconcile design with graph and policy reviewers.
-- [ ] Implement and verify the binding boundary.
-- [ ] Record evidence and publish.
+- [x] Implement the binding boundary.
+- [x] Verify the binding boundary.
+- [x] Record local evidence.
+- [ ] Qualify the integrated capture after 2.1.2.
 
 ## Surprises & discoveries
 
@@ -47,7 +49,7 @@ between both Cargo edge representations.
 
 ## Outcomes & retrospective
 
-Pending implementation. No consumer qualification claimed.
+The pure binding plateau passes 92 tests. No consumer qualification claimed.
 
 ## Context and orientation
 
@@ -135,3 +137,15 @@ Cargo ID, or `None` for unknown. Use standard library dependencies only.
 ## Revision note
 
 Initial approved implementation scope follows the roadmap mandate.
+
+The implementation now rejects non-standard JSON constants and repeated keys.
+The first full run encountered an unrelated Hypothesis timing failure in
+`test_refresh_converges` (323 ms then 51 ms against a 200 ms deadline). A later
+full run passed unchanged timing settings. Test assertions now carry diagnostic
+messages following the repository lint check.
+
+Local formatting, lint, type checking and all 92 tests passed. SlipCover
+measured 722 of 741 lines (97.44%). Its pytest hook could not activate branch
+instrumentation, so branch coverage remains unverified. CodeScene found no
+issues in the staged delta. Dependency auditing was not run locally. The pure
+adapter remains separate from audit capture and consumer evidence.

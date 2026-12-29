@@ -127,7 +127,13 @@ def test_repositories(mutation: str, host: str, owner: str, name: str) -> None:
 @pytest.mark.parametrize(
     ("ecosystem", "name", "accepted"),
     [
-        ("cargo", "***", False),
+        *(("cargo", name, False) for name in ("***", "name***")),
+        ("cargo", "123crate", False),
+        ("cargo", "-crate", False),
+        ("cargo", "_crate", True),
+        ("cargo", "name\u0301\u200c\u200d-123", True),
+        ("cargo", "\u200dname", False),
+        ("cargo", "\u00b2name", False),
         ("cargo", "Δelta_\u00b5", True),
         ("cargo", "Crate_Name", True),
         ("python", "Friendly_Bard", False),
@@ -141,6 +147,8 @@ def test_repositories(mutation: str, host: str, owner: str, name: str) -> None:
         ("npm", "@scope/", False),
         ("pnpm", "@scope/pkg", True),
         ("bun", "@Scope/Pkg", True),
+        ("go", "-example/pkg", False),
+        *(("go", name, True) for name in ("example/pkg", "example/-pkg")),
         ("go", "github.com/Owner/Module/v2", True),
         ("go", "gopkg.in/yaml.v2", True),
         ("go", "example/../path", False),

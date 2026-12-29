@@ -243,6 +243,6 @@ def admit_ids(ids: list[tuple[str, str]], seen: set[tuple[str, str]]) -> None:
 def admit_document(
     document: Configuration | Ledger, seen: set[tuple[str, str]]
 ) -> None:
-    """Admit typed policy with ``admit_document(ledger, seen)`` extending grant IDs."""
+    """Admit IDs against only ``seen``, e.g. ``admit_document(ledger, seen)``."""
     if isinstance(document, Ledger):
         admit_ids(list(document.qualified_ids), seen)

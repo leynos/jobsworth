@@ -1,7 +1,6 @@
 """Validate text, selector, timestamp and path primitives without I/O.
 
 The TOML and match codecs apply these contracts during lexical admission.
-Policy constructors reuse pure field checks using logical field labels.
 For example, ``nonempty_text("local", "/")`` admits a namespace string.
 """
 

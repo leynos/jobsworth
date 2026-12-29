@@ -7,6 +7,7 @@ Domain properties and installed-wheel regressions live in companion modules.
 
 import json
 import string
+import tomllib
 from pathlib import Path
 from unittest import mock
 
@@ -22,7 +23,10 @@ from jobsworth.toml_adapter import check_documents
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CONFIG = (FIXTURES / "policy-config.toml").read_text(encoding="utf-8")
-LEDGER = (FIXTURES / "policy-ledger.toml").read_text(encoding="utf-8")
+LEDGER_DATA = tomllib.loads(
+    (FIXTURES / "policy-ledger.toml").read_text(encoding="utf-8")
+)
+LEDGER: str = LEDGER_DATA["document"]
 
 PACKAGE_SUBJECT = """[exceptions.match.subject]
 type = "package"
@@ -31,6 +35,13 @@ name = "example"
 source = "registry+https://example.invalid/index"
 versions = ["1.0.0"]
 """
+
+PACKAGE = (
+    LEDGER[: LEDGER.index("[exceptions.match.subject]")].replace(
+        'category = "misconfiguration"', 'category = "vulnerability"'
+    )
+    + PACKAGE_SUBJECT
+)
 
 CENTRAL = LEDGER.replace("local-exceptions", "central-exceptions")
 
@@ -78,6 +89,7 @@ CENTRAL = LEDGER.replace("local-exceptions", "central-exceptions")
             "github.com/./project",
             "github.com/owner/..",
             "github.com/owner/*",
+            "github..com/example/project",
         )
     ],
 )
@@ -115,37 +127,7 @@ def test_valid_document_witnesses(document: str) -> None:
 
 @pytest.mark.parametrize(
     ("old", "new"),
-    [
-        ("2026-01-01T00:00:00Z", "2026-01-01T00:00:00+01:60"),
-        ("2026-01-01T00:00:00Z", "2026-01-01T00:00:00+24:00"),
-        ("checkov:CKV_GHA_2", "checkov:"),
-        ('category = "misconfiguration"', 'category = "vulnerability"'),
-        ('path = ".github/workflows/ci.yml"', 'path = "."'),
-        ("team:example", "team:\\u0001example"),
-        ("team:example", "team:\\u0085example"),
-        ("schema_version = 1", "schema_version = true"),
-        ('owner = "team:example"', "owner = true"),
-        ('path = ".github/workflows/ci.yml"', 'path = "./ci.yml"'),
-        ('namespace = "local"', 'namespace = "invalid:namespace"'),
-        ('state = "draft"', 'state = "expired"'),
-        ('kind = "local"', 'kind = "global"'),
-        ('target_paths = ["."]', "target_paths = []"),
-        ('profiles = ["github-actions-v1"]', "profiles = []"),
-        ("2026-01-01T00:00:00Z", "2026-01-01T00:00:00"),
-        ("2026-01-01T00:00:00Z", "2026-01-01T00:00:60Z"),
-        ("2026-01-01T00:00:00Z", "2026-01-01T00:00:00.0000001Z"),
-        ("2026-01-01T00:00:00Z", "0001-01-01T00:00:00+01:00"),
-        ('path = ".github/workflows/ci.yml"', 'path = "../ci.yml"'),
-        ("sha256:" + "0" * 64, "sha256:wrong"),
-        ('identifier = "checkov:CKV_GHA_2"', 'identifier = "CKV_GHA_2"'),
-        ('owner = "team:example"', 'owner = ""'),
-        ("[exceptions.match]", '[exceptions.match]\nunknown = "private"'),
-        ("[exceptions.scope]", '[exceptions.scope]\nunknown = "private"'),
-        (
-            "[exceptions.match.subject]",
-            '[exceptions.match.subject]\nunknown = "private"',
-        ),
-    ],
+    LEDGER_DATA["mutations"],
 )
 def test_one_field_mutations_are_rejected(old: str, new: str) -> None:
     """Each mutation invalidates a known admissible witness."""
@@ -175,13 +157,7 @@ def test_package_selectors_require_source_and_exact_versions(
     versions: str, ecosystem: str
 ) -> None:
     """Package grants retain source evidence and nonempty exact version lists."""
-    document = (
-        LEDGER[: LEDGER.index("[exceptions.match.subject]")].replace(
-            'category = "misconfiguration"', 'category = "vulnerability"'
-        )
-        + PACKAGE_SUBJECT
-    )
-    document = document.replace('ecosystem = "cargo"', f'ecosystem = "{ecosystem}"')
+    document = PACKAGE.replace('ecosystem = "cargo"', f'ecosystem = "{ecosystem}"')
     assert not check_documents([document]), "Must admit witness"
     unknown = document.replace(
         f'ecosystem = "{ecosystem}"', 'ecosystem = "unsupported"'

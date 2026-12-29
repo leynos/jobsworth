@@ -169,6 +169,15 @@ fail; an exact prerelease such as `1.2.3-x` remains valid. These are policy
 schema spellings and syntax rules. Scanner profile qualification and source
 binding remain separate roadmap work.
 
+Package names are checked by ecosystem. Python grants require normalized names
+such as `friendly-bard`; alternate spellings are rejected. Cargo keeps case and
+Unicode alphanumeric spelling. npm, pnpm and Bun keep exact legacy case and
+scoped names. Go keeps module path case. No codec silently merges these
+occurrence identities. Invalid names produce `invalid_name` without echoing the
+rejected value. Repository hosts require lowercase DNS labels, with no empty
+labels or leading/trailing hyphens. These are syntax checks; source identity
+and scanner coverage require separate qualification.
+
 ## Grant lifecycle
 
 Temporal eligibility uses a single caller-supplied UTC instant. A grant must be
@@ -211,6 +220,12 @@ for controlled Git commands. This is additive pre-release library
 functionality; it changes no existing CLI invocation and requires no migration
 of stored policy. No next release version or publication is implied by these
 instructions.
+
+The local object adapter has been qualified with Git 2.52.0. Transport denial
+was also exercised directly with native Git 2.45.2 using the same fixed argv
+and isolated environment, with positive and denied inert-marker controls. That
+older transport witness does not establish a minimum Git version or full
+installed-wheel qualification on the older image.
 
 ## Composition semantics
 

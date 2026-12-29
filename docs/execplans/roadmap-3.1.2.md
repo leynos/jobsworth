@@ -1,10 +1,11 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is COMPLETE for the qualified local-transport implementation and review
-repairs. Local policy integration witnesses are linked below. Remote transport,
-consumer migration and release remain unqualified. Branch is `roadmap-3.1.2`,
-based on composition task 3.2.2 at `5c663b5ac46f0684d6ce8ec531664c6e2ed75a48`.
-The tracked plan is `docs/execplans/roadmap-3.1.2.md`.
+Status is COMPLETE for local-profile normal-merge qualification on the new
+composition predecessor. Final publication requires the gated merge commit and
+remote readback. Earlier receipts retain their actual historical bases. Branch
+is `roadmap-3.1.2`, based on composition task 3.2.2 at
+`5c663b5ac46f0684d6ce8ec531664c6e2ed75a48`. The tracked plan is
+`docs/execplans/roadmap-3.1.2.md`.
 
 ## Purpose and big picture
 
@@ -1125,3 +1126,93 @@ print(
     )
 )
 ```
+
+## Normal-merge integration with the qualified composition predecessor
+
+The owner authorized ordinary merging of published PR #72 head
+`6200642eac58c5321a60f16e62f72f8e7a5074a0`, preserving both histories. The
+cache side is gated checkpoint `984493e8bdd6df339eb0aeb9ef4019745ea181b9`,
+which includes the separate C2 draft-removal receipt above. Recovery ref
+`refs/recovery/cache-5037-before-72-normal-merge` and verified leased bundle
+`cache-before-72-normal-merge-984493e.bundle` retain that exact state.
+
+Only the developer guide conflicted. Keep the incoming frozen AuthorityIndex
+projection explanation and the complete cache section; replace the obsolete
+raw-dictionary codec paragraph. Both user-guide and design changes merge
+without conflict. No cache source/test edits are made to resolve integration.
+The immediate predecessor for new task accounting is now PR #72's published
+head, while the older 5c663b5 receipts describe their actual former base.
+
+Requalify the actual merged working tree through sequential Make gates, raw
+DF12 and complete CodeScene delta. Use six pytest workers and a fresh private
+0700 tmpfs base directory for test data; retain the existing Hypothesis
+deadlines and all tests. Build outputs remain outside tmpfs. Replay the C2
+public-API fixture against the integrated source and qualify a newly built
+installed wheel before publishing the merge. No prior dependency qualification
+is substituted for these integrated results. Final merge identity, counts and
+receipts follow after verification.
+
+### Actual integrated qualification receipts
+
+The normal-merge working tree passes all sequential Make gates after one
+Markdown table-format repair. `make test` passes 419 tests with six workers and
+private mode-0700 tmpfs test data. Lint retains the full raw DF12 invocation
+covering all merged modules and runs duplication checks. Audit reports no known
+vulnerabilities. Strict staged CodeScene delta from predecessor
+`6200642eac58c5321a60f16e62f72f8e7a5074a0` reports no warnings; all nine cache
+task Python files score 10.00. The cache's nine-file source/test manifest
+remains unchanged. The task delta against the new predecessor is exactly 1750
+code lines, 93 counted documentation lines, zero configuration lines and 12
+non-plan files. ExecPlans remain excluded.
+
+The exact default-scope coverage run on private tmpfs passes 419 tests and
+measures 3991/4130 executable lines (96.63%), above the unchanged 96.04% floor.
+No test, scope or deadline is weakened. Branch instrumentation remains
+unverified despite its reported 94.03%, because the pytest hook warning
+persists. An earlier coverage command misread a pointer file and used disk;
+that receipt is auxiliary only, and the required tmpfs run was repeated with
+the literal directory path. Qualifying receipts are
+`/tmp/jobsworth-cache-coverage-integrated-tmpfs.out` and
+`/tmp/jobsworth-cache-coverage-integrated-tmpfs.xml`.
+
+The separate C2 draft-removal driver passes again against the actual merged
+source. It is also replayed through a newly built installed wheel, not an old
+prototype. Live A contains both drafts; live B contains only DRAFT_RETAIN;
+offline pinned A preserves both exact records/bytes and reports unchecked
+revocation. The native policy commits and raw digests match the earlier
+reproducible receipt, confirming the fixture itself is unchanged.
+
+An initially supplied artefact receipt reused the old wheel and resolved
+packaging 26.4 outside the lock. Direct ZIP inspection rejected it: the new
+typed modules were missing and authority source bytes differed. That receipt is
+not credited. A real `make build-release` then built the integrated tree with
+disk-backed build output. Runtime requirements were exported from `uv.lock` with
+`--locked --no-default-groups --no-emit-project`, installed with
+`--require-hashes` into a fresh environment, and the actual wheel installed with
+`--no-deps`. Packaging is exactly the locked 26.3, alongside Cuprum 0.2.0b2,
+Cyclopts 4.25.2 and semantic-version 2.10.0. All 23 packaged Python modules are
+byte-identical to the merged working tree; the new authority transaction and
+policy-match modules are present.
+
+The actual integrated wheel SHA-256 is
+`67db2590f75268882da669c729899ae2d4c2f6d4a66676093b46b11200064ebb`.
+Outside-checkout imports resolve to site-packages, both new typed modules
+import, CLI help succeeds and the complete C2 draft-removal driver passes. The
+installed-wheel C2 receipt is leased
+`cache-draft-revocation-actual-wheel.json`; build/locked install logs use
+`/tmp/cache-actual-integration-*.out`. Earlier wheel SHA 68683f9 is historical
+and is not the integrated artefact. Package manifest SHA-256 follows:
+`e1b5f768110e49485e54ae3403184a2e3d43ca6d8daadbeb6df197ea54a1c30f`.
+
+Final normal-merge commit identity and remote readback follow local receipts.
+Both original parent histories remain intact. No remote authority transport,
+published release, consumer migration or full branch proof is claimed.
+
+An independent verifier confirms the actual integrated wheel's 23 package
+modules match both the merged source and installed site-packages byte for byte.
+The fresh environment's locked versions match the exported requirements;
+`uv pip check` reports 12 packages compatible. Receipt:
+`/tmp/cache-actual-integration-independent.out`. The stale old-wheel receipt is
+explicitly rejected, not silently relabelled. PR #74's active-grant integration
+will replay on this newly published cache merge under the lead's sequencing;
+its earlier immutable receipt retains its original e712f4b base.

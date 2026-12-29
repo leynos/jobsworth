@@ -1,7 +1,7 @@
 """Wire-level witnesses and exact rejection diagnostics for the TOML adapter.
 
-These cases exercise CLI dispatch and admitted configuration shapes.
-Generated domain invariants live in the property module.
+These cases exercise CLI dispatch, scope admission and direct constructors.
+Generated identity and field invariants live in the property module.
 """
 
 import json
@@ -11,15 +11,16 @@ if typ.TYPE_CHECKING:
     from pathlib import Path
 
 import pytest
-from test_policy_documents import CONFIG, LEDGER, PACKAGE_SUBJECT
+from test_policy_documents import CONFIG, LEDGER, LEDGER_DATA, PACKAGE_SUBJECT
 
 from jobsworth.cli import app
+from jobsworth.policy import Authority, Configuration, PolicyViolationError, Target
 from jobsworth.toml_adapter import check_documents
 
 
 @pytest.mark.parametrize("mode", ["live", "pinned"])
 def test_authority_modes_admit_valid_witnesses(mode: str) -> None:
-    """Both remote trust modes have satisfiable structural preconditions."""
+    """Remote authority mode admission is explicit and exact."""
     ref = "a" * 40 if mode == "pinned" else "main"
     authority = (
         f'mode = "{mode}"\nrepository = "example/policy"\n'
@@ -28,6 +29,38 @@ def test_authority_modes_admit_valid_witnesses(mode: str) -> None:
     assert not check_documents([CONFIG.replace('mode = "local-only"', authority)]), (
         "Must admit"
     )
+    selectors: dict[str, str | None] = {
+        "repository": "example/policy",
+        "ref": ref,
+        "path": "policy.toml",
+    }
+    assert Authority(mode, **selectors).mode == mode, "Valid authority"
+    for missing in selectors:
+        with pytest.raises(PolicyViolationError) as error:
+            Authority(mode, **(selectors | {missing: None}))
+        assert (error.value.code, error.value.field) == ("missing_field", ()), (
+            "Missing selectors"
+        )
+    if mode == "pinned":
+        with pytest.raises(PolicyViolationError) as error:
+            Authority(mode, "example/policy", "main", "policy.toml")
+        assert (error.value.code, error.value.field) == ("invalid_commit", ("ref",)), (
+            "Mutable ref"
+        )
+    else:
+        for field in selectors:
+            with pytest.raises(PolicyViolationError) as error:
+                Authority("local-only", **{field: "x"})
+            assert (error.value.code, error.value.field) == ("unknown_field", ()), (
+                "Forbidden selectors"
+            )
+        document = CONFIG.replace(
+            'mode = "local-only"', 'mode = "local-only"\nrepository = "example/policy"'
+        )
+        (error,) = check_documents([document])
+        assert (error.code, error.location) == ("unknown_field", "/authority"), (
+            "Forbidden authority"
+        )
 
 
 @pytest.mark.parametrize(
@@ -38,19 +71,42 @@ def test_authority_modes_admit_valid_witnesses(mode: str) -> None:
     ],
 )
 def test_incomplete_central_selectors(scope: str, expected: str) -> None:
-    """Incomplete central selectors cannot become global acceptance."""
+    """Central and local scope selectors cannot broaden grants."""
     document = LEDGER.replace("local-exceptions", "central-exceptions")
     (error,) = check_documents([document.replace('kind = "local"', scope)])
     pointer = "/exceptions/0/scope" + (
         "/groups" if expected == "empty_selector" else ""
     )
     assert (error.code, error.location) == (expected, pointer), "Wrong diagnostic"
+    if expected == "empty_selector":
+        invalid_scope = ("invalid_scope", "/exceptions/0/scope")
+        for document_type, old, new in LEDGER_DATA["scope_cases"]:
+            document = LEDGER.replace("local-exceptions", document_type).replace(
+                old, new
+            )
+            (scope_error,) = check_documents([document])
+            assert (scope_error.code, scope_error.location) == invalid_scope, (
+                "Wrong scope"
+            )
 
 
 def test_duplicate_target_ids_are_rejected() -> None:
-    """Display metadata remains unambiguous in an accepted inventory."""
+    """Accepted inventories keep target identities unique."""
     (error,) = check_documents([CONFIG + CONFIG[CONFIG.index("[[targets]]") :]])
     assert (error.code, error.location) == ("duplicate_id", "/targets/1/id"), "Wrong ID"
+    authority = Authority("local-only")
+    target = Target(
+        "root", ".", ("Cargo.lock",), "cargo-locked-v1", ("dependency-vulnerabilities",)
+    )
+    config = ("github.com/example/project", "exceptions.toml", authority)
+    assert Configuration(*config, (target,)).targets == (target,), "Valid inventory"
+    for targets, code, field in (
+        ((), "empty_selector", ("targets",)),
+        ((target, target), "duplicate_id", ("targets", 1, "identifier")),
+    ):
+        with pytest.raises(PolicyViolationError) as error:
+            Configuration(*config, targets)
+        assert (error.value.code, error.value.field) == (code, field), "Wrong inventory"
 
 
 def test_cli_success_dispatch(

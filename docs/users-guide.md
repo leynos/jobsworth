@@ -210,3 +210,13 @@ package uses the locked `cuprum==0.2.0b2` runtime dependency for controlled Git
 commands. This is additive pre-release library functionality; it changes no
 existing CLI invocation and requires no migration of stored policy. No next
 release version or publication is implied by these instructions.
+
+## Composition semantics
+
+Local and central exceptions combine additively. Overlapping grants retain
+separate identities and review metadata. A local withdrawal names one central
+grant using its namespace and ID. It leaves other grants visible. Central
+permission can disable local exceptions while retaining their submitted records
+for explanation. Lifetime ceilings, when explicitly configured by policy
+owners, use exact instants without rounding. These library semantics are
+implemented independently of the pending scanner and audit command integration.

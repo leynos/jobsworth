@@ -235,3 +235,7 @@ normalized group membership. The caller must bind the authority identity and
 requested index path alongside it. Persistent caching, remote transport and
 live/pinned/local-only orchestration remain separate work in task 3.1.2. The
 local object-store tests establish no remote-live qualification claim.
+
+The package requires `cuprum==0.2.0b2` at runtime. `jobsworth/git_commands.py`
+uses it for controlled Git plumbing; the pin and its resolved dependency graph
+are recorded in `pyproject.toml` and `uv.lock`.

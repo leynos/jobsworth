@@ -1,4 +1,9 @@
-"""Acquire complete policy transactions from one immutable commit."""
+"""Acquire coherent policy snapshots through the AuthorityObjects port.
+
+This public transaction resolves one commit and validates every document at
+that commit using authority_index schemas. LocalGitAuthority supplies immutable
+object reads through the port, keeping Git subprocesses outside this module.
+"""
 
 import re
 import typing as typ
@@ -75,8 +80,7 @@ def acquire_snapshot(
 
     Returns
     -------
-    object
-        The validated result described above.
+    AuthoritySnapshot
 
     Raises
     ------

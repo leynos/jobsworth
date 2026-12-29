@@ -1,0 +1,9 @@
+schema_version = 1
+namespace = "central"
+exception_files = ["first.toml", "second.toml"]
+[groups]
+products = ["github.com/example/product"]
+[guardrails]
+allow_local_exceptions = true
+max_exception_days = 90
+max_local_exception_days = 30

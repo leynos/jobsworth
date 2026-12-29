@@ -207,3 +207,16 @@ policy and wrong decoder output. Code uses 446 lines across five files, zero
 configuration changes, and ten guide lines. Full 2.1.3 integration is pending
 and the roadmap stays unchecked. Final plan formatting is requalified before
 publishing the explicit-lease replay.
+
+Revision note, 2026-12-29. Replayed only dcc847f..f0d4354 onto authority
+830c1dd after its streaming fix changed history. The verified recovery bundle
+retains f0d4354 and all three replayed commits have identical range-diff
+identity. Changed-base qualification runs before the explicit-lease push.
+
+Revision note, 2026-12-29. Changed-base qualification on authority 830c1dd
+passes all seven deterministic gates with 261 tests. DF12 plugin output is in
+/tmp/lint-jobsworth-scopes-830c1dd.out. Focused CodeScene remains 10.00 on all
+four files. SlipCover reports 2295/2382 lines (96.35 percent), above the 96.04
+floor, with its documented branch instrumentation limitation. Scope source is
+unchanged through the replay. The real source-range delta and final plan
+formatting are checked before the explicit-lease push.

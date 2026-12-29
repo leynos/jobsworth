@@ -1,7 +1,7 @@
 # Implement strict policy document validation (1.2.1)
 
-Status is COMPLETE for local hosted-qualification repairs under the owner's
-standing execution authorization. The lead owns the remaining hosted
+Status is LOCALLY COMPLETE after approved domain-boundary review repairs under
+the owner's standing execution authorization. The lead owns hosted
 qualification and PR lifecycle. Branch is `roadmap-1.2.1`. Roadmap task is
 1.2.1.
 
@@ -43,18 +43,18 @@ Every code file stays under 400 lines. Preserve independent dependency work.
 
 Compare against baseline with `git diff --numstat 560fa553` and classify Python
 source/tests as code, manifest/lock hunks as configuration, and prose as
-documentation. Count additions minus deletions separately. Limits are 1,650
-code lines, 150 configuration lines and 200 documentation lines, across 18
+documentation. Count additions minus deletions separately. Limits are 1,950
+code lines, 150 configuration lines and 200 documentation lines, across 20
 non-plan files. ExecPlan files are excluded from all these limits. These
 budgets cover explicit validators, CLI, finite negative cases and BDD
 witnesses. Exceeding any limit requires escalation before further edits.
 
 ## Risks
 
-The design leaves central scope field spelling implicit. Define repository and
-group selector arrays explicitly in the design. Validation cannot prove source
-identity or scanner coverage. Future profiles require qualification. Temporal
-ordering belongs to task 1.2.2 and is deliberately unevaluated here.
+The design now records exact central repository and group selector arrays.
+Validation cannot prove source identity or scanner coverage. Future profiles
+require qualification. Temporal ordering belongs to task 1.2.2 and is
+deliberately unevaluated here.
 
 ## Milestones
 
@@ -102,6 +102,7 @@ negative mutations, so rejecting every document cannot satisfy acceptance.
 - [x] M1 plan checkpoint gated and pushed.
 - [x] 2026-12-29 M2 red evidence, implementation, full gates and wheel evidence.
 - [x] 2026-12-29 qualify the hosted coverage repair with contractual tests.
+- [x] 2026-12-29 repair domain boundaries, names and hosts; qualify all guards.
 
 ## Surprises & discoveries
 
@@ -122,11 +123,11 @@ Task 1.2.1 implements strict structural validation, static safe diagnostics,
 cross-document qualified-ID uniqueness and the installed Cyclopts command.
 Temporal eligibility remains assigned to 1.2.2. Source validation is pure and
 the CLI performs filesystem reads at its adapter boundary. The review repair
-uses 1,645 net code lines, 108 configuration lines and 101 documentation lines
-across 18 non-plan files against main 560fa553. Every Python file is under 400
+uses 1,939 net code lines, 150 configuration lines and 139 documentation lines
+across 20 non-plan files against main 560fa553. Every Python file is under 400
 lines. Earlier receipts below retain their exact historical candidates. The
 original 900-line estimate and later 1,100-line ceiling were revised by the
-owner to 1,650 for the approved review repairs.
+owner through 1,650 and 1,900 to 1,950 for the approved review repairs.
 
 Initial `qualified3` receipts show passing formatting, full lint, type
 checking, 80 tests, dependency audit, Markdown/spelling, Mermaid and release
@@ -431,3 +432,89 @@ requirements did not change. The rebuilt wheel retains SHA-256
 `c6a74c1495e8769ef09f51df33dea5175850155d8e69c774e7786a243db998be`. The
 owner-controlled hosted requalification remains pending publication of this
 repair. No checks, tests or cache-miss failures were hidden or skipped.
+
+Revision 23 records explicit owner approval to raise the code ceiling from
+1,650 to 1,900 net lines and the non-plan file ceiling from 18 to 20. The
+configuration and documentation ceilings remain 150 and 200. Current published
+usage is 1,645 code lines across 18 files. This exception covers the confirmed
+canonical-name and DNS-label gaps, Authority and Configuration construction
+invariants, removal of vendor parser dependencies and diagnostic provenance
+from the domain, direct-domain and missing scope-matrix tests, and module-level
+explanations. No lifecycle representation or accepted ADR changes are included.
+
+The pure domain will expose static violations with logical field coordinates.
+Adapters map those coordinates to existing JSON pointers and diagnostic codes.
+Authority owns mode-dependent presence and pinned full-object-ID constraints.
+Configuration owns nonempty inventory and unique target IDs. A concrete match
+adapter owns ecosystem grammars and established third-party parsers. Canonical
+names remain ecosystem-specific, including Cargo's private-source name grammar
+rather than crates.io-only publishing restrictions. Module documentation and
+user/developer guidance will name these boundaries. Preserve all earlier
+negative controls and add direct construction, scope-authority, invalid name
+and host-label cases. Independently disable each relevant guard in a disposable
+copy and observe the corresponding negative control fail. Full Make gates, raw
+DF12 lint, CodeScene, coverage and current wheel qualification are required
+before the final repair is committed and pushed.
+
+Revision 24 records the independent Red characterization at e43c241. Pinned
+branch refs, empty Configuration inventories, a Cargo `***` name and a
+repository with an empty hostname label were admitted. The probe log is
+`/tmp/jobsworth-pr64-domain-red.out`. Its second label is imprecise: the actual
+expression passed `targets=()` to Configuration; the local exception path
+itself is valid. The new constructors and field codecs reject those inputs.
+Lexical admission stays in adapters; semantic constructor errors use logical
+coordinates and become existing pointer diagnostics at the boundary. The domain
+now imports only the standard library. The bounded test artisan added missing
+scope and direct-construction controls. Existing mutation rows and the new
+scope matrix move to a declarative fixture without dropping cases. The first
+focused replay passes 123 cases and finds a diagnostic mismatch for an absolute
+Go module path. Empty path elements now produce `invalid_name`, matching other
+malformed-name cases. Full qualification remains pending.
+
+Revision 25 records owner approval to raise the code ceiling from 1,900 to
+1,950 net lines while retaining the 20-file limit and the 150/200 configuration
+and documentation ceilings. At the trigger, code used 1,898 lines. Focused
+behaviour passes all 124 cases and the domain imports under `python -S` without
+external parsers. Raw DF12 requires a match dispatch and CodeScene identifies
+constructor and module complexity. Source edits paused before the exception.
+The approved repair separates pinned-reference validation, exact text admission
+and PyPA-name parsing into meaningful pure functions. No rule or coverage
+suppression is authorized. The final exception class is `PolicyViolationError`,
+following the enforced Error suffix convention.
+
+Revision 26 records local completion of the domain-boundary repair. Authority,
+Configuration, Scope and Ledger constructors own their semantic invariants. The
+domain imports under `python -S` without vendor parsers. Concrete codecs retain
+exact name spelling and validate ecosystem names and DNS host labels. Static
+logical fields become JSON pointers only at the adapter boundary.
+Pinned-reference validation remains directly in the constructor: extracting an
+otherwise unneeded helper produced dead-code diagnostics, so the final explicit
+branch avoids that helper without suppressing a rule.
+
+All ten independently disabled guards are killed by selected negative controls
+in disposable copies. The primary domain source digest remains unchanged. The
+matrix covers scope exclusions and required selectors, ledger direction, three
+authority guards, empty and duplicate inventories, names and hostnames. Raw
+matrix and individual failures are retained in the leased evidence area.
+
+Sequential formatting, checks, full lint including raw DF12, type checking,
+audit, Markdown/spelling, Mermaid and release build pass. All ten CodeScene
+files score 10.00 without warnings. The default 24-worker test run encounters
+an existing docs-refresh Hypothesis wall-clock deadline on shared storage; its
+failure and retry logs remain retained. Six workers on shared storage pass 158
+tests, but an independent replay reproduces the timing sensitivity. A private
+mode-0700 `/dev/shm` directory used only for disposable test temporary files
+passes the unchanged six-worker suite (158 tests in 6.47 seconds) and coverage
+suite (158 tests in 5.81 seconds). Build outputs remain on disk. No workers,
+deadline, test, coverage scope or required check was weakened.
+
+SlipCover XML reports 1,426 of 1,477 lines, or 96.547055 percent, above the
+96.04 floor. The existing pytest branch-hook warning remains visible. Raw
+receipts use `/tmp/*-jobsworth-boundary9*` and are copied into leased scratch.
+The Make-built wheel has SHA-256
+`a9ebc5388665a07d7554c6035de2a0ffcd8710af5ba418abc40e64c2bad44a6f`.
+Fresh-runtime tests retain hash-verified provisioning, offline wheel install
+and installed metadata consistency checks. Final usage is 1,939 code lines
+(including the BDD feature), 150 configuration lines, 139 prose lines and 20
+non-plan files. Hosted qualification and stack integration remain with the
+lead; this receipt makes no scanner or consumer-adoption claim.

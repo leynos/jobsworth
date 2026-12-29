@@ -4,12 +4,14 @@ For example, ``check_documents(['schema_version = true'])`` returns a static
 schema diagnostic without retaining parser excerpts or untrusted values.
 """
 
-import re
 import tomllib
 import typing as typ
 
 from jobsworth import policy as domain
 from jobsworth import policy_values as field_values
+from jobsworth.policy_diagnostics import Diagnostic
+from jobsworth.policy_diagnostics import at as domain_at
+from jobsworth.policy_match import decode_match
 from jobsworth.policy_values import InvalidDocumentError
 
 
@@ -46,18 +48,22 @@ def _scope(value: object, at: str) -> domain.Scope:
         value, {"kind"}, {"target_paths", "profiles", "repositories", "groups"}, at
     )
     kind = field_values.nonempty_text(scope_table["kind"], at + "/kind")
-    return domain.Scope(
-        kind=kind,
-        location=at,
-        target_paths=_scope_array("target_paths", scope_table, at + "/target_paths"),
-        profiles=_scope_array("profiles", scope_table, at + "/profiles"),
-        repositories=_scope_array("repositories", scope_table, at + "/repositories"),
-        groups=_scope_array("groups", scope_table, at + "/groups"),
-    )
+    with domain_at(at):
+        return domain.Scope(
+            kind=kind,
+            target_paths=_scope_array(
+                "target_paths", scope_table, at + "/target_paths"
+            ),
+            profiles=_scope_array("profiles", scope_table, at + "/profiles"),
+            repositories=_scope_array(
+                "repositories", scope_table, at + "/repositories"
+            ),
+            groups=_scope_array("groups", scope_table, at + "/groups"),
+        )
 
 
-def _withdrawals(ledger: dict[str, object], *, local: bool) -> tuple[str, ...]:
-    """Decode optional local withdrawals, e.g. ``_withdrawals({}, local=True)``.
+def _withdrawals(ledger: dict[str, object]) -> tuple[str, ...]:
+    """Decode optional local withdrawals, e.g. ``_withdrawals({})``.
 
     Returns
     -------
@@ -67,12 +73,10 @@ def _withdrawals(ledger: dict[str, object], *, local: bool) -> tuple[str, ...]:
     Raises
     ------
     InvalidDocumentError
-        If central authority attempts a withdrawal or a reference is malformed.
+        If a reference is malformed.
     """
     if "withdrawals" not in ledger:
         return ()
-    if not local:
-        raise InvalidDocumentError("/withdrawals", "invalid_scope")
     references = field_values.texts(ledger["withdrawals"], "/withdrawals")
     for reference in references:
         namespace, separator, identifier = reference.partition(":")
@@ -91,29 +95,6 @@ def _metadata(record: dict[str, object], fields: set[str], at: str) -> None:
         field_values.nonempty_text(record[key], at + "/" + key)
     for key in ("created_at", "reviewed_at", "expires_at"):
         field_values.timestamp(record[key], at + "/" + key)
-
-
-def _match(value: object, at: str) -> domain.Match:
-    """Decode a match, e.g. ``_match({}, '/match')`` rejects missing identity.
-
-    Returns
-    -------
-    domain.Match
-        The immutable identity validated by the shared field contract.
-    """
-    field_values.match(value, at)
-    match_table = typ.cast("dict[str, object]", value)
-    subject = typ.cast("dict[str, object]", match_table["subject"])
-    return domain.Match(
-        subject_type=typ.cast("str", subject["type"]),
-        identifier=typ.cast("str", match_table["identifier"]),
-        path=typ.cast("str", subject.get("path", "")),
-        content_digest=typ.cast("str", subject.get("content_digest", "")),
-        ecosystem=typ.cast("str", subject.get("ecosystem", "")),
-        name=typ.cast("str", subject.get("name", "")),
-        source=typ.cast("str", subject.get("source", "")),
-        versions=tuple(typ.cast("list[str]", subject.get("versions", []))),
-    )
 
 
 def _record(value: object, at: str) -> domain.Grant:
@@ -141,22 +122,22 @@ def _record(value: object, at: str) -> domain.Grant:
     }
     record = field_values.table(value, fields, at=at)
     _metadata(record, fields, at)
-    return domain.Grant(
-        identifier=field_values.identifier(record["id"], at + "/id"),
-        state=typ.cast("str", record["state"]),
-        category=typ.cast("str", record["category"]),
-        owner=typ.cast("str", record["owner"]),
-        reviewed_by=typ.cast("str", record["reviewed_by"]),
-        issue=typ.cast("str", record["issue"]),
-        rationale=typ.cast("str", record["rationale"]),
-        removal_criteria=typ.cast("str", record["removal_criteria"]),
-        created_at=typ.cast("str", record["created_at"]),
-        reviewed_at=typ.cast("str", record["reviewed_at"]),
-        expires_at=typ.cast("str", record["expires_at"]),
-        scope=_scope(record["scope"], at + "/scope"),
-        match=_match(record["match"], at + "/match"),
-        location=at,
-    )
+    with domain_at(at):
+        return domain.Grant(
+            identifier=field_values.identifier(record["id"], at + "/id"),
+            state=typ.cast("str", record["state"]),
+            category=typ.cast("str", record["category"]),
+            owner=typ.cast("str", record["owner"]),
+            reviewed_by=typ.cast("str", record["reviewed_by"]),
+            issue=typ.cast("str", record["issue"]),
+            rationale=typ.cast("str", record["rationale"]),
+            removal_criteria=typ.cast("str", record["removal_criteria"]),
+            created_at=typ.cast("str", record["created_at"]),
+            reviewed_at=typ.cast("str", record["reviewed_at"]),
+            expires_at=typ.cast("str", record["expires_at"]),
+            scope=_scope(record["scope"], at + "/scope"),
+            match=decode_match(record["match"], at + "/match"),
+        )
 
 
 def _ledger(document: dict[str, object]) -> domain.Ledger:
@@ -187,14 +168,15 @@ def _ledger(document: dict[str, object]) -> domain.Ledger:
         == "local-exceptions"
     )
     namespace = field_values.identifier(ledger["namespace"], "/namespace")
-    withdrawals = _withdrawals(ledger, local=local)
+    withdrawals = _withdrawals(ledger)
     records = ledger["exceptions"]
     if not isinstance(records, list):
         raise InvalidDocumentError("/exceptions", "expected_array")
     grants = tuple(
         _record(value, f"/exceptions/{index}") for index, value in enumerate(records)
     )
-    return domain.Ledger(namespace, local, grants, withdrawals)
+    with domain_at("/"):
+        return domain.Ledger(namespace, local, grants, withdrawals)
 
 
 def _authority(value: object) -> domain.Authority:
@@ -205,35 +187,23 @@ def _authority(value: object) -> domain.Authority:
     domain.Authority
         The immutable authority configuration after path and ref validation.
 
-    Raises
-    ------
-    InvalidDocumentError
-        If the document violates its structural contract.
     """
     authority = field_values.table(
         value, {"mode"}, {"repository", "ref", "path"}, "/authority"
     )
-    mode = field_values.choice(
-        authority["mode"], {"live", "pinned", "local-only"}, "/authority/mode"
-    )
-    if mode == "local-only":
-        field_values.table(authority, {"mode"}, set(), "/authority")
-        return domain.Authority(mode)
-    field_values.table(
-        authority, {"mode", "repository", "ref", "path"}, set(), "/authority"
-    )
-    repository = field_values.nonempty_text(
-        authority["repository"], "/authority/repository"
-    )
-    reference = field_values.nonempty_text(authority["ref"], "/authority/ref")
-    if (
-        mode == "pinned"
-        and re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", reference) is None
-    ):
-        raise InvalidDocumentError("/authority/ref", "invalid_commit")
-    path = typ.cast("str", authority["path"])
-    field_values.path(path, "/authority/path", is_file=True)
-    return domain.Authority(mode, repository, reference, path)
+    mode = field_values.nonempty_text(authority["mode"], "/authority/mode")
+    with domain_at("/authority"):
+        model = domain.Authority(
+            mode=mode,
+            repository=typ.cast("str | None", authority.get("repository")),
+            ref=typ.cast("str | None", authority.get("ref")),
+            path=typ.cast("str | None", authority.get("path")),
+        )
+    for key, text in authority.items():
+        field_values.nonempty_text(text, "/authority/" + key)
+    if "path" in authority:
+        field_values.path(authority["path"], "/authority/path", is_file=True)
+    return model
 
 
 def _target(value: object, at: str) -> domain.Target:
@@ -278,17 +248,9 @@ def _targets(value: object) -> tuple[domain.Target, ...]:
     InvalidDocumentError
         If the document violates its structural contract.
     """
-    if not isinstance(value, list) or not value:
+    if not isinstance(value, list):
         raise InvalidDocumentError("/targets", "empty_selector")
-    targets: list[domain.Target] = []
-    identifiers: set[str] = set()
-    for index, item in enumerate(value):
-        target = _target(item, f"/targets/{index}")
-        if target.identifier in identifiers:
-            raise InvalidDocumentError(f"/targets/{index}/id", "duplicate_id")
-        identifiers.add(target.identifier)
-        targets.append(target)
-    return tuple(targets)
+    return tuple(_target(item, f"/targets/{index}") for index, item in enumerate(value))
 
 
 def _configuration(document: dict[str, object]) -> domain.Configuration:
@@ -307,12 +269,13 @@ def _configuration(document: dict[str, object]) -> domain.Configuration:
     field_values.repository(repository, "/repository")
     local_exceptions = typ.cast("str", config["local_exceptions"])
     field_values.path(local_exceptions, "/local_exceptions", is_file=True)
-    return domain.Configuration(
-        repository,
-        local_exceptions,
-        _authority(config["authority"]),
-        _targets(config["targets"]),
-    )
+    with domain_at("/"):
+        return domain.Configuration(
+            repository,
+            local_exceptions,
+            _authority(config["authority"]),
+            _targets(config["targets"]),
+        )
 
 
 def _decode(text: str) -> dict[str, object]:
@@ -356,23 +319,25 @@ def decode_document(text: str) -> domain.Configuration | domain.Ledger:
     admitted = (
         _ledger(document) if "document_type" in document else _configuration(document)
     )
-    domain.admit_document(admitted, set())
+    with domain_at("/"):
+        domain.admit_document(admitted, set())
     return admitted
 
 
-def check_documents(documents: list[str]) -> tuple[domain.Diagnostic, ...]:
+def check_documents(documents: list[str]) -> tuple[Diagnostic, ...]:
     """Return sorted diagnostics, e.g. ``check_documents(['bad ='])``.
 
     Returns
     -------
-    tuple[domain.Diagnostic, ...]
+    tuple[Diagnostic, ...]
         Sorted diagnostics, or empty when every document is valid.
     """
-    diagnostics: list[domain.Diagnostic] = []
+    diagnostics: list[Diagnostic] = []
     seen: set[tuple[str, str]] = set()
     for index, text in enumerate(documents):
         try:
-            domain.admit_document(decode_document(text), seen)
+            with domain_at("/"):
+                domain.admit_document(decode_document(text), seen)
         except InvalidDocumentError as error:
-            diagnostics.append(domain.Diagnostic(index, error.location, error.code))
+            diagnostics.append(Diagnostic(index, error.location, error.code))
     return tuple(sorted(diagnostics))

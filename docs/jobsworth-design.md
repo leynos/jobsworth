@@ -348,3 +348,12 @@ selector tracks visited package, group and extra combinations. This preserves
 overlap and terminates on cycles. Only a complete traversal can publish an
 inventory. Permission to accept a finding never derives from inventory
 membership. Scanner reconciliation remains pending.
+
+### Standalone Go declaration evidence
+
+For independent 4.1.1 development, the library admits explicitly standalone
+module declarations through a strict bytes adapter. The pure resolver applies
+one exact or wildcard replacement, keeping local destinations unresolved. It
+binds archive and manifest sums separately by effective path and version. The
+[user guide](users-guide.md) describes the supported subset. Discovery,
+build-list resolution and scanner qualification remain outstanding.

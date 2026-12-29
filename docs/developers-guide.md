@@ -404,3 +404,23 @@ requested extra before marker evaluation. This also bounds unique states.
 Validate each direct declaration against root metadata, including unselected
 groups. Reject unsupported input atomically. A digest identifies the supplied
 bytes, without attesting to their origin.
+
+### Go declaration inventory
+
+The bounded `go_manifest` adapter parses supplied bytes into typed coordinates
+and replacement directives. The pure `go_inventory` resolver uses a single
+exact lookup with wildcard fallback and joins checksums by effective coordinate
+and suffix. It retains original requirements alongside their destinations. Use
+these records only for declared input evidence.
+
+To regenerate the independent fixture projection from the repository root, use
+a local Go 1.26.10 toolchain with module resolution disabled.
+
+```sh
+GOWORK=off GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local \
+  go mod edit -json tests/fixtures/go/inventory.mod
+```
+
+Compare with `tests/fixtures/go/inventory.json` and run
+`uv run --locked pytest tests/test_go_inventory.py`. The native tool checks
+declaration parsing. Separate tests check the resolver semantics.

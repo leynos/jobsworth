@@ -1,0 +1,63 @@
+{
+	"Module": {
+		"Path": "example.org/app"
+	},
+	"Go": "1.24.0",
+	"Require": [
+		{
+			"Path": "example.org/Lib",
+			"Version": "v1.2.3"
+		},
+		{
+			"Path": "example.org/local",
+			"Version": "v0.2.0",
+			"Indirect": true
+		},
+		{
+			"Path": "example.org/raw/v2",
+			"Version": "v2.1.0"
+		}
+	],
+	"Exclude": null,
+	"Replace": [
+		{
+			"Old": {
+				"Path": "example.org/Lib"
+			},
+			"New": {
+				"Path": "example.org/other",
+				"Version": "v0.1.0"
+			}
+		},
+		{
+			"Old": {
+				"Path": "example.org/Lib",
+				"Version": "v1.2.3"
+			},
+			"New": {
+				"Path": "example.org/fork",
+				"Version": "v1.1.0"
+			}
+		},
+		{
+			"Old": {
+				"Path": "example.org/fork"
+			},
+			"New": {
+				"Path": "example.org/unused",
+				"Version": "v1.0.0"
+			}
+		},
+		{
+			"Old": {
+				"Path": "example.org/local"
+			},
+			"New": {
+				"Path": "../fork"
+			}
+		}
+	],
+	"Retract": null,
+	"Tool": null,
+	"Ignore": null
+}

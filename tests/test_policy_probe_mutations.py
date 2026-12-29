@@ -30,7 +30,7 @@ if typ.TYPE_CHECKING:
         ),
         (
             probes.test_warm_cache_cannot_hide_live_resolution_outage,
-            "acquire_authority",
+            "traced_acquisition",
             AssertionError,
             "Live outage must remain incomplete",
             {},

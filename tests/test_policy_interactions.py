@@ -30,6 +30,7 @@ from jobsworth.authority_modes import (
     acquire_authority,
 )
 from jobsworth.git_authority import LocalGitAuthority
+from tests.test_policy_access_support import traced_acquisition
 
 if typ.TYPE_CHECKING:
     from pathlib import Path
@@ -71,7 +72,7 @@ def test_branch_movement_and_pin_have_distinct_policy_evidence(
     expected_a = _policy_bytes(fixture.repository)
     if during_read:
         moving = MovingAuthority(fixture)
-        original = acquire_authority(
+        original = traced_acquisition(
             AuthorityRequest("live", IDENTITY, "main", INDEX), moving, fixture.cache
         )
         assert moving.resolutions == 1, "A transaction resolves exactly once"
@@ -129,13 +130,13 @@ def test_warm_cache_cannot_hide_live_resolution_outage(tmp_path: Path) -> None:
     original = acquire(fixture, "live", "main")
     unavailable = LocalGitAuthority(tmp_path / "absent")
     live = AuthorityRequest("live", IDENTITY, "main", INDEX)
-    failure = acquire_authority(live, unavailable, fixture.cache)
+    failure = traced_acquisition(live, unavailable, fixture.cache)
     assert failure.status == "incomplete", "Live outage must remain incomplete"
     assert failure.mode == "live", "An outage must retain the requested mode"
     assert failure.snapshot is None, "Live outage must not reuse stale grants"
     assert failure.commit is None, "Failed resolution has no known commit"
     assert failure.diagnostic == "git-object-unavailable", "Preserve source diagnostic"
-    pinned = acquire_authority(
+    pinned = traced_acquisition(
         AuthorityRequest("pinned", IDENTITY, commit, INDEX), unavailable, fixture.cache
     )
     assert pinned.snapshot == original.snapshot, (
@@ -206,7 +207,7 @@ def test_object_outage_cannot_reuse_an_older_live_snapshot(tmp_path: Path) -> No
         wraps=fixture.source,
         read_blob=mock.Mock(side_effect=AuthorityError("fixture-object-outage")),
     )
-    failure = acquire_authority(
+    failure = traced_acquisition(
         AuthorityRequest("live", IDENTITY, "main", INDEX), failed, fixture.cache
     )
     assert failure.status == "incomplete", "Object outage must stay incomplete"

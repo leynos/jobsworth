@@ -249,6 +249,7 @@ def test_mode_service_accepts_document_only_membership() -> None:
         MembershipServices,
         PendingPublication,
         _Resolved,
+        acquire_authority,
         query_authority,
     )
     from jobsworth.cache_files import EnvelopeStorage, VerifiedCache
@@ -270,3 +271,8 @@ def test_mode_service_accepts_document_only_membership() -> None:
     with pytest.raises(ProofError, match="unsupported-membership"):
         cache.store(request.authority, request.index, source)
     assert not data, "Git storage rejects an unsupported witness"
+    injected = MembershipServices(collect=lambda _documents, _snapshot: proof)
+    published = acquire_authority(request, source, cache, admit=injected)
+    assert published.cache == "published", "Orchestrator uses injected collector"
+    assert published.snapshot is not None, "Successful replay exposes the snapshot"
+    assert len(data) == 1, "Exactly one generation was published"

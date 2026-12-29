@@ -1,11 +1,8 @@
 # Verify policy authority and lifecycle interactions (3.2.3)
 
-Status COMPLETE for the assigned local verification plateau after ordinary
-integration of published cache predecessor
-`3e4ca38de9e62f643785b49d544fc5c2d7fa2d89`. The previously qualified child head
-`260e6c8e61bcdee081acc26c2926ca48cab24569` remains a preserved parent. Both
-histories and prior receipts survive. Full gates qualify the combined candidate
-described below.
+Status COMPLETE for the local policy scenarios on cache predecessor
+`26503c71fb5ff83957f7e4a1f6e67dac28f16c36`. Earlier receipts cover their named
+candidates. Remote authority and consumer qualification remain open.
 
 ## Purpose and context
 
@@ -45,7 +42,7 @@ policy-stage eligibility only.
 
 ## Tolerances (exception triggers)
 
-Compared with the frozen 3.2.2 implementation, allow 1,000 net code lines in
+Compared with the frozen 3.2.2 implementation, allow 1,125 net code lines in
 seven files, 180 net documentation lines in four files and zero configuration
 lines. Count additions minus deletions with git diff --numstat PREDECESSOR.
 Source, executable fixtures and tests count as code. Guides count as prose.
@@ -471,3 +468,31 @@ delta and sequential Make gates pass, including DF12. SlipCover measured 4,700
 of 4,883 lines (96.25 percent), with branch instrumentation unverified. The
 child contains 977 net code and feature lines and 31 non-plan prose lines.
 Leased e2e-draft/cache-m4 holds the red and green controls and gate receipts.
+
+Revision note, 2026-12-30. The owner approved 1,125 net code lines in seven
+files. Reuse the public acquisition and decision helpers and real fixture
+ports. Add one shared assertion boundary to trace ordered source and cache
+calls, prove request provenance and compare each document digest against the
+repository at its selected commit. Avoid duplicating mock setup or expected
+event tables in every scenario. Preserve existing grant, instant and failure
+checks. Verify a successful resolution precedes lookup and an outage cannot
+touch the cache. Distinguish an unavailable source from a failed object read.
+
+Revision note, 2026-12-30. Checkpoint 9aa455a retains the exact A and B
+document controls. Integrate the new cache composition defaults by ordinary
+merge. The shared observer wraps the real ports and verifies the requested
+mode, authority, ref, index, commit, revocation warning and document digests.
+It asserts ordered access and exact publication counts on cold and warm paths.
+Local-only retains its independent zero-call witness. The first run showed a
+stale-result mutation still patching the former direct call. Moving the
+injection to the shared observer restored the same expected rejection. All four
+original mutation tests pass. A separate disposable probe injected an extra
+lookup before resolution and reversed the observed first two calls without
+changing counts. Each intervention failed its intended assertion.
+
+The integrated candidate passes all 461 tests with two workers. All sequential
+Make gates passed, including DF12. The staged CodeScene delta is clear.
+SlipCover measured 4,774 of 4,966 lines (96.13 percent), with branch coverage
+unverified. The child uses 1,078 net code lines in seven files, 31 guide lines
+in two files and zero configuration lines. Leased e2e-draft/cache-m5 holds the
+probes, XML and gate receipts.

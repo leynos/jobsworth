@@ -7,6 +7,8 @@ import dataclasses
 import datetime as dt
 import typing as typ
 
+from tests.test_policy_access_support import traced_acquisition
+
 if typ.TYPE_CHECKING:
     from pathlib import Path
 
@@ -15,7 +17,6 @@ import cuprum
 from jobsworth.authority_modes import (
     AuthorityRequest,
     AuthoritySelection,
-    acquire_authority,
 )
 from jobsworth.cache_files import ProofCache
 from jobsworth.git_authority import LocalGitAuthority
@@ -181,7 +182,7 @@ def acquire(fixture: PolicyFixture, mode: str, ref: str) -> AuthoritySelection:
     AuthoritySelection
         Selected policy and explicit mode provenance.
     """
-    return acquire_authority(
+    return traced_acquisition(
         AuthorityRequest(mode, IDENTITY, ref, INDEX), fixture.source, fixture.cache
     )
 

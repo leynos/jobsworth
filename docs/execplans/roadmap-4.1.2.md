@@ -40,6 +40,11 @@ packages. Missing resolved sources must remain visible.
 - [x] 2026-12-29 22:44 UTC. Publish challenged checkpoint 1fea797.
 - [x] 2026-12-29 22:59 UTC. Qualify both adapters and the shared reducer.
 - [x] 2026-12-29 22:59 UTC. Integrate and verify Python parent 4c957d4.
+- [x] 2026-12-29. Reject workspace dependency edges atomically in 5632c31
+  after integrating 31397e0.
+- [x] 2026-12-29. Reject peer-qualified pnpm snapshots in 24aab6a.
+- [x] 2026-12-29. Reproduce two plain-key peer metadata failures, correct
+  admission and check the new controls against disposable mutations.
 
 ## Surprises & discoveries
 
@@ -56,7 +61,9 @@ gap on a known package. Reject structural errors without partial rows.
 
 ## Outcomes & retrospective
 
-Pending. No consumer parity or scanner support is claimed.
+Both library inventories retain owner and category on every reachable slot. The
+comparisons cover inert workspace fixtures only. Roadmap item 4.1.2 remains
+unchecked pending audit integration and consumer evidence.
 
 ## Conformance basis
 
@@ -173,7 +180,7 @@ verified that the child implementation was preserved. The independent graph
 oracle uses four bounded relaxation steps for five vertices. The replay case
 exercises all three BDD inputs and checks that manifests are unchanged.
 
-## Local qualification
+## Initial qualification at d11c198
 
 On 29 December 2026, the integrated candidate passed make fmt, check-fmt, lint
 (including DF12 and duplication), typecheck, test, audit, markdownlint, nixie
@@ -291,3 +298,63 @@ the installed library rejected a peer-qualified pnpm snapshot atomically with
 unsupported-feature. Against the last integrated parent, 31397e0, the totals
 are 1,596 code and feature lines and 64 guide lines in 16 non-plan files. No
 further dependency changes were needed.
+
+## Local qualification
+
+At 24aab6a the revision 3 results above supersede the initial qualification.
+All 582 tests passed with 96.11% line coverage. Wheel SHA-256 was
+`bbd2a538736651076be52a69a1dedc06ed0410cf472f9a0ffeeb43a905df5e5f`. Both the
+npm 10.9.9 and pnpm 10.33.2 comparisons returned the expected four owner,
+category, name and version tuples. Git merge-tree verified clean prospective
+merges of 12ca988 and its successor 37657c3. Neither was merged into this
+candidate. The last integrated parent remains 31397e0.
+
+In separate scratch copies with import paths verified, the first two commands
+below detected lost link registration and collapsed workspace ownership at
+5632c31. The three remaining commands detected the five guard removals listed
+in revision 3 at 24aab6a, each run against one mutation at a time.
+
+```sh
+python -m pytest -q test_js_inventory.py::test_workspace_dependency_rejected
+python -m pytest -q test_js_reachability.py::test_workspace_closure
+python -m pytest -q test_js_bindings.py::test_pnpm_binding
+python -m pytest -q test_js_bindings.py::test_distinct_owners
+python -m pytest -q test_js_bindings.py::test_duplicate_link_path
+```
+
+## Revision 4, plain snapshot keys
+
+Assessment 8203373242 exposed two gaps. Plain keys may carry transitive peer
+metadata, and a manifest may declare optional peer metadata alone. Both new
+cases failed before extending the existing unsupported field set. Preserve
+atomic rejection without introducing a second parser or a new diagnostic.
+
+All 66 focused tests passed. Each command below detected its own changes in
+isolated copies. The first detected both removed peer fields separately. The
+second detected missing development and URL checks, including both dot
+segments. The next two detected removed orphan and empty diagnostics. The
+closure oracle now predicts the complete gap tuple. Injecting an extra gap
+failed both the generated oracle and the reordered replay test.
+
+```sh
+python -m pytest -q test_js_bindings.py::test_unqualified_peers
+python -m pytest -q test_js_inventory.py::test_rejection
+python -m pytest -q test_js_inventory.py::test_orphan_slot test_js_reachability.py::test_closure
+python -m pytest -q test_js_inventory.py::test_empty_inventory
+python -m pytest -q test_js_behaviour.py::test_replay_with_reordered_records test_js_reachability.py::test_closure
+```
+
+Revision 4 passed formatting, lint, type, audit, documentation and release
+build checks. The two-worker run and separate SlipCover run each passed 589
+tests. SlipCover reported 5,975 of 6,217 lines (96.11%). The pytest branch hook
+warning remains. CodeScene flagged the combined fixture and oracle, then
+reported no issues across five eligible files after the split. Both affected
+mutation controls still failed as expected.
+
+The CPython 3.14.7 environment installed hash-verified binary dependencies and
+the wheel with SHA-256
+`0357d52eaabb57044694d4e4f4730e3624fbc8842c4f43e65b12ea5132c8279c`. All 32
+modules matched their source and archive bytes. Both native comparisons
+replayed with four expected tuples, and both new peer cases rejected the entire
+inventory. Against 31397e0 the totals are 1,681 code and feature lines, zero
+net configuration lines and 66 guide lines across 16 non-plan files.

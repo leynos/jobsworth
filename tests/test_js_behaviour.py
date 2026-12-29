@@ -80,14 +80,20 @@ def atomic_error(outcome: Inventory, reason: str) -> None:
     assert outcome == Inventory(errors=(reason,)), "unexpected structural result"
 
 
-def test_replay_preserves_input_bytes() -> None:
-    """A second decision over the same workspace must leave inputs untouched."""
-    for manifests, lock in (
-        shared_workspace(),
-        invalid_workspace("missing owner"),
-        invalid_workspace("legacy lock"),
-    ):
-        original = manifests.copy()
-        first = admit_npm(manifests, lock)
-        assert manifests == original, "manifest identity changed during evaluation"
-        assert admit_npm(original, lock) == first, "inventory replay diverged"
+def test_replay_with_reordered_records() -> None:
+    """Check exact missing metadata and row counts under reordered input."""
+    fixtures = [
+        (shared_workspace(), ("missing-integrity", "missing-source"), 4),
+        (invalid_workspace("missing owner"), ("ownership",), 0),
+        (invalid_workspace("legacy lock"), ("unsupported-version",), 0),
+    ]
+    for (manifests, lock), codes, count in fixtures:
+        raw = json.loads(lock)
+        replay = json.dumps(raw, sort_keys=True, indent=2).encode()
+        original = dict(reversed(manifests.items()))
+        expected = admit_npm(manifests, lock)
+        assert manifests == original, "manifest identity changed"
+        assert expected.errors == codes, "incorrect evidence gaps"
+        assert len(expected.rows) == count, "unexpected reachable package count"
+        assert replay != lock, "replay did not change serialization"
+        assert admit_npm(original, replay) == expected, "ordering changed inventory"

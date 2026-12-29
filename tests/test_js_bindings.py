@@ -20,14 +20,7 @@ from jobsworth.js_graph import Inventory
 def test_pnpm_binding(snapshot: str, spec: str, error: str) -> None:
     """Distinguish unsupported peer syntax from a stale declaration or slot."""
     manifest = b'{"dependencies":{"foo":"*"}}'
-    entry = {"specifier": spec, "version": "1.0.0"}
-    lock = {
-        "lockfileVersion": "9.0",
-        "importers": {".": {"dependencies": {"foo": entry}}},
-        "packages": {"foo@1.0.0": {}},
-        "snapshots": {snapshot: {}},
-    }
-    result = js_inventory.admit_pnpm({".": manifest}, json.dumps(lock).encode())
+    result = _admit_single(manifest, spec, snapshot, {})
     assert result == Inventory(errors=(error,)), (
         "wrong rejection for importer or snapshot"
     )
@@ -70,3 +63,37 @@ def test_duplicate_link_path() -> None:
     assert result == Inventory(errors=("ownership",)), (
         "misplaced link went unchallenged"
     )
+
+
+@pytest.mark.parametrize("location", ["manifest", "snapshot"])
+def test_unqualified_peers(location: str) -> None:
+    """Peer metadata must reject plain snapshot keys even without a suffix."""
+    manifest: dict[str, object] = {"dependencies": {"foo": "*"}}
+    snapshot: dict[str, object] = {}
+    if location == "manifest":
+        manifest["peerDependenciesMeta"] = {"bar": {"optional": True}}
+    else:
+        snapshot["transitivePeerDependencies"] = ["bar"]
+    observed = _admit_single(json.dumps(manifest).encode(), "*", "foo@1.0.0", snapshot)
+    assert observed == Inventory(errors=("unsupported-feature",)), (
+        "peer metadata silently ignored"
+    )
+
+
+def _admit_single(
+    manifest: bytes, spec: str, key: str, snapshot: dict[str, object]
+) -> Inventory:
+    """Bind one declared package to the supplied snapshot key and metadata.
+
+    Returns
+    -------
+    The public pnpm inventory decision.
+    """
+    entry = {"specifier": spec, "version": "1.0.0"}
+    lock = {
+        "lockfileVersion": "9.0",
+        "importers": {".": {"dependencies": {"foo": entry}}},
+        "packages": {"foo@1.0.0": {}},
+        "snapshots": {key: snapshot},
+    }
+    return js_inventory.admit_pnpm({".": manifest}, json.dumps(lock).encode())

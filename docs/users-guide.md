@@ -329,8 +329,10 @@ The admitted subset permits literal directories and terminal single-level
 wildcards such as `apps/*`. Direct selectors support full SemVer versions,
 caret or tilde followed by a full version, and `*`. Peer contexts, aliases,
 local dependency selectors, overrides, optional or platform-dependent packages
-and registry URLs with credentials or queries are unsupported. npm workspace
-links establish ownership only. Missing explicit pnpm tarball URLs remain
-unknown even when integrity metadata is present. No registry is inferred. The
-library does not install dependencies, verify downloaded bytes or supply an
-audit verdict.
+and registry URLs with credentials or queries are unsupported. Even on plain
+snapshot keys, pnpm rejects `transitivePeerDependencies` and manifest
+`peerDependenciesMeta` with `unsupported-feature`. npm workspace links
+establish ownership only. Missing explicit pnpm tarball URLs remain unknown
+even when integrity metadata is present. No registry is inferred. The library
+does not install dependencies, verify downloaded bytes or supply an audit
+verdict.

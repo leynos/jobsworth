@@ -18,9 +18,13 @@ from jobsworth.js_inventory import admit_npm, admit_pnpm
 from jobsworth.js_wire import MAX_BYTES
 
 
-@given(st.sets(st.tuples(st.integers(0, 4), st.integers(0, 4)), max_size=25))
-def test_closure(edges: set[tuple[int, int]]) -> None:
-    """Compare every returned owner and category against bounded relaxation."""
+def _five_slot_inventory(edges: set[tuple[int, int]]) -> Inventory:
+    """Admit five npm slots seeded independently by runtime and development.
+
+    Returns
+    -------
+    Inventory with at least two rows even for an empty edge set.
+    """
     packages: dict[str, object] = {
         "": {"dependencies": {"p0": "*"}, "devDependencies": {"p1": "*"}}
     }
@@ -30,19 +34,29 @@ def test_closure(edges: set[tuple[int, int]]) -> None:
             "dependencies": {f"p{b}": "*" for a, b in edges if a == i},
         }
     encoded = json.dumps({"lockfileVersion": 3, "packages": packages}).encode()
-    result = admit_npm({".": json.dumps(packages[""]).encode()}, encoded)
+    return admit_npm({".": json.dumps(packages[""]).encode()}, encoded)
+
+
+@given(st.sets(st.tuples(st.integers(0, 4), st.integers(0, 4)), max_size=25))
+def test_closure(edges: set[tuple[int, int]]) -> None:
+    """Compare every returned owner and category against bounded relaxation."""
+    result = _five_slot_inventory(edges)
     expected = set()
+    unreached = set(range(5))
     for start, category in enumerate(("runtime", "development")):
         reachable = {start}
         for _ in range(4):
             reachable.update({b for a, b in edges if a in reachable})
+        unreached.difference_update(reachable)
         expected.update((".", category, f"p{i}") for i in reachable)
     assert {
         (row.owner, row.category, row.package.name) for row in result.rows
     } == expected, "reachability differs from oracle"
     assert len(result.rows) == len(expected), "duplicate category row"
-    assert "missing-source" in result.errors, "source gap lost"
-    assert "missing-integrity" in result.errors, "integrity gap lost"
+    gaps = ("missing-integrity", "missing-source")
+    if unreached:
+        gaps += ("orphan-slot",)
+    assert result.errors == gaps, "evidence gaps differ from oracle"
 
 
 def test_byte_bounds() -> None:

@@ -231,6 +231,19 @@ def test_missing_edge() -> None:
         ("node_modules/tool", "integrity", "unknown", "unsupported-feature"),
         ("node_modules/app", "peerDependencies", {}, "unsupported-feature"),
         ("node_modules/app", "optional", True, "unsupported-feature"),
+        ("node_modules/app", "devDependencies", {"dev": "*"}, "unsupported-feature"),
+        (
+            "node_modules/app",
+            "resolved",
+            "https://example.org/../app.tgz",
+            "unsupported-feature",
+        ),
+        (
+            "node_modules/tool",
+            "resolved",
+            "https://example.org/./tool.tgz",
+            "unsupported-feature",
+        ),
         ("node_modules/app", "name", "renamed", "unsupported-feature"),
         (
             "node_modules/app",
@@ -342,3 +355,26 @@ def test_workspace_shadow() -> None:
     slot, result = _nested_dependency("web", "2.0.0", "*")
     assert not result.errors, "the nearest registry slot was rejected"
     assert any(row.package.slot == slot for row in result.rows), "shadow lost"
+
+
+def test_orphan_slot() -> None:
+    """A lock-only package stays outside all owner closures."""
+    rows = npm_rows()
+    rows["node_modules/orphan"] = {
+        **rows["node_modules/app"],
+        "resolved": resolution("orphan")["tarball"],
+    }
+    result = npm(rows)
+    assert result.errors == ("orphan-slot",), "orphan gap absent"
+    assert sorted(row.package.name for row in result.rows) == [
+        "app",
+        "shared",
+        "shared",
+        "tool",
+    ], "orphan entered closure"
+
+
+def test_empty_inventory() -> None:
+    """An admitted root with no edges has a distinct gap."""
+    result = admit_npm({".": b"{}"}, b'{"lockfileVersion":3,"packages":{"":{}}}')
+    assert result == Inventory(errors=("empty",)), "empty root reported complete"

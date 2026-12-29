@@ -9,6 +9,8 @@ CATEGORIES = {"dependencies": "runtime", "devDependencies": "development"}
 UNSUPPORTED = {
     "optionalDependencies",
     "peerDependencies",
+    "peerDependenciesMeta",
+    "transitivePeerDependencies",
     "overrides",
     "resolutions",
     "os",

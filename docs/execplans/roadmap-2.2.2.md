@@ -1,0 +1,203 @@
+# 2.2.2 Explain a recorded package decision
+
+Status: Approved for execution by owner, awaiting challenge.
+
+## Purpose / big picture
+
+A reader can answer which grants applied, why others failed, and where the
+original evidence lives. Run
+`jobsworth explain OCCURRENCE --sidecar FILE --report FILE` for one decision
+and consume deterministic JSON. The producer creates the separate decision file
+through a pure codec.
+
+## Constraints
+
+Keep Python 3.14, Cyclopts and ADR 0001. Preserve all policy decisions,
+including overlaps. Do not fetch, scan, discover, authorize, mutate reports,
+evaluate fresh policy or use wall time. Report and sidecar paths are explicit,
+never taken from document content. No dependency or consumer changes.
+
+## Tolerances (exception triggers)
+
+Escalate beyond 1,650 net code lines or 16 non-plan files against the
+integrated parent, changes to public predecessor contracts, or new runtime
+dependencies. Keep each code file under 400 lines.
+
+## Risks
+
+A digest binds bytes but cannot authenticate the writer. Treat the sidecar as
+an access-controlled historical record and require the operator to supply a
+trusted one. Only the original evaluator determines grants. Never render report
+values, paths, arbitrary extension fields, credentials or tracebacks. Owner and
+removal text belong to the private policy record and must be suitable for the
+authorized audience. The command produces private output.
+
+## Progress
+
+- [x] 2026-12-29. Confirm evaluator interface and fast-forward to 44afe72.
+- [ ] Challenge, gate and publish the plan.
+- [ ] Implement and qualify the codec and command.
+
+## Surprises & discoveries
+
+The evaluator has an immutable result but no on-disk exchange contract.
+
+## Decision log
+
+Use one versioned JSON sidecar per occurrence. Identify it by a SHA-256 digest
+over canonical evidence coordinates. Keep an unambiguous original RFC 6901
+pointer, report digest, UTC instant, status, gaps, unmatched withdrawals and
+each qualified grant ID, reasons, owner, expiry and removal condition. Keep
+unavailable coordinates explicit and fail incomplete.
+
+## Outcomes & retrospective
+
+Pending. Native generation by the audit command remains dependent on 2.1.3.
+
+## Context and orientation
+
+The 2.1.3-evaluation branch supplies PackageDecision. The existing CLI handles
+policy check. Extend its outer Cyclopts application without changing that path.
+The filesystem adapter reads bounded regular files. A pure codec projects the
+decision and checks the recorded evidence.
+
+## Conformance basis
+
+Follow roadmap 2.2.2, design sections 4 and 7, terms G1 and G2, ADR 0001, and
+the parent evaluation ExecPlan. No scanner integration is claimed.
+
+## Verification plan
+
+### Abstract model
+
+Map one decision to an ordered array of assessments. Read a strict envelope and
+resolve its pointer against the exact report bytes supplied separately.
+
+### Invariants and lemmas
+
+Map each assessment once without filtering. Derive acceptance from retained
+matches. Keep missing evidence separate. Exact digest equality plus pointer
+resolution establishes the location subject to the trust assumptions. Reject
+duplicate keys, invalid UTF-8, unknown fields, wrong types, malformed escapes,
+noncanonical array indices and oversized inputs before rendering a decision.
+
+### Axioms (trusted, not verified here)
+
+Trust the evaluator and authenticated storage boundary, Python JSON decoding
+after strict checks and standard library digest implementations.
+
+### Methods per obligation
+
+Use pytest, pytest-bdd, Hypothesis and a narrow syrupy snapshot. Exercise empty
+and overlapping grants, exact expiry, missing evidence, mixed reasons, replay
+byte equality and pointer escape round trips. Mutate one byte, the pointer,
+occurrence ID, schema or grant field independently. Check exact diagnostics and
+absence of raw canaries. Remove the digest guard in a disposable copy and
+require the changed-report test to fail.
+
+### Formal verification decision
+
+Use direct properties over the finite projection and independent witnesses. No
+proof toolchain or extra runtime dependency is needed.
+
+### Suggested BDD features
+
+In tests/features/explain.feature give one accepted and one rejected grant.
+When the reader requests their occurrence, both reasons and original
+coordinates survive. When report bytes change, the command fails incomplete.
+
+## Plan of work
+
+### EP-M1 Recorded explanation
+
+Gate the plan checkpoint. Write tests before the codec, bounded read adapter
+and CLI. Merge the final evaluator parent normally before qualification. Update
+the design, user and developer guides with examples and limitations.
+
+## Milestones and plateaus
+
+Publish one implementation milestone after checkpoint and full verification.
+
+## Concrete steps
+
+From this worktree run `uv run --locked pytest -q -k explain` for focused
+tests. Gate the checkpoint with make fmt, check-fmt, markdownlint and nixie.
+For code run make fmt, check-fmt, lint, typecheck, test with six workers and
+private memory-backed test inputs, audit, markdownlint, nixie and build-release
+sequentially through the gate specialist. Retain tee logs, check actual DF12
+inputs and CodeScene delta. Compare git diff --numstat against the integrated
+parent.
+
+## Validation and acceptance
+
+Require success 0 for a verified explanation even for a rejected grant,
+incomplete 2 for missing or inconsistent evidence, usage 3, internal 4,
+interruption 130. Verify the installed wheel outside the checkout. Require all
+gates and the 96.04% line floor. Keep the roadmap open until audit production
+and original evidence handoff are demonstrated.
+
+## Idempotence and recovery
+
+Repeated reads must leave both files unchanged. Revert this milestone alone to
+remove the new command. Preserve failures and rerun after corrections.
+
+## Artefacts and notes
+
+Record measured results and evidence hashes here before publication.
+
+## Interfaces and dependencies
+
+The codec accepts PackageDecision. The command consumes the resulting sidecar
+and original report, and writes JSON to standard output. Keep diagnostics on
+standard error.
+
+## Revision note
+
+Initial plan for the supplied-record command and parent integration.
+
+## Review refinements
+
+Use SHA-256 of compact ASCII JSON array [report_digest, pointer] with no spaces
+and escaped non-ASCII, prefixed with `sha256:`, as the occurrence identifier.
+The report digest uses the same prefix over original bytes. The version-one
+sidecar stores schema_version, occurrence, report_digest, pointer,
+evaluated_at, evidence_gaps, unmatched_withdrawals and grants. Each grant has
+qualified_id, owner, expires_at, removal_criteria and reasons. Derive accepted
+from any empty reasons array, and complete from empty gaps. The command returns
+this record with derived status fields. Supply the occurrence and record from
+protected storage. Anyone replacing all three inputs can recompute digests. The
+CLI supplies consistency checks only.
+
+Open once with no final symlink traversal, nonblocking, inspect descriptor type
+then read at most one byte beyond 1 MiB sidecar or 32 MiB report. Reject
+duplicate keys in both files. A resolved null is different from an absent
+member. Match quoted object keys literally. Test missing and null. Use stable
+errors for invalid_request (3) and incomplete_evidence (2), without echoing
+inputs. Preserve global internal_error (4) and silent interruption (130). A
+verified historical rejection returns 0.
+
+Write tests/test_explain.py first and run the focused command above, expecting
+a missing module before implementation and zero failures after it. In
+test_changed_report change a byte without changing the selected value. Removing
+the digest check must fail that test. Rehashing only the report coordinate must
+still fail with the original occurrence ID. Keep snapshots free of paths and
+mutable timestamps. Exercise these checks in a fresh installed wheel.
+
+```gherkin
+Feature: Read a historical decision
+  Scenario: Preserve independent reasons
+    Given a recorded acceptance and rejection
+    When I explain the recorded occurrence
+    Then both grants and the original evidence coordinates remain visible
+```
+
+Revision 2 records the evidence and CLI challenge to make the status,
+provenance and trust assumptions independently testable.
+
+Revision 3 clarifies the second review. Reject malformed grant shapes,
+non-finite JSON numbers and isolated surrogates. Same-type edits by a writer
+are outside the consistency guarantee. No universal raw field maps to a
+normalized package identity. The evaluator's trusted producer owns that
+binding. This reader verifies the exact original bytes and location, and cannot
+infer identity from arbitrary JSON. Preserve this distinction in help and user
+documentation.

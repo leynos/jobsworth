@@ -2,8 +2,9 @@
 
 import pytest_bdd as bdd
 
+from jobsworth.policy import Scope
 from jobsworth.policy_scopes import ScopeContext, ScopeResult, match_scope
-from tests.scope_support import AdmittedScope, admitted_scope
+from tests.scope_support import admitted_scope
 
 
 @bdd.scenario("features/policy_scope.feature", "An unrelated repository is excluded")
@@ -12,13 +13,13 @@ def test_unrelated_repository() -> None:
 
 
 @bdd.given("a repository scoped grant", target_fixture="scoped_grant")
-def scoped_grant() -> AdmittedScope:
+def scoped_grant() -> Scope:
     """Supply the scenario's exact scope witness.
 
     Returns
     -------
-    AdmittedScope
-        Temporary structural scope until schema integration.
+    Scope
+        The actual typed scope decoded from admitted ledger bytes.
     """
     return admitted_scope(
         kind="repository",
@@ -29,7 +30,7 @@ def scoped_grant() -> AdmittedScope:
 
 
 @bdd.when("an unrelated repository is evaluated", target_fixture="scope_result")
-def unrelated_result(scoped_grant: AdmittedScope) -> ScopeResult:
+def unrelated_result(scoped_grant: Scope) -> ScopeResult:
     """Evaluate another repository using fully known target facts.
 
     Returns

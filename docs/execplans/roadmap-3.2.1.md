@@ -181,3 +181,29 @@ SlipCover reports the pytest hook warning. Logs and XML use
 /tmp/jobsworth-scopes-coverage-integrated-9. Final code uses 451 lines in five
 files, zero configuration lines and ten guide lines. The pure plateau is ready
 for publication above 06898db; full task integration remains pending 2.1.3.
+
+Revision note, 2026-12-29. Provisionally replayed on local authority f549735
+which includes the repaired typed schema. Recovery bundle is verified and
+range-diff preserves both scope commits, apart from retaining the predecessor
+Cuprum guide paragraph beside the scope paragraph. Tests now consume the actual
+Scope returned by toml_adapter.decode_document. No pending authority adapter
+changes were copied. Full qualification and publication wait for the real
+parent commit. Focused checks are provisional only.
+
+Revision note, 2026-12-29. Replayed onto published authority dcc847f. Both
+scope commits retain identical range-diff identity. Recovery bundle and patch
+are preserved, and pending typed fixture edits were restored using the exact
+stash object recorded in scopes-real-replay/stash-oid. No other worktree stash
+was consumed. The real candidate now enters full gates and coverage.
+
+Revision note, 2026-12-29. Real typed scope qualification on dcc847f passes all
+seven deterministic gates with 261 tests. DF12 plugin execution is recorded in
+/tmp/lint-jobsworth-scopes-dcc847f-3.out. Actual decoded Ledger.scope values
+satisfy the read-only protocol. CodeScene focused scores all four files 10.00
+and staged delta is clear. Coverage XML reports 2294/2378 lines, or 96.47
+percent, above the unchanged 96.04 floor. Branch metrics retain the known
+pytest hook limitation. Typed bridge failure injection tests reject invalid
+policy and wrong decoder output. Code uses 446 lines across five files, zero
+configuration changes, and ten guide lines. Full 2.1.3 integration is pending
+and the roadmap stays unchecked. Final plan formatting is requalified before
+publishing the explicit-lease replay.

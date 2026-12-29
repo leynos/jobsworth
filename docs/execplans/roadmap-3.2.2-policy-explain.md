@@ -1,6 +1,6 @@
 # Explain composed policy for an exact context (3.2.2)
 
-Status: Approved for execution, pending expert challenge.
+Status: In progress after expert challenge.
 
 ## Purpose / big picture
 
@@ -33,7 +33,8 @@ root and profile pair. Ignore display IDs for scope.
 ## Progress
 
 - [x] 2026-12-29 UTC. Inspect policy, lifecycle and authority boundaries.
-- [ ] Challenge and gate this checkpoint.
+- [x] Challenge and gate this checkpoint (ff48233).
+- [x] Observe red expiry scenario, then 25 focused passes.
 - [ ] Integrate #78, qualify and publish.
 
 ## Surprises & discoveries

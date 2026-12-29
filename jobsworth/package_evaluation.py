@@ -136,7 +136,7 @@ def _mismatches(facts: PackageOccurrence, match: policy.Match) -> tuple[str, ...
     )
 
 
-def _temporal_reasons(grant: policy.Grant, instant: dt.datetime) -> tuple[str, ...]:
+def temporal_reasons(grant: policy.Grant, instant: dt.datetime) -> tuple[str, ...]:
     """Apply the existing lifecycle to admitted timestamps.
 
     Returns
@@ -203,7 +203,7 @@ def evaluate_package(
         GrantAssessment(
             entry,
             entry.reasons
-            + _temporal_reasons(entry.grant, instant)
+            + temporal_reasons(entry.grant, instant)
             + gaps
             + _mismatches(occurrence, entry.grant.match),
         )

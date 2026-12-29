@@ -14,7 +14,6 @@ from .bun_document import (
     strings,
 )
 from .bun_graph import Record, reachable, records, satisfies
-from .policy_values import InvalidDocumentError, hostname
 
 if typ.TYPE_CHECKING:
     from .bun_document import Document
@@ -185,29 +184,13 @@ def _classes(
     return reachable(runtime, development, slots)
 
 
-def _registry_known(registry: str) -> bool:
-    """Require the HTTPS origin subset, e.g. https://registry.npmjs.org/.
-
-    Returns
-    -------
-    bool
-    """
-    if not registry.startswith("https://"):
-        return False
-    try:
-        hostname(registry.removeprefix("https://").removesuffix("/"), "/")
-    except InvalidDocumentError:
-        return False
-    return True
-
-
 def _check_sources(
     slots: dict[str, Record], overrides: dict[str, str], gaps: set[str]
 ) -> None:
     """Keep unknown registry and ineffective overrides visible."""
     seen = set()
     for slot in slots.values():
-        if not _registry_known(slot.registry):
+        if not slot.registry:
             gaps.add("unknown-registry")
         if slot.name in overrides and slot.version != overrides[slot.name]:
             gaps.add("override")

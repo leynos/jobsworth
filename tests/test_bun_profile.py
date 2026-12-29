@@ -266,7 +266,7 @@ def test_single_class(kind: str | None) -> None:
         assert result.gaps == ("empty",), "empty root admitted"
         assert not result.slots, "empty root admitted"
         return
-    assert not result.gaps, "single class rejected"
+    assert result.gaps == ("unknown-registry",), "single class rejected"
     assert len(result.slots) == 1, "single class rejected"
     assert result.slots[0].runtime == (kind == "dependencies"), "wrong runtime class"
     assert result.slots[0].development == (kind == "devDependencies"), "wrong dev class"

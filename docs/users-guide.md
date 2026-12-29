@@ -295,7 +295,7 @@ establish applicability to a selected operating system or processor.
 Flat manifest resolutions must agree with lock overrides. Declaring both
 resolutions and overrides in the manifest is unsupported. Root optional peers
 may be absent only when both documents agree on optionality. A present peer
-still participates in runtime classification. Invalid DNS registry hosts retain
-the unknown-registry gap. For each missing required dependency, inspect
+still participates in runtime classification. All package URLs retain the
+unknown-registry gap. For each missing required dependency, inspect
 `result.missing_edges` for the owning slot and dependency name. The empty owner
 denotes the root workspace.

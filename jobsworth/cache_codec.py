@@ -1,0 +1,113 @@
+"""Decode strict proof-cache envelopes before Git membership validation."""
+
+import base64
+import binascii
+import json
+
+from jobsworth.git_proof_codec import ProofError
+from jobsworth.policy_cache import MAX_OBJECTS, OBJECT_LIMIT, PROOF_LIMIT, GitProof
+
+BASE64_GROUP_BYTES = 3
+BASE64_PADDING_BYTES = 2
+ENVELOPE_FIELD_COUNT = 5
+
+
+def _decode(data: bytes, authority: str, commit: str, index: str) -> GitProof:
+    """Reject envelope substitution and malformed or excessive object data.
+
+    Returns
+    -------
+    GitProof
+        The decoded and independently verified proof.
+
+    Raises
+    ------
+    ProofError
+        The envelope, identity, object types or bounds are invalid.
+    """
+    try:
+        value = json.loads(data, object_pairs_hook=_unique)
+        match value:
+            case {
+                "version": 1,
+                "authority": stored_authority,
+                "commit": stored_commit,
+                "index": stored_index,
+                "objects": records,
+            } if type(value["version"]) is int and len(value) == ENVELOPE_FIELD_COUNT:
+                if (stored_authority, stored_commit, stored_index) != (
+                    authority,
+                    commit,
+                    index,
+                ):
+                    raise ProofError("cache-identity")
+                objects = _decode_objects(records)
+            case _:
+                raise ProofError("cache-format")
+        proof = GitProof(commit, objects)
+        proof.verify()
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        UnicodeError,
+        binascii.Error,
+        RecursionError,
+    ):
+        raise ProofError("invalid-cache") from None
+    return proof
+
+
+def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """Reject duplicate envelope keys before object membership validation.
+
+    Returns
+    -------
+    dict[str, object]
+        The unique key/value pairs.
+
+    Raises
+    ------
+    ProofError
+        A key is present more than once.
+    """
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ProofError("duplicate-cache-key")
+        result[key] = value
+    return result
+
+
+def _decode_objects(records: object) -> dict[str, tuple[str, bytes]]:
+    """Decode the bounded raw Git object records from an envelope.
+
+    Returns
+    -------
+    dict[str, tuple[str, bytes]]
+        Object types and raw bytes indexed by Git object ID.
+
+    Raises
+    ------
+    ProofError
+        Object structure or any per-object or aggregate size is invalid.
+    """
+    if not isinstance(records, dict) or len(records) > MAX_OBJECTS:
+        raise ProofError("cache-objects")
+    objects = {}
+    total = 0
+    max_encoded = (OBJECT_LIMIT + BASE64_PADDING_BYTES) // BASE64_GROUP_BYTES * 4
+    for key, record in records.items():
+        match key, record:
+            case str() as key, list([str() as kind, str() as encoded]):
+                pass
+            case _:
+                raise ProofError("cache-object")
+        if len(encoded) > max_encoded:
+            raise ProofError("cache-object-size")
+        content = base64.b64decode(encoded, validate=True)
+        total += len(content)
+        if total > PROOF_LIMIT:
+            raise ProofError("cache-total")
+        objects[key] = (kind, content)
+    return objects

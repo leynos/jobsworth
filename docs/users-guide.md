@@ -299,6 +299,14 @@ incomplete coverage. An inventory alone cannot establish audit coverage,
 advisory applicability, artefact availability or lock regeneration parity. The
 library performs no installation, fetching or execution.
 
+Root lock metadata must include `requires-dist` and any `requires-dev`
+declarations. Direct bounds, markers, extras and Git pins must agree with the
+manifest. Git subdirectory fragments are unsupported. Each attempted edge and
+requested extra consumes one unit of the 65,536-unit traversal budget. Overflow
+returns `work_limit` without a partial inventory. Exclusion counts in the
+Ghillie pilot compare the inventory with the original lock. The library returns
+selected records only.
+
 ### Standalone Go declarations
 
 The Python library accepts one standalone module with explicitly supplied

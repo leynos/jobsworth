@@ -153,3 +153,16 @@ SlipCover 1.1.0 run passed 555 tests and covered 5,379 of 5,586 lines (96.29
 percent) against a 96.04 percent floor. The pytest branch hook warning leaves
 branch coverage unverified. Hosted checks and review remain separate. No
 roadmap completion or supported audit profile is claimed.
+
+## Python parent review integration
+
+The ordinary merge integrates 31397e08ab90578df6fea26cc016018e9a343478 from #76
+into the qualified Go head 538df693d9f2585b326734f879a83ee37fda30b8. Both
+guides retain the updated parent text and the exact existing Go sections. The
+Go modules and tests are byte-identical to the previous Go head.
+
+The integrated source tree 35097e80d485bb7dc14d4488babc4fc7d9b275f1 passed all
+named Make gates with 568 tests. The staged CodeScene delta checked all five
+eligible files with no issues. Serial SlipCover passed all 568 tests and
+reported 5,475 of 5,687 lines (96.27 percent). The branch hook warning still
+applies. This receipt is the only subsequent change to the tested tree.

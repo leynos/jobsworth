@@ -397,8 +397,11 @@ memberships when adding callers. Use the existing packaging dependency for PEP
 
 Both byte inputs have an 8 MiB limit. The supported profile bounds decoded
 nesting to 32 levels, records to 4,096 and dependency edges to 16,384.
-Traversal admits up to 65,536 states. Reject unsupported input atomically. A
-digest identifies the supplied bytes, without attesting to their origin.
+Traversal budgets 65,536 units. Each attempted edge costs one unit plus one per
+requested extra before marker evaluation. This also bounds unique states.
+Validate each direct declaration against root metadata, including unselected
+groups. Reject unsupported input atomically. A digest identifies the supplied
+bytes, without attesting to their origin.
 
 ### Go declaration inventory
 

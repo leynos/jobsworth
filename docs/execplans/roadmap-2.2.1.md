@@ -196,3 +196,41 @@ The implementation adds 1,089 code and feature lines and 52 guide lines across
 nine non-plan files. No runtime dependency changed. Qualification logs have
 prefix /tmp/uv221-fifth-. The scanner and audit prerequisites remain
 outstanding. A selected package alone cannot determine a grant.
+
+## Revision 4. Review corrections
+
+Review 8202675101 identified two gaps. Compare every static direct requirement
+against editable-root metadata, including bounds even when the chosen version
+satisfies both sets. Reject missing, duplicate and unsupported metadata.
+Require Git metadata to match the exact pinned URL without subdirectories.
+Charge work for every attempted edge and activated extra before expanding it,
+including repeated, ignored and cyclic edges. Reject the entire inventory on
+exhaustion. Exercise the exact boundary and a fan-out graph.
+
+The excluded-record counts are pilot comparison evidence. The inventory API
+returns only selected records. A failed admission publishes none, so callers
+cannot confuse a rejected input with an excluded dependency. Retain the pinned
+pilot and all existing controls, then repeat full qualification.
+
+## Revision 5. Review qualification
+
+Red controls reproduced a stale jointly satisfiable bound, Git subdirectory
+metadata and excessive repeated work. The corrected profile passes 74 focused
+cases. The fan-out test spends 256 root units and traverses 255 ordinary edges
+in each of 256 contexts. This admits exactly 65,536 units and rejects 256
+outgoing edges with no partial result. Every reachable state requires at least
+one charged unit, so this also bounds the visited set.
+
+Replay of both original Ghillie inputs preserved all four inventories. Relaxing
+aiosqlite from 0.22.1 to 0.22.0 or packaging from 25.0 to 24.0 while retaining
+the original lock failed with `metadata_bounds`, including when dev was
+unselected. The other five pilot mutations still fail as expected. A Git
+subdirectory in manifest, lock source or root metadata fails closed. No new
+input generation was admitted.
+
+The full candidate passed 523 tests on two workers and repeated all 523 under
+SlipCover. Line coverage is 5,122 of 5,324 (96.21 percent). Branch coverage
+remains unverified due to the hook warning. Staged CodeScene delta is clear.
+The revised branch has 1,253 code and feature lines and 63 guide lines across
+nine non-plan files. Logs use /tmp/uv221-review- and leased evidence
+uv221-review.

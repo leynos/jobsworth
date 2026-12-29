@@ -27,10 +27,8 @@ def _npm_name(name: str) -> bool:
     """
     if name.startswith((".", "_")) or name.lower() in {"node_modules", "favicon.ico"}:
         return False
-    return (
-        re.fullmatch(r"(?:@[A-Za-z0-9._~!()*'-]+/)?[A-Za-z0-9._~!()*'-]+", name)
-        is not None
-    )
+    pattern = r"(?:@[A-Za-z0-9._~!()*'-]+/)?(?!\.)[A-Za-z0-9._~!()*'-]+"
+    return re.fullmatch(pattern, name) is not None
 
 
 _WINDOWS_NAMES = {"CON", "PRN", "AUX", "NUL"} | {

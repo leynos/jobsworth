@@ -688,3 +688,43 @@ with unchanged runtime bytes. The earlier permanent-test gaps are now addressed
 rather than represented only by disposable probes. Hosted qualification, review
 equilibrium and descendant integration remain with the lead. No release version
 or typed public API migration is introduced.
+
+## Revision 34. Scoped npm package starts
+
+The native offline oracle in npm 10.9.9 (`validate-npm-package-name` 6.0.2)
+rejects `@scope/.pkg` for both legacy and new packages. It accepts both
+`@scope/_pkg` and `@.scope/pkg`. Reproduce with
+`NODE_PATH=$(npm root -g)/npm/node_modules node` and evaluate
+`require("validate-npm-package-name")("@scope/.pkg")`. A leading period is
+forbidden at the package boundary even after a valid scope. Preserve the
+existing legacy alphabet and scope spelling.
+
+The three new negative rows for npm, pnpm and Bun failed before repair (48
+passed). After repair all 51 package identity cases pass, including the two
+positive witnesses. Each rejection checks the exact diagnostic and pointer. Run
+`uv run --locked pytest tests/test_policy_properties.py` with
+`-k test_package_name_identity` to replay. Revert this repair commit to restore
+the previous grammar if the native contract changes.
+
+The differential probe combined scopes `scope`, `.scope`, `_scope`, `Scope` and
+`-scope` with package components `pkg`, `.pkg`, `_pkg`, `pkg.name`, `pkg_`,
+`LegacyPkg`, `-pkg`, `.` and `..`. All 45 results agreed with the native
+`validForOldPackages` output (30 accepted, 15 rejected).
+
+All sequential Make gates passed with 195 tests including three installed CLI
+scenarios. SlipCover measured 1,488 of 1,543 lines (96.44%) with the same file
+set as revision 33. Branch instrumentation remains unverified. The staged
+CodeScene delta is clear and all ten Python files scored 10.00. The rebuilt
+wheel matches the eight runtime modules byte for byte. Its SHA-256 is
+`f27dddf3aa3e4eef49ad726c33ac8434f2586eee9b3f5c0104a4a25ec7ed4a44`. Raw logs use
+`/tmp/*-jobsworth-roadmap-1.2.1-npm.out` and
+`/tmp/jobsworth-coverage-npm64-omit.xml`. Totals are 1,998 net code lines, 150
+configuration lines and 143 documentation lines in 20 non-plan files.
+
+Coverage scope matters. The 17-file comparison above uses SlipCover 1.1.0 with
+`--branch --xml --omit '.venv/*'`. No tracked path is excluded. Without the
+virtual environment exclusion, installed dependencies contribute to the 41,883
+of 83,985 result (49.87%). The separate `--source jobsworth,scripts,tests`
+experiment counts the unexecuted vendored `scripts/uv_gate.py` too, yielding
+1,488 of 1,956 (76.07%). Only the first scope matches the preceding local
+receipt. Hosted checks remain separate.

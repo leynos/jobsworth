@@ -133,3 +133,30 @@ matching rules and directory options.
 Run `make clean` to remove local build and cache outputs, including `.venv`,
 `.uv-cache`, `.uv-tools`, Python cache directories, coverage outputs, and Rust
 `target` output when the Rust extension is enabled.
+
+## Validate policy documents
+
+Run `jobsworth policy check jobsworth.toml jobsworth.exceptions.toml` to
+validate consumer configuration and local or central exception ledgers. The
+installed wheel supplies the `jobsworth` command on Python 3.14. The command
+writes one JSON object to stdout with `schema_version = 1`, a `valid` boolean
+and `diagnostics`. Diagnostics contain the zero-based document position, a
+schema-owned location and a static error code. Invalid or unreadable policy
+exits with status 3. Interruption exits with status 130. No arguments produces
+a missing-document diagnostic. Valid structure exits zero and does not
+authorize an exception or claim scanner coverage.
+
+Every supplied document rejects unknown fields, including nested fields. Ledger
+namespace and ID pairs must be unique across the invocation. All stored states
+(`draft`, `active`, `withdrawn`) require complete metadata. Dates are quoted
+ISO-8601 offset timestamps with at most six fractional second digits. Unquoted
+TOML datetimes are rejected to avoid precision loss in TOML parsing. Temporal
+ordering and lifetime eligibility are evaluated by the separate lifecycle
+evaluator.
+
+An authority declaration is mandatory. Explicit local-only validation uses
+`[authority]` with `mode = "local-only"` alone. Live and pinned declarations
+require repository, ref and path as shown in the design. This command checks
+those fields without fetching Git authority. Exact timestamp offsets require
+hours below 24 and minutes below 60. File paths identify a file and cannot be
+`.`. File rule identifiers include the nonempty `checkov:` qualified rule.

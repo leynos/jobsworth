@@ -177,3 +177,21 @@ the Python targets and from the duplication gate. A `uv` that reports only
 online by the helper: warm the cache once with `uv tool run` on that source.
 The helper was verified here with uv 0.13.7, which names the offline reason for
 a cold cache; an older uv needs that warm-up before the first `make` run.
+
+## Policy admission boundary
+
+`jobsworth.policy.check_documents` accepts TOML text and returns immutable,
+sorted `Diagnostic` records. It performs no filesystem, scanner, Git or clock
+operations. The CLI adapter reads files and serializes diagnostic records.
+Diagnostics use static codes and schema-owned locations, preserving neither
+arbitrary input keys nor parser excerpts. This validator is shared by future
+authority adapters after collecting a coherent snapshot. Cross-file namespace
+and ID checks apply across the supplied document list.
+
+`make build-release` uses the development-only `build` frontend to produce
+source and wheel distributions. Install the locked development group first. The
+installed wheel requires Python 3.14 and Cyclopts at runtime.
+
+Policy field validators share `matching_text` for complete lexical grammars.
+Only implementation-owned expressions enter this helper. Policy documents
+cannot supply regular expressions or commands.

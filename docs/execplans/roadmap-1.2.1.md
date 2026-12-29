@@ -1,15 +1,16 @@
 # Implement strict policy document validation (1.2.1)
 
-Status is APPROVED under the owner's standing execution authorization. Branch is
-`roadmap-1.2.1`. Roadmap task is 1.2.1.
+Status is COMPLETE for local implementation and verification under the owner's
+standing execution authorization. The lead owns the remaining PR lifecycle.
+Branch is `roadmap-1.2.1`. Roadmap task is 1.2.1.
 
 ## Purpose and context
 
-Jobsworth currently exposes a scaffold greeting. Maintainers need to reject
-malformed configuration and exception ledgers before any policy is trusted.
-`jobsworth policy check FILE...` will validate TOML documents and emit stable
-JSON diagnostics without scanning. Exit zero means structurally valid policy.
-Exit three means invalid policy. This does not authorize a grant.
+At the comparison base Jobsworth exposes a scaffold greeting. Maintainers need
+to reject malformed configuration and exception ledgers before any policy is
+trusted. `jobsworth policy check FILE...` will validate TOML documents and emit
+stable JSON diagnostics without scanning. Exit zero means structurally valid
+policy. Exit three means invalid policy. This does not authorize a grant.
 
 CodeGraph's module summary found no existing policy implementation. The
 existing wheel includes `jobsworth/`. Cyclopts is a development dependency and
@@ -21,10 +22,11 @@ comparable implementation ExecPlan exists in the scaffold.
 
 Baseline is main `560fa5531d3811a729c886aab216474a6fc1c8cc`. Terms of reference
 G1 and G3 require accountable and bounded acceptance. Design revision 0.3
-sections 3–5 define document fields and exact selectors. ADR 0001 fixes Python
-3.14 and the scanner boundary. Roadmap 1.2.1 maps to milestones M1 and M2
-below. This task does not implement scanning or authority resolution. No
-accepted ADR changes are needed.
+sections 3–5 define document fields and exact selectors. The implemented schema
+elaboration is recorded in design revision 0.4. ADR 0001 fixes Python 3.14 and
+the scanner boundary. Roadmap 1.2.1 maps to milestones M1 and M2 below. This
+task does not implement scanning or authority resolution. No accepted ADR
+changes are needed.
 
 ## Constraints
 
@@ -39,17 +41,17 @@ Every code file stays under 400 lines. Preserve independent dependency work.
 
 Compare against baseline with `git diff --numstat 560fa553` and classify Python
 source/tests as code, manifest/lock hunks as configuration, and prose as
-documentation. Count additions minus deletions separately. Limits are 900 code
-lines, 150 configuration lines and 200 documentation lines, across 12 non-plan
-files. ExecPlan files are excluded from all these limits. These budgets cover
-explicit validators, CLI, finite negative cases and BDD witnesses. Exceeding
-any limit requires escalation before further edits.
+documentation. Count additions minus deletions separately. Limits are 1,100
+code lines, 150 configuration lines and 200 documentation lines, across 12
+non-plan files. ExecPlan files are excluded from all these limits. These
+budgets cover explicit validators, CLI, finite negative cases and BDD
+witnesses. Exceeding any limit requires escalation before further edits.
 
 ## Risks
 
 The design leaves central scope field spelling implicit. Define repository and
 group selector arrays explicitly in the design. Validation cannot prove source
-identity or scanner coverage. Future profiles require schema updates. Temporal
+identity or scanner coverage. Future profiles require qualification. Temporal
 ordering belongs to task 1.2.2 and is deliberately unevaluated here.
 
 ## Milestones
@@ -95,8 +97,8 @@ negative mutations, so rejecting every document cannot satisfy acceptance.
 
 - [x] 2026-12-29 reconciled baseline, roadmap and design.
 - [x] 2026-12-29 policy and verification reviewers identified scope boundaries.
-- [ ] M1 plan checkpoint gated and pushed.
-- [ ] M2 red evidence, implementation, full gates and wheel evidence.
+- [x] M1 plan checkpoint gated and pushed.
+- [x] 2026-12-29 M2 red evidence, implementation, full gates and wheel evidence.
 
 ## Surprises & discoveries
 
@@ -105,14 +107,57 @@ no exact central scope schema. This plan documents the chosen field shapes.
 
 ## Decision log
 
-Use standard-library validators with immutable document data and Cyclopts at
-the boundary. Central index cross-file/group resolution stays in 3.1.1.
-Qualified IDs are namespace plus ID. Consumer config has no document_type in
-the design example, so classify it by the absence of that ledger discriminator.
+Use standard-library validators with immutable diagnostics and Cyclopts at the
+boundary. Central index cross-file/group resolution stays in 3.1.1. Qualified
+IDs are namespace plus ID. Consumer config has no document_type in the design
+example, so classify it by the absence of that ledger discriminator.
 
 ## Outcomes & retrospective
 
-Implementation has not begun. Acceptance evidence remains pending.
+Task 1.2.1 implements strict structural validation, static safe diagnostics,
+cross-document qualified-ID uniqueness and the installed Cyclopts command.
+Temporal eligibility remains assigned to 1.2.2. Source validation is pure and
+the CLI performs filesystem reads at its adapter boundary. The original size
+estimate missed strict lint documentation and the installed error boundary. The
+owner approved 1,100 net code lines, and the final implementation uses 1,061.
+Configuration uses 36 net lines. Every Python file is under 400 lines.
+
+Final `qualified3` receipts show passing formatting, full lint, type checking,
+80 tests, dependency audit, Markdown/spelling, Mermaid and release build. All
+four changed Python files score 10.00 in CodeScene, and the staged delta
+reports no issues. Logs use `/tmp/*-jobsworth-policy121-qualified3.out`. The
+earlier Red receipt is `/tmp/red-jobsworth-policy-121.out`.
+
+The actual Make-built candidate wheel has SHA-256
+`0b376ba099f189fbd8f4d1fc80af05d255746d391831270fd113738608262a43`. It was
+installed with the runtime lock constraints on CPython 3.14.7. Running from
+`/tmp` with Python path overrides removed imports Jobsworth from the fresh
+environment's `site-packages`. Help exits zero. Valid configuration exits zero
+and emits the following response.
+
+```json
+{"diagnostics": [], "schema_version": 1, "valid": true}
+```
+
+Changing only the schema version to a boolean exits three and emits this static
+diagnostic, with empty stderr.
+
+```json
+{
+  "diagnostics": [{
+    "code": "unsupported_schema",
+    "document": 0,
+    "location": "/schema_version"
+  }],
+  "schema_version": 1,
+  "valid": false
+}
+```
+
+The bounded wheel receipt is `/tmp/wheel-jobsworth-policy121-qualified3.out`.
+Build tooling uses locked development dependency `build` 1.6.1 and isolated
+Hatchling 1.33.0. This qualifies the local candidate wheel. The lead records
+publication, hosted checks, review and merge receipts separately.
 
 Revision 1 on 2026-12-29 establishes the reviewed task boundary and tests.
 
@@ -147,3 +192,91 @@ sequentially. The BDD text above will be an executable pytest-bdd scenario. The
 focused Red test must fail with missing policy validation import on the
 scaffold before production files are introduced. No prior implementation-plan
 budget history was found during orientation.
+
+Revision 3 on 2026-12-29 records M1 passing all four gates and pushed checkpoint
+`6670b8ee`. M2 observed Red through a missing policy-module import
+(`/tmp/red-jobsworth-policy-121.out`) before implementation. Thirty focused
+unit and BDD cases now pass (`/tmp/green-jobsworth-policy-121.out`). Native
+TOML datetimes are explicitly rejected because the parser can truncate
+submicrosecond digits. Quoted offset timestamps retain the exact admission
+contract. Full gates and installed-wheel acceptance remain pending.
+
+Revision 4 records lead negative-control review. Authority is mandatory, with
+explicit local-only mode containing only `mode`; live/pinned require all Git
+selector fields. Category must agree with package/file subject. File paths
+cannot be `.`, rule IDs cannot have an empty Checkov suffix, repository scopes
+use canonical host/owner/repository identity, and wildcard versions fail.
+Offset hours/minutes are checked before datetime parsing to prevent its
+normalization of malformed offsets. Recursion errors from deeply nested TOML
+produce static parser diagnostics. These are structural refinements consistent
+with design sections 3–5. Full gates remain pending.
+
+Revision 5 records 46 passing focused unit, property and executable BDD tests.
+Ruff and interrogate passed before the final lead refinements. Pylint found
+seven empty-sequence comparisons in tests, now simplified. Pure field
+validation lives in `jobsworth/policy_values.py`, keeping document composition
+and field contracts readable and under the 400-line file limit. Pinned
+configuration refs require full lowercase Git object IDs. File selectors reject
+`.` and metadata rejects control characters. Full gates remain pending.
+
+Revision 6 records owner approval to raise the code limit from 900 to 1,100 net
+lines for CLI failure handling, regression tests and mandatory lint fixes.
+Configuration and documentation limits remain unchanged. The original estimate
+missed the installed runtime failure envelope and detailed DF12 test diagnostic
+requirements. Consolidated ledger mutation cases recover space without dropping
+negative controls. Code accounting includes all new Python modules, tests and
+feature specifications against baseline, excluding this ExecPlan. Record final
+counts at acceptance. The CLI sanitizes unexpected command execution errors to
+status four. Cyclopts invocation syntax errors retain its usage behaviour.
+
+Revision 7 records clean Ruff, interrogate, Pylint, DF12 Python lint,
+Ambrleaks, Skylos and Vulture checks. The duplication detector flagged only a
+shared import block with the existing documentation-refresh tests. Use qualified
+`hypothesis.given` to distinguish property generation from the BDD `given`
+decorator and avoid the duplicate import pattern. No duplication suppression or
+lint rule waiver was introduced. Remaining gates and wheel checks are pending.
+
+Revision 8 records Vulture evidence for qualified BDD registrations. It marked
+`policy_check_exit`, `invalid_policy_status` and `safe_policy_diagnostic` as
+unused after decorator qualification. Register `@bdd.when` and `@bdd.then`
+alongside the existing pytest-BDD decorator entries. Function bodies remain
+checked, and no function-name suppression is added. This reflects the runtime
+registration mechanism demonstrated by the executable feature test.
+
+Revision 9 records all sequential code gates passing in run m2m, including 79
+tests, full lint, type checking and dependency audit. Markdown syntax passed;
+the spelling gate found one US spelling in this plan, now corrected. Nixie,
+installed-wheel acceptance and final documentation gates remain pending.
+
+Revision 10 records passing documentation and Mermaid gates. The release Make
+target failed because `build` was absent from the scaffold's development
+requirements. Owner direction includes the development-only `build` dependency
+and its locked transitive requirements within this task's configuration budget,
+because installed-wheel delivery is an explicit acceptance criterion. Runtime
+dependencies remain limited to Cyclopts and its locked runtime requirements.
+The changed lockfile requires fresh sequential gates before acceptance.
+
+Revision 11 records CodeScene's thirteen new complexity/readability findings.
+Passing Make gates and the installed-wheel replay did not clear these findings.
+Separate scope and subject field admission from record composition, authority
+from target inventories, and metadata from selector validation. Canonical path
+validation now compares PurePosixPath's normalized representation, still
+rejecting parent traversal and backslashes. The timestamp grammar admits only
+explicit valid UTC offsets before datetime conversion, so its awareness follows
+from that grammar and the standard-library parser contract. UTC conversion
+still rejects overflow. All 49 focused tests pass after these changes. The
+previous wheel digest remains historical evidence and will be rebuilt after
+this source revision is qualified.
+
+Revision 12 records all four changed Python files at CodeScene health 10.00
+with no warnings. The remaining aggregate issue was repeated lexical grammar
+checking. The shared `matching_text` helper removes that repeated decision and
+diagnostic construction. Its expressions are defined by implementation call
+sites, and policy cannot supply expressions. Scope composition remains with
+records and ledgers. Pure field admission retains exact subject identities.
+CodeGraph found no existing equivalent grammar helper. Final Make, wheel and
+staged CodeScene delta evidence remain pending for this source revision.
+
+Revision 13 records local completion with final Make, installed-wheel and
+CodeScene receipts. The roadmap marks only 1.2.1 as implemented with local
+acceptance evidence. Publication and hosted review remain the lead's work.

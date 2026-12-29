@@ -1,0 +1,83 @@
+"""Installed policy validation command.
+
+For example, ``jobsworth policy check policy.toml`` prints a JSON result.
+"""
+
+import dataclasses
+import json
+import pathlib
+import sys
+
+import cyclopts
+
+from jobsworth.policy import Diagnostic, check_documents
+
+app = cyclopts.App(help="Validate Jobsworth policy documents.")
+policy = cyclopts.App(name="policy", help="Inspect policy documents without scanning.")
+app.command(policy)
+
+
+@policy.command(name="check")
+def check(*files: str) -> None:
+    """Validate FILES and emit version-one JSON diagnostics.
+
+    For example, ``jobsworth policy check jobsworth.toml`` returns zero for
+    structurally valid policy and three for invalid or unreadable documents.
+    """
+    documents = []
+    errors = []
+    for index, path in enumerate(files):
+        try:
+            documents.append(pathlib.Path(path).read_text(encoding="utf-8"))
+        except OSError, UnicodeError:
+            documents.append("")
+            errors.append(Diagnostic(index, "/", "unreadable_document"))
+    if not files:
+        errors.append(Diagnostic(0, "/", "missing_document"))
+    unreadable = {error.document for error in errors}
+    errors.extend(
+        error
+        for error in check_documents(documents)
+        if error.document not in unreadable
+    )
+    errors.sort()
+    print(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "valid": not errors,
+                "diagnostics": [dataclasses.asdict(error) for error in errors],
+            },
+            sort_keys=True,
+        )
+    )
+    if errors:
+        sys.exit(3)
+
+
+def main() -> None:
+    """Run the installed command with a sanitized final error boundary.
+
+    For example, an unexpected runtime failure returns status four without
+    publishing an exception value. Interruption returns status 130.
+
+    Raises
+    ------
+    SystemExit
+        With status four for an unexpected execution failure.
+    """
+    try:
+        app()
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except Exception as error:
+        print(
+            json.dumps({
+                "schema_version": 1,
+                "valid": False,
+                "diagnostics": [
+                    dataclasses.asdict(Diagnostic(0, "/", "internal_error"))
+                ],
+            })
+        )
+        raise SystemExit(4) from error

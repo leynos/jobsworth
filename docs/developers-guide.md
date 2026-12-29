@@ -177,3 +177,19 @@ the Python targets and from the duplication gate. A `uv` that reports only
 online by the helper: warm the cache once with `uv tool run` on that source.
 The helper was verified here with uv 0.13.7, which names the offline reason for
 a cold cache; an older uv needs that warm-up before the first `make` run.
+
+## Policy interaction verification
+
+The policy interaction tests use disposable local Git authorities and private
+verified caches. Selected snapshot bytes are decoded through `decode_document`
+before being passed to composition and lifecycle evaluation. Assertions bind
+results to the authority commit, document digests, explicit mode and fixed UTC
+instant. A central deletion, a named local withdrawal and expiry have separate
+witnesses, preserving overlapping grants throughout.
+
+Run the policy interaction and behavioural test modules through the development
+environment to replay these policy stages. They exercise the local
+authoritative Git adapter. Remote fetching and audit occurrence evaluation need
+their own qualification evidence. Explicit local-only selection reads no
+central ports and leaves the caller's supplied local ledgers available to
+composition.

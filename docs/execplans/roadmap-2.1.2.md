@@ -1,0 +1,115 @@
+# Bind Cargo lock identities to selected packages (2.1.2)
+
+Status: Approved for execution, pending team challenge.
+
+## Purpose / big picture
+
+Distinguish a selected Cargo package from a lock-only package and from an
+unresolved reference. A same-name and same-version peer must never inherit
+another source's identity.
+
+## Constraints
+
+Build on #68 at 9abf60f. Follow ADR 0001, design sections 4 and 6, terms G4 and
+G5. Keep 2.1.2 open for 2.1.1 and native integration. No scanner, consumer
+execution, resolution, dependency changes or authorization. Use pure Python
+3.14 and the existing bind_metadata receipt boundary.
+
+## Tolerances (exception triggers)
+
+Allow 1,200 net code lines including tests, 12 non-plan files and 160 guide
+lines. Escalate changed predecessor contracts or new dependencies.
+
+## Risks
+
+Lock bytes alone prove neither selection nor a local path. Reject unsupported
+generations, invalid UTF-8, malformed TOML, oversized input, duplicate rows and
+unrecognized source forms atomically. Use a bounded version 4 identity
+projection only. No raw evidence in diagnostics.
+
+## Progress
+
+- [x] 2026-12-29. Inspect model and pinned inventory.
+- [ ] Challenge and checkpoint plan.
+- [ ] Implement and qualify inventory and binding.
+
+## Surprises & discoveries
+
+Axinite at 994fea6d4870eaf15fc4d11981464cd6426986ab supplies 999 distinct
+name/version pairs, 991 registry rows, three Git rows and five local rows. It
+cannot demonstrate a same-version collision. Use synthetic peers too. The
+referenced repository layout guide is absent.
+
+## Decision log
+
+Require the caller to supply an attested CargoSelection and Capture and
+metadata bytes. Reuse bind_metadata. Compare lock SHA-256 and every selected
+package against the lock. Bind external packages by literal source, local ones
+by explicit manifest path within the attested selection. Never infer missing
+coordinates from uniqueness.
+
+## Outcomes & retrospective
+
+Pending. Real inventory replay covers lock identities only.
+
+## Verification plan
+
+Assume independently trusted capture and selection. Require exact name/version
+and source or local manifest. Intersect the reference with the validated
+selection. Only a singleton can bind. Unselected external rows remain distinct
+from unknown. No reference can change the inventory. Permuting package rows
+preserves identities while changing byte provenance. Changing source or lock
+digest prevents the original binding.
+
+Use pytest, pytest-bdd and Hypothesis. Run focused pytest against
+tests/test_cargo_lock.py. First demonstrate the absent API, then require
+passing synthetic controls for two sources, missing identity, local paths,
+changed selection, limits and malformed bytes. Add a feature under
+tests/features for source isolation. Remove source equality and digest checks
+separately in disposable copies and require targeted test failures. Replay
+pinned Axinite bytes against an independent tuple projection and record both
+input hashes without copying private source details.
+
+## Milestones and concrete steps
+
+Gate the plan using make fmt, make check-fmt, make markdownlint and make nixie.
+Commit and push. Implement jobsworth/cargo_lock.py, unit and behavioural tests,
+and guide updates. Run make fmt, make check-fmt, make lint, make typecheck,
+make test PYTEST_XDIST_WORKERS=6, make audit, make markdownlint and make nixie
+sequentially. Inspect raw DF12 and CodeScene results, line coverage and git
+diff --check. Publish only after gates pass.
+
+## Recovery
+
+Revert this milestone independently. No persistent data or configuration
+changes require migration. Preserve failures and replay affected gates.
+
+## Challenge refinements
+
+Use CPython 3.14 tomllib directly on the root Cargo.lock from the named Axinite
+commit. Compare the full set of (name, version, source or None) tuples with the
+inventory and the three source counts above. No capture exists for this replay,
+so all 999 selection states must remain unknown. No private paths or source
+strings belong in the receipt. Do not infer roots or flags from the manifest.
+The synthetic graph contains a local root, two source peers and an unselected
+lock row. Require exactly three selected, one lock-only and one unresolved
+sourceless probe.
+
+Reject unsupported lock generations, invalid rows, unknown source schemes,
+malformed bytes and limit violations together with no partial inventory. Bound
+each lock to 8 MiB and 32,768 records and metadata to 32 MiB. Require canonical
+POSIX local manifests under the attested workspace. Duplicate selected (name,
+version, literal source) identities are ambiguous, including multiple local
+paths for a single source-free lock row. Recheck roots, features, platform and
+kind via the existing capture boundary and include changed metadata with a
+refreshed digest but stale selection.
+
+The proposed tests/test_cargo_lock.py scenarios test_source_peers and
+test_lock_digest reject a mismatched source and changed lock respectively. Each
+mutation should turn its rejection into a selected result. Verify the mutated
+module import origin and preserve original source digests.
+
+Hash raw lock bytes before decoding. Check duplicate rows, missing or extra
+selected packages and duplicate local paths explicitly. Return selected only
+for a single exact match, lock-only only for an unselected exact external
+row, and unresolved for missing, ambiguous or inconsistent evidence.

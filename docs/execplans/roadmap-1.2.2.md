@@ -272,3 +272,17 @@ documented pytest hook warning. Repair coverage XML is
 `/tmp/jobsworth-lifecycle-coverage-repair.xml`. Final source budget accounting
 is 441 net code lines in five files, zero configuration lines and 22 net
 documentation lines in three files, with this plan excluded. All limits hold.
+
+Revision note, 2026-12-29. Rebased the exact child series from the recorded
+149c2f2 boundary onto typed-schema predecessor 4748fd7. The verified recovery
+bundle and old series, patch and range-diff are in the leased marathon sidecar.
+Only concurrent guide append contexts conflicted. Retained all new schema
+documentation and lifecycle sections with correct heading spacing. The plan and
+verification repair replay unchanged. Lifecycle production and test files are
+byte-identical to dc4fba1. The real schema boundary is now
+`jobsworth.toml_adapter.decode_document` and `check_documents`, returning
+immutable policy models. `Grant` keeps validated timestamp strings. The
+lifecycle value continues to take explicit datetime inputs, so no adapter or
+replacement schema model was introduced during restacking. This supersedes the
+draft-era dictionary-parser orientation. Full qualification is renewed for this
+new base before the explicit-lease push.

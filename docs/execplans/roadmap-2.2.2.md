@@ -19,7 +19,7 @@ never taken from document content. No runtime dependency or consumer changes.
 
 ## Tolerances (exception triggers)
 
-Escalate beyond 1,650 net code lines or 16 non-plan files against the
+Escalate beyond 1,650 net code lines or 17 non-plan files against the
 integrated parent, changes to public predecessor contracts, or new runtime
 dependencies. Keep each code file under 400 lines.
 
@@ -303,3 +303,32 @@ The reviewed wheel SHA-256 is
 hash-checked installation matched all source modules and repeated the success,
 rejection, mixed-scope, consistency and usage receipts. Hosted qualification
 and renewed assessment remain pending.
+
+Revision 12 addresses the module documentation and property checks on 93deed0.
+Document both commands and the sanitized error boundary for explain. Preserve
+the policy check example. The owner allowed 17 non-plan files. Reusing the
+existing entry-point suite and shared domain predicates kept the previous
+change to 16 non-plan files. Extend both existing suites with generated
+duplicate names, array indices, overlapping outcomes and ordered identifiers.
+The preceding wheel digest belongs to the earlier module text.
+
+Revision 13 records qualification against e75b6e8. Reusing the existing suites
+and shared predicates kept the final change to 16 non-plan files and 1,160 net
+code, feature and snapshot lines. Four generated properties detected eight
+independent mutations. These disabled duplicate rejection, admitted padded
+indices, skipped the index length or bound, admitted repeated or unordered
+grant IDs, required unanimity or allowed one evidence gap. The executable
+syntax tree of the installed command is unchanged from 93deed0 after excluding
+the updated module docstring.
+
+The full Make sequence passed with two workers and private memory-backed test
+inputs. All 558 tests and one snapshot passed. SlipCover measured 5,412 of
+5,623 lines (96.25 percent). The pytest branch hook warning persists. Both
+Pylint passes scored 10.00. The staged CodeScene check is clear.
+
+The new wheel SHA-256 is
+`5cd7e550bb3059dda26a4033fdc3f63bae12326d9300d7de25dafd2d9146d730`. The fresh
+offline hash-checked installation matched all 27 modules on Python 3.14.7.
+Trusted, mixed and expired fixtures returned zero with distinct acceptance and
+completeness values. A changed report and wrong occurrence returned two. Both
+usage errors returned three with private diagnostics.

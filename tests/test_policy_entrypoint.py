@@ -2,6 +2,7 @@
 
 import dataclasses
 import datetime as dt
+import itertools
 import json
 import os
 import shutil
@@ -366,3 +367,19 @@ def test_inconsistent_scope_projection() -> None:
     data["grants"][0]["scope_reasons"] = ["target:unmatched"]
     with pytest.raises(EvidenceError):
         explain_record(IDENTIFIER, json.dumps(data).encode(), REPORT)
+
+
+@generated(st.lists(st.integers(0, 20), max_size=12))
+def test_identifier_order(numbers: list[int]) -> None:
+    """Accept exactly the strictly increasing identifier sequences."""
+    identifiers = [f"central:G{n}" for n in numbers]
+    data = json.loads(overlap_fixture())
+    template = data["grants"][0]
+    data["grants"] = [template | {"qualified_id": key} for key in identifiers]
+    raw = json.dumps(data).encode()
+    if any(left >= right for left, right in itertools.pairwise(identifiers)):
+        with pytest.raises(EvidenceError):
+            explain_record(IDENTIFIER, raw, REPORT)
+    else:
+        rendered = json.loads(explain_record(IDENTIFIER, raw, REPORT))
+        assert rendered["grants"] == data["grants"], "valid identifier order changed"

@@ -1,4 +1,8 @@
-"""Installed policy validation command.
+"""Define the installed ``jobsworth`` Cyclopts application.
+
+This module implements ``policy check`` and registers ``explain`` from
+``jobsworth.explain_command``. For ``explain``, ``main()`` uses ``_dispatch()``
+to suppress parser output and reports sanitized parser and internal errors.
 
 For example, ``jobsworth policy check policy.toml`` prints a JSON result.
 """

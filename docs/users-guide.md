@@ -133,3 +133,17 @@ matching rules and directory options.
 Run `make clean` to remove local build and cache outputs, including `.venv`,
 `.uv-cache`, `.uv-tools`, Python cache directories, coverage outputs, and Rust
 `target` output when the Rust extension is enabled.
+
+## Check supplied Cargo identities
+
+The library accepts a bounded version 4 Cargo lock inventory. A lock records
+possible package identities. It cannot establish which roots, features or
+platform were selected. The caller must supply those facts independently with a
+matching metadata capture.
+
+A selected result identifies one exact package within that capture. A lock-only
+result means the named external source is present in the lock but absent from
+the selected package set. Unknown means the supplied evidence cannot establish
+either outcome. For example, a missing Git revision or an ambiguous local
+manifest cannot identify a selected package. Unknown results cannot authorize
+exceptions. The library does not run Cargo or perform an audit.

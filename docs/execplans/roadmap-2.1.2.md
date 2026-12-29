@@ -30,8 +30,8 @@ projection only. No raw evidence in diagnostics.
 ## Progress
 
 - [x] 2026-12-29. Inspect model and pinned inventory.
-- [ ] Challenge and checkpoint plan.
-- [ ] Implement and qualify inventory and binding.
+- [x] Challenge and checkpoint plan.
+- [x] Implement and qualify inventory and binding.
 
 ## Surprises & discoveries
 
@@ -50,7 +50,7 @@ coordinates from uniqueness.
 
 ## Outcomes & retrospective
 
-Pending. Real inventory replay covers lock identities only.
+Real inventory replay covers lock identities only.
 
 ## Verification plan
 
@@ -75,7 +75,7 @@ input hashes without copying private source details.
 Gate the plan using make fmt, make check-fmt, make markdownlint and make nixie.
 Commit and push. Implement jobsworth/cargo_lock.py, unit and behavioural tests,
 and guide updates. Run make fmt, make check-fmt, make lint, make typecheck,
-make test PYTEST_XDIST_WORKERS=6, make audit, make markdownlint and make nixie
+make test PYTEST_XDIST_WORKERS=2, make audit, make markdownlint and make nixie
 sequentially. Inspect raw DF12 and CodeScene results, line coverage and git
 diff --check. Publish only after gates pass.
 
@@ -111,5 +111,48 @@ module import origin and preserve original source digests.
 
 Hash raw lock bytes before decoding. Check duplicate rows, missing or extra
 selected packages and duplicate local paths explicitly. Return selected only
-for a single exact match, lock-only only for an unselected exact external
-row, and unresolved for missing, ambiguous or inconsistent evidence.
+for a single exact match, lock-only only for an unselected exact external row,
+and unresolved for missing, ambiguous or inconsistent evidence.
+
+## Local evidence
+
+Team review added the local duplicate, context, malformed record and bounds
+witnesses. The plan checkpoint was f9065fa. A formatting wrap from the
+checkpoint check was staged with this milestone. The first focused test failed
+to import the absent module. A later Vulture failure identified three BDD
+helpers. A selected-to-lock-only transition now reuses all three.
+
+All eight Make targets passed with 132 tests, two workers and private
+memory-backed test data. Both lint passes scored 10.00. Local actionlint
+delegates ShellCheck integration to CI. Two disposable source substitutions
+forced the wrong peer and ignored digest drift respectively. Each failed its
+corresponding assertion with the changed module import verified. Original
+source hashes stayed unchanged.
+
+At the pinned Axinite commit, CPython 3.14.7 compared every projected tuple to
+a direct tomllib set comprehension. All 999 tuples matched, with 991 registry,
+three Git and five local rows. Graph selection remains unknown for every row
+because no trusted capture was supplied. Input SHA-256 values:
+
+- Cargo.toml
+  `b8dd08e2b5712357a99000fc8a660f9e87f47e6024cd7dcfc4c4ca9c9ab86cad`.
+- Cargo.lock
+  `32dbad33c331bb1c2fe40111de2f138f180f284fa612987da30a7af375db3168`.
+
+The leased cargo212 evidence directory retains the replay and mutation drivers
+and raw outputs. No source strings are included in these receipts.
+
+## Final qualification
+
+CodeScene flagged complexity in the first candidate. Separate field, record and
+local lookup functions now keep the decisions small. Three further negative
+cases cover non-text identity, a non-array package value and generation drift.
+The final candidate passed all eight Make targets with 135 tests and both
+Pylint runs scored 10.00. Staged CodeScene found no issues. SlipCover 1.1.0
+counted 1,132 of 1,175 lines (96.34%). Its pytest hook warning leaves branch
+coverage unverified. Both mutants failed again and the Axinite tuple replay
+remained exact.
+
+The change uses 571 net code and feature lines, 32 guide lines and five
+non-plan files against 9abf60f. No configuration or dependency changes. Hosted
+qualification and audit integration remain pending.

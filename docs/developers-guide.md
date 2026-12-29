@@ -214,3 +214,21 @@ a shortest surviving path or `PROVEN` when every path crosses an approved
 proper ancestor. The target cannot count as its own ancestor. Only the latter
 proof can satisfy this one condition of a grant. The library alone establishes
 neither grant validity nor application-level removal criteria.
+
+## Bind supplied Cargo references
+
+Use `jobsworth.cargo_lock.inventory` for the identity projection only. It
+bounds lock bytes to 8 MiB and rows to 32,768 and records the raw SHA-256. It
+admits version 4 package arrays with source-free local records or literal HTTPS
+registry and Git sources. Git sources need the full lowercase 40-character
+revision. Treat source strings as private evidence. The projection does not
+verify dependency lists, checksums or source availability.
+
+Call `bind_reference` with a `Reference`, independent `CargoSelection` and
+`Evidence` containing original lock and metadata bytes and the trusted receipt.
+The adapter limits metadata to 32 MiB and reuses `bind_metadata`. The supplied
+selection must already describe the exact graph. Every selected package must
+own a unique lock key. Local records need an exact manifest under the selected
+workspace. A local key shared across multiple manifests cannot establish
+identity. The returned package identifier belongs only to that capture.
+Preserve selection receipts alongside the result.

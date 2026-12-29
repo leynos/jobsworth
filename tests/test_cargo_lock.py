@@ -1,0 +1,296 @@
+"""Exact Cargo.lock identity and selection controls."""
+
+import dataclasses
+import hashlib
+import json
+
+import hypothesis as hp
+import hypothesis.strategies as st
+import pytest
+import pytest_bdd as bdd
+
+from jobsworth.cargo_graph import Capture, CargoPackage, CargoSelection
+from jobsworth.cargo_lock import (
+    Binding,
+    Evidence,
+    Reference,
+    State,
+    bind_reference,
+    inventory,
+)
+
+_A = "registry+https://example.org/a"
+_B = "git+https://example.org/b#" + "1" * 40
+_C = "registry+https://example.org/c"
+_ROOT = CargoPackage("root", "root", "1.0.0", None, "/work/Cargo.toml", frozenset())
+_FIRST = CargoPackage("one", "lib", "1.0.0", _A, "/a/Cargo.toml", frozenset())
+_SECOND = dataclasses.replace(
+    _FIRST, identifier="two", source=_B, manifest_path="/b/Cargo.toml"
+)
+_SELECTED = frozenset((_ROOT, _FIRST, _SECOND))
+_LOCAL = '[[package]]\nname="root"\nversion="1.0.0"\n'
+
+
+def _row(source: str) -> str:
+    """Encode a remote package for a lock fixture.
+
+    Returns
+    -------
+    str
+        The TOML fixture text.
+    """
+    return f'[[package]]\nname="lib"\nversion="1.0.0"\nsource="{source}"\n'
+
+
+_LOCK = ("version=4\n" + _LOCAL + _row(_A) + _row(_B) + _row(_C)).encode()
+
+
+def _capture(
+    packages: frozenset[CargoPackage] = _SELECTED, lock: bytes = _LOCK
+) -> tuple[bytes, Capture]:
+    """Build matching metadata and receipt for the supplied set.
+
+    Returns
+    -------
+    tuple
+        Encoded bytes and receipt.
+    """
+    children = sorted(item.identifier for item in packages if item != _ROOT)
+    rows = []
+    nodes = []
+    for item in sorted(packages, key=lambda p: p.identifier):
+        row = dataclasses.asdict(item)
+        row["id"] = row.pop("identifier")
+        row.pop("features")
+        rows.append(row)
+        edges = children if item == _ROOT else []
+        nodes.append({
+            "id": item.identifier,
+            "features": [],
+            "dependencies": edges,
+            "deps": [{"pkg": child} for child in edges],
+        })
+    raw = json.dumps({
+        "version": 1,
+        "workspace_root": "/work",
+        "workspace_members": ["root"],
+        "packages": rows,
+        "resolve": {"nodes": nodes},
+    }).encode()
+    selection = CargoSelection(
+        "/work",
+        frozenset({"root"}),
+        "linux",
+        frozenset(),
+        hashlib.sha256(lock).hexdigest(),
+        packages,
+    )
+    return raw, Capture(selection, hashlib.sha256(raw).hexdigest())
+
+
+def _bind(
+    ref: Reference, packages: frozenset[CargoPackage] = _SELECTED, lock: bytes = _LOCK
+) -> Binding:
+    """Bind against a consistent test capture.
+
+    Returns
+    -------
+    Binding
+        The observed outcome.
+    """
+    raw, receipt = _capture(packages, lock)
+    return bind_reference(ref, receipt.selection, Evidence(lock, raw, receipt))
+
+
+@bdd.scenario("features/cargo_lock.feature", "Two selected sources share a version")
+def test_source_peers() -> None:
+    """Source peers never share a binding."""
+
+
+@bdd.given("a captured Cargo graph with two source peers", target_fixture="capture")
+def peer_capture() -> tuple[bytes, Capture]:
+    """Supply the two-peer receipt.
+
+    Returns
+    -------
+    tuple
+        A valid workspace capture.
+    """
+    return _capture()
+
+
+@bdd.when("the second source is requested", target_fixture="result")
+def request_peer(capture: tuple[bytes, Capture]) -> Binding:
+    """Select the Git peer.
+
+    Returns
+    -------
+    Binding
+        The selected source.
+    """
+    raw, receipt = capture
+    return bind_reference(
+        Reference("lib", "1.0.0", _B), receipt.selection, Evidence(_LOCK, raw, receipt)
+    )
+
+
+@bdd.then("only the second package identifier is selected")
+def check_peer(result: Binding) -> None:
+    """Verify the exact opaque identifier."""
+    assert result == Binding(State.SELECTED, "two"), "Wrong source peer"
+
+
+def test_lock_digest() -> None:
+    """Even a whitespace-only mutation changes the receipt."""
+    raw, receipt = _capture()
+    result = bind_reference(
+        Reference("lib", "1.0.0", _A),
+        receipt.selection,
+        Evidence(_LOCK + b" ", raw, receipt),
+    )
+    assert result.state is State.UNKNOWN, "Changed lock was trusted"
+
+
+@pytest.mark.parametrize(
+    ("ref", "expected"),
+    [
+        (Reference("lib", "1.0.0", _A), Binding(State.SELECTED, "one")),
+        (Reference("lib", "1.0.0", _C), Binding(State.LOCK_ONLY)),
+        (Reference("lib", "1.0.0"), Binding(State.UNKNOWN)),
+        (Reference("lib", "1.0.0", _A, "/a/Cargo.toml"), Binding(State.UNKNOWN)),
+        (Reference("lib", "1.1.0", _A), Binding(State.UNKNOWN)),
+        (Reference("root", "1.0.0"), Binding(State.UNKNOWN)),
+        (
+            Reference("root", "1.0.0", None, "/work/Cargo.toml"),
+            Binding(State.SELECTED, "root"),
+        ),
+        (Reference("root", "1.0.0", None, "/else/Cargo.toml"), Binding(State.UNKNOWN)),
+    ],
+)
+def test_states(ref: Reference, expected: Binding) -> None:
+    """An omitted source does not identify a package."""
+    assert _bind(ref) == expected, "Incorrect binding state"
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        dataclasses.replace(
+            _ROOT, identifier="other", manifest_path="/work/sub/Cargo.toml"
+        ),
+        dataclasses.replace(_ROOT, identifier="other", name="absent"),
+        dataclasses.replace(
+            _FIRST, identifier="other", manifest_path="/other/Cargo.toml"
+        ),
+    ],
+)
+def test_inconsistent_selection(extra: CargoPackage) -> None:
+    """Even unrelated selected rows must bind uniquely."""
+    assert (
+        _bind(Reference("lib", "1.0.0", _A), _SELECTED | {extra}).state is State.UNKNOWN
+    ), "Selection mismatch"
+
+
+def test_outside_workspace() -> None:
+    """A local manifest outside the attested root is unresolved."""
+    bad = dataclasses.replace(_FIRST, source=None, manifest_path="/else/Cargo.toml")
+    lock = _LOCK + b'[[package]]\nname="lib"\nversion="1.0.0"\n'
+    result = _bind(
+        Reference("lib", "1.0.0", None, bad.manifest_path),
+        frozenset((_ROOT, bad)),
+        lock,
+    )
+    assert result.state is State.UNKNOWN, "External path accepted"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b"",
+        b"\xff",
+        b"version=3",
+        b"version=4\npackage=1",
+        _LOCK.replace(b'"root"', b"1"),
+        _LOCK.replace(b"version=4", b"version=3"),
+        b"version=4\npackage=[]",
+        b"version=4\npackage=[1]",
+        _LOCK.replace(b"version=4", b"version=4.0"),
+        _LOCK + _LOCAL.encode(),
+        _LOCK + _row("unsupported").encode(),
+        _LOCK.replace(b"1.0.0", b"bad"),
+        _LOCK.replace(b"root", b""),
+        _LOCK + b"alien=true",
+        _LOCK.replace(b"#111", b"#xyz"),
+        b" " * (8 * 1024 * 1024 + 1),
+    ],
+    ids=lambda raw: str(len(raw)),
+)
+def test_rejection(raw: bytes) -> None:
+    """Reject the entire projection when any row is unusable."""
+    assert inventory(raw) is None, "Malformed lock accepted"
+
+
+@hp.given(st.permutations((_LOCAL, _row(_A), _row(_B), _row(_C))))
+def test_permutations(rows: list[str]) -> None:
+    """Reordering changes byte provenance but never identity."""
+    raw = ("version=4\n" + "".join(rows)).encode()
+    projection = inventory(raw)
+    assert projection is not None, "Valid inventory rejected"
+    assert projection.digest == hashlib.sha256(raw).hexdigest(), "Wrong byte digest"
+    assert projection.rows == frozenset((
+        Reference("root", "1.0.0"),
+        *(Reference("lib", "1.0.0", s) for s in (_A, _B, _C)),
+    )), "Identity drift"
+
+
+def test_context() -> None:
+    """Changes to the trusted selection and refreshed metadata both fail."""
+    raw, receipt = _capture()
+    selection = receipt.selection
+    ref = Reference("lib", "1.0.0", _A)
+    for changed in (
+        dataclasses.replace(selection, roots=frozenset({"other"})),
+        dataclasses.replace(selection, platform="windows"),
+        dataclasses.replace(selection, features=frozenset({"extra"})),
+        dataclasses.replace(selection, kinds="normal"),
+    ):
+        assert (
+            bind_reference(ref, changed, Evidence(_LOCK, raw, receipt)).state
+            is State.UNKNOWN
+        ), "Changed context"
+    forged = raw.replace(b'"lib"', b'"bad"')
+    refreshed = dataclasses.replace(receipt, digest=hashlib.sha256(forged).hexdigest())
+    assert (
+        bind_reference(ref, selection, Evidence(_LOCK, forged, refreshed)).state
+        is State.UNKNOWN
+    ), "Metadata drift"
+    assert (
+        bind_reference(ref, selection, Evidence(_LOCK, raw, None)).state
+        is State.UNKNOWN
+    ), "Absent receipt"
+
+
+@pytest.mark.parametrize("limit", ["_MAX_LOCK", "_MAX_METADATA", "_MAX_ROWS"])
+def test_limits(monkeypatch: pytest.MonkeyPatch, limit: str) -> None:
+    """Replay each bound at its inclusive endpoint and one byte or row below."""
+    raw, receipt = _capture()
+    endpoint = {"_MAX_LOCK": len(_LOCK), "_MAX_METADATA": len(raw), "_MAX_ROWS": 4}[
+        limit
+    ]
+    ref = Reference("lib", "1.0.0", _A)
+    evidence = Evidence(_LOCK, raw, receipt)
+    monkeypatch.setattr(f"jobsworth.cargo_lock.{limit}", endpoint)
+    assert bind_reference(ref, receipt.selection, evidence).state is State.SELECTED, (
+        "Endpoint excluded"
+    )
+    monkeypatch.setattr(f"jobsworth.cargo_lock.{limit}", endpoint - 1)
+    assert bind_reference(ref, receipt.selection, evidence).state is State.UNKNOWN, (
+        "Oversize accepted"
+    )
+
+
+def test_unselected_peer() -> None:
+    """Removing a peer from the capture leaves an exact lock-only source."""
+    check_peer(request_peer(peer_capture()))
+    reduced = _capture(_SELECTED - {_SECOND})
+    assert request_peer(reduced) == Binding(State.LOCK_ONLY), "Unselected source bound"

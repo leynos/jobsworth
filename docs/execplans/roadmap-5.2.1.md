@@ -1,0 +1,137 @@
+# 5.2.1 Bind supplied Cargo metadata to an exact selection
+
+Status: IN PROGRESS
+
+Branch: `roadmap-5.2.1`
+
+## Purpose / big picture
+
+Give the ancestry predicate a complete graph or an explicit unknown result.
+Keep task 5.2.1 unchecked pending task 2.1.2 and real capture integration.
+
+## Constraints
+
+Use pure Python 3.14. No subprocess, network, grants or scanner changes. Treat
+opaque Cargo IDs as unique within one verified capture only.
+
+## Tolerances (exception triggers)
+
+Allow 900 net code lines for parser, records and tests, 80 net documentation
+lines and zero configuration changes. Count additions minus deletions by
+extension after staging with
+`git diff --cached --numstat 560fa553 -- . ':!docs/execplans'`. Stop for scope
+changes, new dependencies or a need to infer missing evidence.
+
+## Risks
+
+The bytes cannot prove invocation settings. Require an independent trusted
+receipt describing the exact selection and digest. A missing receipt fails
+closed. Null sources require an explicit local manifest identity.
+
+## Progress
+
+- [x] Reconcile design with graph and policy reviewers.
+- [ ] Implement and verify the binding boundary.
+- [ ] Record evidence and publish.
+
+## Surprises & discoveries
+
+The layout guide referenced by AGENTS.md is absent on this base. CodeGraph
+found no existing Cargo graph abstraction.
+
+## Decision log
+
+Use opaque IDs and explicit leaf entries per Wyvern review. Expert review added
+independent digest and selection checks, duplicate detection and agreement
+between both Cargo edge representations.
+
+## Outcomes & retrospective
+
+Pending implementation. No consumer qualification claimed.
+
+## Context and orientation
+
+Start at docs/contents.md and docs/jobsworth-design.md section 6. Cargo
+metadata format 1 contains package records, workspace membership and a resolved
+graph. Only the trusted caller knows the selected roots and flags.
+
+## Conformance basis
+
+At 560fa553, docs/terms-of-reference.md names Axinite ancestry and
+docs/adrs/adr-0001-scanner-and-policy-boundary.md allows Cargo evidence. The
+design section above and docs/roadmap.md 5.2.1 require exact selection
+(REQ-selection) and complete identity (REQ-identity). GAP-capture remains until
+the audit caller supplies independently verified context.
+
+## Verification plan
+
+### Abstract model
+
+Map a receipt, expected selection and bytes to unknown or a finite graph.
+
+### Invariants and lemmas
+
+Equality with the independently supplied selection prevents context drift.
+Unique package and node keys with equal domains give one node per identity.
+Checking all destinations and selected roots against that domain proves closure
+even for cycles. No intermediate graph escapes on rejection.
+
+### Axioms (trusted, not verified here)
+
+The caller attests complete platform-filtered resolution, lock digest, feature
+flags and exact package identities from the same input snapshot.
+
+### Methods per obligation
+
+Exercise REQ-selection with identical bytes and changed context. Mutate nodes,
+roots, features and sources for REQ-identity. Permute package order with
+Hypothesis. Verify leaf entries and source distinctions directly.
+
+### Formal verification decision
+
+Finite structural checks and mutation witnesses suffice for this adapter. The
+independent traversal oracle belongs to task 5.2.2.
+
+### Suggested BDD features
+
+Bind a complete workspace and reject an incompatible selection.
+
+## Plan of work
+
+### EP-M1 Deliver a pure binding adapter
+
+Add jobsworth/cargo_graph.py and tests under tests/. Document the internal
+boundary in docs/developers-guide.md. Keep traversal separate.
+
+## Milestones and plateaus
+
+EP-M1 is independently testable with supplied bytes. Integration depends on
+2.1.2 and remains outside this plateau.
+
+## Concrete steps
+
+From the repository root run `make fmt`, `make check-fmt`, `make lint`,
+`make typecheck`, `make test`, `make markdownlint` and `make nixie` in order.
+
+## Validation and acceptance
+
+Require passing gates above and concrete unknown results for malformed metadata
+and incompatible context. Record unavailable checks separately.
+
+## Idempotence and recovery
+
+Repeat checks on the same fixtures. Revert the isolated implementation commit
+to remove this unused adapter without affecting existing gates.
+
+## Artefacts and notes
+
+Keep logs under /tmp with the jobsworth-metadata prefix.
+
+## Interfaces and dependencies
+
+The binder returns `CargoGraph` with frozen roots and read-only edges keyed by
+Cargo ID, or `None` for unknown. Use standard library dependencies only.
+
+## Revision note
+
+Initial approved implementation scope follows the roadmap mandate.

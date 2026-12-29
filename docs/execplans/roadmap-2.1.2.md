@@ -1,6 +1,6 @@
 # Bind Cargo lock identities to selected packages (2.1.2)
 
-Status: Approved for execution, pending team challenge.
+Status: Review repairs locally qualified. Hosted recheck pending.
 
 ## Purpose / big picture
 
@@ -156,3 +156,24 @@ remained exact.
 The change uses 571 net code and feature lines, 32 guide lines and five
 non-plan files against 9abf60f. No configuration or dependency changes. Hosted
 qualification and audit integration remain pending.
+
+## Review repairs
+
+The initial hosted runs 52632575919 and 52632575877 and CodeScene 9114145
+passed. Assessment 8202806143 then identified three genuine gaps. Thirteen new
+cases failed before implementation. The repair enforces unique local manifest
+paths across different lock keys, strict semantic versions and DNS-style HTTPS
+authorities. Version 4 unused patch rows are now retained separately, never
+considered selected and never admitted as lock-only packages. Unsupported or
+overlapping patch tables fail atomically.
+
+The Axinite replay again matched all 999 identity tuples. Both disposable
+mutations failed their targeted assertions after the repair.
+
+All 151 tests and all Make gates passed after the repair. Staged CodeScene was
+clear and both Pylint passes scored 10.00. SlipCover reported 1,198 of 1,243
+lines (96.38%). The branch instrumentation caveat remains. Separate removals of
+local manifest uniqueness, patch disjointness, semantic version validation and
+DNS label validation failed one, one, seven and three cases respectively. The
+selected tests used disposable imports. The repaired candidate uses 705 code
+and feature lines and five non-plan files.

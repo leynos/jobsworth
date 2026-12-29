@@ -232,3 +232,9 @@ own a unique lock key. Local records need an exact manifest under the selected
 workspace. A local key shared across multiple manifests cannot establish
 identity. The returned package identifier belongs only to that capture.
 Preserve selection receipts alongside the result.
+
+The `unused_patches` set records version 4 `[[patch.unused]]` identities.
+Active and unused rows must be disjoint and share one total row limit. Neither
+set substitutes for the other. The source subset requires a DNS-style HTTPS
+host and optional valid nonzero port. Local manifest paths must be unique
+across all selected local packages, independent of lock keys.

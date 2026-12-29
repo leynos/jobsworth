@@ -294,3 +294,76 @@ def test_unselected_peer() -> None:
     check_peer(request_peer(peer_capture()))
     reduced = _capture(_SELECTED - {_SECOND})
     assert request_peer(reduced) == Binding(State.LOCK_ONLY), "Unselected source bound"
+
+
+def test_shared_manifest() -> None:
+    """Different lock keys cannot share one local manifest."""
+    alias = dataclasses.replace(_ROOT, name="alias", identifier="alias")
+    raw = _LOCK + _LOCAL.replace("root", "alias").encode()
+    result = _bind(Reference("lib", "1.0.0", _A), _SELECTED | {alias}, raw)
+    assert result.state is State.UNKNOWN, "Local manifest alias admitted"
+
+
+@pytest.mark.parametrize(
+    "version",
+    [
+        "01.0.0",
+        "1.00.0",
+        "1.0.01",
+        "1.0.0-01",
+        "1.0.0-a..b",
+        "1.0.0+build_1",
+        "1.0.0+build.",
+    ],
+)
+def test_bad_version(version: str) -> None:
+    """One invalid version invalidates all otherwise valid rows."""
+    extra = _LOCAL.replace("root", "alias").replace("1.0.0", version)
+    assert inventory(_LOCK + extra.encode()) is None, "Malformed SemVer accepted"
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "registry+https:///",
+        "registry+https://.invalid/repo",
+        "registry+https://example.org:invalid/x",
+        "git+https:///#" + "1" * 40,
+    ],
+)
+def test_bad_source(source: str) -> None:
+    """An empty or malformed authority must invalidate the full inventory."""
+    assert inventory(_LOCK + _row(source).encode()) is None, "Malformed source accepted"
+
+
+def test_unused_patch() -> None:
+    """An unused patch has a separate identity and never joins selection."""
+    patch = (
+        _row(_C)
+        .replace("[[package]]", "[[patch.unused]]")
+        .replace("1.0.0", "1.0.0-rc.1+build.01")
+    )
+    raw = _LOCK + patch.encode()
+    result = inventory(raw)
+    ref = Reference("lib", "1.0.0-rc.1+build.01", _C)
+    assert result is not None, "Valid unused patch rejected"
+    assert result.unused_patches == frozenset({ref}), "Missing patch evidence"
+    assert ref not in result.rows, "Unused patch became active"
+    assert _bind(ref, lock=raw).state is State.UNKNOWN, "Unused patch selected"
+    assert _bind(Reference("lib", "1.0.0", _A), lock=raw).state is State.SELECTED, (
+        "Real package lost"
+    )
+    assert inventory(raw + patch.encode()) is None, "Duplicate unused patch admitted"
+
+
+@pytest.mark.parametrize(
+    "suffix",
+    [
+        "[patch]\nother=[]",
+        _row(_A).replace("[[package]]", "[[patch.unused]]"),
+        '[[patch.unused]]\nname="bad"',
+    ],
+)
+def test_bad_patch(suffix: str) -> None:
+    """Reject malformed or contradictory patch evidence atomically."""
+    assert inventory(_LOCK + suffix.encode()) is None, "Unsupported patch table"

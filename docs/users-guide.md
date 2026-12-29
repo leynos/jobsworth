@@ -147,3 +147,9 @@ the selected package set. Unknown means the supplied evidence cannot establish
 either outcome. For example, a missing Git revision or an ambiguous local
 manifest cannot identify a selected package. Unknown results cannot authorize
 exceptions. The library does not run Cargo or perform an audit.
+
+Unused Cargo patches are separate inventory entries. They never establish
+selection or lock-only status. Invalid semantic versions, malformed HTTPS
+authorities and contradictory active and unused rows invalidate the whole
+inventory. If two selected local packages share a manifest, binding remains
+unknown even when their names differ.

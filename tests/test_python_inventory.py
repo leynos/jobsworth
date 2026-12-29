@@ -1,0 +1,22 @@
+"""Test typed inventory traversal without a lock or package parser."""
+
+from jobsworth.python_inventory import Edge, GitSource, Node, RegistrySource, select
+
+
+def test_typed_graph() -> None:
+    """A synthetic predicate and source values suffice for graph traversal."""
+    git = GitSource("https://example.org/org/repo", "a" * 40)
+    registry = RegistrySource("https://example.org/simple")
+    child = Node("child", "1.0", registry, (), {})
+    edge = Edge("child", frozenset(), lambda extra: extra == "sql")
+    root = Node("root", "1.0", git, (edge,), {"sql": ()})
+    nodes = {"root": root, "child": child}
+    runtime = Edge("root", frozenset(), None)
+    dev = Edge("root", frozenset({"sql"}), None)
+    selected, parent = select(nodes, {"runtime": (runtime,), "dev": (dev,)})
+    assert selected.source_identity == registry, "Registry identity changed"
+    assert selected.groups == {"dev"}, "Predicate ignored extra"
+    assert parent.source_identity == git, "Git revision lost"
+    assert parent.source == f"{git.repository}?rev={git.revision}#{git.revision}", (
+        "Source bytes changed"
+    )

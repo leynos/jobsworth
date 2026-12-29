@@ -234,3 +234,42 @@ remains unverified due to the hook warning. Staged CodeScene delta is clear.
 The revised branch has 1,253 code and feature lines and 63 guide lines across
 nine non-plan files. Logs use /tmp/uv221-review- and leased evidence
 uv221-review.
+
+## Revision 6. Follow-up review
+
+The live review banner at 31397e0 confirms the package, edge and Python
+compatibility gaps. Test 4,096 and 4,097 total packages, 16,384 and 16,385
+edges, and a consistent 3.13 environment against a 3.14 lower bound. Keep the
+error reason exact. Challenge each guard with a disposable mutant.
+
+Move lock source parsing and marker evaluation behind the adapter boundary.
+Represent registry and Git identities explicitly and compare typed values
+across manifest, lock and root metadata. Preserve the existing package source
+accessor for callers. Exercise selection on typed nodes without TOML. Repeat
+the Ghillie oracle to ensure exact source spelling is preserved.
+
+## Revision 7. Exact boundaries and source values
+
+The typed graph test initially failed to import GitSource. The adapter now
+decodes each supported URL once and compares immutable repository and revision
+values. Registry values retain their exact URL. Package.source remains
+available as the original spelling, and Package.source_identity exposes the
+typed value. Selection uses predicates bound to explicit marker inputs. The
+domain test constructs nodes and predicates without TOML or packaging. Both
+Ghillie source comparisons and all seven negative controls remained unchanged.
+
+The public entry point admitted exactly 4,096 package records including the
+editable root and rejected 4,097 and 4,098. It admitted 16,384 edges before
+deduplication and rejected 16,385. A consistent 3.13.2 target failed the 3.14
+floor. In five disposable copies, shifting each numeric guard one step in
+either direction or bypassing the Python floor failed the intended test. Import
+origins and single substitutions were checked. No collection failure was
+credited. The leased evidence directory uv221-follow holds mutation and replay
+receipts. Exact diagnostic assertions replace generic rejection checks.
+
+The revision passed 81 focused cases and all 530 repository tests. The separate
+SlipCover replay measured 5,231 of 5,436 lines (96.23 percent). The branch hook
+warning prevents a branch coverage claim. The shared rejection helper resolved
+a duplicate-test finding. DF12 scored 10.00/10 and the staged CodeScene delta
+is clear. Logs use /tmp/uv221-follow2-. Totals are 1,459 code and feature lines
+and 67 guide lines across ten non-plan files.

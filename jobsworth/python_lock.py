@@ -4,11 +4,18 @@ import re
 import tomllib
 import typing as typ
 
-from packaging.markers import Marker
+from packaging.markers import Environment, Marker
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
-from jobsworth.python_inventory import AdmissionError, Edge, Node
+from jobsworth.python_inventory import (
+    AdmissionError,
+    Edge,
+    GitSource,
+    Node,
+    RegistrySource,
+    Source,
+)
 
 type Table = dict[str, object]
 type Partition = dict[str, tuple[Edge, ...]]
@@ -17,7 +24,12 @@ _PACKAGE_LIMIT = 4096
 _EDGE_LIMIT = 16384
 _LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 _HOST = rf"https://{_LABEL}(?:\.{_LABEL})*"
-_GIT = re.compile(_HOST + r"/[A-Za-z0-9_./-]+\?rev=([0-9a-f]{40})#\1")
+_REPOSITORY = rf"(?P<repository>{_HOST}/[A-Za-z0-9_./-]+)"
+_REVISION = r"(?P<revision>[0-9a-f]{40})"
+_PINNED = _REPOSITORY + r"\?rev=" + _REVISION
+_GIT = re.compile(_PINNED + r"#(?P=revision)")
+_MANIFEST = re.compile(r"git\+" + _REPOSITORY + "@" + _REVISION)
+_METADATA = re.compile(_PINNED)
 _REGISTRY = re.compile(_HOST + r"(?:/[A-Za-z0-9_./-]*)?")
 
 
@@ -123,28 +135,71 @@ def decode(raw: bytes) -> Table:
     return result
 
 
-def _source(record: Table) -> str:
+def _parse_git(value: object, pattern: re.Pattern[str], code: str) -> GitSource:
+    """Decode a full Git pin, e.g. a direct requirement with a commit.
+
+    Returns
+    -------
+    GitSource
+        Exact repository and immutable commit.
+
+    Raises
+    ------
+    AdmissionError
+        If the input contains an unsupported qualifier.
+    """
+    match = pattern.fullmatch(text(value))
+    if match is None:
+        raise AdmissionError(code)
+    return GitSource(match["repository"], match["revision"])
+
+
+def manifest_git(value: str | None) -> GitSource | None:
+    """Decode a direct Git URL, e.g. from a parsed requirement.
+
+    Returns
+    -------
+    GitSource | None
+        A typed pin or absence of a direct URL.
+    """
+    return None if value is None else _parse_git(value, _MANIFEST, "source_mismatch")
+
+
+def metadata_git(record: Table) -> GitSource | None:
+    """Decode a Git declaration, e.g. in the dev metadata.
+
+    Returns
+    -------
+    GitSource | None
+        A typed pin or absence of a Git field.
+    """
+    return (
+        _parse_git(record["git"], _METADATA, "metadata_source")
+        if "git" in record
+        else None
+    )
+
+
+def _source(record: Table) -> Source | None:
     """Bind one source, e.g. Git with agreeing revision and fragment.
 
     Returns
     -------
-    str
-        The original source with immutable revision where applicable.
+    Source | None
+        Typed identity or the editable project root.
     """
     source = table(record.get("source"))
     if source == {"editable": "."}:
-        return "."
+        return None
     if set(source) == {"registry"}:
         url = text(source["registry"])
         require(bool(_REGISTRY.fullmatch(url)), "registry_source")
-        return url
+        return RegistrySource(url)
     require(set(source) == {"git"}, "unsupported_source")
-    url = text(source["git"])
-    require(bool(_GIT.fullmatch(url)), "git_source")
-    return url
+    return _parse_git(source["git"], _GIT, "git_source")
 
 
-def _edge(value: object) -> Edge:
+def _edge(value: object, environment: Environment) -> Edge:
     """Decode a simple edge, e.g. an extra guarded by a marker.
 
     Returns
@@ -156,10 +211,18 @@ def _edge(value: object) -> Edge:
     require(item.keys() <= {"name", "marker", "extra"}, "unsupported_edge")
     marker = Marker(text(item["marker"])) if "marker" in item else None
     extras = frozenset(name(extra) for extra in array(item.get("extra", [])))
-    return Edge(name(item.get("name")), extras, marker)
+    key = name(item.get("name"))
+    if marker is None:
+        return Edge(key, extras, None)
+    return Edge(
+        key,
+        extras,
+        lambda extra: marker.evaluate({**environment, "extra": extra}),
+        str(marker),
+    )
 
 
-def edges(value: object) -> tuple[Edge, ...]:
+def edges(value: object, environment: Environment) -> tuple[Edge, ...]:
     """Decode all outgoing edges, preserving repeated names for validation.
 
     Returns
@@ -167,10 +230,10 @@ def edges(value: object) -> tuple[Edge, ...]:
     tuple[Edge, ...]
         Ordered edges including conditional dependencies.
     """
-    return tuple(_edge(item) for item in array(value))
+    return tuple(_edge(item, environment) for item in array(value))
 
 
-def partitions(value: object) -> Partition:
+def partitions(value: object, environment: Environment) -> Partition:
     """Decode group edges, for example dev requirements.
 
     Returns
@@ -181,11 +244,11 @@ def partitions(value: object) -> Partition:
     result = {}
     for key, items in table(value).items():
         require(key == name(key), "noncanonical_partition")
-        result[key] = edges(items)
+        result[key] = edges(items, environment)
     return result
 
 
-def _node(item: Table) -> Node:
+def _node(item: Table, environment: Environment) -> Node:
     """Bind identity and outgoing edges, e.g. a registry dependency.
 
     Returns
@@ -214,8 +277,8 @@ def _node(item: Table) -> Node:
         name(item.get("name")),
         version,
         _source(item),
-        edges(item.get("dependencies", [])),
-        partitions(item.get("optional-dependencies", {})),
+        edges(item.get("dependencies", []), environment),
+        partitions(item.get("optional-dependencies", {}), environment),
     )
 
 
@@ -241,11 +304,13 @@ def _check_edges(nodes: dict[str, Node], groups: Partition) -> None:
         for edge in block:
             require(edge.name in nodes, "missing_dependency")
             target = nodes[edge.name]
-            require(target.source != ".", "local_dependency")
+            require(target.source is not None, "local_dependency")
             require(edge.extras <= target.optional.keys(), "missing_extra")
 
 
-def index_lock(lock: Table) -> tuple[dict[str, Node], Node, Partition, Table]:
+def index_lock(
+    lock: Table, environment: Environment
+) -> tuple[dict[str, Node], Node, Partition, Table]:
     """Index a single root, e.g. an editable project at the lock directory.
 
     Returns
@@ -262,13 +327,13 @@ def index_lock(lock: Table) -> tuple[dict[str, Node], Node, Partition, Table]:
     groups = {}
     for raw in packages:
         item = table(raw)
-        node = _node(item)
+        node = _node(item, environment)
         require(node.name not in nodes, "ambiguous_package")
         nodes[node.name] = node
-        if node.source == ".":
+        if node.source is None:
             roots.append(node)
             metadata = table(item.get("metadata"))
-            groups = partitions(item.get("dev-dependencies", {}))
+            groups = partitions(item.get("dev-dependencies", {}), environment)
         else:
             require("dev-dependencies" not in item, "nested_groups")
     require(len(roots) == 1, "missing_or_multiple_roots")

@@ -15,7 +15,7 @@ from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 
 from jobsworth import python_lock as lock
-from jobsworth.python_inventory import AdmissionError, select
+from jobsworth.python_inventory import AdmissionError, GitSource, select
 from jobsworth.python_lock import require
 
 if typ.TYPE_CHECKING:
@@ -47,12 +47,12 @@ def _check_environment(environment: Environment, constraint: str) -> None:
 
 def _bind_requirement(req: Requirement, edge: Edge, node: Node) -> None:
     """Match declared bounds, markers, extras and Git pins, e.g. a direct URL."""
-    require(req.marker == edge.marker, "marker_mismatch")
+    marker_text = str(req.marker) if req.marker is not None else None
+    require(marker_text == edge.marker_text, "marker_mismatch")
     require({lock.name(item) for item in req.extras} == edge.extras, "extras_mismatch")
     require(Version(node.version) in req.specifier, "version_mismatch")
-    url, separator, revision = node.source.partition("?rev=")
-    expected = f"git+{url}@{revision.partition('#')[0]}" if separator else None
-    require(req.url == expected, "source_mismatch")
+    expected = node.source if isinstance(node.source, GitSource) else None
+    require(lock.manifest_git(req.url) == expected, "source_mismatch")
 
 
 def _bind_metadata(req: Requirement, record: lock.Table, node: Node) -> None:
@@ -67,8 +67,8 @@ def _bind_metadata(req: Requirement, record: lock.Table, node: Node) -> None:
     require(marker == req.marker, "metadata_marker")
     extras = {lock.name(item) for item in lock.array(record.get("extras", []))}
     require(extras == {lock.name(item) for item in req.extras}, "metadata_extras")
-    git = node.source.partition("#")[0] if req.url else None
-    require(record.get("git") == git, "metadata_source")
+    expected = node.source if isinstance(node.source, GitSource) else None
+    require(lock.metadata_git(record) == expected, "metadata_source")
 
 
 def _records(metadata: object) -> dict[str, lock.Table]:
@@ -138,7 +138,7 @@ def _inventory(
     tuple[Package, ...]
         The reachable package closure.
     """
-    nodes, root, partitions, metadata = lock.index_lock(document)
+    nodes, root, partitions, metadata = lock.index_lock(document, environment)
     project = _root(manifest, root)
     constraint = lock.text(project.get("requires-python"))
     require(document.get("requires-python") == constraint, "python_mismatch")
@@ -163,7 +163,7 @@ def _inventory(
         "runtime": root.dependencies,
         **{key: partitions[key] for key in sorted(groups)},
     }
-    return select(nodes, roots, environment)
+    return select(nodes, roots)
 
 
 def admit_python(

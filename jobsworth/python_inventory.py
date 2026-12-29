@@ -5,11 +5,29 @@ import typing as typ
 from collections import defaultdict, deque
 
 if typ.TYPE_CHECKING:
-    from packaging.markers import Environment, Marker
+    import collections.abc as cabc
 
 
 class AdmissionError(ValueError):
     """Report one stable admission failure without untrusted details."""
+
+
+@dc.dataclass(frozen=True, slots=True)
+class GitSource:
+    """A pinned repository, independent of any requirement syntax."""
+
+    repository: str
+    revision: str
+
+
+@dc.dataclass(frozen=True, slots=True)
+class RegistrySource:
+    """One exact index endpoint, including its registry path."""
+
+    url: str
+
+
+type Source = GitSource | RegistrySource
 
 
 @dc.dataclass(frozen=True, slots=True)
@@ -18,20 +36,18 @@ class Edge:
 
     name: str
     extras: frozenset[str]
-    marker: Marker | None
+    predicate: cabc.Callable[[str], bool] | None
+    marker_text: str | None = None
 
-    def applies(self, environment: Environment, extra: str | None) -> bool:
-        """Evaluate markers with explicit target facts, e.g. a Windows extra.
+    def applies(self, extra: str | None) -> bool:
+        """Evaluate the bound predicate, e.g. for an extra activation.
 
         Returns
         -------
         bool
             Whether this edge is active in the specified context.
         """
-        return self.marker is None or self.marker.evaluate({
-            **environment,
-            "extra": extra or "",
-        })
+        return self.predicate is None or self.predicate(extra or "")
 
 
 @dc.dataclass(frozen=True, slots=True)
@@ -40,7 +56,7 @@ class Node:
 
     name: str
     version: str
-    source: str
+    source: Source | None
     dependencies: tuple[Edge, ...]
     optional: dict[str, tuple[Edge, ...]]
 
@@ -51,10 +67,24 @@ class Package:
 
     name: str
     version: str
-    source: str
+    source_identity: Source
     groups: frozenset[str]
     direct_groups: frozenset[str]
     extras: frozenset[str]
+
+    @property
+    def source(self) -> str:
+        """Preserve the exact source spelling, e.g. for inventory comparison.
+
+        Returns
+        -------
+        str
+            The registry URL or fully pinned uv Git source.
+        """
+        identity = self.source_identity
+        if isinstance(identity, RegistrySource):
+            return identity.url
+        return f"{identity.repository}?rev={identity.revision}#{identity.revision}"
 
 
 @dc.dataclass(slots=True)
@@ -73,7 +103,14 @@ def _freeze(membership: _Membership, node: Node) -> Package:
     -------
     Package
         The exact package and all reachable memberships.
+
+    Raises
+    ------
+    AdmissionError
+        If a local root was selected as a dependency.
     """
+    if node.source is None:
+        raise AdmissionError("local_dependency")
     return Package(
         node.name,
         node.version,
@@ -89,7 +126,6 @@ class _Traversal:
     """Track reached states for a single explicit target environment."""
 
     nodes: dict[str, Node]
-    environment: Environment
     reached: dict[str, _Membership] = dc.field(
         default_factory=lambda: defaultdict(_Membership)
     )
@@ -109,7 +145,7 @@ class _Traversal:
         self.remaining_work -= 1 + len(edge.extras)
         if self.remaining_work < 0:
             raise AdmissionError("work_limit")
-        if not edge.applies(self.environment, extra):
+        if not edge.applies(extra):
             return
         membership = self.reached[edge.name]
         membership.groups.add(group)
@@ -133,7 +169,7 @@ class _Traversal:
 
 
 def select(
-    nodes: dict[str, Node], roots: dict[str, tuple[Edge, ...]], environment: Environment
+    nodes: dict[str, Node], roots: dict[str, tuple[Edge, ...]]
 ) -> tuple[Package, ...]:
     """Project a closure, e.g. runtime plus the requested dev group.
 
@@ -147,7 +183,7 @@ def select(
     AdmissionError
         If an explicit selection has no applicable direct dependencies.
     """
-    traversal = _Traversal(nodes, environment)
+    traversal = _Traversal(nodes)
     for group, edges in roots.items():
         before = len(traversal.pending)
         for edge in edges:

@@ -10,6 +10,7 @@ from packaging.markers import Environment
 from pytest_bdd import given as precondition
 from pytest_bdd import scenario, then, when
 
+from jobsworth.python_inventory import GitSource, RegistrySource
 from jobsworth.python_profile import admit_python
 
 _REGISTRY = 'registry = "https://pypi.org/simple"'
@@ -154,6 +155,9 @@ def test_group_provenance_and_replay() -> None:
     assert core.direct_groups == {"runtime"}, "Transitive edge marked direct"
     assert core.version == "1.0", "Wrong locked version"
     assert core.source == "https://pypi.org/simple", "Wrong registry"
+    assert core.source_identity == RegistrySource("https://pypi.org/simple"), (
+        "Registry evidence lost"
+    )
     assert driver.groups == _DEV, "Driver escaped dev group"
     assert not driver.direct_groups, "Extra driver became direct"
     assert tool.direct_groups == _DEV, "Tool must be direct in dev"
@@ -170,60 +174,71 @@ def test_platform_marker() -> None:
 
 
 @pytest.mark.parametrize(
-    ("before", "after"),
+    ("before", "after", "expected"),
     [
-        (b"revision = 5", b"revision = 6"),
-        (b"version = 1", b"version = true"),
-        (b">=3.14", b">=3.15"),
-        (b'editable = "."', b'editable = "elsewhere"'),
-        (b'name = "driver"', b'name = "missing"'),
-        (b"sys_platform", b"undefined_marker"),
-        (b'extra = ["db"]', b'extra = ["other"]'),
-        (b'["db"]', b"[]"),
-        (b'["db"]', b"[false]"),
-        (b"dev = [", b"other = ["),
-        (_REGISTRY.encode(), b'editable = "local"'),
-        (_REGISTRY.encode(), b'git = "https://example.com/tool#main"'),
-        (_REGISTRY.encode(), b'path = "local"'),
-        (_REGISTRY.encode(), b'registry = "https://user:secret@example.com"'),
+        (b"revision = 5", b"revision = 6", "unsupported_generation"),
+        (b"version = 1", b"version = true", "unsupported_generation"),
+        (b">=3.14", b">=3.15", "python_mismatch"),
+        (b'editable = "."', b'editable = "elsewhere"', "unsupported_source"),
+        (b'name = "driver"', b'name = "missing"', "missing_dependency"),
+        (b"sys_platform", b"undefined_marker", "invalid_input"),
+        (b'extra = ["db"]', b'extra = ["other"]', "missing_extra"),
+        (b'["db"]', b"[]", "extras_mismatch"),
+        (b'["db"]', b"[false]", "invalid_text"),
+        (b"dev = [", b"other = [", "group_mismatch"),
+        (_REGISTRY.encode(), b'editable = "local"', "unsupported_source"),
+        (_REGISTRY.encode(), b'git = "https://example.com/tool#main"', "git_source"),
+        (_REGISTRY.encode(), b'path = "local"', "unsupported_source"),
+        (
+            _REGISTRY.encode(),
+            b'registry = "https://user:secret@example.com"',
+            "registry_source",
+        ),
     ],
 )
-def test_invalid_lock(before: bytes, after: bytes) -> None:
+def test_invalid_lock(before: bytes, after: bytes, expected: str) -> None:
     """A malformed or stale lock never publishes a partial runtime closure."""
     assert before in _LOCK, "Mutation missed lock"
     result = admit_python(
         _MANIFEST, _LOCK.replace(before, after, 1), _environment(), _DEV
     )
-    assert result.error, "Invalid input admitted"
+    assert result.error == expected, "Wrong admission diagnostic"
     assert "secret" not in repr(result), "Source details leaked"
     assert not result.packages, "Partial inventory published"
 
 
 @pytest.mark.parametrize(
-    "lock", [b"", b"\xff", b"[[", _LOCK + _record("Core"), b" " * (8 * 1024**2 + 1)]
+    ("lock", "expected"),
+    [
+        (b"", "unsupported_generation"),
+        (b"\xff", "invalid_input"),
+        (b"[[", "invalid_input"),
+        (_LOCK + _record("Core"), "ambiguous_package"),
+        (b" " * (8 * 1024**2 + 1), "size_limit"),
+    ],
 )
-def test_unadmitted(lock: bytes) -> None:
+def test_unadmitted(lock: bytes, expected: str) -> None:
     """Reject malformed, ambiguous or oversized data."""
     result = admit_python(_MANIFEST, lock, _environment())
-    assert result.error, "Invalid input admitted"
+    assert result.error == expected, "Wrong admission diagnostic"
     assert not result.packages, "Partial inventory published"
 
 
 @pytest.mark.parametrize(
-    "requirement",
+    ("requirement", "expected"),
     [
-        "another",
-        "core>=2",
-        "core[db]",
-        "core; sys_platform == 'win32'",
-        "core @ git+https://example.com/core@main",
+        ("another", "missing_direct"),
+        ("core>=2", "version_mismatch"),
+        ("core[db]", "extras_mismatch"),
+        ("core; sys_platform == 'win32'", "marker_mismatch"),
+        ("core @ git+https://example.com/core@main", "source_mismatch"),
     ],
 )
-def test_stale_manifest(requirement: str) -> None:
+def test_stale_manifest(requirement: str, expected: str) -> None:
     """Direct requirements must have matching root edges and locked sources."""
     manifest = _MANIFEST.replace(b"core>=1", requirement.encode())
     result = admit_python(manifest, _LOCK, _environment())
-    assert result.error, "Invalid input admitted"
+    assert result.error == expected, "Wrong admission diagnostic"
     assert not result.packages, "Partial inventory published"
 
 
@@ -233,12 +248,14 @@ def test_explicit_environment_and_group() -> None:
     incomplete = {
         key: value for key, value in environment.items() if key != "sys_platform"
     }
-    assert admit_python(_MANIFEST, _LOCK, typ.cast("Environment", incomplete)).error, (
-        "Missing platform accepted"
-    )
-    assert admit_python(_MANIFEST, _LOCK, environment, frozenset({"unknown"})).error, (
-        "Unknown group accepted"
-    )
+    assert (
+        admit_python(_MANIFEST, _LOCK, typ.cast("Environment", incomplete)).error
+        == "incomplete_environment"
+    ), "Missing platform accepted"
+    assert (
+        admit_python(_MANIFEST, _LOCK, environment, frozenset({"unknown"})).error
+        == "unknown_group"
+    ), "Unknown group accepted"
 
 
 def test_git_identity() -> None:
@@ -252,11 +269,14 @@ def test_git_identity() -> None:
     )
     result = admit_python(manifest, lock, _environment())
     assert result.error is None, "Pinned Git rejected"
+    assert result.packages[0].source_identity == GitSource(
+        url.decode(), revision.decode()
+    ), "Git evidence lost"
     assert result.packages[0].source.endswith("#" + revision.decode()), (
         "Commit fragment dropped"
     )
     changed = manifest.replace(revision, b"b" * 40)
-    assert admit_python(changed, lock, _environment()).error, (
+    assert admit_python(changed, lock, _environment()).error == "source_mismatch", (
         "Mismatched revision accepted"
     )
 
@@ -306,18 +326,18 @@ def test_transitive_extra() -> None:
 
 
 @pytest.mark.parametrize(
-    ("old", "new"),
+    ("old", "new", "expected"),
     [
-        (b'name = "app"', b'name = "another"'),
-        (b'version = "1.0"', b'version = "2.0"'),
-        (b">=3.14", b">=3.15"),
-        (b'dev = ["tool[db]"]', b"dev = []"),
+        (b'name = "app"', b'name = "another"', "root_name"),
+        (b'version = "1.0"', b'version = "2.0"', "root_version"),
+        (b">=3.14", b">=3.15", "python_mismatch"),
+        (b'dev = ["tool[db]"]', b"dev = []", "unexpected_direct"),
     ],
 )
-def test_incompatible_root(old: bytes, new: bytes) -> None:
+def test_incompatible_root(old: bytes, new: bytes, expected: str) -> None:
     """A different project or group cannot reuse the same inventory."""
     result = admit_python(_MANIFEST.replace(old, new), _LOCK, _environment(), _DEV)
-    assert result.error, "Invalid input admitted"
+    assert result.error == expected, "Wrong admission diagnostic"
     assert not result.packages, "Partial inventory published"
 
 

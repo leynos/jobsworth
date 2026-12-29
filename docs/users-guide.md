@@ -281,7 +281,9 @@ optional fourth argument is a frozen set of group names. Runtime dependencies
 are always selected. For example, `frozenset({"dev"})` adds the development
 group. A package reached from both roots records both memberships. Inspect
 `direct_groups` for direct requirements and `extras` for the union of selected
-extra activations.
+extra activations. The typed `source_identity` carries a registry URL or Git
+repository and immutable revision. The `source` accessor preserves the exact
+locked URL for comparison with the input.
 
 The supported input is a single static project with an editable root at `.`,
 lock version 1 revision 5, one record per canonical package name and matching

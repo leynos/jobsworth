@@ -77,65 +77,78 @@ def test_ordinary_edge_extra() -> None:
     )
 
 
+def _assert_rejected(manifest: bytes, lock: bytes, expected: str) -> None:
+    """Check that the intended guard rejects without exposing partial data."""
+    result = admit_python(manifest, lock, _target())
+    assert result.error == expected, "Unexpected admission diagnostic"
+    assert not result.packages, "Partial inventory published"
+
+
 @pytest.mark.parametrize(
-    ("key", "changed"),
+    ("key", "changed", "expected"),
     [
-        (b'name = "sample"', b'name = "renamed"'),
-        (b'version = "2"', b'version = "3"'),
-        (b'version = "2"', b'dynamic = ["version"]'),
-        (b"dependencies =", b'dynamic = ["dependencies"]\ndependencies ='),
-        (b'requires-python = ">=3.14"', b""),
-        (b"[project]", b"project = []"),
-        (b'["client[http]"]', b'"client[http]"'),
-        (b'["client[http]"]', b'["client[http]", "client[http]"]'),
+        (b'name = "sample"', b'name = "renamed"', "root_name"),
+        (b'version = "2"', b'version = "3"', "root_version"),
+        (b'version = "2"', b'dynamic = ["version"]', "invalid_text"),
+        (
+            b"dependencies =",
+            b'dynamic = ["dependencies"]\ndependencies =',
+            "dynamic_project",
+        ),
+        (b'requires-python = ">=3.14"', b"", "invalid_text"),
+        (b"[project]", b"project = []", "invalid_table"),
+        (b'["client[http]"]', b'"client[http]"', "invalid_array"),
+        (b'["client[http]"]', b'["client[http]", "client[http]"]', "missing_direct"),
     ],
 )
-def test_manifest_contract(key: bytes, changed: bytes) -> None:
+def test_manifest_contract(key: bytes, changed: bytes, expected: str) -> None:
     """Reject missing, dynamic, malformed or ambiguous declarations."""
     manifest = _PROJECT.replace(key, changed)
     assert manifest != _PROJECT, "Mutation missed manifest"
-    result = admit_python(manifest, _LOCKED, _target())
-    assert result.error, "Invalid input admitted"
-    assert not result.packages, "Partial inventory published"
+    _assert_rejected(manifest, _LOCKED, expected)
 
 
 @pytest.mark.parametrize(
-    "suffix",
+    ("suffix", "expected"),
     [
-        b'[tool.uv.sources]\nclient = {path = "../client"}',
-        b'[dependency-groups]\nDev_Group = ["client"]',
-        b'[dependency-groups]\ndev = [{include-group = "dev"}]',
-        b"[tool]\nx = " + b"[" * 40 + b"]" * 40,
+        (b'[tool.uv.sources]\nclient = {path = "../client"}', "unsupported_uv"),
+        (b'[dependency-groups]\nDev_Group = ["client"]', "group_mismatch"),
+        (b'[dependency-groups]\ndev = [{include-group = "dev"}]', "group_mismatch"),
+        (b"[tool]\nx = " + b"[" * 40 + b"]" * 40, "depth_limit"),
     ],
 )
-def test_unsupported_project(suffix: bytes) -> None:
+def test_unsupported_project(suffix: bytes, expected: str) -> None:
     """Reject source overrides, unsupported groups and deeply nested inputs."""
-    result = admit_python(_PROJECT + suffix, _LOCKED, _target())
-    assert result.error, "Invalid input admitted"
-    assert not result.packages, "Partial inventory published"
+    _assert_rejected(_PROJECT + suffix, _LOCKED, expected)
 
 
 @pytest.mark.parametrize(
-    ("key", "changed"),
+    ("key", "changed", "expected"),
     [
-        (b'requires-python = ">=3.14"', b""),
-        (b"[[package]]", b"[package]"),
-        (b"version = 1", b"unexpected = 1\nversion = 1"),
-        (b'name = "client", extra', b'name = "client", unknown = 1, extra'),
-        (b'[{ name = "transport" }]', b'[{ name = "sample" }]'),
-        (b'[{ name = "transport" }]', b"[false]"),
-        (b'[{ name = "transport" }]', b"{}"),
-        (_PIN, b'registry = "https://../x"'),
-        (_PIN, b'registry = "https://pypi.org/simple", path = "."'),
+        (b'requires-python = ">=3.14"', b"", "python_mismatch"),
+        (b"[[package]]", b"[package]", "invalid_input"),
+        (b"version = 1", b"unexpected = 1\nversion = 1", "unsupported_lock"),
+        (
+            b'name = "client", extra',
+            b'name = "client", unknown = 1, extra',
+            "unsupported_edge",
+        ),
+        (b'[{ name = "transport" }]', b'[{ name = "sample" }]', "local_dependency"),
+        (b'[{ name = "transport" }]', b"[false]", "invalid_table"),
+        (b'[{ name = "transport" }]', b"{}", "invalid_array"),
+        (_PIN, b'registry = "https://../x"', "registry_source"),
+        (
+            _PIN,
+            b'registry = "https://pypi.org/simple", path = "."',
+            "unsupported_source",
+        ),
     ],
 )
-def test_lock_contract(key: bytes, changed: bytes) -> None:
+def test_lock_contract(key: bytes, changed: bytes, expected: str) -> None:
     """Reject unknown structure, ambiguous sources and cycles into the root."""
     lock = _LOCKED.replace(key, changed, 1)
     assert lock != _LOCKED, "Mutation missed lock"
-    result = admit_python(_PROJECT, lock, _target())
-    assert result.error, "Development leaked into runtime"
-    assert not result.packages, "Partial inventory published"
+    _assert_rejected(_PROJECT, lock, expected)
 
 
 def test_empty_runtime() -> None:
@@ -154,7 +167,7 @@ def test_python_marker_disagreement() -> None:
     environment["python_version"] = "3.13"
     environment["python_full_version"] = "3.14.2"
     result = admit_python(_PROJECT, _LOCKED, environment)
-    assert result.error, "Invalid input admitted"
+    assert result.error == "inconsistent_environment", "Conflicting versions ignored"
     assert not result.packages, "Partial inventory published"
 
 
@@ -167,7 +180,7 @@ def test_git_reference_disagreement() -> None:
     )
     source = b'git = "' + url + b"?rev=" + b"d" * 40 + b"#" + commit + b'"'
     result = admit_python(project, _LOCKED.replace(_PIN, source, 1), _target())
-    assert result.error, "Invalid input admitted"
+    assert result.error == "git_source", "Revision mismatch ignored"
     assert not result.packages, "Partial inventory published"
 
 
@@ -185,9 +198,9 @@ def test_metadata_bounds() -> None:
     """Different direct bounds reject even a jointly satisfying version."""
     manifest = _PROJECT.replace(b"client[http]", b"client[http]>=1")
     stale = _LOCKED.replace(b'extras=["http"]', b'extras=["http"], specifier=">=2"')
-    assert not admit_python(manifest, stale.replace(b">=2", b">=1"), _target()).error, (
-        "Matching bounds rejected"
-    )
+    assert (
+        admit_python(manifest, stale.replace(b">=2", b">=1"), _target()).error is None
+    ), "Matching bounds rejected"
     result = admit_python(manifest, stale, _target())
     assert result.error == "metadata_bounds", "Stale bound admitted"
     assert not result.packages, "Partial inventory leaked"
@@ -274,3 +287,53 @@ def test_metadata_failure(replacement: bytes, expected: str) -> None:
     result = admit_python(_PROJECT, altered, _target())
     assert result.error == expected, "Wrong metadata diagnostic"
     assert not result.packages, "Incomplete metadata exposed an inventory"
+
+
+def test_incompatible_python() -> None:
+    """A consistent target below the shared Python floor is inadmissible."""
+    target = _target()
+    target.update(
+        implementation_version="3.13.2",
+        python_version="3.13",
+        python_full_version="3.13.2",
+    )
+    result = admit_python(_PROJECT, _LOCKED, target)
+    assert result.error == "incompatible_python", "Python floor ignored"
+    assert not result.packages, "Incompatible target exposed an inventory"
+
+
+@pytest.mark.parametrize("count", [4096, 4097, 4098])
+def test_package_limit(count: int) -> None:
+    """Count every slot including the editable root and unreachable records."""
+    records = b"".join(
+        b'\n[[package]]\nname="unused-'
+        + str(index).encode()
+        + b'"\nversion="1"\nsource={'
+        + _PIN
+        + b"}\n"
+        for index in range(count - 3)
+    )
+    lock = _LOCKED + records
+    assert lock.count(b"[[package]]") == count, "Wrong number of test records"
+    result = admit_python(_PROJECT, lock, _target())
+    if count == 4096:
+        assert result.error is None, "Exact package budget rejected"
+        assert len(result.packages) == 2, "Unreachable records leaked"
+        return
+    assert result.error == "package_limit", "Package budget ignored"
+    assert not result.packages, "Oversized lock exposed an inventory"
+
+
+@pytest.mark.parametrize("count", [16384, 16385])
+def test_edge_limit(count: int) -> None:
+    """Count the root edge and every optional edge before deduplication."""
+    edges = b",".join([b'{name="transport"}'] * (count - 1))
+    lock = _LOCKED.replace(b'[{ name = "transport" }]', b"[" + edges + b"]")
+    assert lock.count(b'{name="transport"}') + 1 == count, "Wrong edge count"
+    result = admit_python(_PROJECT, lock, _target())
+    if count == 16384:
+        assert result.error is None, "Exact edge budget rejected"
+        assert len(result.packages) == 2, "Repeated edges duplicated packages"
+        return
+    assert result.error == "edge_limit", "Edge budget ignored"
+    assert not result.packages, "Oversized graph exposed an inventory"

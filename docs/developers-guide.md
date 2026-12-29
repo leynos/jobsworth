@@ -390,10 +390,12 @@ composition.
 The `python_profile` entry point binds the static root project, direct
 requirements, groups and explicit marker environment to a supplied lock.
 `python_lock` decodes TOML and validates nodes and edge targets before
-selection. `python_inventory` traverses the resulting in-memory graph once per
-package, group and active extra. Preserve separate direct and transitive
-memberships when adding callers. Use the existing packaging dependency for PEP
-508 markers, version constraints and normalized names.
+selection. It translates source URLs into immutable registry and Git values and
+binds marker predicates to explicit target facts. `python_inventory` traverses
+the resulting in-memory graph once per package, group and active extra.
+Preserve separate direct and transitive memberships when adding callers. Use
+the existing packaging dependency for PEP 508 markers, version constraints and
+normalized names.
 
 Both byte inputs have an 8 MiB limit. The supported profile bounds decoded
 nesting to 32 levels, records to 4,096 and dependency edges to 16,384.

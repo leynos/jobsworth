@@ -1,7 +1,7 @@
 # Match exact policy scopes (3.2.1)
 
 Status IN PROGRESS under owner execution authorization. Branch `roadmap-3.2.1`
-will ultimately stack on task 3.1.2.
+will stack directly on task 3.1.1.
 
 ## Purpose and context
 
@@ -83,8 +83,9 @@ after implementation. No machine checked proof is claimed.
 ## Progress
 
 - [x] 2026-12-29 surveyed requirements and isolated branch.
-- [ ] M1 reviewed plan checkpoint.
-- [ ] M2 implementation and full qualification.
+- [x] M1 reviewed plan checkpoint.
+- [x] M2 pure implementation and local qualification.
+- [ ] Task 2.1.3 occurrence integration and hosted review.
 
 ## Surprises & discoveries
 
@@ -97,15 +98,86 @@ a tri-state result to distinguish missing facts from excluded scope.
 
 ## Outcomes & retrospective
 
-Pending implementation and predecessor integration.
-
+The pure scope plateau is implemented on authority 06898db. Full local gates
+pass with 197 tests. Task 2.1.3 occurrence integration remains pending, so the
+roadmap stays unchecked.
 
 Revision note, 2026-12-29. Both reviewers requested explicit missing-context
-and truth-table semantics. Every evaluation requires known canonical repository,
-target and profile context, including global scope. Omitted optional selectors
-impose no further constraint. Empty explicit selectors are invalid upstream.
-Missing central group definitions are unknown, while malformed definitions
-are invalid upstream. Reasons follow repository, target, profile order.
-Tests exhaust all 27 conjunction triples, plus positive witnesses for each
-scope and mismatch mixed with missing facts. The red test failed with
-ModuleNotFoundError as expected. Plan-only gates passed.
+and truth-table semantics. Every evaluation requires known canonical
+repository, target and profile context, including global scope. Omitted
+optional selectors impose no further constraint. Empty explicit selectors are
+invalid upstream. Missing central group definitions are unknown, while
+malformed definitions are invalid upstream. Reasons follow repository, target,
+profile order. Tests exhaust all 27 conjunction triples, plus positive
+witnesses for each scope and mismatch mixed with missing facts. The red test
+failed with ModuleNotFoundError as expected. Plan-only gates passed.
+
+Revision note, 2026-12-29. Plan checkpoint 42041fc is pushed and tracking
+matches. The first test failed with ModuleNotFoundError, then passed with the
+pure matcher. The schema owner supplied frozen jobsworth.policy.Scope, which
+this module will reuse after integration. Temporary test namespace values will
+be replaced before qualification. Composition consumes ScopeResult with status
+and reasons. Group OR semantics allow a known positive membership to establish
+the repository dimension even if another selected group is absent.
+
+Revision note, 2026-12-29. Forty-one focused tests pass, including the complete
+27-row conjunction table and the behavioural unrelated-repository scenario.
+Scoped lint passes and all three Python files have CodeScene health 10.00.
+Added explicit all-unknown global context and known-group-alternative witnesses
+for the review boundary. Predecessor integration, immutable Scope fixtures,
+full gates, replay and publication remain pending. The roadmap stays unchecked.
+
+Revision note, 2026-12-29. The lead changed the immediate predecessor to 3.1.1
+while cache work is on hold. Preserve the plan checkpoint and replay only this
+branch's changes on the compatible authority implementation. Qualification
+waits for the integrated schema Scope contract. Existing focused receipts
+remain scoped to the prepared draft.
+
+Revision note, 2026-12-29. Integrated published authority 06898db. Recovery
+bundle verified and checkpoint replay range-diff is identical. The concurrent
+developer-guide append conflict retained both complete sections. This published
+predecessor has no concrete Scope value yet. A read-only structural Protocol
+accepts validated selectors, and frozen test values are reconstructed from
+complete ledgers admitted by the actual predecessor codec. The repaired schema
+Scope will satisfy this interface without another concrete domain model. Full
+qualification now targets this integrated candidate.
+
+Revision note, 2026-12-29. Integrated typing and 196 repository tests passed.
+Full lint exposed fixture fields invisible to Vulture. A real-codec bridge
+contract now asserts preservation of target/profile selectors and rejects
+one-selector mutations. The final candidate requires the complete sequential
+suite again. Earlier later-gate receipts are retained only for their actual
+candidate because a runner command continued after lint failure.
+
+Revision note, 2026-12-29. Final source qualification passed 197 tests and all
+Make gates. CodeScene found a complex fixture-construction function. Its
+selector shape now uses an explicit allowed-field set and common filtering,
+removing repeated scope-kind branches. Requalification covers the changed
+helper. A prior unstaged delta receipt named the wrong comparison, so it is
+excluded; acceptance requires the staged candidate from this worktree.
+
+Revision note, 2026-12-29. Integrated7 passes every named Make gate with 197
+tests. CodeScene focused scores all four changed Python files 10.00 and staged
+delta reports no issues. Logs use /tmp/*jobsworth-scopes-integrated-7.out.
+Source counts are 446 Python lines and five feature lines in five code files,
+zero configuration lines and ten guide lines, excluding this plan, within 600
+code and 100 prose limits. Temporal and occurrence matching remain caller
+responsibilities. The partial task boundary is deliberate and disclosed.
+
+Revision note, 2026-12-29. Faithful project-environment SlipCover measured
+1751/1832 lines (95.58 percent), below the 96.04 floor. The branch hook reports
+its known pytest incompatibility, so branch metrics are unverified. Missing
+local authority and invalid codec-bridge tests now exercise actual gaps.
+Verbose multiline assertions were shortened while preserving every predicate
+and failure message, reducing instrumentation artefacts in test source. No
+coverage settings or inherited modules changed. Requalify before commit.
+
+Revision note, 2026-12-29. The repaired candidate passes 199 tests and every
+named Make gate. CodeScene focused remains 10.00 on all four Python files and
+the staged delta is clear. Coverage XML reports 1762/1827 covered lines (96.44
+percent), above the unchanged 96.04 floor. The earlier 95.58 receipt is
+retained as the negative measurement. Branch metrics remain unverified because
+SlipCover reports the pytest hook warning. Logs and XML use
+/tmp/jobsworth-scopes-coverage-integrated-9. Final code uses 451 lines in five
+files, zero configuration lines and ten guide lines. The pure plateau is ready
+for publication above 06898db; full task integration remains pending 2.1.3.

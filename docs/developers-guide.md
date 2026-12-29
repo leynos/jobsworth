@@ -385,10 +385,15 @@ bytes. `ProofCache` wires the private file adapter. The envelope codec is
 `jobsworth/cache_codec.py`. Membership and Git object validation belong to
 `jobsworth/policy_cache.py` and `jobsworth/git_proof_codec.py`.
 
-Hosts can count one event per acquisition using the bounded cache outcomes
-below. Count `published`, `publication-failed` and `miss` as cold reads. Use
-only known mode and diagnostic labels, mapping others to unknown. Never attach
-paths, identities, commits or raw errors to counters.
+The mode query accepts `MembershipServices` for policy admission and document
+membership collection. The default `git_membership` adapter in
+`jobsworth/policy_cache.py` alone requires raw Git object reads.
+
+Hosts can count one event per acquisition using the bounded
+[cache outcomes](users-guide.md#cache-outcomes). Count `published`,
+`publication-failed` and `miss` as cold reads. Use only known mode and
+diagnostic labels, mapping others to unknown. Never attach paths, identities,
+commits or raw errors to counters.
 
 ## Policy interaction verification
 

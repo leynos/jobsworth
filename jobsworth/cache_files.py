@@ -92,7 +92,7 @@ class VerifiedCache:
         self._admit(proof, commit, index)
         return proof
 
-    def store(self, authority: str, index: str, proof: GitProof) -> None:
+    def store(self, authority: str, index: str, proof: AuthorityObjects) -> None:
         """Validate before replacing an entry, e.g. after cold admission.
 
         Raises
@@ -100,6 +100,8 @@ class VerifiedCache:
         ProofError
             Invalid proof or oversized envelope.
         """
+        if not isinstance(proof, GitProof):
+            raise ProofError("unsupported-membership")
         proof.verify()
         self._admit(proof, proof.commit, index)
         value = {

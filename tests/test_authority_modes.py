@@ -16,7 +16,7 @@ from jobsworth.authority_modes import (
     publish_proof,
     query_authority,
 )
-from jobsworth.authority_types import AuthorityError
+from jobsworth.authority_types import AuthorityError, AuthorityObjects
 from jobsworth.cache_files import EnvelopeStorage, VerifiedCache
 from jobsworth.policy_cache import GitProof, ProofError
 
@@ -163,7 +163,7 @@ class TracedCache:
             raise ProofError("fixture-cache-invalid")
         return self.proof if self.state == "warm" else None
 
-    def store(self, authority: str, index: str, proof: GitProof) -> None:
+    def store(self, authority: str, index: str, proof: AuthorityObjects) -> None:
         """Record publication, e.g. a cold success publishes one generation."""
         self.stores += 1
         assert proof == self.proof, "Publish the exact result proof"
@@ -378,3 +378,20 @@ def test_opaque_storage_roundtrip() -> None:
     cache.store(authority, "index.toml", proof)
     assert len(data) == 1, "Exactly one envelope"
     assert cache.load(authority, proof.commit, "index.toml") == proof, "Replayed proof"
+
+
+def test_changed_proof_and_snapshot_never_publish() -> None:
+    """Reject changed object bytes and a separately altered replay expectation."""
+    source, cache, pending = _cold_read()
+    proof = source.proof
+    altered = dataclasses.replace(
+        proof, objects={**proof.objects, proof.commit: ("commit", b"changed")}
+    )
+    damaged = publish_proof(dataclasses.replace(pending, proof=altered), cache)
+    assert damaged.diagnostic == "object-digest", "Reject changed object"
+    expected = dataclasses.replace(pending.expected, documents=())
+    mismatch = publish_proof(dataclasses.replace(pending, expected=expected), cache)
+    assert mismatch.diagnostic == "proof-snapshot-mismatch", "Exact snapshot"
+    assert (damaged.snapshot, mismatch.snapshot, cache.stores) == (None, None, 0), (
+        "No publication"
+    )

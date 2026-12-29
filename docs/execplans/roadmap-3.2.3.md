@@ -451,3 +451,23 @@ measured 4,624 of 4,802 lines (96.29 percent). The pytest hook warning leaves
 branch coverage unverified. Logs use /tmp/*-jobsworth-74-m3.out. The child
 delta remains 955 code and feature lines and 31 non-plan prose lines. No
 configuration changed. Hosted review and remote transport remain outstanding.
+
+Revision note, 2026-12-30. Merge the reviewed parent
+4ab282675413101f6aaf9d6311c13e7a526b41a1 and retain the original child guide
+additions after the parent text. A verified bundle in leased e2e-draft/cache-m4
+preserves the previous child. Review 8203009793 identified that identical index
+bytes concealed mixed revisions. Capture expected index and ledger bytes from
+the disposable repository at A and B independently of the acquisition API. Both
+movement cases initially failed because the index was unchanged. Changing B's
+local permission alongside the grant deletion makes both cases pass. Both
+documents must differ, and both actual snapshots must match their expected
+document maps. The broader per-scenario port trace remains outstanding under
+the current line allowance.
+
+The integrated candidate passes all 461 tests with two workers and private
+memory-backed test inputs. Extracting the expected-document reader cleared the
+initial complexity warning. All five child modules score 10.00. The staged
+delta and sequential Make gates pass, including DF12. SlipCover measured 4,700
+of 4,883 lines (96.25 percent), with branch instrumentation unverified. The
+child contains 977 net code and feature lines and 31 non-plan prose lines.
+Leased e2e-draft/cache-m4 holds the red and green controls and gate receipts.

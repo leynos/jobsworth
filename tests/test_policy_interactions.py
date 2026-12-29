@@ -48,6 +48,17 @@ def test_local_only_retains_local_policy_without_central_reads() -> None:
     ) == {"local:FIRST": ((), ())}, "Local grant must remain available"
 
 
+def _policy_bytes(repository: Path) -> dict[str, bytes]:
+    """Capture expected revision bytes independently of the acquisition port.
+
+    Returns
+    -------
+    dict
+        The fixture's original documents keyed by path, e.g. grants.toml.
+    """
+    return {path: (repository / path).read_bytes() for path in (INDEX, "grants.toml")}
+
+
 @pytest.mark.parametrize(
     "during_read", [False, True], ids=["between-requests", "during-acquisition"]
 )
@@ -57,6 +68,7 @@ def test_branch_movement_and_pin_have_distinct_policy_evidence(
     """Observe live deletion while a pin retains its historical grant and risk."""
     fixture = active_fixture(tmp_path)
     original_commit = fixture.source.resolve("main")
+    expected_a = _policy_bytes(fixture.repository)
     if during_read:
         moving = MovingAuthority(fixture)
         original = acquire_authority(
@@ -72,20 +84,30 @@ def test_branch_movement_and_pin_have_distinct_policy_evidence(
     assert original.snapshot.commit == original_commit, (
         "Provenance must bind revision A"
     )
-    original_digests = tuple(
-        document.digest for document in original.snapshot.documents
-    )
     replacement_commit = (
-        fixture.source.resolve("main") if during_read else fixture.commit(first=False)
+        fixture.source.resolve("main")
+        if during_read
+        else fixture.commit(first=False, allow_local=False)
     )
     assert replacement_commit != original_commit, "Branch movement must be real"
     current = acquire_committed(fixture, replacement_commit)
+    expected_b = _policy_bytes(fixture.repository)
+    assert expected_a[INDEX] != expected_b[INDEX], (
+        "Both revisions need distinct indexes"
+    )
+    assert expected_a["grants.toml"] != expected_b["grants.toml"], "Ledger must change"
+    assert current.snapshot is not None, "Revision B must be available"
+    assert {
+        doc.path: doc.content for doc in original.snapshot.documents
+    } == expected_a, "A must retain its original index and ledger bytes"
+    assert {
+        doc.path: doc.content for doc in current.snapshot.documents
+    } == expected_b, "B must use only replacement document bytes"
     pinned = retained_pin(fixture, original)
     assert not current.revocation_unchecked, "Live must observe current authority"
     assert pinned.snapshot is not None, "A retained pin must contain its snapshot"
-    assert (
-        tuple(document.digest for document in pinned.snapshot.documents)
-        == original_digests
+    assert tuple(document.digest for document in pinned.snapshot.documents) == tuple(
+        document.digest for document in original.snapshot.documents
     ), "Pinned document digests must match A"
     instant = EXPIRY - dt.timedelta(microseconds=1)
     assert set(decisions(original, (), instant)) == {

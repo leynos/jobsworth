@@ -15,11 +15,15 @@ from jobsworth.git_proof_codec import (
     _verify_object_identity,
 )
 
+if typ.TYPE_CHECKING:
+    from jobsworth.authority_types import AuthorityObjects, AuthoritySnapshot
+
 OBJECT_LIMIT = 1024 * 1024
 PROOF_LIMIT = 16 * OBJECT_LIMIT
 MAX_OBJECTS = 512
 
 
+@typ.runtime_checkable
 class ProofObjects(typ.Protocol):
     """Supply bounded raw objects for a policy membership witness."""
 
@@ -86,13 +90,23 @@ class GitProof:
         """
         if ref != self.commit:
             raise ProofError("pin-mismatch")
+        self._check_limits()
+        self._object(self.commit, "commit")
+        return self.commit
+
+    def _check_limits(self) -> None:
+        """Bound aggregate bytes and object count before reading a commit.
+
+        Raises
+        ------
+        ProofError
+            For example, a witness containing too many small blobs.
+        """
         if (
             len(self.objects) > MAX_OBJECTS
             or sum(len(data) for _, data in self.objects.values()) > PROOF_LIMIT
         ):
             raise ProofError("proof-limit")
-        self._object(self.commit, "commit")
-        return self.commit
 
     def read_blob(self, commit: str, path: str, limit: int) -> bytes:
         """Read only a regular blob proven under the exact commit and path.
@@ -138,3 +152,22 @@ def collect_proof(
     for path in paths:
         proof.read_blob(commit, path, OBJECT_LIMIT)
     return proof
+
+
+def git_membership(source: AuthorityObjects, snapshot: AuthoritySnapshot) -> GitProof:
+    """Collect membership for all admitted documents at a fixed commit.
+
+    Returns
+    -------
+    GitProof
+        The Git adapter witness, e.g. for a newly admitted local policy.
+
+    Raises
+    ------
+    ProofError
+        The selected object store cannot provide raw membership evidence.
+    """
+    if not isinstance(source, ProofObjects):
+        raise ProofError("missing-membership-source")
+    paths = tuple(document.path for document in snapshot.documents)
+    return collect_proof(source, snapshot.commit, paths)

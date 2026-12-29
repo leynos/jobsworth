@@ -259,7 +259,7 @@ class MovingAuthority:
             Original bytes from the already selected immutable commit.
         """
         if not self.moved:
-            self.fixture.commit(first=False)
+            self.fixture.commit(first=False, allow_local=False)
             self.moved = True
         return self.fixture.source.read_blob(commit, path, limit)
 

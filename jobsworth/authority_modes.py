@@ -15,21 +15,17 @@ from jobsworth.authority_types import (
     AuthoritySnapshot,
     canonical_path,
 )
-from jobsworth.policy_cache import GitProof, ProofError, ProofObjects, collect_proof
+from jobsworth.policy_cache import ProofError, git_membership
 
 
-class AuthoritySource(AuthorityObjects, ProofObjects, typ.Protocol):
-    """Supply policy blobs and raw membership objects."""
-
-
-class SnapshotCache[Evidence: AuthorityObjects](typ.Protocol):
+class SnapshotCache(typ.Protocol):
     """Store and retrieve independently verified Git membership witnesses."""
 
-    def load(self, authority: str, commit: str, index: str) -> Evidence | None:
+    def load(self, authority: str, commit: str, index: str) -> AuthorityObjects | None:
         """Load a complete proof or return absent, for example on a cold cache."""
         ...
 
-    def store(self, authority: str, index: str, proof: Evidence) -> None:
+    def store(self, authority: str, index: str, proof: AuthorityObjects) -> None:
         """Publish a complete generation, for example after live acquisition."""
         ...
 
@@ -62,7 +58,16 @@ class AuthorityRequest:
     index: str
 
 
+type Collector = cabc.Callable[[AuthorityObjects, AuthoritySnapshot], AuthorityObjects]
 type Admission = cabc.Callable[[AuthorityObjects, str, str], AuthoritySnapshot]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class MembershipServices:
+    """Supply policy admission and membership evidence to the mode service."""
+
+    admit: Admission = acquire_snapshot
+    collect: Collector = git_membership
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -71,15 +76,15 @@ class PendingPublication:
 
     request: AuthorityRequest
     commit: str
-    proof: GitProof
+    proof: AuthorityObjects
     expected: AuthoritySnapshot
     binding: AuthorityRequest
 
 
 def acquire_authority(
     request: AuthorityRequest,
-    source: AuthoritySource,
-    cache: SnapshotCache[GitProof],
+    source: AuthorityObjects,
+    cache: SnapshotCache,
     *,
     admit: Admission = acquire_snapshot,
 ) -> AuthoritySelection:
@@ -90,7 +95,7 @@ def acquire_authority(
     AuthoritySelection
         A verified selection or an incomplete result without central grants.
     """
-    result = query_authority(request, source, cache, admit=admit)
+    result = query_authority(request, source, cache, services=MembershipServices(admit))
     if isinstance(result, PendingPublication):
         return publish_proof(result, cache, admit=admit)
     return result
@@ -123,7 +128,7 @@ def _failure(
 
 def publish_proof(
     pending: PendingPublication,
-    cache: SnapshotCache[GitProof],
+    cache: SnapshotCache,
     *,
     admit: Admission = acquire_snapshot,
 ) -> AuthoritySelection:
@@ -170,10 +175,10 @@ def _check_replay(pending: PendingPublication, snapshot: AuthoritySnapshot) -> N
 
 def query_authority(
     request: AuthorityRequest,
-    source: AuthoritySource,
-    cache: SnapshotCache[GitProof],
+    source: AuthorityObjects,
+    cache: SnapshotCache,
     *,
-    admit: Admission = acquire_snapshot,
+    services: MembershipServices | None = None,
 ) -> AuthoritySelection | PendingPublication:
     """Read without publishing, e.g. return pending evidence on a cache miss.
 
@@ -197,15 +202,17 @@ def query_authority(
         return _failure(mode, None, error, "bypassed")
     if re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", commit) is None:
         return AuthoritySelection(mode, None, diagnostic="full-commit-required")
-    return _read_selected(request, commit, _Membership(source, admit), cache)
+    return _read_selected(
+        request, commit, _Membership(source, services or MembershipServices()), cache
+    )
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class _Membership:
     """Bridge the selected Git source to policy document admission."""
 
-    source: AuthoritySource
-    admit: Admission
+    source: AuthorityObjects
+    services: MembershipServices
 
     def collect(self, request: AuthorityRequest, commit: str) -> PendingPublication:
         """Collect a cold proof, e.g. after a pinned cache miss.
@@ -215,10 +222,10 @@ class _Membership:
         PendingPublication
             Evidence awaiting replay and publication.
         """
-        snapshot = self.admit(_Resolved(self.source, commit), commit, request.index)
-        proof = collect_proof(
-            self.source, commit, tuple(document.path for document in snapshot.documents)
+        snapshot = self.services.admit(
+            _Resolved(self.source, commit), commit, request.index
         )
+        proof = self.services.collect(self.source, snapshot)
         return PendingPublication(request, commit, proof, snapshot, request)
 
 
@@ -226,7 +233,7 @@ def _read_selected(
     request: AuthorityRequest,
     commit: str,
     membership: _Membership,
-    cache: SnapshotCache[GitProof],
+    cache: SnapshotCache,
 ) -> AuthoritySelection | PendingPublication:
     """Check membership at a fixed commit, e.g. a pinned snapshot.
 
@@ -238,7 +245,7 @@ def _read_selected(
     try:
         proof = cache.load(request.authority, commit, request.index)
         if proof is not None:
-            snapshot = membership.admit(proof, commit, request.index)
+            snapshot = membership.services.admit(proof, commit, request.index)
             return AuthoritySelection(
                 request.mode,
                 snapshot,

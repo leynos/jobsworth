@@ -1,7 +1,7 @@
 # Match exact policy scopes (3.2.1)
 
 Status IN PROGRESS under owner execution authorization. Branch `roadmap-3.2.1`
-will ultimately stack on task 3.1.2.
+will stack directly on task 3.1.1.
 
 ## Purpose and context
 
@@ -99,13 +99,34 @@ a tri-state result to distinguish missing facts from excluded scope.
 
 Pending implementation and predecessor integration.
 
-
 Revision note, 2026-12-29. Both reviewers requested explicit missing-context
-and truth-table semantics. Every evaluation requires known canonical repository,
-target and profile context, including global scope. Omitted optional selectors
-impose no further constraint. Empty explicit selectors are invalid upstream.
-Missing central group definitions are unknown, while malformed definitions
-are invalid upstream. Reasons follow repository, target, profile order.
-Tests exhaust all 27 conjunction triples, plus positive witnesses for each
-scope and mismatch mixed with missing facts. The red test failed with
-ModuleNotFoundError as expected. Plan-only gates passed.
+and truth-table semantics. Every evaluation requires known canonical
+repository, target and profile context, including global scope. Omitted
+optional selectors impose no further constraint. Empty explicit selectors are
+invalid upstream. Missing central group definitions are unknown, while
+malformed definitions are invalid upstream. Reasons follow repository, target,
+profile order. Tests exhaust all 27 conjunction triples, plus positive
+witnesses for each scope and mismatch mixed with missing facts. The red test
+failed with ModuleNotFoundError as expected. Plan-only gates passed.
+
+Revision note, 2026-12-29. Plan checkpoint 42041fc is pushed and tracking
+matches. The first test failed with ModuleNotFoundError, then passed with the
+pure matcher. The schema owner supplied frozen jobsworth.policy.Scope, which
+this module will reuse after integration. Temporary test namespace values will
+be replaced before qualification. Composition consumes ScopeResult with status
+and reasons. Group OR semantics allow a known positive membership to establish
+the repository dimension even if another selected group is absent.
+
+Revision note, 2026-12-29. Forty-one focused tests pass, including the complete
+27-row conjunction table and the behavioural unrelated-repository scenario.
+Scoped lint passes and all three Python files have CodeScene health 10.00.
+Added explicit all-unknown global context and known-group-alternative witnesses
+for the review boundary. Predecessor integration, immutable Scope fixtures,
+full gates, replay and publication remain pending. The roadmap stays unchecked.
+
+
+Revision note, 2026-12-29. The lead changed the immediate predecessor to
+3.1.1 while cache work is on hold. Preserve the plan checkpoint and replay
+only this branch's changes on the compatible authority implementation.
+Qualification waits for the integrated schema Scope contract. Existing
+focused receipts remain scoped to the prepared draft.

@@ -1,0 +1,137 @@
+# Evaluate supplied package occurrences (2.1.3)
+
+Status: Partial library milestone only. Owner authorized execution.
+
+## Purpose / big picture
+
+Explain why each exact package grant does or does not apply to a normalized
+occurrence. Preserve the evidence reference and every independent reason so
+that an unavailable grant cannot hide a missing identity.
+
+## Constraints
+
+Keep Python 3.14 and ADR 0001. No I/O, implicit time, policy changes, scanner,
+discovery, CLI, graph predicates, dependency changes or consumer runs. This
+library takes already validated ledgers and normalized facts. The caller owns
+raw report verification and independent coverage. No result here declares an
+audit successful.
+
+## Tolerances (exception triggers)
+
+Escalate beyond 1,200 net code lines, 12 non-plan files, any change to a public
+predecessor contract or new dependency. Stop on unclear trust semantics.
+
+## Risks
+
+A composition result alone loses the target it was evaluated against. Compose
+inside the evaluator using the occurrence's own context. Carry local repository
+identity from policy authority independently. Reject missing or blank evidence
+even for global grants. Keep the explicit evaluation instant valid with zero
+ledgers. Never infer a missing selector from a grant.
+
+## Progress
+
+- [x] 2026-12-29 22:38 UTC. Check predecessor and reusable domain functions.
+- [ ] Checkpoint the challenged plan.
+- [ ] Implement and qualify the library and documentation.
+
+## Surprises & discoveries
+
+The referenced repository layout guide is absent. The developers' guide
+documents composition and lifecycle boundaries.
+
+## Decision log
+
+Use one immutable package occurrence and a separate policy input. Preserve each
+original composition entry alongside lifecycle and selector failures. This
+gives 2.2.2 the owner, expiry and removal criteria without a second evaluation.
+
+## Outcomes & retrospective
+
+Pending. Keep 2.1.3 open until upstream binding and command integration exist.
+
+## Conformance basis
+
+Base cb6e745 on #74 includes 1.2.2 and 3.2 composition. Roadmap 2.1.3 also
+requires 2.1.2, which remains missing. The parallel #70 exit aggregation is
+independent. Follow design sections 3, 4 and 7, ADR 0001, and terms of
+reference G1 to G4.
+
+## Verification plan
+
+Assume immutable validated ledgers, canonical supplied identities and trusted
+scope and authority inputs. The result retains one assessment per qualified ID,
+because composition rejects duplicates and sorts once and the evaluator maps
+its entries without filtering. No matching entry means no acceptance. For each
+entry require complete occurrence facts, complete report SHA-256 and JSON
+pointer, matched scope, enabled composition, eligible lifecycle, package
+subject, identical advisory, ecosystem, name and resolved source, and literal
+version membership. Each failed predicate contributes a stable reason. Missing
+facts stay visible even when the policy is empty. A missing scope fact cannot
+authorize the affected grant. Other grants remain independently explainable.
+Composition order and explicit time make replay deterministic.
+
+Use pytest and pytest-bdd with synthetic ledgers, Hypothesis permutations and
+one-field counterexamples. Exercise overlapping and withdrawn grants, inactive
+states, exact expiry, empty policy, missing source, malformed pointers, changed
+targets, local denial and unknown scope. Demonstrate a guard removal fails the
+corresponding test. Check original input equality and stable ordering.
+
+## Milestones and plateaus
+
+First gate and publish the plan checkpoint. Then implement the pure package
+library, tests and guide updates as one independently reviewable milestone.
+Leave CLI, exit aggregation and native binding for integration.
+
+## Concrete steps
+
+From this worktree run make fmt, make check-fmt, make lint, make typecheck,
+make test PYTEST_XDIST_WORKERS=6, make audit, make markdownlint and make nixie
+sequentially. Use private memory-backed test inputs and logged gates. Check
+line coverage, raw DF12 and CodeScene delta. Gate docs-only checkpoints with
+formatting, Markdown and Mermaid. Record measured results before push.
+
+## Recovery
+
+Revert only this branch's milestone if needed. No persistent data or authority
+state changes. Preserve failed receipts and rerun affected gates after fixes.
+
+## Team review and executable acceptance
+
+The Wyvern review confirmed the missing 2.1.2 boundary. This milestone uses
+synthetic contract fixtures only. Task 2.1.3 requires the audit command,
+retained native evidence and separate coverage and findings exits. Do not check
+it off here.
+
+Expose additive jobsworth.package_evaluation.evaluate_package taking one
+PackageOccurrence, one PackagePolicy and one aware instant. Return a
+PackageDecision with one GrantAssessment per original qualified entry. Preserve
+the occurrence's canonical repository, target_path, profile, advisory,
+ecosystem, name, version and source, plus report_digest and pointer. The digest
+needs a sha256 prefix, colon and 64 lowercase hex characters. Use a nonempty
+JSON pointer with valid escapes. Malformed references or absent identity
+produce evidence gaps independent of grant reasons. Invalid ledger syntax and
+noncanonical identity admission belong upstream. Bind trusted local repository,
+groups and guardrails separately from the occurrence. Never claim these
+synthetic facts came from an authenticated report.
+
+Start with a missing-module import failure. After implementation run
+`uv run --locked pytest tests/test_package_evaluation.py
+tests/test_package_behaviour.py`
+from the worktree root. Require zero failures and no skips. The proposed
+tests/features/package_evaluation.feature scenario is "Only the surviving exact
+grant accepts". Given two exact central grants, when local policy withdraws
+one, then both remain visible and only the survivor matches. Assert count and
+sorted IDs for zero, one and several ledgers, denied local entries and a
+permutation of overlapping entries. Exercise complete and incomplete evidence
+with both empty and active policy.
+
+Run test_guard_matrix for a positive witness and single changes to source,
+version, scope, expiry, digest and withdrawal. In disposable copies remove each
+corresponding check separately. Require a failed acceptance assertion on the
+changed case, verify module origin and record the failures under leased
+evidence. Discard only the copies, verify unchanged primary hashes and never
+count import errors as detected mutations. Require line coverage at least
+96.04%. Use git diff --numstat cb6e745 after staging to count additions minus
+deletions in Python and feature files. Allow 300 non-plan documentation lines
+and zero configuration changes.

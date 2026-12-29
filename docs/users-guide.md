@@ -177,3 +177,13 @@ exact expiry instant it becomes ineligible. Draft and withdrawn records never
 become eligible. Lifecycle evaluation retains every failed condition in
 deterministic order. Eligibility still requires complete evidence and exact
 occurrence matching in the audit evaluator.
+
+## Composition semantics
+
+Local and central exceptions combine additively. Overlapping grants retain
+separate identities and review metadata. A local withdrawal names one central
+grant using its namespace and ID. It leaves other grants visible. Central
+permission can disable local exceptions while retaining their submitted records
+for explanation. Lifetime ceilings, when explicitly configured by policy
+owners, use exact instants without rounding. These library semantics are
+implemented independently of the pending scanner and audit command integration.

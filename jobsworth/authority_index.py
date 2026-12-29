@@ -7,9 +7,16 @@ canonical_path keep this validation aligned with object acquisition.
 
 import re
 import tomllib
+import typing as typ
 
 from jobsworth import policy_values as fields
-from jobsworth.authority_types import MAX_LEDGERS, AuthorityError, canonical_path
+from jobsworth.authority_types import (
+    MAX_LEDGERS,
+    AuthorityError,
+    AuthoritySnapshot,
+    canonical_path,
+)
+from jobsworth.policy_composition import Guardrails
 
 
 def _decode(content: bytes) -> dict[str, object]:
@@ -131,8 +138,13 @@ def _members(value: object) -> tuple[str, ...]:
     return tuple(sorted(members))
 
 
-def _guardrails(value: object) -> None:
+def _guardrails(value: object) -> Guardrails:
     """Validate explicitly configured central guardrails.
+
+    Returns
+    -------
+    Guardrails
+        Exact authority controls with no policy defaults.
 
     Raises
     ------
@@ -152,3 +164,38 @@ def _guardrails(value: object) -> None:
             raise AuthorityError("guardrail-lifetime")
         if lifetime <= 0:
             raise AuthorityError("guardrail-lifetime")
+
+    return Guardrails(
+        allow_local_exceptions=guardrails["allow_local_exceptions"],
+        max_exception_days=typ.cast("int", guardrails["max_exception_days"]),
+        max_local_exception_days=typ.cast(
+            "int", guardrails["max_local_exception_days"]
+        ),
+    )
+
+
+def snapshot_guardrails(snapshot: AuthoritySnapshot) -> Guardrails:
+    """Read exact guardrails from an acquired snapshot's original index bytes.
+
+    For example, an authority that disables local exceptions produces
+    ``Guardrails(allow_local_exceptions=False, ...)``. Snapshot acquisition
+    establishes index provenance and full validation before this conversion.
+    The index codec remains the sole owner of its TOML interpretation.
+
+    Returns
+    -------
+    Guardrails
+        Explicit permission and both literal lifetime limits.
+
+    Raises
+    ------
+    AuthorityError
+        If original index bytes or required guardrails are unavailable or invalid.
+    """
+    if not snapshot.documents:
+        raise AuthorityError("snapshot-index-missing")
+    data = _decode(snapshot.documents[0].content)
+    try:
+        return _guardrails(data.get("guardrails"))
+    except fields.InvalidDocumentError:
+        raise AuthorityError("invalid-index") from None

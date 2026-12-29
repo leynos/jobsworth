@@ -93,7 +93,8 @@ timestamps and exact timedelta comparisons. A cap applies to central grants or
 local grants according to its named field. Equal duration meets the cap, and
 one microsecond beyond fails it. None means no configured ceiling. The local
 permission is an explicit boolean, with false disabling only local grants.
-Wrong types and nonpositive caps fail input validation. These mechanics do not
+Wrong types and nonpositive caps fail input validation. Positive caps retain
+arbitrary integer precision, matching admitted authority controls. These mechanics do not
 ratify the proposed policy values. Do not invent a clock abstraction. CPython
 immutable tuple and dataclass semantics are runtime assumptions. No formal
 proof is claimed.
@@ -109,7 +110,7 @@ Feature: Compose reviewed policy grants
 ```
 
 Run focused pytest before production changes to observe the expected missing
-module or failing behavior, then rerun after implementation. A scrutineer runs
+module or failing behaviour, then rerun after implementation. A scrutineer runs
 make fmt, make check-fmt, make lint, make typecheck, make test, make audit,
 make markdownlint and make nixie sequentially. Preserve logs in /tmp and
 durable receipts in the leased marathon evidence directory. Run CodeScene
@@ -119,8 +120,9 @@ candidate.
 ## Progress
 
 - [x] 2026-12-29 selected task and parent requirements reconciled.
-- [ ] Expert review and predecessor API reconciliation.
-- [ ] M1 plan checkpoint gated and pushed.
+- [x] Expert reviews and provisional API reconciliation.
+- [ ] Final predecessor integration.
+- [x] M1 plan checkpoint gated and pushed as dfceff0.
 - [ ] M2 red evidence, implementation, independent verification and publication.
 
 ## Surprises & discoveries
@@ -152,3 +154,88 @@ duplicate grant models. compose_policy accepts tuples of central and local
 Ledger values, ScopeContext, central group facts and explicit Guardrails.
 CompositionEntry retains its full grant, qualified ID, origin, scope result and
 all disabling reasons. It does not evaluate current time or lifecycle.
+
+Revision note, 2026-12-29. The missing composition module established the red
+stage. Fourteen focused tests pass against temporary predecessor package paths,
+covering overlaps, exact withdrawals, disabled locals, duplicate identities and
+explicit lifetime boundaries. This is provisional evidence, with final
+integration and full gates still pending.
+
+Revision note, 2026-12-29. Focused red evidence is a missing module. Initial 14
+examples passed using provisional predecessor package paths. Composition
+context now bundles scope context, groups and explicit guardrails to keep a
+small public function. Added BDD and independent set/permutation properties. No
+scanner integration acceptance or roadmap completion is claimed.
+
+Revision note, 2026-12-29. Provisional focused tests pass 61 cases against the
+actual in-progress schema and scope modules. CodeScene reports 10.00 on all
+five Python files. A scratch-only mutant that ignored every withdrawal failed
+the exact per-entry disposition witness for the intended reason. The repository
+source was untouched by the mutation experiment. Logs are
+/tmp/test-jobsworth-3.2.2-focus4.out and /tmp/mutation-jobsworth-3.2.2.out.
+Scoped lint and final integration remain pending.
+
+Revision note, 2026-12-29. Scoped full lint and format checks now pass.
+Independent stable-source review found no semantic or non-vacuity defect.
+Source and tests total 701 code lines across six files, with 24 documentation
+lines across two files and zero configuration changes. Added four explicit
+offset-equivalent lifetime boundary cases before final integration gates. The
+schema/scopes implementation commits remain the actual integration
+prerequisites. Formal review does not block this work.
+
+Revision note, 2026-12-29. The final provisional test suite passes 65 cases,
+including the offset-equivalent cap boundaries. Format, Markdown, spelling and
+Mermaid gates pass. Durable copies of focused receipts are in the leased
+marathon composition-receipts directory. No final candidate or completion claim
+is made until typed-schema and scope integration followed by all gates.
+
+Revision note, 2026-12-29. Replayed the plan onto published scope 80a9d54. The
+sole plan conflict discarded the already-integrated formatting repair to the
+predecessor plan and retained its full completed progress. Range-diff records
+only that dropped formatting patch. A verified bundle and full patch plus
+retained stash preserve the old checkpoint and unpublished work. Guide append
+conflicts retain every upstream and composition section. Typed schema models
+remain the actual final qualification dependency.
+
+Revision note, 2026-12-29. Exact isolated composition collection has 34 tests;
+the earlier provisional 61/65 counts included unintended modules and are
+superseded for this task. All 34 composition cases pass with the real scope
+module. The shared fixture and context builders now live in composition_support
+to eliminate actual repetition. The redundant availability convenience property
+was removed; callers use the retained reasons. No behaviour or cases were
+dropped. The duplication gate still requires requalification after this change.
+
+Revision note, 2026-12-29. Scoped qualification on scope 80a9d54 now passes
+format checks, full lint including duplication, and all 34 isolated composition
+tests. Shared immutable LOCAL_LEDGER removes repeated local grant setup; no
+exceptions or thresholds changed. The withdrawal-ignore mutant is still
+rejected after this refactor. Logs use integrated-6 and newbase suffixes.
+Only final typed-schema integration and whole-candidate gates remain.
+
+Revision note, 2026-12-29. Public snapshot-to-composition integration was
+missing because authority validation discarded its guardrail result. The
+existing authority index codec now returns the pure Guardrails value and
+exposes snapshot_guardrails for original acquired index bytes. Composition
+never decodes TOML. Imports point from the authority adapter into the domain;
+the domain imports neither authority acquisition nor the index codec, so no
+cycle is introduced. Focused cases cover literal denial, both exact limits,
+missing/malformed controls and empty snapshot evidence. No second interpretation
+of index TOML was added. One inherited code file changes, reaching eight code
+files within the approved limit.
+
+Revision note, 2026-12-29. The snapshot path exposed an invented upper limit in
+composition, although authority accepts every positive integer cap. Removed
+that limit. Lifetime comparison now compares integer duration components with
+(limit_days, 0, 0), retaining exact microseconds without timedelta-constructor
+overflow. A huge-cap witness and existing equality/one-microsecond cases cover
+this representation relation. No gates or commit run on this unintegrated
+revision under the lead's current instruction.
+
+Revision note, 2026-12-29. The lead authorized focused replay of the public
+snapshot path before full integration. All 40 isolated composition cases pass,
+including original false/true permission, exact literal caps, malformed and
+missing controls, empty snapshot evidence and a 10**80-day cap. Source hashes
+were identical before and after the run. The existing central/local equality
+and one-microsecond-over-cap cases pass with the integer comparison. Receipt is
+/tmp/test-jobsworth-3.2.2-snapshot-controls.out. Whole-candidate gates and commit
+remain deferred until actual prerequisite integration.

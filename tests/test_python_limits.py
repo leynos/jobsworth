@@ -1,4 +1,8 @@
-"""Probe the failure boundaries of a single-root uv profile."""
+"""Probe the failure boundaries of a single-root uv profile.
+
+Pass altered manifest and lock bytes to python_profile.admit_python to
+check exact diagnostics, atomic rejection and inclusive resource limits.
+"""
 
 import pytest
 from packaging.markers import Environment
@@ -111,6 +115,7 @@ def test_manifest_contract(key: bytes, changed: bytes, expected: str) -> None:
 @pytest.mark.parametrize(
     ("suffix", "expected"),
     [
+        (b'[project.optional-dependencies]\ndb = ["transport"]', "root_extras"),
         (b'[tool.uv.sources]\nclient = {path = "../client"}', "unsupported_uv"),
         (b'[dependency-groups]\nDev_Group = ["client"]', "group_mismatch"),
         (b'[dependency-groups]\ndev = [{include-group = "dev"}]', "group_mismatch"),
@@ -127,6 +132,21 @@ def test_unsupported_project(suffix: bytes, expected: str) -> None:
     [
         (b'requires-python = ">=3.14"', b"", "python_mismatch"),
         (b"[[package]]", b"[package]", "invalid_input"),
+        (
+            b'name = "transport"\nversion',
+            b'name = "transport"\nunknown = 1\nversion',
+            "unsupported_record",
+        ),
+        (
+            b"[package.optional-dependencies]",
+            b"[package.dev-dependencies]\ndev = []\n[package.optional-dependencies]",
+            "nested_groups",
+        ),
+        (
+            b'{ name = "client", extra = ["http"] }',
+            b'{ name = "client", extra = ["http"] }, { name = "client" }',
+            "duplicate_edge",
+        ),
         (b"version = 1", b"unexpected = 1\nversion = 1", "unsupported_lock"),
         (
             b'name = "client", extra',
@@ -337,3 +357,16 @@ def test_edge_limit(count: int) -> None:
         return
     assert result.error == "edge_limit", "Edge budget ignored"
     assert not result.packages, "Oversized graph exposed an inventory"
+
+
+@pytest.mark.parametrize("roots", [0, 2])
+def test_root_cardinality(roots: int) -> None:
+    """The editable root must be unique even when other packages are valid."""
+    header, separator, body = _LOCKED.partition(b"[[package]]")
+    root, _, rest = body.partition(separator)
+    records = b""
+    if roots:
+        records = separator + root + separator + root.replace(b'"sample"', b'"second"')
+    lock = header + records + separator + rest
+    assert lock.count(b'editable = "."') == roots, "Unexpected root count"
+    _assert_rejected(_PROJECT, lock, "missing_or_multiple_roots")

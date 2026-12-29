@@ -52,11 +52,16 @@ Git identity and explicit marker values. Reject unsupported workspace shapes,
 multiple candidates for one canonical name, unbound local dependencies and
 unknown groups. Separate decoding supplied bytes from pure graph selection.
 Record input digests independently of group selection. Do not claim wheel
-availability or lock regeneration equivalence.
+availability or lock regeneration equivalence. Reject set-valued marker
+variables during decoding before any group selection.
 
 ## Outcomes & retrospective
 
-Ghillie replay and 61 focused cases passed. See the final receipts below.
+Revisions 4–9 bind root metadata, bound traversal work, separate typed sources
+and marker predicates, and reject unsupported marker variables. Ghillie replay
+and seven original mutation controls remained unchanged. The guard follow-up
+passed 100 focused cases and 549 repository tests. SlipCover measured 5,273 of
+5,479 lines (96.24 percent). Branch coverage remains unverified.
 
 ## Context and orientation
 
@@ -302,3 +307,31 @@ unverified because of the pytest hook warning. Both Pylint passes scored
 10.00/10. Staged CodeScene delta found no issues. The 1,514 code and feature
 lines, 70 guide lines and ten non-plan files remain within tolerance. Logs use
 /tmp/uv221-marker- and leased evidence uv221-marker.
+
+## Revision 10. Guard review
+
+The saved testing assessment referenced 12ca988. The updated 7cac41a assessment
+passed testing, but deleting each of seven admission guards in isolation left
+all 92 focused tests passing. Add eight targeted examples to the existing
+tables, including both absent and multiple project roots. Preserve exact
+diagnostics and atomic rejection. Expand module documentation and reconcile the
+outcome summary with the latest receipts.
+
+## Revision 11. Guard qualification
+
+The public admission tests now distinguish nested groups, noncanonical
+partitions, unknown record fields, duplicate direct edges, root extras, missing
+group metadata and missing or multiple editable roots. Each case requires its
+exact rejection code and an empty package list. Repeating the seven isolated
+guard deletions with verified import paths detected all seven. Six caused one
+failure each and the root guard caused two. The unmodified 100 focused cases
+passed. The production syntax trees were identical after removing module
+docstrings.
+
+All eight Make gates passed. Both full runs passed 549 tests. The pytest hook
+warning precludes a branch coverage claim. DF12 scored 10.00/10 and the staged
+CodeScene delta is clear. Ghillie replay retained the original four inventories
+and all eleven negative outcomes. The branch uses 1,572 code and feature lines
+and 71 guide lines across ten non-plan files. Logs use /tmp/uv221-guards- and
+leased evidence uv221-guards. Hosted checks on this revision and audit
+integration remain pending.

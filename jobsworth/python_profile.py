@@ -1,4 +1,9 @@
-"""Admit explicit Python profile inputs without environment resolution."""
+"""Admit explicit Python profile inputs without environment resolution.
+
+The public admit_python entry point binds a static manifest and explicit
+marker environment to records decoded by python_lock. It calls
+python_inventory.select only after direct declarations agree.
+"""
 
 import dataclasses as dc
 import hashlib

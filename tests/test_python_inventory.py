@@ -1,4 +1,8 @@
-"""Test typed inventory traversal without a lock or package parser."""
+"""Test typed inventory traversal without a lock or package parser.
+
+Construct typed nodes and predicates directly to check python_inventory.select
+without depending on manifest parsing or the caller's platform.
+"""
 
 from jobsworth.python_inventory import Edge, GitSource, Node, RegistrySource, select
 

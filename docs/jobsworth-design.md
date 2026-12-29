@@ -340,8 +340,9 @@ These checks validate selectors without claiming scanner or source coverage.
 
 An independent admission function accepts supplied manifest and lock bytes, a
 complete marker environment and explicit groups. The TOML adapter binds direct
-requirements to unique source-qualified identities before selection. The pure
-selector tracks visited package, group and extra combinations. This preserves
-overlap and terminates on cycles. Only a complete traversal can publish an
-inventory. Permission to accept a finding never derives from inventory
-membership. Scanner reconciliation remains pending.
+requirements to unique source-qualified identities before selection. The
+adapter rejects set-valued marker variables during decoding, including on
+unselected edges. The pure selector tracks visited package, group and extra
+combinations. This preserves overlap and terminates on cycles. Only a complete
+traversal can publish an inventory. Permission to accept a finding never
+derives from inventory membership. Scanner reconciliation remains pending.

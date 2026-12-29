@@ -1,4 +1,9 @@
-"""Decode the supported bounded uv lock format into unique package nodes."""
+"""Decode the supported bounded uv lock format into unique package nodes.
+
+Translate TOML into python_inventory nodes, bound predicates and typed
+sources. The python_profile entry point uses this adapter and its require
+helper to reject unsupported input before selection.
+"""
 
 import io
 import re

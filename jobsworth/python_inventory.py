@@ -1,4 +1,9 @@
-"""Select finite Python dependency graphs without consulting the host."""
+"""Select finite Python dependency graphs without consulting the host.
+
+The Source types GitSource and RegistrySource identify resolved dependencies.
+The lock adapter builds Node and Edge values, and python_profile calls select
+to compute group memberships without reading the host environment.
+"""
 
 import dataclasses as dc
 import typing as typ

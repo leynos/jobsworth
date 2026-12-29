@@ -1,4 +1,8 @@
-"""Exercise Python admission at the byte boundary and against a closure oracle."""
+"""Exercise Python admission at the byte boundary and against a closure oracle.
+
+Compare python_profile.admit_python with a fixed-point oracle and check
+group isolation, marker applicability, source identity and deterministic replay.
+"""
 
 import hashlib
 import typing as typ
@@ -186,6 +190,8 @@ def test_platform_marker() -> None:
         (b'["db"]', b"[]", "extras_mismatch"),
         (b'["db"]', b"[false]", "invalid_text"),
         (b"dev = [", b"other = [", "group_mismatch"),
+        (b"dev=[", b"other=[", "metadata_groups"),
+        (b"dev = [", b"Dev_Group = [", "noncanonical_partition"),
         (_REGISTRY.encode(), b'editable = "local"', "unsupported_source"),
         (_REGISTRY.encode(), b'git = "https://example.com/tool#main"', "git_source"),
         (_REGISTRY.encode(), b'path = "local"', "unsupported_source"),

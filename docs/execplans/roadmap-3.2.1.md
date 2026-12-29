@@ -99,13 +99,12 @@ a tri-state result to distinguish missing facts from excluded scope.
 
 Pending implementation and predecessor integration.
 
-
 Revision note, 2026-12-29. Both reviewers requested explicit missing-context
-and truth-table semantics. Every evaluation requires known canonical repository,
-target and profile context, including global scope. Omitted optional selectors
-impose no further constraint. Empty explicit selectors are invalid upstream.
-Missing central group definitions are unknown, while malformed definitions
-are invalid upstream. Reasons follow repository, target, profile order.
-Tests exhaust all 27 conjunction triples, plus positive witnesses for each
-scope and mismatch mixed with missing facts. The red test failed with
-ModuleNotFoundError as expected. Plan-only gates passed.
+and truth-table semantics. Every evaluation requires known canonical
+repository, target and profile context, including global scope. Omitted
+optional selectors impose no further constraint. Empty explicit selectors are
+invalid upstream. Missing central group definitions are unknown, while
+malformed definitions are invalid upstream. Reasons follow repository, target,
+profile order. Tests exhaust all 27 conjunction triples, plus positive
+witnesses for each scope and mismatch mixed with missing facts. The red test
+failed with ModuleNotFoundError as expected. Plan-only gates passed.

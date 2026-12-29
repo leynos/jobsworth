@@ -138,3 +138,30 @@ def test_calendar_oracle_leap_centuries(year: int, expected_days: int) -> None:
     assert _integer_microseconds(after) - _integer_microseconds(before) == (
         expected_days * 86400 * 1000000
     ), "century leap rules must preserve the correct number of calendar days"
+
+
+@pytest.mark.parametrize(
+    "failure",
+    ["draft", "withdrawn", "created_after_review", "review_in_future", "expired"],
+)
+@given(offset=st.integers(-1000000, 1000000), gap=st.integers(1, 1000))
+def test_constructed_ineligible_witnesses(failure: str, offset: int, gap: int) -> None:
+    """Construct each false conjunct without filtering generated examples."""
+    start = EPOCH + dt.timedelta(microseconds=offset)
+    after = start + dt.timedelta(microseconds=gap)
+    cases = {
+        "draft": ("draft", start, start, start, after),
+        "withdrawn": ("withdrawn", start, start, start, after),
+        "created_after_review": ("active", after, start, start, after),
+        "review_in_future": ("active", start, after, start, after),
+        "expired": ("active", start, start, after, after),
+    }
+    case = cases[failure]
+    times = LifecycleTimes(case[0], case[1], case[2], case[4])
+    result = evaluate_lifecycle(times, case[3])
+    event(f"failure={failure}")
+    assert result.reasons == (failure,), "each constructed class isolates one failure"
+    assert not result.is_eligible, "constructed ineligible witnesses cannot authorize"
+    assert result == evaluate_lifecycle(times, case[3]), (
+        "repeating identical lifecycle inputs must preserve the complete result"
+    )

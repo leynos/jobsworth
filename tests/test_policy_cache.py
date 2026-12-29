@@ -216,3 +216,57 @@ def test_exact_tree_membership_preserves_generated_blob(
     proof.objects[blob_id] = ("blob", content + b"changed")
     with pytest.raises(ProofError, match="object-digest"):
         proof.read_blob(commit_id, "policy.toml", 1048576)
+
+
+@pytest.mark.parametrize("width", [20, 32])
+@given(
+    names=st.lists(
+        st.from_regex(rb"[a-z][a-z0-9]{0,8}", fullmatch=True),
+        min_size=1,
+        max_size=6,
+        unique=True,
+    ),
+    raw=st.binary(min_size=32, max_size=32),
+)
+def test_generated_tree_frames(width: int, names: list[bytes], raw: bytes) -> None:
+    """Exact framing preserves every entry and rejects even one missing byte."""
+    from jobsworth.git_proof_codec import _entries
+
+    ids = {name: bytes([index]) + raw[1:width] for index, name in enumerate(names)}
+    data = b"".join(b"100644 " + name + b"\0" + oid for name, oid in ids.items())
+    expected = {name: (b"100644", oid.hex()) for name, oid in ids.items()}
+    assert _entries(data, width) == expected, "Preserve exact name and object width"
+    for broken in (data[:-1], data + b"100644 extra", data + data):
+        with pytest.raises(ProofError, match="invalid-tree"):
+            _entries(broken, width)
+
+
+def test_mode_service_accepts_document_only_membership() -> None:
+    """Injected membership can collect admitted documents without raw Git reads."""
+    from jobsworth.authority import acquire_snapshot
+    from jobsworth.authority_modes import (
+        AuthorityRequest,
+        MembershipServices,
+        PendingPublication,
+        _Resolved,
+        query_authority,
+    )
+    from jobsworth.cache_files import EnvelopeStorage, VerifiedCache
+
+    proof = make_central_authority_proof()
+    source = _Resolved(proof, proof.commit)
+    request = AuthorityRequest(
+        "pinned", "github.com/example/policy", proof.commit, "index.toml"
+    )
+    data: dict[str, bytes] = {}
+    cache = VerifiedCache(EnvelopeStorage(data.get, data.__setitem__), acquire_snapshot)
+    missing = query_authority(request, source, cache)
+    assert not isinstance(missing, PendingPublication), "Raw Git is unavailable"
+    assert missing.diagnostic == "missing-membership-source", "No implicit evidence"
+    services = MembershipServices(collect=lambda documents, _snapshot: documents)
+    selected = query_authority(request, source, cache, services=services)
+    assert isinstance(selected, PendingPublication), "Injected adapter selected"
+    assert selected.proof is source, "Opaque document source"
+    with pytest.raises(ProofError, match="unsupported-membership"):
+        cache.store(request.authority, request.index, source)
+    assert not data, "Git storage rejects an unsupported witness"

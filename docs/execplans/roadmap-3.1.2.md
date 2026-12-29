@@ -1300,3 +1300,31 @@ this source. This is a compatibility replay, not hosted qualification of a
 child merge. Receipts are in the leased marathon-5037 evidence directory under
 cache-m3 and in `/tmp/*-jobsworth-cache-m3-r3.out`. No remote-live claim is
 made.
+
+### M3 reassessment repairs
+
+Following the review of `c04ceee1253fbd7d3552f98449ee16209762ba27`, the mode
+query now receives document-only authority sources and an injectable
+`MembershipServices` value. The default collector in the Git adapter alone
+requires raw objects. An independent document-only fixture proves that the
+query can use an injected collector without raw reads and that Git storage
+rejects an unsupported witness without writing. The developers' guide links to
+the cache labels.
+
+Pending-proof tests changed commit bytes and separately changed the expected
+snapshot. Both withheld grants and made zero stores. Generated trees with one
+to six entries exercise complete framing, truncation, missing terminators and
+repeated entries at both supported identifier widths. No new runtime defect is
+claimed. CodeScene flagged aggregate complexity on the first pass. Extracting
+the proof size and count guard cleared the staged delta.
+
+The final candidate passed all nine Make gates with 431 tests. SlipCover XML
+records 4,199 of 4,347 lines overall (96.60%). Branch instrumentation remains
+unverified. Total change against the composition parent is 2,153 net code lines
+and 129 guide lines in 12 non-plan files. No configuration changed. The wheel
+SHA-256 is `b3adc0680f22d5931505992fdf399034392a98a6d462c0699eb80910a02d1931`.
+The hash-locked installation matched all 23 modules, passed the dependency
+check and CLI help, and replayed the draft-removal case. All 30 additional
+tests from `b3b72c43c5b6b54a62912d0decd8fe5317706a9e` passed against this
+source. The leased evidence subdirectory is `cache-m4`. Remote transport is
+still unqualified.

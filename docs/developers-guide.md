@@ -196,10 +196,14 @@ installed wheel requires Python 3.14, Cyclopts, Packaging and semantic-version.
 Version admission delegates to those established parsers.
 
 Policy tests combine exact diagnostic assertions, generated independent
-selector oracles, executable valid/invalid BDD scenarios and an offline wheel
-installation. Qualified `@bdd.given`, `@bdd.when` and `@bdd.then` decorators
-register runtime steps. Existing Vulture decorator registrations cover these
-entry points without excluding their bodies or unrelated helpers.
+selector oracles, executable valid/invalid BDD scenarios and an installed
+wheel. Its fixture explicitly provisions exported, locked runtime requirements
+with hash verification. The built wheel then installs offline without fetching
+dependencies, and `uv pip check` verifies its metadata against the installed
+set. Installed CLI scenarios run outside the checkout. Qualified `@bdd.given`,
+`@bdd.when` and `@bdd.then` decorators register runtime steps. Existing Vulture
+decorator registrations cover these entry points without excluding their bodies
+or unrelated helpers.
 
 Policy field validators share `matching_text` for complete lexical grammars.
 Only implementation-owned expressions enter this helper. Policy documents

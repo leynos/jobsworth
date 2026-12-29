@@ -1,8 +1,9 @@
 # Implement strict policy document validation (1.2.1)
 
-Status is IN PROGRESS for review repairs under the owner's standing execution
-authorization. The lead owns hosted qualification and the remaining PR
-lifecycle. Branch is `roadmap-1.2.1`. Roadmap task is 1.2.1.
+Status is COMPLETE for local hosted-qualification repairs under the owner's
+standing execution authorization. The lead owns the remaining hosted
+qualification and PR lifecycle. Branch is `roadmap-1.2.1`. Roadmap task is
+1.2.1.
 
 ## Purpose and context
 
@@ -121,7 +122,7 @@ Task 1.2.1 implements strict structural validation, static safe diagnostics,
 cross-document qualified-ID uniqueness and the installed Cyclopts command.
 Temporal eligibility remains assigned to 1.2.2. Source validation is pure and
 the CLI performs filesystem reads at its adapter boundary. The review repair
-uses 1,650 net code lines, 108 configuration lines and 97 documentation lines
+uses 1,645 net code lines, 108 configuration lines and 101 documentation lines
 across 18 non-plan files against main 560fa553. Every Python file is under 400
 lines. Earlier receipts below retain their exact historical candidates. The
 original 900-line estimate and later 1,100-line ceiling were revised by the
@@ -397,3 +398,36 @@ configuration lines, 97 documentation lines and 18 non-plan files against main
 local candidate. Hosted review, CI, merge and descendant stack integration
 remain the lead's responsibilities. No scanner qualification or consumer
 migration is claimed by this task.
+
+Revision 21 records hosted runs 52521114169 and 52521114046 failing the
+installed-wheel fixture. Both logs show packaging 26.3 missing from the
+runner's uv runtime cache during the offline dependency-resolving install.
+Local warm-cache qualification did not establish that prerequisite. The repair
+explicitly provisions the complete exported runtime lock with retained hashes
+and `--require-hashes`, then installs the built wheel offline with `--no-deps`.
+`uv pip check` verifies wheel metadata against that installed dependency set.
+There is no network fallback or skipped test. Dependency provisioning is the
+named index-using setup step. Build backend cache qualification remains
+separate. Reproduce the old missing-runtime-cache failure, then validate the
+new preparation from the same empty runtime cache before publication. Final
+full gates and exact accounting remain pending.
+
+Revision 22 records successful cold-runtime qualification. The empty-cache
+negative control fails the old offline installation because Cyclopts is the
+first uncached dependency, confirming the same mechanism as the hosted
+Packaging failure. No selective cache seeding was used to force a package name.
+The revised fixture itself starts with a new disposable runtime cache on each
+invocation. Explicit hash-verified provisioning succeeds, followed by offline
+wheel installation and a successful metadata consistency check. The focused
+three installed-wheel cases and all 136 repository tests pass.
+
+All sequential Make gates and release build pass. Logs use
+`/tmp/*-jobsworth-coldtest.out`. SlipCover XML reports 1,279 covered lines of
+1,315, or 97.262357 percent, above the 96.04 floor. The existing pytest
+branch-hook warning remains. All eight CodeScene files score 10.00 and staged
+delta has no issues. Final accounting is 1,645 code lines, 108 configuration
+lines, 101 documentation lines and 18 non-plan files. Production code and
+requirements did not change. The rebuilt wheel retains SHA-256
+`c6a74c1495e8769ef09f51df33dea5175850155d8e69c774e7786a243db998be`. The
+owner-controlled hosted requalification remains pending publication of this
+repair. No checks, tests or cache-miss failures were hidden or skipped.

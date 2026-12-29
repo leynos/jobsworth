@@ -61,7 +61,7 @@ def _run(command: list[str], cwd: Path) -> CommandResult:
 
 @pytest.fixture(scope="module")
 def installed_jobsworth() -> cabc.Iterator[Path]:
-    """Build and install an offline wheel for the command scenarios.
+    """Build a wheel with explicit locked dependency provisioning.
 
     Yields
     ------
@@ -84,6 +84,7 @@ def installed_jobsworth() -> cabc.Iterator[Path]:
         assert len(wheels) == 1, "Expected one built Jobsworth wheel"
         constraints = root / "runtime-constraints.txt"
         venv = root / "venv"
+        installer = ["pip", "install", "--python", str(venv / "bin" / "python")]
         commands = (
             [
                 "export",
@@ -91,24 +92,18 @@ def installed_jobsworth() -> cabc.Iterator[Path]:
                 "--offline",
                 "--no-dev",
                 "--no-emit-project",
-                "--no-hashes",
                 "-o",
                 str(constraints),
             ],
             ["venv", "--offline", "--python", sys.executable, str(venv)],
-            [
-                "pip",
-                "install",
-                "--offline",
-                "--python",
-                str(venv / "bin" / "python"),
-                "-c",
-                str(constraints),
-                str(wheels[0]),
-            ],
+            [*installer, "--require-hashes", "-r", str(constraints)],
+            [*installer, "--offline", "--no-deps", str(wheels[0])],
+            ["pip", "check", "--python", str(venv / "bin" / "python")],
         )
         for arguments in commands:
-            result = _run([uv, *arguments], repository)
+            result = _run(
+                [uv, "--cache-dir", str(root / "cache"), *arguments], repository
+            )
             assert result.exit_code == 0, f"Wheel setup failed: {result.stderr}"
         yield venv / "bin" / "jobsworth"
 

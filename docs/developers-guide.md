@@ -238,3 +238,12 @@ Active and unused rows must be disjoint and share one total row limit. Neither
 set substitutes for the other. The source subset requires a DNS-style HTTPS
 host and optional valid nonzero port. Local manifest paths must be unique
 across all selected local packages, independent of lock keys.
+
+The bytes entry point in `cargo_lock` is an adapter. It checks Cargo package
+identifier starts and continuations, retaining literal Unicode spelling, and
+validates local POSIX manifest paths. The caller authenticates the capture
+independently. The adapter compares its digest and invocation context. Only
+after admission does it delegate to `cargo_binding.select_reference`. This
+domain function compares an admitted inventory, reference and validated
+selection directly. It does not interpret file formats or authenticate caller
+assertions. Never call it on unverified data.

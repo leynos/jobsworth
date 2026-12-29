@@ -1,4 +1,9 @@
-"""Exact Cargo.lock identity and selection controls."""
+"""Exercise the cargo_lock adapter with supplied cargo_graph captures.
+
+Test source collisions, selection mismatches and byte digests. The scenario
+in tests/features/cargo_lock.feature verifies that a selected Git peer
+retains its opaque identifier alongside a same-version registry peer.
+"""
 
 import dataclasses
 import hashlib
@@ -191,9 +196,28 @@ def test_inconsistent_selection(extra: CargoPackage) -> None:
     ), "Selection mismatch"
 
 
-def test_outside_workspace() -> None:
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/else/Cargo.toml",
+        "/work/../else/Cargo.toml",
+        "/work/sub/lib.toml",
+        "/work//Cargo.toml",
+        "/work/./Cargo.toml",
+    ],
+)
+@pytest.mark.parametrize("is_isolated", [False, True])
+def test_outside_workspace(
+    path: str, *, is_isolated: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A local manifest outside the attested root is unresolved."""
-    bad = dataclasses.replace(_FIRST, source=None, manifest_path="/else/Cargo.toml")
+    if is_isolated:
+        # Metadata validation independently rejects traversal and spelling.
+        # Isolate the adapter guard against a permissive predecessor.
+        monkeypatch.setattr(
+            "jobsworth.cargo_lock.bind_metadata", lambda *_args: object()
+        )
+    bad = dataclasses.replace(_FIRST, source=None, manifest_path=path)
     lock = _LOCK + b'[[package]]\nname="lib"\nversion="1.0.0"\n'
     result = _bind(
         Reference("lib", "1.0.0", None, bad.manifest_path),
@@ -328,6 +352,9 @@ def test_bad_version(version: str) -> None:
         "registry+https:///",
         "registry+https://.invalid/repo",
         "registry+https://example.org:invalid/x",
+        "registry+https://example.org:0/x",
+        "registry+https://example.org:/x",
+        "registry+https://" + ".".join(["a" * 63] * 3 + ["b" * 62]) + "/x",
         "git+https:///#" + "1" * 40,
     ],
 )

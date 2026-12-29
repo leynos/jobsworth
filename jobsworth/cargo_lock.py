@@ -1,14 +1,29 @@
-"""Bind supplied Cargo package references without inferring graph selection."""
+"""Read Cargo lock evidence and validate a caller-attested capture.
+
+Use inventory to project original bytes into an Inventory of Reference keys.
+Use bind_reference with Evidence to obtain a Binding and its State. The
+adapter asks cargo_graph.bind_metadata to compare Capture and CargoSelection,
+including every CargoPackage. It passes admitted records to cargo_binding
+without resolving dependencies or inferring selection from lock contents.
+"""
 
 import dataclasses as dc
-import enum
 import hashlib
 import pathlib
 import re
 import tomllib
 import urllib.parse
 
-from jobsworth.cargo_graph import Capture, CargoPackage, CargoSelection, bind_metadata
+from jobsworth.cargo_binding import (
+    Binding,
+    Inventory,
+    Reference,
+    State,
+    select_reference,
+)
+from jobsworth.cargo_graph import Capture, CargoSelection, bind_metadata
+
+_UNKNOWN = Binding(State.UNKNOWN)
 
 _MAX_LOCK = 8 * 1024 * 1024
 _MAX_METADATA = 32 * 1024 * 1024
@@ -25,44 +40,6 @@ _VERSION = re.compile(
 )
 _LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 _MAX_HOST = 253
-
-
-@dc.dataclass(frozen=True, slots=True)
-class Reference:
-    """A literal package key, for example a local root with its manifest."""
-
-    name: str
-    version: str
-    source: str | None = None
-    manifest_path: str | None = None
-
-
-@dc.dataclass(frozen=True, slots=True)
-class Inventory:
-    """Distinct version-four rows and the digest of the original lock bytes."""
-
-    digest: str
-    rows: frozenset[Reference]
-    unused_patches: frozenset[Reference] = frozenset()
-
-
-class State(enum.StrEnum):
-    """Distinguish a known unselected source from insufficient evidence."""
-
-    SELECTED = "selected"
-    LOCK_ONLY = "lock-only"
-    UNKNOWN = "unknown"
-
-
-@dc.dataclass(frozen=True, slots=True)
-class Binding:
-    """A selected opaque identifier, or the reason no binding exists."""
-
-    state: State
-    identifier: str | None = None
-
-
-_UNKNOWN = Binding(State.UNKNOWN)
 
 
 def _require(*, condition: bool) -> None:
@@ -116,6 +93,22 @@ def _source(value: object) -> str | None:
     return source
 
 
+def _name(value: object) -> str:
+    """Check Cargo identifier starts and continuations without normalization.
+
+    Returns
+    -------
+    str
+        Exact name, including permitted hyphens and Unicode join controls.
+    """
+    name = _text(value, re.compile(r".+"))
+    _require(condition=name[:1].isidentifier())
+    _require(
+        condition=name.translate(str.maketrans("-\u200c\u200d", "___")).isidentifier()
+    )
+    return name
+
+
 def _row(record: object) -> Reference:
     """Project identity fields without interpreting dependency edges.
 
@@ -137,7 +130,7 @@ def _row(record: object) -> Reference:
         "checksum",
     }:
         raise ValueError
-    name = _text(record.get("name"), re.compile(r"[\w-]+"))
+    name = _name(record.get("name"))
     version = _text(record.get("version"), _VERSION)
     return Reference(name, version, _source(record.get("source")))
 
@@ -219,17 +212,6 @@ def inventory(raw: bytes) -> Inventory | None:
         return None
 
 
-def _key(package: CargoPackage) -> Reference:
-    """Project the fields Cargo.lock can represent, excluding local paths.
-
-    Returns
-    -------
-    Reference
-        A comparable lock key.
-    """
-    return Reference(package.name, package.version, package.source)
-
-
 def _local_manifest(path: str, workspace: str) -> bool:
     """Require an exact workspace manifest, for example /work/Cargo.toml.
 
@@ -245,58 +227,6 @@ def _local_manifest(path: str, workspace: str) -> bool:
         and ".." not in manifest.parts
         and str(manifest) == path
     )
-
-
-def _resolve(ref: Reference, lock: Inventory, selection: CargoSelection) -> Binding:
-    """Require a one-to-one mapping for all selected identities.
-
-    Returns
-    -------
-    Binding
-        An exact package, known absent source, or unresolved identity.
-    """
-    index = {_key(item): item for item in selection.packages}
-    if len(index) != len(selection.packages) or not index.keys() <= lock.rows:
-        return _UNKNOWN
-    paths = [item.manifest_path for item in selection.packages if item.source is None]
-    if len(set(paths)) != len(paths):
-        return _UNKNOWN
-    if not all(_local_manifest(path, selection.workspace_root) for path in paths):
-        return _UNKNOWN
-    return _lookup(ref, lock, index)
-
-
-def _local(ref: Reference, local: CargoPackage | None) -> Binding:
-    """Require the manifest as well as a unique local lock key.
-
-    Returns
-    -------
-    Binding
-        The local identifier or unknown.
-    """
-    if local is None or local.manifest_path != ref.manifest_path:
-        return _UNKNOWN
-    return Binding(State.SELECTED, local.identifier)
-
-
-def _lookup(
-    ref: Reference, lock: Inventory, index: dict[Reference, CargoPackage]
-) -> Binding:
-    """Distinguish local manifests from external lock identities.
-
-    Returns
-    -------
-    Binding
-        A validated selected identity or an explicit absence.
-    """
-    key = dc.replace(ref, manifest_path=None)
-    if ref.source is None:
-        return _local(ref, index.get(key))
-    if ref.manifest_path is not None or key not in lock.rows:
-        return _UNKNOWN
-    if key not in index:
-        return Binding(State.LOCK_ONLY)
-    return Binding(State.SELECTED, index[key].identifier)
 
 
 @dc.dataclass(frozen=True, slots=True)
@@ -328,4 +258,7 @@ def bind_reference(
         or bind_metadata(evidence.metadata, selection, evidence.capture) is None
     ):
         return _UNKNOWN
-    return _resolve(ref, lock, selection)
+    paths = (item.manifest_path for item in selection.packages if item.source is None)
+    if not all(_local_manifest(path, selection.workspace_root) for path in paths):
+        return _UNKNOWN
+    return select_reference(ref, lock, selection)

@@ -177,3 +177,29 @@ local manifest uniqueness, patch disjointness, semantic version validation and
 DNS label validation failed one, one, seven and three cases respectively. The
 selected tests used disposable imports. The repaired candidate uses 705 code
 and feature lines and five non-plan files.
+
+## Name grammar and review banner
+
+Assessment 8203017426 found invalid names in unrelated rows could be admitted.
+Seven of fourteen new tests failed before the repair. The revised adapter
+matches the policy grammar for Unicode identifier starts, hyphens and join
+controls. It preserves original names. Added targeted host, port and local path
+controls, module documentation and direct domain tests. Separate the byte
+adapter from cargo_binding, preserving existing imports and requiring
+independent authentication of caller-supplied captures. The focused suite
+passed all 75 tests.
+
+The predecessor already rejects traversal and noncanonical spelling. Removing
+only the traversal guard survived initially. Five isolated path cases now also
+replace the predecessor with a permissive test double. Independent removals of
+all eight name, path and authority guards then failed targeted assertions. The
+domain also rechecks the digest, so the adapter digest removal alone survived
+after the split. Removing both checks failed the digest witness. Direct domain
+tests exercise the digest independently. One initial disposable copy lacked the
+adapter module. No import failure counts as a mutation result.
+
+All eight Make gates passed with 179 tests, two workers and 1,266 of 1,314
+lines (96.35%). Both Pylint passes scored 10.00. Staged CodeScene was clear.
+Branch coverage remains unverified. The Axinite replay matched the same 999
+identities. Final accounting is 860 code and feature lines and seven non-plan
+files. The hosted recheck remains pending at publication.

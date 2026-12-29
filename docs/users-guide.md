@@ -153,3 +153,9 @@ selection or lock-only status. Invalid semantic versions, malformed HTTPS
 authorities and contradictory active and unused rows invalidate the whole
 inventory. If two selected local packages share a manifest, binding remains
 unknown even when their names differ.
+
+Package names must begin with a Unicode identifier start or underscore. Later
+positions also allow hyphens and Unicode join controls. Names retain their
+exact spelling. A malformed name in any row invalidates admission. Use only
+metadata receipts from a trusted caller. Digest equality alone cannot identify
+the producer of a receipt.

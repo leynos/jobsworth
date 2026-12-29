@@ -1,8 +1,9 @@
 # Implement pure lifecycle and UTC evaluation (1.2.2)
 
-Status is APPROVED for execution under owner standing authority. Both policy
+Status is IN PROGRESS after integration onto schema implementation. Both policy
 and verification reviewers challenged this draft and their findings were
-incorporated. Predecessor checkpoint is `6670b8e`. Branch is intended to be
+incorporated. Predecessor implementation is
+`3d1e4e4b3819c0b778aa44046c66cbac00c4085c`. Branch is intended to be
 `roadmap-1.2.2`, based on `roadmap-1.2.1`. The tracked plan will be
 `docs/execplans/roadmap-1.2.2.md`.
 
@@ -120,7 +121,7 @@ Feature: Evaluate grant lifecycle at one explicit instant
     When its lifecycle is evaluated exactly at expiry
     Then the grant is temporally ineligible with an expiry reason
   Scenario: Draft grants remain ineligible before expiry
-    Given a valid draft grant evaluated between review and expiry
+    Given a valid draft grant whose review precedes its expiry
     When its lifecycle is evaluated
     Then the grant is temporally ineligible with a draft reason
 ```
@@ -141,9 +142,9 @@ matching and central composition, assigned to later roadmap tasks.
 
 - [x] 2026-12-29 Read task and design lifecycle requirements.
 - [x] 2026-12-29 Prepare draft in the leased marathon evidence area.
-- [ ] Freeze predecessor and complete exact API and command mapping.
-- [ ] Obtain expert review and commit the plan checkpoint.
-- [ ] Execute M1 and publish acceptance receipts.
+- [x] 2026-12-29 Freeze repaired predecessor 149c2f2 and API mapping.
+- [x] 2026-12-29 Obtain expert review and commit plan d96ff94.
+- [x] 2026-12-29 Execute local M1 and record acceptance receipts.
 
 ## Surprises & discoveries
 
@@ -172,3 +173,65 @@ Revision note, 2026-12-29. Lead authorized isolated execution. Implement
 `jobsworth/lifecycle.py` with immutable `LifecycleTimes`, `LifecycleResult` and
 `evaluate_lifecycle`, exercised by `tests/test_lifecycle.py` and
 `tests/test_lifecycle_properties.py`. Final integration awaits schema SHA.
+
+Revision note, 2026-12-29. Plan checkpoint d96ff94 was pushed after check-fmt,
+markdownlint and nixie passed. Red evidence is
+`/tmp/jobsworth-lifecycle-red.log` (missing lifecycle module). Green evidence is
+`/tmp/jobsworth-lifecycle-green-final.log`. The single comparator mutation was
+rejected by the exact-expiry assertion in
+`/tmp/jobsworth-lifecycle-mutation.log`, and production code was restored. The
+first generated oracle run produced only ineligible examples, so an explicit
+eligible offset witness and separately generated eligible class were retained
+to establish non-vacuity. Final integration and full gates await the schema
+implementation predecessor.
+
+Revision note, 2026-12-29. Immutable lifecycle implementation now passes
+independent focused Ruff and all 22 tests, including two BDD scenarios and
+three properties. Focused `ty` passed before the final documentation-only
+fixes. Logs are `/tmp/lint-jobsworth-roadmap-1.2.2-focus-3.out` and
+`/tmp/test-jobsworth-roadmap-1.2.2-focus-3.out`. Expert implementation review
+found no temporal defect and requested mixed-offset equivalence coverage, which
+is now exercised. Only the plan checkpoint is committed. Full gates,
+implementation commit and hosted acceptance await predecessor integration.
+
+Revision note, 2026-12-29. Integrated predecessor 3d1e4e4. Recovery bundle,
+patch and stash capture are in the leased marathon evidence area. Range-diff
+shows plan checkpoint d96ff94 replayed unchanged as 294a476. Guide conflicts
+were concurrent append-only sections, resolved by retaining both policy
+admission and lifecycle sections. No production code conflicted. Full gates now
+target the combined candidate.
+
+Revision note, 2026-12-29. Integrated formatting and full lint passed in
+`/tmp/check-fmt-jobsworth-1.2.2-integrated-5.out` and
+`/tmp/lint-jobsworth-1.2.2-integrated-5.out`. The full lint exposed argument
+limits, required assertion messages and duplicated BDD setup. These were
+repaired by preserving case tuples and assertions, adding failure messages, and
+sharing parsed state/reason steps. No scenario or assertion was removed. Final
+publication is held for the predecessor's hosted-coverage repair under the
+lead's instruction. Its next SHA must be recorded before remaining gates.
+
+Revision note, 2026-12-29. Integrated the published test-only coverage repair
+149c2f2. The second range-diff confirms unchanged checkpoint replay. Runtime
+predecessor files are unchanged. Final acceptance now includes combined line
+coverage against the hosted 96.04 percent floor as well as repository gates.
+
+Revision note, 2026-12-29. Final candidate passes check-fmt, lint, typecheck,
+all 110 tests and audit. Logs use `/tmp/*-jobsworth-1.2.2-final.out`. Guide
+heading spacing from the append-conflict resolution was repaired after Markdown
+lint identified the two missing blank lines. Roadmap task 1.2.2 now records
+local acceptance alongside task 1.2.1. Final documentation gates, CodeScene
+delta, line coverage and publication receipts remain pending.
+
+Revision note, 2026-12-29. Local M1 is validated on predecessor 149c2f2. All
+required local gates passed, with 110 passing tests. CodeScene 1.0.67 reports
+no delta issues against the predecessor and the focused lifecycle module has
+health 10.00. SlipCover 1.1.0 on CPython 3.14.7 reports line coverage of
+1060/1093 (96.98 percent), above the hosted 96.04 percent floor. The lifecycle
+module has 100 percent line coverage. SlipCover warns that its pytest 9.2
+bytecode hook is incompatible, so branch metrics are unverified. The complete
+run is `/tmp/coverage-jobsworth-1.2.2-final.out` and the XML is
+`/tmp/jobsworth-lifecycle-coverage.xml`. Final source counts are 357 net code
+lines across five files, zero configuration lines, and 22 net documentation
+lines across three files, excluding this plan, within all category limits. The
+local candidate satisfies the lifecycle scope and architecture contract.
+Publication and hosted review remain the lead's lifecycle responsibility.

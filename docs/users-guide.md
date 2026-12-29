@@ -168,3 +168,12 @@ Unknown ecosystem spellings fail explicitly. Wildcards such as `1.x` and `1.X`
 fail; an exact prerelease such as `1.2.3-x` remains valid. These are policy
 schema spellings and syntax rules. Scanner profile qualification and source
 binding remain separate roadmap work.
+
+## Grant lifecycle
+
+Temporal eligibility uses a single caller-supplied UTC instant. A grant must be
+active and satisfy `created_at <= reviewed_at <= now < expires_at`. At the
+exact expiry instant it becomes ineligible. Draft and withdrawn records never
+become eligible. Lifecycle evaluation retains every failed condition in
+deterministic order. Eligibility still requires complete evidence and exact
+occurrence matching in the audit evaluator.

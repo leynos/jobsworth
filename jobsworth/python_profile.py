@@ -37,11 +37,15 @@ class Admission:
     lock_sha256: str
 
 
-def _check_environment(environment: Environment, constraint: str) -> None:
-    """Validate marker completeness and consistency, e.g. 3.14 and 3.14.1."""
+def _check_environment(environment: Environment) -> None:
+    """Require explicit marker facts, e.g. the platform before decoding edges."""
     require(set(environment) == Environment.__required_keys__, "incomplete_environment")
     for value in environment.values():
         lock.text(value)
+
+
+def _check_python(environment: Environment, constraint: str) -> None:
+    """Check release compatibility and consistency, e.g. 3.14 and 3.14.1."""
     full = Version(environment["python_full_version"])
     require(
         environment["python_version"] == f"{full.major}.{full.minor}",
@@ -143,11 +147,12 @@ def _inventory(
     tuple[Package, ...]
         The reachable package closure.
     """
+    _check_environment(environment)
     nodes, root, partitions, metadata = lock.index_lock(document, environment)
     project = _root(manifest, root)
     constraint = lock.text(project.get("requires-python"))
     require(document.get("requires-python") == constraint, "python_mismatch")
-    _check_environment(environment, constraint)
+    _check_python(environment, constraint)
     declared = lock.table(manifest.get("dependency-groups", {}))
     require(declared.keys() == partitions.keys(), "group_mismatch")
     require("runtime" not in declared and groups <= declared.keys(), "unknown_group")

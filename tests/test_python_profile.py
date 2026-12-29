@@ -357,21 +357,27 @@ def test_unselected_dev_metadata() -> None:
 
 @pytest.mark.parametrize("groups", [frozenset(), _DEV])
 @pytest.mark.parametrize(
-    "marker",
+    ("marker", "expected"),
     [
-        "'db' in extras",
-        "'dev' in dependency_groups",
-        "sys_platform == 'linux' or ('db' in extras)",
-        "sys_platform == dependency_groups",
-        "extras == 'db'",
+        ("'db' in extras", "unsupported_marker_variable"),
+        ("'dev' in dependency_groups", "unsupported_marker_variable"),
+        ("sys_platform == 'linux' or ('db' in extras)", "unsupported_marker_variable"),
+        ("sys_platform == dependency_groups", "unsupported_marker_variable"),
+        ("extras == 'db'", "unsupported_marker_variable"),
+        ("sys_platform ~= 'linux'", "invalid_input"),
+        ("sys_platform === 'linux'", "invalid_input"),
+        ("sys_platform == 'linux' or (sys_platform ~= 'linux')", "invalid_input"),
+        ("sys_platform != 'linux' and sys_platform ~= 'linux'", "invalid_input"),
     ],
 )
-def test_unsupported_marker_context(groups: frozenset[str], marker: str) -> None:
+def test_unsupported_marker_context(
+    groups: frozenset[str], marker: str, expected: str
+) -> None:
     """Even a dormant edge must be valid in the supplied metadata context."""
     edge = f"""{{ name = "driver", marker = "{marker}" }}""".encode()
     lock = _LOCK.replace(b'{ name = "driver" }', edge)
     result = admit_python(_MANIFEST, lock, _environment(), groups)
-    assert result.error == "unsupported_marker_variable", "Marker bypassed validation"
+    assert result.error == expected, "Marker bypassed validation"
     assert not result.packages, "Unsupported edge exposed a partial inventory"
 
 
@@ -379,8 +385,8 @@ def test_marker_values_are_not_variables() -> None:
     """Preserve singular extra activation and quoted set-variable spellings."""
     lock = _LOCK.replace(
         b'{ name = "driver" }',
-        b"""{ name = "driver", marker = "extra == 'db' and """
-        b"""sys_platform not in 'extras dependency_groups'" }""",
+        b"""{ name = "driver", marker = "python_version ~= '3.14' and """
+        b"""extra == 'db' and sys_platform not in 'extras dependency_groups'" }""",
     )
     result = admit_python(_MANIFEST, lock, _environment(), _DEV)
     assert result.error is None, "A marker value was mistaken for a variable"

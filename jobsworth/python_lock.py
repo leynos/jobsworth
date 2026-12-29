@@ -242,6 +242,9 @@ def _edge(value: object, environment: Environment) -> Edge:
     if marker is None:
         return Edge(key, extras, None)
     _validate_variables(marker)
+    # Check operator support even for dormant edges. Only traversal decides
+    # applicability, because it knows which extra is active.
+    marker.evaluate({**environment, "extra": ""})
     return Edge(
         key,
         extras,

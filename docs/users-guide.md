@@ -296,7 +296,8 @@ requirement strings. Specify the target environment independently of the
 machine running Jobsworth. Every locked edge must use supported marker
 variables, even in excluded groups. The singular `extra` is supported. The
 set-valued `extras` and `dependency_groups` produce
-`unsupported_marker_variable` before selection.
+`unsupported_marker_variable` before selection. Comparisons unsupported by
+packaging return `invalid_input` even on excluded edges.
 
 A successful result contains sorted packages and both input SHA-256 digests. On
 failure, `error` contains a stable code and `packages` is empty. Treat this as

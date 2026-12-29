@@ -60,8 +60,8 @@ variables during decoding before any group selection.
 Revisions 4–9 bind root metadata, bound traversal work, separate typed sources
 and marker predicates, and reject unsupported marker variables. Ghillie replay
 and seven original mutation controls remained unchanged. The guard follow-up
-passed 100 focused cases and 549 repository tests. SlipCover measured 5,273 of
-5,479 lines (96.24 percent). Branch coverage remains unverified.
+passed 108 focused cases and 557 repository tests. SlipCover measured 5,276 of
+5,482 lines (96.24 percent). Branch coverage remains unverified.
 
 ## Context and orientation
 
@@ -338,3 +338,30 @@ integration remain pending.
 
 Revision 12 keeps the marker decision separate from the selection paragraph so
 dependent guide additions merge independently.
+
+## Revision 13. Validate marker comparisons
+
+Review 8203593291 identified an unsupported comparison on an inactive
+development edge. Reproduce the marker on selected and unselected edges,
+including true disjunctions and false conjunctions. Use packaging's own
+evaluator with explicit environment values to verify comparison support before
+selection. Discard its truth result at admission and retain the predicate for
+actual extra activations. Preserve valid version comparisons.
+
+## Revision 14. Comparison receipts
+
+Four runtime-only controls failed before the repair. Packaging 26.3 raised
+UndefinedComparison for invalid operators even after a true disjunction or a
+false conjunction. Admission now checks the explicit environment before
+decoding edges. The same packaging implementation evaluates every parsed marker
+once with the empty extra for support and again when selection needs its truth
+value. A valid compatible-release comparison and activated extra still select
+the driver.
+
+The 108 focused cases and both runs of 557 tests passed. SlipCover measured
+5,276 of 5,482 lines. Branch coverage remains unverified. All eight Make gates
+passed and staged CodeScene found no issues. All four Ghillie inventories and
+eleven previous negative controls remained stable. Six further in-memory
+controls placed invalid comparisons on the optional asyncpg edge with and
+without dev. Each returned invalid_input and no packages. Logs use
+/tmp/uv221-comparison- and leased evidence uv221-comparisons.

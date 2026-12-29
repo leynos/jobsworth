@@ -34,8 +34,11 @@ and compare exact match identities, reasons and diagnostics.
 ## Progress
 
 - [x] 2026-12-29 23:25 UTC. Reconciled base and evaluator with planning peer.
-- [ ] Checkpoint the challenged plan.
-- [ ] Verify and publish the finite matrix.
+- [x] 2026-12-29 23:26 UTC. Checkpointed challenged plan at `2dafe4f`.
+- [x] 2026-12-29 23:28 UTC. Verified 112 focused tests including two
+  behavioural examples, histogram and empty-source control.
+- [x] 2026-12-29 23:31 UTC. Verified the finite matrix for publication.
+  The implementation remains a preliminary slice of 5.3.1.
 
 ## Surprises & discoveries
 
@@ -50,7 +53,13 @@ particular policy transport.
 
 ## Outcomes & retrospective
 
-Pending implementation. No scanner, release or migration evidence is implied.
+The 108 combinations yielded five clear, 13 blocking and 90 incomplete. There
+were 88 unaccepted, 36 missing-source, 54 partial and 54 failed diagnostics. An
+in-memory replacement of temporal reasons with the empty tuple failed the exact
+match identity assertion at expiry. Forcing the summary status to clear with
+simultaneous package and authority gaps failed the coverage precedence
+assertion. The unmodified suite then passed. No scanner, release or migration
+evidence is implied.
 
 ## Context and orientation
 
@@ -141,3 +150,14 @@ Call `jobsworth.package_evaluation.evaluate_package` followed by
 
 Review added histogram, partition sizes and in-memory fault controls. Live
 interactions remain outside this preliminary test milestone.
+
+## Qualification receipt
+
+After removing a redundant annotations import and sharing the positive control
+with the empty-source test, format, lint including DF12, type check, 656 tests
+with two workers, audit, Markdown lint and Nixie passed. CodeScene found no
+staged issues. SlipCover reported 5,177 of 5,384 lines (96.16%). The pytest
+branch hook warned about its incompatible signature, so branch coverage remains
+unverified. The change adds 281 test lines across two files. No production code
+changed. Native suppression, real authority outages and the prerequisite
+integration matrix remain open.

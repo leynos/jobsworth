@@ -5,7 +5,11 @@ description = "Vulnerabilities? More than me job's worth, mate."
 readme = "README.md"
 requires-python = ">=3.14"
 license = { text = "ISC" }
-dependencies = ["cyclopts==4.25.2"]
+dependencies = [
+    "cyclopts==4.25.2",
+    "packaging>=26.3",
+    "semantic-version>=2.10.0",
+]
 
 [project.scripts]
 jobsworth = "jobsworth.cli:main"
@@ -26,6 +30,7 @@ dev = [
     "pytest-timeout",
     "pytest-xdist",
     "build>=1.6.1",
+    "cuprum==0.2.0b2",
 ]
 
 [tool.ruff]

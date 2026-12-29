@@ -273,3 +273,11 @@ supplied ledgers. Every stored record requires full metadata, including for
 draft and withdrawn states. Timestamps are quoted offset strings with
 microsecond precision or less. Instants that cannot be represented in UTC fail
 admission.
+
+Structural admission constructs frozen configuration, ledger, grant and scope
+models in `jobsworth.policy`. TOML tables and parser failures belong to
+`jobsworth.toml_adapter`, which publishes typed documents only after complete
+validation. Syntax helpers admit exact versions through Packaging or
+semantic-version according to the documented ecosystem spelling. Unknown
+ecosystems and wildcard versions fail. Parser recursion and oversized integer
+failures produce static invalid-policy diagnostics without parser excerpts.

@@ -1,0 +1,25 @@
+schema_version = 1
+document_type = "local-exceptions"
+namespace = "local"
+[[exceptions]]
+id = "EXAMPLE"
+state = "draft"
+category = "misconfiguration"
+owner = "team:example"
+reviewed_by = "team:example"
+issue = "https://example.invalid/1"
+rationale = "Synthetic contract witness"
+removal_criteria = "Remove with corrected file"
+created_at = "2026-01-01T00:00:00Z"
+reviewed_at = "2026-01-01T00:00:00+00:00"
+expires_at = "2026-02-01T00:00:00.000001Z"
+[exceptions.scope]
+kind = "local"
+target_paths = ["."]
+profiles = ["github-actions-v1"]
+[exceptions.match]
+identifier = "checkov:CKV_GHA_2"
+[exceptions.match.subject]
+type = "file"
+path = ".github/workflows/ci.yml"
+content_digest = "sha256:0000000000000000000000000000000000000000000000000000000000000000"

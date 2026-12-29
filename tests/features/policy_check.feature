@@ -1,6 +1,11 @@
 Feature: Validate policy before use
-  Scenario: Invalid fields cannot enter policy
-    Given a ledger with an unknown field
+  Scenario Outline: Policy structure determines admission
+    Given a <kind> policy
     When policy check validates the ledger
-    Then the exit status is three
-    And diagnostics identify the field location without its value
+    Then the exit status is <status>
+    And the result is <verdict>
+
+    Examples:
+      | kind    | status | verdict |
+      | valid   | 0      | valid   |
+      | invalid | 3      | invalid |

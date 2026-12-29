@@ -10,7 +10,8 @@ import sys
 
 import cyclopts
 
-from jobsworth.policy import Diagnostic, check_documents
+from jobsworth.policy import Diagnostic
+from jobsworth.toml_adapter import check_documents
 
 app = cyclopts.App(help="Validate Jobsworth policy documents.")
 policy = cyclopts.App(name="policy", help="Inspect policy documents without scanning.")

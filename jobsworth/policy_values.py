@@ -1,13 +1,12 @@
-"""Policy field validation, independent of adapters.
-
-For example, ``nonempty_text("local", "/namespace")`` admits a namespace string.
-"""
+"""Policy field contracts, e.g. ``nonempty_text("local", "/")``."""
 
 import datetime as dt
 import re
 import typing as typ
-import unicodedata
 from pathlib import PurePosixPath
+
+from packaging.version import Version
+from semantic_version import Version as SemanticVersion
 
 
 class InvalidDocumentError(ValueError):
@@ -21,7 +20,10 @@ class InvalidDocumentError(ValueError):
 
 
 def table(
-    value: object, required: set[str], optional: set[str], at: str
+    value: object,
+    required: set[str],
+    optional: set[str] | frozenset[str] = frozenset(),
+    at: str = "/",
 ) -> dict[str, object]:
     """Check a closed table, for example ``table({}, set(), set(), '/')``.
 
@@ -60,27 +62,9 @@ def nonempty_text(value: object, at: str) -> str:
     """
     if not isinstance(value, str):
         raise InvalidDocumentError(at, "expected_nonempty_text")
-    return _canonical_text(value, at)
-
-
-def _canonical_text(value: str, at: str) -> str:
-    """Reject blank, padded or control-bearing text before selector matching.
-
-    For example, ``_canonical_text("local", "/")`` returns ``"local"``.
-
-    Returns
-    -------
-    str
-        The unchanged text satisfying canonical selector syntax.
-
-    Raises
-    ------
-    InvalidDocumentError
-        If whitespace or control characters make the selector ambiguous.
-    """
     if not value or value != value.strip():
         raise InvalidDocumentError(at, "expected_nonempty_text")
-    if any(unicodedata.category(char) == "Cc" for char in value):
+    if re.search(r"[\x00-\x1f\x7f-\x9f]", value):
         raise InvalidDocumentError(at, "invalid_text")
     return value
 
@@ -165,9 +149,7 @@ def path(value: object, at: str, *, is_file: bool = False) -> None:
 
 
 def _relative_path(value: object, at: str) -> PurePosixPath:
-    """Convert canonical relative text to a path without touching the filesystem.
-
-    For example, ``_relative_path("src/config.toml", "/")`` preserves its parts.
+    """Admit ``"src/x"`` via ``_relative_path("src/x", "/")`` without I/O.
 
     Returns
     -------
@@ -189,9 +171,7 @@ def _relative_path(value: object, at: str) -> PurePosixPath:
 
 
 def timestamp(value: object, at: str) -> None:
-    """Admit exact offset instants.
-
-    For example, ``timestamp('2026-01-01T00:00:00Z', '/')`` succeeds.
+    """Admit instants with ``timestamp('2026-01-01T00:00:00Z', '/')``.
 
     Raises
     ------
@@ -199,7 +179,7 @@ def timestamp(value: object, at: str) -> None:
         If a field violates its structural contract.
     """
     pattern = (
-        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?"
+        r"\d{4}-\d{2}-\d{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\.\d{1,6})?"
         r"(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
     )
     text = matching_text(value, pattern, at, code="invalid_timestamp")
@@ -214,10 +194,7 @@ def timestamp(value: object, at: str) -> None:
 
 
 def _package_subject(value: object, at: str) -> None:
-    """Admit source-qualified package identity and exact version selectors.
-
-    For example, ``_package_subject({}, "/")`` rejects missing identity.
-    """
+    """Reject absent package identity with ``_package_subject({}, "/")``."""
     subject = table(
         value, {"type", "ecosystem", "name", "source", "versions"}, set(), at
     )
@@ -226,14 +203,36 @@ def _package_subject(value: object, at: str) -> None:
     versions = texts(subject["versions"], at + "/versions")
     for version in versions:
         matching_text(version, r"[^<>=~^*,\s]+", at + "/versions")
+        _exact_version(
+            version,
+            nonempty_text(subject["ecosystem"], at + "/ecosystem"),
+            at + "/versions",
+        )
+
+
+def _exact_version(version: str, ecosystem: str, at: str) -> None:
+    """Reject npm ``1.x`` while preserving the exact prerelease ``1.2.3-x``.
+
+    Raises
+    ------
+    InvalidDocumentError
+        If the ecosystem cannot interpret the value as an exact version.
+    """
+    if ecosystem not in {"python", "pypi", "cargo", "go", "npm", "pnpm", "bun"}:
+        raise InvalidDocumentError(
+            at.rsplit("/", 1)[0] + "/ecosystem", "unsupported_ecosystem"
+        )
+    try:
+        if ecosystem in {"python", "pypi"}:
+            Version(version)
+        else:
+            SemanticVersion(version.removeprefix("v") if ecosystem == "go" else version)
+    except ValueError as error:
+        raise InvalidDocumentError(at, "invalid_version") from error
 
 
 def _file_subject(value: object, identifier: str, at: str) -> None:
-    """Admit an exact file path, whole-file digest and qualified Checkov rule.
-
-    For example, ``_file_subject({}, "checkov:CKV_GHA_2", "/")`` rejects
-    a missing file digest.
-    """
+    """Reject absent file identity with ``_file_subject({}, "checkov:X", "/")``."""
     subject = table(value, {"type", "path", "content_digest"}, set(), at)
     path(subject["path"], at + "/path", is_file=True)
     matching_text(
@@ -247,10 +246,7 @@ def _file_subject(value: object, identifier: str, at: str) -> None:
 def matching_text(
     value: object, expression: str, at: str, *, code: str = "invalid_field"
 ) -> str:
-    """Admit text under one complete lexical grammar.
-
-    For example, ``matching_text("42", r"[0-9]+", "/")`` returns ``"42"``.
-    This shared field contract preserves nonempty text and safe error locations.
+    """Return ``"4"`` from ``matching_text("4", r"[0-9]", "/")``, for example.
 
     Returns
     -------
@@ -269,10 +265,7 @@ def matching_text(
 
 
 def match(value: object, at: str) -> None:
-    """Admit a file or package match through its distinct identity contract.
-
-    For example, ``match({}, "/")`` rejects an absent finding identity.
-    """
+    """Reject absent finding identity with ``match({}, "/")``."""
     match_table = table(value, {"identifier", "subject"}, set(), at)
     advisory = nonempty_text(match_table["identifier"], at + "/identifier")
     subject = table(

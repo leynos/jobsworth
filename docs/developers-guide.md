@@ -180,18 +180,31 @@ a cold cache; an older uv needs that warm-up before the first `make` run.
 
 ## Policy admission boundary
 
-`jobsworth.policy.check_documents` accepts TOML text and returns immutable,
-sorted `Diagnostic` records. It performs no filesystem, scanner, Git or clock
-operations. The CLI adapter reads files and serializes diagnostic records.
-Diagnostics use static codes and schema-owned locations, preserving neither
-arbitrary input keys nor parser excerpts. This validator is shared by future
-authority adapters after collecting a coherent snapshot. Cross-file namespace
-and ID checks apply across the supplied document list.
+`jobsworth.policy` holds immutable configuration, ledger, grant and selector
+models. Its `admit_document` operation checks qualified-ID uniqueness across
+validated ledgers. `jobsworth.toml_adapter.decode_document` converts TOML text
+to a typed `Configuration` or `Ledger`. `check_documents` in that adapter
+returns sorted immutable `Diagnostic` records for a document list. These
+operations perform no filesystem, scanner, Git or clock operations. The CLI
+reads files and serializes diagnostic records. Static codes and schema-owned
+locations exclude arbitrary keys and parser excerpts. Authority adapters retain
+the snapshot commit alongside the decoded ledger.
 
 `make build-release` uses the development-only `build` frontend to produce
 source and wheel distributions. Install the locked development group first. The
-installed wheel requires Python 3.14 and Cyclopts at runtime.
+installed wheel requires Python 3.14, Cyclopts, Packaging and semantic-version.
+Version admission delegates to those established parsers.
+
+Policy tests combine exact diagnostic assertions, generated independent
+selector oracles, executable valid/invalid BDD scenarios and an offline wheel
+installation. Qualified `@bdd.given`, `@bdd.when` and `@bdd.then` decorators
+register runtime steps. Existing Vulture decorator registrations cover these
+entry points without excluding their bodies or unrelated helpers.
 
 Policy field validators share `matching_text` for complete lexical grammars.
 Only implementation-owned expressions enter this helper. Policy documents
 cannot supply regular expressions or commands.
+
+The existing field-table validator defaults to no optional fields and a root
+location. Required-only wire shapes reuse those defaults. Nested shapes supply
+their location and shapes with optional fields supply those fields explicitly.

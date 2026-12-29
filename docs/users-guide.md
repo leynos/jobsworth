@@ -160,3 +160,11 @@ require repository, ref and path as shown in the design. This command checks
 those fields without fetching Git authority. Exact timestamp offsets require
 hours below 24 and minutes below 60. File paths identify a file and cannot be
 `.`. File rule identifiers include the nonempty `checkov:` qualified rule.
+
+Package version syntax is checked with PyPA Packaging for `python` and `pypi`,
+and strict Semantic Versioning for `cargo`, `npm`, `pnpm` and `bun`. The `go`
+spelling admits a leading `v` before a strict Semantic Versioning value.
+Unknown ecosystem spellings fail explicitly. Wildcards such as `1.x` and `1.X`
+fail; an exact prerelease such as `1.2.3-x` remains valid. These are policy
+schema spellings and syntax rules. Scanner profile qualification and source
+binding remain separate roadmap work.

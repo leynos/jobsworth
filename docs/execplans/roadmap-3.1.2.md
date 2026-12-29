@@ -1,11 +1,10 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is COMPLETE for local-profile normal-merge qualification on the new
-composition predecessor. Final publication requires the gated merge commit and
-remote readback. Earlier receipts retain their actual historical bases. Branch
-is `roadmap-3.1.2`, based on composition task 3.2.2 at
-`5c663b5ac46f0684d6ce8ec531664c6e2ed75a48`. The tracked plan is
-`docs/execplans/roadmap-3.1.2.md`.
+Status is PARTIAL. The local Git profile passed qualification at 3e4ca38.
+Remote live transport is unqualified and the roadmap remains unchecked. The
+owner approved 2,350 net code lines on 29 December 2026 for review repairs. The
+branch is `roadmap-3.1.2`, based on `6200642eac58c5321a60f16e62f72f8e7a5074a0`.
+The tracked plan is `docs/execplans/roadmap-3.1.2.md`.
 
 ## Purpose and big picture
 
@@ -78,7 +77,7 @@ local tests.
 Before implementation, survey predecessor callers, tests, configuration and
 guides through CodeGraph. Count source and tests as code, manifest/lock hunks
 as configuration and guides as documentation against the immediate predecessor.
-Approved ceilings are 1,750 net code lines, 100 net configuration lines and 220
+Approved ceilings are 2,350 net code lines, 100 net configuration lines and 220
 net documentation lines across 12 non-plan files. ExecPlan files are excluded.
 Confirm these budgets after the API and cache representation survey. A new
 trust assumption, unsupported transport, unbounded object transfer or changed
@@ -1216,3 +1215,58 @@ The fresh environment's locked versions match the exported requirements;
 explicitly rejected, not silently relabelled. PR #74's active-grant integration
 will replay on this newly published cache merge under the lead's sequencing;
 its earlier immutable receipt retains its original e712f4b base.
+
+## Review repair milestone M3
+
+- [x] Record the owner's revised code allowance. Keep all other tolerances.
+- [ ] Challenge the design and publish the gated checkpoint.
+- [ ] Separate read and publication, qualify both and replay the built wheel.
+- [ ] Remote live transport remains outside this local milestone.
+
+Use the reviewed base above. Keep the existing acquisition command as an
+explicitly named orchestration edge for the dependent end-to-end tests, with a
+separate read-only query and publication command. A cold selection may yield
+pending publication. A hit, rejection, bypass or failed source cannot. Validate
+the supplied proof against the exact selected commit and index before
+publication. Neither missed validation nor a failed publication can yield
+usable grants. Preserve validation for direct cache clients by keeping a
+verified facade over envelope storage. Inject snapshot admission into the mode
+path. Keep Git proof details inside the adapter. The predecessor owns timestamp
+types and local Git runner construction.
+
+Record bounded cache outcomes and separate load, publication and source
+filesystem diagnostics. Document host counter mapping without identities. Use
+the three existing guides for module boundaries and remote-live limits. Stay
+within twelve files. No telemetry service or runtime dependency.
+
+Run pytest on tests/test_authority_modes.py and tests/test_cache_rejections.py
+first. Prove a cold query makes zero writes, explicit publication writes once,
+altered proofs cannot publish, source outage never reads stale data and
+callbacks cannot expose raw filesystem paths. Exercise failed loads and writes
+separately. Run the existing sequential gates, installed wheel replay, coverage
+and CodeScene against the integrated base. Revert M3 alone if qualification
+fails. Preserve all earlier evidence as historical receipts.
+
+The read-only query `query_authority(request, source, cache)` returns a
+selection or pending publication. Pending evidence is not a selection and
+cannot authorize. The `publish_proof(pending, cache)` command validates the
+same proof, commit and index without resolving again, then returns a selection.
+The public `acquire_authority(request, source, cache)` orchestration command
+composes these for existing callers. Retain mode, commit, revocation status,
+document ordinal and static diagnostics. Full paths, authority, proofs and
+envelope version are not metric labels. Cache outcomes distinguish bypass,
+miss, hit, rejection, successful publication and publication failure. The
+embedding application owns metrics. No callback runs inside publication.
+
+Run `uv run --locked pytest tests/test_authority_modes.py` and expect green
+after first observing failed controls. Count stores independently. Inspect the
+temporary directory after injected failures and interruption. Preserve existing
+concurrent old-or-new inode witnesses. Compare the public acquisition call with
+the dependent 3.2.3 tests. The dependent suite requires separate integration
+qualification after this milestone.
+
+ProofCache becomes a verified facade with injected snapshot admission over
+private envelope storage. The storage adapter handles file bytes, permissions,
+bounds and atomic replacement only. Git proof collection remains an adapter
+operation. The mode service consumes verified policy documents. Follow up
+runner injection and typed timestamps on their owning predecessor branches.

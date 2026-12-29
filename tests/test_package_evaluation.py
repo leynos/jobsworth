@@ -1,0 +1,162 @@
+"""Contract tests for supplied, source-qualified package occurrences."""
+
+import dataclasses
+import datetime as dt
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from jobsworth import package_evaluation as evaluation
+from jobsworth import policy
+from jobsworth.policy_composition import Guardrails
+from tests import composition_support as fixtures
+from tests.package_examples import CENTRAL, FACTS, GRANT, NOW, POLICY, REPOSITORY
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "reason"),
+    [
+        ("source", "another", "source_mismatch"),
+        ("version", "1.0", "version_mismatch"),
+        ("advisory", "TEST-2", "advisory_mismatch"),
+        ("ecosystem", "npm", "ecosystem_mismatch"),
+        ("name", "Widget", "name_mismatch"),
+        ("repository", "github.com/example/other", "scope_unmatched"),
+        ("target_path", "nested", "scope_unmatched"),
+        ("profile", "cargo-locked-v2", "scope_unmatched"),
+        ("report_digest", "invalid", "invalid_report_digest"),
+        ("pointer", "/x~2", "invalid_pointer"),
+        ("expiry", "", "expired"),
+        ("withdrawal", "", "withdrawn"),
+    ],
+)
+def test_guard_matrix(field: str, value: str, reason: str) -> None:
+    """Changing one dimension removes the only eligible grant."""
+    assert evaluation.evaluate_package(FACTS, POLICY, NOW).is_accepted, "Exact witness"
+    occurrence, policy_input, instant = FACTS, POLICY, NOW
+    match field:
+        case "expiry":
+            instant = dt.datetime.fromisoformat(GRANT.expires_at)
+        case "withdrawal":
+            withdrawal = fixtures.make_ledger(
+                (), namespace="local", is_local=True, withdrawals=("central:FIX",)
+            )
+            policy_input = dataclasses.replace(POLICY, local=(withdrawal,))
+        case _:
+            occurrence = dataclasses.replace(FACTS, **{field: value})
+    result = evaluation.evaluate_package(occurrence, policy_input, instant)
+    assert not result.is_accepted, "Changed witness must not authorize"
+    assert reason in result.assessments[0].reasons, "Keep exact rejection reason"
+
+
+@pytest.mark.parametrize(
+    "field", [field.name for field in dataclasses.fields(evaluation.PackageOccurrence)]
+)
+@pytest.mark.parametrize("missing", [None, " "])
+def test_gaps_survive_empty_policy(field: str, missing: str | None) -> None:
+    """Missing identity stays incomplete with or without a matching selector."""
+    occurrence = dataclasses.replace(FACTS, **{field: missing})
+    for policy_input in (POLICY, dataclasses.replace(POLICY, central=())):
+        decision = evaluation.evaluate_package(occurrence, policy_input, NOW)
+        assert not decision.is_complete, "Missing input must stay visible"
+        assert not decision.is_accepted, "A gap cannot be granted"
+
+
+@given(st.lists(st.sampled_from(("red", "green", "blue")), unique=True))
+def test_permutations(names: list[str]) -> None:
+    """Every ledger contributes exactly one sorted independent assessment."""
+    ledgers = tuple(dataclasses.replace(CENTRAL, namespace=name) for name in names)
+    inputs = dataclasses.replace(POLICY, central=ledgers)
+    reversed_inputs = dataclasses.replace(inputs, central=ledgers[::-1])
+    decision = evaluation.evaluate_package(FACTS, inputs, NOW)
+    assert decision == evaluation.evaluate_package(FACTS, reversed_inputs, NOW), (
+        "Stable replay"
+    )
+    assert [item.entry.qualified_id for item in decision.assessments] == [
+        name + ":FIX" for name in sorted(names)
+    ], "One sorted entry per identity"
+    assert decision.is_accepted == bool(names), "No vacuous match"
+    assert decision.occurrence is FACTS, "Original evidence remains intact"
+    assert decision.is_complete, "All facts supplied"
+
+
+@pytest.mark.parametrize("state", ["withdrawn", "draft"])
+def test_temporal_and_selector_reasons(state: str) -> None:
+    """Inactive state does not obscure a second reason for rejection."""
+    ledger = fixtures.make_ledger((dataclasses.replace(GRANT, state=state),))
+    result = evaluation.evaluate_package(
+        dataclasses.replace(FACTS, source="other"),
+        dataclasses.replace(POLICY, central=(ledger,)),
+        NOW,
+    )
+    assert result.assessments[0].reasons == (state, "source_mismatch"), (
+        "Keep both causes"
+    )
+
+
+def test_local_authority() -> None:
+    """Unknown local authority cannot borrow the occurrence repository."""
+    local = dataclasses.replace(
+        GRANT, scope=policy.Scope("local", (".",), ("cargo-locked-v1",))
+    )
+    inputs = dataclasses.replace(
+        POLICY,
+        local=(fixtures.make_ledger((local,), namespace="local", is_local=True),),
+        local_repository=None,
+    )
+    decision = evaluation.evaluate_package(FACTS, inputs, NOW)
+    assert decision.is_accepted, "Exact central match survives"
+    assert decision.evidence_gaps == ("scope_unknown",), (
+        "Missing authority is independent"
+    )
+    assert decision.assessments[1].reasons == ("scope_unknown",), (
+        "Local identity unavailable"
+    )
+    denied = dataclasses.replace(
+        inputs,
+        local_repository=REPOSITORY,
+        guardrails=Guardrails(allow_local_exceptions=False),
+    )
+    result = evaluation.evaluate_package(FACTS, denied, NOW)
+    assert result.assessments[1].reasons == ("local_disabled",), (
+        "Local permission denied"
+    )
+    allowed = dataclasses.replace(
+        denied, central=(), guardrails=Guardrails(allow_local_exceptions=True)
+    )
+    assert evaluation.evaluate_package(FACTS, allowed, NOW).is_accepted, (
+        "Local-only positive control"
+    )
+
+
+def test_timestamp_and_alternatives() -> None:
+    """A second exact version is accepted before the exclusive expiry instant."""
+    instant = dt.datetime.fromisoformat("2026-12-02T00:59:59.999999+01:00")
+    occurrence = dataclasses.replace(FACTS, version="2.0.0", pointer="/~0/~1")
+    decision = evaluation.evaluate_package(occurrence, POLICY, instant)
+    assert decision.is_accepted, "Second exact version before expiry"
+    assert decision.evaluated_at.tzinfo is dt.UTC, "Explicit UTC replay instant"
+    with pytest.raises(ValueError, match="aware"):
+        evaluation.evaluate_package(
+            FACTS, dataclasses.replace(POLICY, central=()), NOW.replace(tzinfo=None)
+        )
+
+
+def test_file_subject() -> None:
+    """File grants remain visible but cannot authorize package occurrences."""
+    grant = dataclasses.replace(
+        GRANT,
+        category="misconfiguration",
+        match=policy.Match(
+            "file", "checkov:TEST", path="file", content_digest="sha256:" + "a" * 64
+        ),
+    )
+    decision = evaluation.evaluate_package(
+        FACTS,
+        dataclasses.replace(POLICY, central=(fixtures.make_ledger((grant,)),)),
+        NOW,
+    )
+    assert decision.assessments[0].reasons == ("subject_mismatch",), (
+        "File identity stays separate"
+    )

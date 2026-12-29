@@ -384,3 +384,20 @@ authoritative Git adapter. Remote fetching and audit occurrence evaluation need
 their own qualification evidence. Explicit local-only selection reads no
 central ports and leaves the caller's supplied local ledgers available to
 composition.
+
+## Supplied package evaluation
+
+Use `jobsworth.package_evaluation.evaluate_package` for one normalized package
+occurrence and a complete set of admitted policy ledgers. The caller supplies
+an offset-aware instant, verified report digest and pointer, exact normalized
+identity, and trusted local repository and authority facts. The evaluator binds
+composition to the occurrence's own repository, root and profile, then checks
+lifecycle and every literal selector. This prevents reuse of a composition
+built for a different target. No data is read from the filesystem or clock.
+
+Each assessment retains the original entry and all rejection reasons. The
+decision also preserves unmatched withdrawals and evidence gaps independently.
+An exact central match can coexist with unknown local scope. Such a decision
+has is_accepted true and is_complete false. Neither flag implies complete audit
+coverage. The caller must separately verify report membership, digest and
+provenance, the authority selection and every required capability.

@@ -271,3 +271,12 @@ A cached grant still expires at its exact recorded UTC instant. Central removal
 of one grant and a local withdrawal naming that grant each leave other
 overlapping grants visible. Temporal eligibility and composition alone do not
 establish that a specific audit occurrence is accepted.
+
+## Package decision library
+
+The package evaluation library explains supplied package records. It compares
+the exact advisory, ecosystem, canonical name, resolved source and version at
+one explicit instant. For example, an accepted version from one registry does
+not authorize that version from another. An expired or withdrawn grant remains
+visible alongside independent matches. A missing source leaves a gap, even with
+no grants. This library does not collect evidence or provide an audit command.

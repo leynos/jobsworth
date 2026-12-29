@@ -1,9 +1,11 @@
-"""Prove acquisition orchestration without TOML or Git adapters."""
+"""Exercise typed authority transactions and controlled command failures."""
 
+from pathlib import Path
 from unittest import mock
 
 import pytest
 
+from jobsworth import git_commands
 from jobsworth.authority import acquire_snapshot
 from jobsworth.authority_transaction import SnapshotTransaction
 from jobsworth.authority_types import (
@@ -13,6 +15,7 @@ from jobsworth.authority_types import (
 )
 from jobsworth.policy import Ledger
 from tests.test_authority import INDEX, LEDGER, MemoryAuthority
+from tests.test_authority import authority as authority
 
 
 @pytest.mark.parametrize("is_last_invalid", [False, True])
@@ -73,3 +76,73 @@ def test_distinct_ledger_count_boundary(count: int) -> None:
         with pytest.raises(AuthorityError, match="index-files"):
             acquire_snapshot(source, "main", "index.toml")
         assert len(source.commits) == 1, "oversized index initiated ledger reads"
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "code"),
+    [
+        (b"schema_version = 1", b"schema_version = 2", "index-version"),
+        (
+            b"schema_version = 1",
+            b"x = " + b"[" * 2000 + b"0" + b"]" * 2000,
+            "invalid-toml",
+        ),
+        (b"schema_version = 1", b"x = " + b"1" * 5000, "invalid-toml"),
+        (b"schema_version = 1", b"schema_version = [", "invalid-toml"),
+        (b"schema_version = 1", b"\xff", "invalid-toml"),
+        (b'["first.toml", "second.toml"]', b"[" + b'"a",' * 129 + b"]", "index-files"),
+        (
+            b'[groups]\nproducts = ["github.com/example/product"]',
+            b"groups = []",
+            "index-groups",
+        ),
+        (b"github.com/example/product", b"-host/example/product", "invalid-index"),
+        (
+            b"github.com/example/product",
+            b"github.com/example/product.git",
+            "group-members",
+        ),
+        (
+            b"allow_local_exceptions = true",
+            b"allow_local_exceptions = 1",
+            "guardrail-type",
+        ),
+        (
+            b"max_exception_days = 90",
+            b"max_exception_days = true",
+            "guardrail-lifetime",
+        ),
+        (b"max_exception_days = 90", b"max_exception_days = 0", "guardrail-lifetime"),
+    ],
+)
+def test_invalid_index_cannot_publish(
+    authority: MemoryAuthority, old: bytes, new: bytes, code: str
+) -> None:
+    """Malformed and incoherent index facts never publish a partial snapshot."""
+    authority.files["index.toml"] = INDEX.replace(old, new)
+    with pytest.raises(AuthorityError, match=code) as rejected:
+        acquire_snapshot(authority, "main", "index.toml")
+    assert rejected.value.document == 0, "index error lost document ordinal"
+
+
+@pytest.mark.parametrize(
+    ("error", "code"),
+    [
+        (PermissionError("private fixture"), "git-execution-failed"),
+        (TimeoutError("private fixture"), "git-execution-failed"),
+        (
+            UnicodeDecodeError("utf-8", b"\xff", 0, 1, "private fixture"),
+            "invalid-git-metadata",
+        ),
+    ],
+)
+def test_command_faults_have_static_diagnostics(
+    monkeypatch: pytest.MonkeyPatch, error: Exception, code: str
+) -> None:
+    """Controlled command faults cannot expose their private exception text."""
+    monkeypatch.setattr(
+        git_commands, "sh", mock.Mock(make=mock.Mock(side_effect=error))
+    )
+    with pytest.raises(AuthorityError, match=code) as rejected:
+        git_commands.GitCommands(Path()).run("cat-file", "-t", "a" * 40)
+    assert str(rejected.value) == code, "command fault exposed private text"

@@ -220,8 +220,6 @@ permission can disable local exceptions while retaining their submitted records
 for explanation. Lifetime ceilings, when explicitly configured by policy
 owners, use exact instants without rounding. These library semantics are
 implemented independently of the pending scanner and audit command integration.
-| Stash base |
-| Stash base |
 
 ## Authority trust modes
 

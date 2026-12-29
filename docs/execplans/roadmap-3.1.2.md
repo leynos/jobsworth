@@ -321,7 +321,7 @@ below 1500; final accounting follows.
 Revision note. Final qualification uses composition
 `5c663b5ac46f0684d6ce8ec531664c6e2ed75a48`. All nine new Python files are
 staged. Exact final accounting is 1548 code lines across five production
-modules and four test modules, 49 guide lines, zero configuration lines and
+modules and four test modules, 44 guide lines, zero configuration lines and
 eleven non-plan files. Ceilings remain 1750 code, 100 configuration, 220
 documentation and twelve files. This plan is excluded. Historical counts above
 describe their revisions. The final count supersedes every earlier current
@@ -359,3 +359,11 @@ review, merge, consumer migration and release qualification remain lead-owned.
 The supported live source is an authoritative local Git store. This completion
 does not claim remote transport, a published package, branch coverage without
 its documented limitation, or a migrated consumer.
+
+Publication repair. Review of the exact implementation diff against PR 72 base
+`5c663b5ac46f0684d6ce8ec531664c6e2ed75a48` found five literal stash-table rows
+introduced during replay: three in the developers’ guide and two in the users’
+guide. Remove those rows only. No table separator residue was present. Every
+predecessor line and every cache explanation remains intact; guide accounting
+is corrected from 49 to 44 added lines. Documentation gates qualify this repair
+separately; runtime source and existing acceptance receipts are unchanged.

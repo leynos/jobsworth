@@ -295,9 +295,6 @@ The snapshot conversion adapter uses the public index codec functions
 original authority bytes. Acquisition and composition share that
 interpretation; the domain receives immutable controls and performs no document
 decoding.
-| Stash base |
-| Stash base |
-| Stash base |
 
 ## Policy authority cache
 

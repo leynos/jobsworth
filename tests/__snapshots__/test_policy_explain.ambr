@@ -1,0 +1,26 @@
+# serializer version: 1
+# name: test_metadata
+  dict({
+    'category': 'misconfiguration',
+    'composition_reasons': list([
+    ]),
+    'created_at': '2026-01-01T00:00:00Z',
+    'eligible': True,
+    'expires_at': '2026-01-02T00:00:00Z',
+    'is_local': True,
+    'issue': 'https://example.invalid/1',
+    'owner': 'team:example',
+    'qualified_id': 'local:DRAFT',
+    'rationale': 'Synthetic witness',
+    'removal_criteria': 'Never activated',
+    'reviewed_at': '2026-01-01T00:00:00Z',
+    'reviewed_by': 'team:example',
+    'scope_kind': 'local',
+    'scope_reasons': list([
+    ]),
+    'scope_status': 'matched',
+    'state': 'active',
+    'timing_reasons': list([
+    ]),
+  })
+# ---

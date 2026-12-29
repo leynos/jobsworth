@@ -427,3 +427,19 @@ contents.
 
 The syrupy development dependency records one focused grant projection. Pair
 snapshot updates with the semantic assertions in the behaviour test.
+
+## Offline policy explanation
+
+The Cyclopts adapter in `jobsworth.policy_explain_command` owns the bounded
+configuration and ledger reads. It walks ledger components using directory
+descriptors with link following disabled and reads only regular files. The
+operator supplies trusted parent directories. Pinned mode uses the existing
+`ProofCache.load` read boundary and reconstructs the snapshot from that
+verified in-memory proof. No source adapter or cache writer is available
+through this command.
+
+`jobsworth.policy_explanation.describe_policy` projects admitted policy for one
+scope context and UTC instant. It preserves composition order, qualifies IDs
+through `compose_policy` and shares `temporal_reasons` with package evaluation.
+An entry is eligible only when both reason lists are empty. Extend the explicit
+field list deliberately to avoid disclosing new selector fields.

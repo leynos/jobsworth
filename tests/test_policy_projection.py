@@ -1,0 +1,75 @@
+"""Properties of private policy explanations in every composition order."""
+
+import dataclasses
+import datetime as dt
+import json
+import typing as typ
+
+from hypothesis import given as generate
+from hypothesis import strategies as st
+from test_authority_modes import Source
+
+from jobsworth import policy
+from jobsworth.policy_composition import CompositionContext, Guardrails
+from jobsworth.policy_explanation import PolicyInputs, describe_policy
+from jobsworth.policy_scopes import ScopeContext
+from jobsworth.toml_adapter import decode_document
+
+if typ.TYPE_CHECKING:
+    import collections.abc as cabc
+
+
+def _projection(
+    order: cabc.Sequence[str], target_path: str | None
+) -> list[dict[str, object]]:
+    """Review one order of active central grants.
+
+    Returns
+    -------
+    list[dict[str, object]]
+        The complete array of projected grants.
+    """
+    source = Source()
+    document = decode_document(
+        source.read_blob(source.proof.commit, "ledger.toml", 1048576).decode()
+    )
+    assert isinstance(document, policy.Ledger), "A central witness must be a ledger"
+    grants = tuple(
+        dataclasses.replace(document.grants[0], identifier=key, state="active")
+        for key in order
+    )
+    target = ScopeContext("github.com/example/product", target_path, "cargo-locked-v1")
+    local = policy.Ledger("local", is_local=True, grants=(), withdrawals=())
+    context = CompositionContext(target, (), Guardrails(allow_local_exceptions=True))
+    inputs = PolicyInputs(
+        local,
+        (dataclasses.replace(document, grants=grants),),
+        source.proof.commit,
+        context,
+    )
+    result = json.loads(
+        json.dumps(describe_policy(inputs, dt.datetime(2026, 1, 1, tzinfo=dt.UTC)))
+    )
+    return result["grants"]
+
+
+@generate(st.permutations(["A", "B", "C"]))
+def test_stable_projection(order: cabc.Sequence[str]) -> None:
+    """Permuting the same central ledger preserves order and every decision."""
+    assert _projection(order, ".") == _projection(["A", "B", "C"], "."), (
+        "Require stable full records"
+    )
+    assert [grant["qualified_id"] for grant in _projection(order, ".")] == [
+        "central:A",
+        "central:B",
+        "central:C",
+    ], "Preserve every qualified grant"
+
+
+def test_unknown_scope() -> None:
+    """An otherwise active global grant still requires target evidence."""
+    grant = _projection(["A"], None)[0]
+    assert grant["scope_reasons"] == ["target:unknown"], (
+        "Identify missing target knowledge"
+    )
+    assert not grant["eligible"], "Missing evidence must never enable a grant"

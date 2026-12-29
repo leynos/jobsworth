@@ -12,6 +12,7 @@ import cyclopts
 
 from jobsworth.explain_command import explain
 from jobsworth.policy_diagnostics import Diagnostic
+from jobsworth.policy_explain_command import policy_explain
 from jobsworth.toml_adapter import check_documents
 
 app = cyclopts.App(help="Validate Jobsworth policy documents.")
@@ -58,6 +59,7 @@ def check(*files: str) -> None:
 
 
 app.command(explain)
+app["policy"].command(policy_explain, name="explain")
 
 
 def main() -> None:
@@ -72,7 +74,7 @@ def main() -> None:
         With status four for an unexpected execution failure.
     """
     try:
-        if sys.argv[1:2] == ["explain"]:
+        if sys.argv[1:2] == ["explain"] or sys.argv[1:3] == ["policy", "explain"]:
             app(sys.argv[1:], print_error=False, exit_on_error=False)
         else:
             app()

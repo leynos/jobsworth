@@ -245,7 +245,8 @@ findings. Preserve all diagnostics even when only one exit code is returned.
 Proposed CLI: `jobsworth discover`, `jobsworth policy check`,
 `jobsworth policy explain`, `jobsworth audit`, and
 `jobsworth explain OCCURRENCE`. `jobsworth policy check` implements structural
-admission. The other surfaces remain proposed.
+admission. The recorded explanation command verifies historical evidence. The
+other surfaces remain proposed.
 
 ## 8. Verification and migration
 
@@ -335,3 +336,19 @@ preserved and lexical path/hostname restrictions are checked. Local-source
 resolution and version-to-module binding belong to profile qualification.
 Repository identities reject empty DNS labels and invalid label boundaries.
 These checks validate selectors without claiming scanner or source coverage.
+
+## 9. Recorded package explanations
+
+A historical decision is separate from the native report. The evaluator's
+producer retains the exact report location. A pure projection preserves every
+qualified grant, including rejections, and omits the original report values.
+Only a protected store can establish provenance. Verification of bytes and
+pointer alone cannot prove that the writer evaluated the correct package, or
+authenticate a same-type replacement of a decision.
+
+Version one uses one private JSON document per occurrence. Its occurrence
+identifier is `sha256:` followed by lower-case SHA-256 of compact ASCII JSON
+for the array of report digest and pointer. The digest uses the same prefix
+over unmodified report bytes. Python JSON encoding uses ASCII escapes and no
+separator whitespace. The immutable report remains separate. These coordinates
+do not change when a grant expires or a policy is withdrawn.

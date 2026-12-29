@@ -1,0 +1,223 @@
+"""Exercise the private recorded-decision protocol."""
+
+import hashlib
+import json
+import os
+import sys
+import typing as typ
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from jobsworth.explain_command import explain
+from jobsworth.explanation import explain_record
+from jobsworth.explanation_json import EvidenceError, digest, occurrence_id
+from tests.cli_support import assert_exit_status
+
+if typ.TYPE_CHECKING:
+    import pathlib
+
+REPORT = b'{"a/b":{"~":[null,"private-canary"]}}'
+POINTER = "/a~1b/~0/0"
+DIGEST = "sha256:" + hashlib.sha256(REPORT).hexdigest()
+
+
+def record(**changes: object) -> bytes:
+    """Build a producer-independent fixture for protocol boundary checks.
+
+    Returns
+    -------
+    bytes
+        A JSON record with optional mutations.
+    """
+    fields = {
+        "schema_version": 1,
+        "occurrence": occurrence_id(DIGEST, POINTER),
+        "report_digest": DIGEST,
+        "pointer": POINTER,
+        "evaluated_at": "2026-01-01T00:00:00+00:00",
+        "evidence_gaps": [],
+        "unmatched_withdrawals": [],
+        "grants": [],
+    }
+    return json.dumps({**fields, **changes}).encode()
+
+
+def test_changed_report() -> None:
+    """Changing unrelated report bytes invalidates the historical reference."""
+    with pytest.raises(EvidenceError):
+        explain_record(occurrence_id(DIGEST, POINTER), record(), REPORT + b" ")
+
+
+@pytest.mark.parametrize(
+    "pointer",
+    [
+        "/a~1b/~0/00",
+        "/missing",
+        "",
+        "/~2",
+        "/a~1b/~0/-",
+        "/a~1b/~0/2",
+        "/a~1b/~0/0/key",
+    ],
+)
+def test_missing_pointer(pointer: str) -> None:
+    """An authenticated report still needs an exact resolvable pointer."""
+    identifier = occurrence_id(DIGEST, pointer)
+    with pytest.raises(EvidenceError):
+        explain_record(
+            identifier, record(pointer=pointer, occurrence=identifier), REPORT
+        )
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b'{"a":1,"a":2}',
+        b'{"x":{"a":1,"a":1}}',
+        b'{"x":NaN}',
+        b'{"x":Infinity}',
+        b'{"x":1e9999}',
+        rb'{"x":"\ud800"}',
+        b'{"x":"\xff"}',
+    ],
+)
+def test_invalid_report(raw: bytes) -> None:
+    """Even matching hashes cannot admit malformed JSON."""
+    raw_digest = digest(raw)
+    identifier = occurrence_id(raw_digest, "/x")
+    with pytest.raises((EvidenceError, UnicodeError)):
+        explain_record(
+            identifier,
+            record(pointer="/x", occurrence=identifier, report_digest=raw_digest),
+            raw,
+        )
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("schema_version", True),
+        ("schema_version", 2),
+        ("unexpected", 0),
+        ("report_digest", "changed"),
+        ("occurrence", "other"),
+        ("evaluated_at", "2026-01-02"),
+        ("pointer", 3),
+        ("pointer", " "),
+        ("grants", {}),
+        ("grants", [None]),
+        ("grants", [{}]),
+        ("evidence_gaps", [None]),
+        ("unmatched_withdrawals", [False]),
+    ],
+)
+def test_invalid_sidecar(key: str, value: object) -> None:
+    """Substituting the wrong schema or record must fail closed."""
+    with pytest.raises(EvidenceError):
+        explain_record(occurrence_id(DIGEST, POINTER), record(**{key: value}), REPORT)
+
+
+def test_no_grants() -> None:
+    """Null resolves, no grants match and the private report stays private."""
+    raw = explain_record(occurrence_id(DIGEST, POINTER), record(), REPORT)
+    assert b"private-canary" not in raw, "Report value leaked"
+    assert json.loads(raw) == {
+        **json.loads(record()),
+        "accepted": False,
+        "complete": True,
+    }, "Unexpected empty-policy rendering"
+
+
+@given(st.text(max_size=60))
+def test_pointer_round_trip(key: str) -> None:
+    """Object keys retain their literal meaning across pointer escaping."""
+    pointer = "/" + key.replace("~", "~0").replace("/", "~1")
+    raw = json.dumps({key: [42]}).encode()
+    report_digest = digest(raw)
+    identifier = occurrence_id(report_digest, pointer)
+    sidecar = record(
+        report_digest=report_digest, pointer=pointer, occurrence=identifier
+    )
+    result = explain_record(identifier, sidecar, raw)
+    assert json.loads(result)["pointer"] == pointer, "Key did not round-trip"
+    assert explain_record(identifier, sidecar, raw) == result, "Replay changed bytes"
+
+
+@pytest.mark.parametrize(
+    "mode", ["missing", "fifo", "symlink", "directory", "large", "changed", "different"]
+)
+def test_read_failure(
+    tmp_path: pathlib.Path, mode: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Refuse inconsistent and unsafe inputs without emitting their values."""
+    source = tmp_path / "secret-path"
+    sidecar = tmp_path / "record"
+    sidecar.write_bytes(record())
+    identifier = occurrence_id(DIGEST, POINTER)
+    match mode:
+        case "fifo":
+            os.mkfifo(source)
+        case "symlink":
+            source.symlink_to(sidecar)
+        case "directory":
+            source.mkdir()
+        case "large":
+            with source.open("wb") as stream:
+                stream.truncate(33 * 1024 * 1024)
+        case "changed":
+            source.write_bytes(REPORT + b" ")
+        case "different":
+            source.write_bytes(REPORT)
+            identifier = "secret-canary"
+    with pytest.raises(SystemExit) as caught:
+        explain(identifier, sidecar=str(sidecar), report=str(source))
+    assert caught.value.code == 2, "Unsafe evidence did not fail incomplete"
+    assert capsys.readouterr() == ("", "incomplete_evidence\n"), (
+        "Evidence diagnostic leaked data"
+    )
+
+
+@pytest.mark.parametrize("arguments", [[], ["--private-canary"], ["id", "--report"]])
+def test_cli_usage(
+    arguments: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Invalid options and omitted values share one sanitized usage boundary."""
+    monkeypatch.setattr(sys, "argv", ["jobsworth", "explain", *arguments])
+    assert_exit_status(3)
+    output = capsys.readouterr()
+    assert not output.out, "Invalid requests yielded an explanation"
+    assert output.err == "invalid_request\n", "Usage diagnostic reflected input"
+
+
+def test_render(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A verified rejection renders successfully."""
+    source = tmp_path / "report"
+    source.write_bytes(REPORT)
+    sidecar = tmp_path / "record"
+    sidecar.write_bytes(record())
+    explain(occurrence_id(DIGEST, POINTER), sidecar=str(sidecar), report=str(source))
+    output = capsys.readouterr()
+    assert not output.err, "Unexpected error on valid input"
+    assert json.loads(output.out)["accepted"] is False, "Empty policy accepted"
+
+
+def test_rehashed_replacement() -> None:
+    """A writer updating both digests still cannot reuse the original ID."""
+    changed = REPORT + b" "
+    replacement = digest(changed)
+    updated = record(
+        report_digest=replacement, occurrence=occurrence_id(replacement, POINTER)
+    )
+    with pytest.raises(EvidenceError):
+        explain_record(occurrence_id(DIGEST, POINTER), updated, changed)
+
+
+def test_same_report_different_pointer() -> None:
+    """Two resolvable pointers in one report cannot share an occurrence."""
+    changed = "/a~1b/~0/1"
+    with pytest.raises(EvidenceError):
+        explain_record(occurrence_id(DIGEST, POINTER), record(pointer=changed), REPORT)

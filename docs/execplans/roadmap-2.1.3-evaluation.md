@@ -32,8 +32,8 @@ ledgers. Never infer a missing selector from a grant.
 ## Progress
 
 - [x] 2026-12-29 22:38 UTC. Check predecessor and reusable domain functions.
-- [ ] Checkpoint the challenged plan.
-- [ ] Implement and qualify the library and documentation.
+- [x] 2026-12-29 22:40 UTC. Publish the reviewed checkpoint.
+- [x] 2026-12-29 22:49 UTC. Implement and qualify the library.
 
 ## Surprises & discoveries
 
@@ -48,7 +48,8 @@ gives 2.2.2 the owner, expiry and removal criteria without a second evaluation.
 
 ## Outcomes & retrospective
 
-Pending. Keep 2.1.3 open until upstream binding and command integration exist.
+Local library qualification passed. Keep 2.1.3 open until upstream binding and
+command integration exist.
 
 ## Conformance basis
 
@@ -135,3 +136,35 @@ count import errors as detected mutations. Require line coverage at least
 96.04%. Use git diff --numstat cb6e745 after staging to count additions minus
 deletions in Python and feature files. Allow 300 non-plan documentation lines
 and zero configuration changes.
+
+## Implementation receipts
+
+The focused import first failed on the absent module. The positive and negative
+matrix then passed. The behavioural scenario initially failed on a type-only
+fixture annotation. Resolving the annotation at runtime restored the intended
+scenario. The named fixture now shares its consumer parameter's name. A match
+statement makes the temporal and withdrawal cases explicit.
+
+The six isolated changes removed source and version comparisons, substituted
+the trusted local repository for the occurrence repository, omitted lifecycle
+and evidence-gap checks, and filtered the withdrawal reason, respectively. Each
+selected case failed at the changed-witness acceptance assertion. Primary bytes
+remained unchanged and each copied module origin was verified. The leased
+evidence task marathon-5037 retains eval/mutate.py, matrix3.log and the
+individual failures under eval. A separate three-case group probe admitted the
+intended repository, rejected a different one and reported unknown scope when
+group facts were absent.
+
+The full suite passed 488 tests with six workers and private memory-backed test
+inputs. Formatting, lint including DF12, type checking and audit passed. The
+spelling check initially interpreted part of a short commit hash as a word.
+Removing the abbreviated hash restored all documentation gates. The staged
+CodeScene delta was clear. This change uses 488 net Python and feature lines,
+26 non-plan documentation lines and eight files including this plan. No
+dependency or configuration changed.
+
+The predecessor's isolated SlipCover 1.1.0 command with six workers measured
+4,745 of 4,935 lines (96.15%) against 96.04%. A pytest hook warning leaves
+branch coverage unverified. Three scored Python files received 10.00. CodeScene
+returned no score for the fixture data module. Task 2.1.3 remains open for
+integration. The library adds no coverage or scanner claims.

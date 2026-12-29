@@ -384,3 +384,40 @@ authoritative Git adapter. Remote fetching and audit occurrence evaluation need
 their own qualification evidence. Explicit local-only selection reads no
 central ports and leaves the caller's supplied local ledgers available to
 composition.
+
+## Supplied package evaluation
+
+Use `jobsworth.package_evaluation.evaluate_package` for one normalized package
+occurrence and a complete set of admitted policy ledgers. The caller supplies
+an offset-aware instant, verified report digest and pointer, exact normalized
+identity, and trusted local repository and authority facts. The evaluator binds
+composition to the occurrence's own repository, root and profile, then checks
+lifecycle and every literal selector. This prevents reuse of a composition
+built for a different target. No data is read from the filesystem or clock.
+
+Each assessment retains the original entry and all rejection reasons. The
+decision also preserves unmatched withdrawals and evidence gaps independently.
+An exact central match can coexist with unknown local scope. Such a decision
+has is_accepted true and is_complete false. Neither flag implies complete audit
+coverage. The caller must separately verify report membership, digest and
+provenance, the authority selection and every required capability.
+
+## Record package decisions
+
+Use `jobsworth.explanation.encode_decision(decision)` to project one
+PackageDecision to private JSON bytes. Retain the returned bytes and its
+`occurrence` value in the protected evidence store alongside the immutable
+report. A missing digest or pointer cannot identify a recorded occurrence. No
+filesystem path is part of the interchange format.
+
+The closed schema contains `schema_version` (integer 1), `occurrence`,
+`report_digest`, `pointer`, `evaluated_at`, `evidence_gaps`,
+`unmatched_withdrawals` and `grants`. Each sorted grant has `qualified_id`,
+`owner`, `expires_at`, `removal_criteria` and `reasons`. The two derived fields
+`accepted` and `complete` appear only in the rendered explanation. The reader
+rejects duplicate keys, invalid Unicode, non-finite numbers and ambiguous array
+indices. A JSON null at the recorded location is distinct from a missing
+member. Protect parent directories as well as file contents.
+
+The syrupy development dependency records one focused grant projection. Pair
+snapshot updates with the semantic assertions in the behaviour test.

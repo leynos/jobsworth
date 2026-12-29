@@ -271,3 +271,43 @@ A cached grant still expires at its exact recorded UTC instant. Central removal
 of one grant and a local withdrawal naming that grant each leave other
 overlapping grants visible. Temporal eligibility and composition alone do not
 establish that a specific audit occurrence is accepted.
+
+## Package decision library
+
+The package evaluation library explains supplied package records. It compares
+the exact advisory, ecosystem, canonical name, resolved source and version at
+one explicit instant. For example, an accepted version from one registry does
+not authorize that version from another. An expired or withdrawn grant remains
+visible alongside independent matches. A missing source leaves a gap, even with
+no grants. This library does not collect evidence or provide an audit command.
+
+## Explain a recorded decision
+
+Supply a trusted private decision record, its occurrence ID and the original
+report. Use the same access controls as the policy ledger. Owner and removal
+text are private and must be suitable for the intended reader. Never publish
+the output directly. This command neither runs an audit nor updates grants.
+
+```sh
+jobsworth explain "$OCCURRENCE" --sidecar decision.json --report original.json
+```
+
+The version-one JSON output identifies the occurrence, original report digest,
+JSON pointer, UTC evaluation instant and outstanding evidence gaps. Each grant
+has its qualified ID, owner, expiry, removal criteria and reasons. An empty
+reasons array means a match. A match sets `accepted` even if an unrelated grant
+was rejected. `complete` describes recorded package facts. It cannot establish
+coverage of the entire audit.
+
+Exit zero means the historical explanation was rendered. A verified rejection
+also returns zero. Missing, inconsistent or unreadable evidence returns two with
+`incomplete_evidence`. Missing arguments return three with `invalid_request`.
+Unexpected failures return four. Interruption returns
+130. The command checks report bytes and pointer resolution. A writer who
+replaces a sidecar can change its claims. Obtain the record from trusted
+storage and never follow a path supplied inside it.
+
+Use regular files up to 1 MiB for the sidecar and 32 MiB for the report. The
+Linux reader refuses final symbolic links and special files. No native audit
+producer is available yet. The Python projection in the developers' guide
+creates a record from an existing package decision.

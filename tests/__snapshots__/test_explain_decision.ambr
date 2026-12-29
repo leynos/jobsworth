@@ -1,0 +1,22 @@
+# serializer version: 1
+# name: test_explain_overlap
+  list([
+    dict({
+      'expires_at': '2026-12-02T00:00:00Z',
+      'owner': 'team',
+      'qualified_id': 'central:FIX',
+      'reasons': list([
+      ]),
+      'removal_criteria': 'Remove on fix',
+    }),
+    dict({
+      'expires_at': '2026-12-02T00:00:00Z',
+      'owner': 'team',
+      'qualified_id': 'central:OTHER',
+      'reasons': list([
+        'draft',
+      ]),
+      'removal_criteria': 'Remove on fix',
+    }),
+  ])
+# ---

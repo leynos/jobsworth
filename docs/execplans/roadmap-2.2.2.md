@@ -1,6 +1,6 @@
 # 2.2.2 Explain a recorded package decision
 
-Status: Approved for execution by owner, awaiting challenge.
+Status: Locally qualified, pending hosted review.
 
 ## Purpose / big picture
 
@@ -15,7 +15,7 @@ through a pure codec.
 Keep Python 3.14, Cyclopts and ADR 0001. Preserve all policy decisions,
 including overlaps. Do not fetch, scan, discover, authorize, mutate reports,
 evaluate fresh policy or use wall time. Report and sidecar paths are explicit,
-never taken from document content. No dependency or consumer changes.
+never taken from document content. No runtime dependency or consumer changes.
 
 ## Tolerances (exception triggers)
 
@@ -34,9 +34,10 @@ authorized audience. The command produces private output.
 
 ## Progress
 
-- [x] 2026-12-29. Confirm evaluator interface and fast-forward to 44afe72.
-- [ ] Challenge, gate and publish the plan.
-- [ ] Implement and qualify the codec and command.
+- [x] 2026-12-29. Confirm evaluator interface and fast-forward to the evaluator
+      checkpoint.
+- [x] Challenge, gate and publish the plan.
+- [x] Implement and qualify the codec and command.
 
 ## Surprises & discoveries
 
@@ -201,3 +202,45 @@ normalized package identity. The evaluator's trusted producer owns that
 binding. This reader verifies the exact original bytes and location, and cannot
 infer identity from arbitrary JSON. Preserve this distinction in help and user
 documentation.
+
+Revision 4 records that the inherited lock lacks syrupy. The lead approved
+adding it only to development dependencies to support the requested snapshot.
+
+Revision 5 records the first implementation. Plan checkpoint 877a73f passed
+documentation checks. Red initially failed at module import. An invalid CLI
+flag reproduced exit one and revealed the option name. The repaired error path
+returns three without reflecting the flag. Fifty focused cases pass with the
+provisional parent sources and one reviewed snapshot, including exact expiry
+and rehashed report substitution. Removing only the report digest comparison in
+a temporary copy caused `test_changed_report` to fail because no EvidenceError
+was raised. Verified the imported copy, then removed it. Original files stayed
+unchanged. Integrated qualification and installed wheel replay remain pending.
+
+## Integrated receipts
+
+Revision 6 records normal integration of parent 3e99a82. The command now shares
+one status assertion with the earlier CLI tests following a duplication
+finding. Corrected lint findings and replaced a short commit reference flagged
+by spelling. The implementation uses 798 net lines including the feature and
+snapshot across 15 non-plan files with 15 additional dependency configuration
+and lock lines. Runtime dependencies are unchanged.
+
+All named Make gates passed. The six-worker suite passed 539 tests and one
+snapshot. Isolated SlipCover 1.1.0 measured 5,143 of 5,342 lines (96.27%). The
+pytest hook warning leaves branch instrumentation unverified. All eight changed
+Python files scored 10.00 with a clear staged CodeScene delta.
+
+The locally built wheel SHA-256 is
+`b7892ffb1a4dab65823b5f2d1941c28d36c93c098a45bff654a4c08da0a79a80`. Prepared
+dependencies from a hash-enforced lock export and installed the wheel offline
+without dependencies into a fresh Python 3.14.7 environment. All package
+modules matched source and installation. The direct BDD module import required
+a running pytest session, so the standalone fixture producer used the same
+typed ledgers and evaluator directly. Outside the checkout, the installed CLI
+rendered a match plus draft and a separate expired rejection with exit zero.
+Changed report bytes and an incorrect occurrence returned two. Missing
+arguments and an unknown option returned three with only fixed diagnostics. No
+original confidential value appeared.
+
+The command is qualified for private recorded package decisions. Full audit
+production, hosting and consumer adoption remain outstanding.

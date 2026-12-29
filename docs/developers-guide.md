@@ -224,3 +224,15 @@ imports only the standard library. Lexical field admission remains in the
 codecs, while model constructors protect cross-field policy constraints. Tests
 keep the shared ledger text and its mutation matrix in a declarative TOML
 fixture. Direct model tests require no serialized documents.
+
+## Compare file identities
+
+Pass an admitted file selector and a `FileEvidence` observation to
+`jobsworth.file_identity.compare_file`. The caller must supply complete bytes
+from the same revision as the observation. Supply `None` if completeness is
+uncertain. Empty bytes are a valid file. The function reuses policy admission
+for the scanner-qualified identifier and canonical repository-relative path,
+then compares the SHA-256 digest of all bytes, including line endings.
+Malformed or missing observations yield `FileComparison.UNKNOWN`. Compare
+explicitly with `FileComparison.SAME` for identity. Scope, lifecycle and
+coverage remain separate obligations.

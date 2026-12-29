@@ -27,7 +27,8 @@ bytes and strings. Missing evidence cannot imply equality.
 ## Progress
 
 - [x] 2026-12-29 12:32 UTC. Wyvern and domain review completed.
-- [ ] Implement and qualify the comparison.
+- [x] 2026-12-29 12:36 UTC. Implement the comparison and exercise 148 tests.
+- [x] 2026-12-29 12:44 UTC. Replay on e43c241 and check line coverage.
 
 ## Surprises and discoveries
 
@@ -55,8 +56,19 @@ to recover without changing schema admission.
 
 ## Outcomes and retrospective
 
-Pending qualification. No consumer evidence or release is claimed.
+On 4748fd7 the seven named targets passed, with 148 tests and CodeScene 10.00
+on both Python files. The staged patch is preserved before replay because the
+predecessor needs an offline wheel test repair. There is no consumer evidence
+or release claim.
 
 ## Revision note
 
 Initial checkpoint records review and the integration boundary.
+
+The schema repair required a replay onto e43c241. The plan range comparison is
+unchanged. All seven targets passed again, including 148 tests. SlipCover
+measured 1371 of 1408 lines (97.37%). The pytest hook warning leaves branch
+coverage unverified. CodeScene delta reported no issues. See
+`/tmp/jobsworth-filematch-restack-coverage.xml`. No dependency audit or scanner
+qualification was run. The comparison milestone is complete. The roadmap
+remains open for evidence and evaluator integration.

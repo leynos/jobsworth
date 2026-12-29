@@ -163,13 +163,25 @@ def test_workspace(profile: str) -> None:
         ), "wrong installed slot"
 
 
+def _nested_dependency(
+    name: str, version: str, specifier: str
+) -> tuple[str, Inventory]:
+    """Supply a nested installation that can shadow a hoisted dependency.
+
+    Returns
+    -------
+    The expected installed path and the observed npm inventory.
+    """
+    rows = npm_rows()
+    slot = f"node_modules/app/node_modules/{name}"
+    rows[slot] = {**rows["node_modules/shared"], "version": version}
+    rows["node_modules/app"]["dependencies"] = {name: specifier}
+    return slot, npm(rows)
+
+
 def test_nested_slot() -> None:
     """A child-local copy wins over the root hoisted version."""
-    rows = npm_rows()
-    nested = "node_modules/app/node_modules/shared"
-    rows[nested] = {**rows["node_modules/shared"], "version": "1.0.1"}
-    rows["node_modules/app"]["dependencies"] = {"shared": "^1.0.0"}
-    result = npm(rows)
+    nested, result = _nested_dependency("shared", "1.0.1", "^1.0.0")
     assert not result.errors, "unexpected nested gap"
     assert {
         (r.category, r.package.slot) for r in result.rows if r.package.name == "shared"
@@ -312,3 +324,21 @@ def test_npm_workspace_collision() -> None:
     rows = npm_rows()
     rows["node_modules/web"] = {"version": VERSION}
     assert npm(rows).errors == ("ownership",), "workspace name shadowed"
+
+
+def test_workspace_dependency_rejected() -> None:
+    """A link may establish ownership but cannot supply a registry occurrence."""
+    rows = npm_rows()
+    root = {**rows[""], "dependencies": {"web": "*"}}
+    lock = encode({"lockfileVersion": 3, "packages": {**rows, "": root}})
+    result = admit_npm({".": encode(root), OWNER: encode(member())}, lock)
+    assert result == Inventory(errors=("unsupported-feature",)), (
+        "a workspace dependency must invalidate all other package rows"
+    )
+
+
+def test_workspace_shadow() -> None:
+    """An installed nested package takes precedence over a workspace link."""
+    slot, result = _nested_dependency("web", "2.0.0", "*")
+    assert not result.errors, "the nearest registry slot was rejected"
+    assert any(row.package.slot == slot for row in result.rows), "shadow lost"

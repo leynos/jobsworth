@@ -23,6 +23,8 @@ name = "sample"
 version = "2"
 source = { editable = "." }
 dependencies = [{ name = "client", extra = ["http"] }]
+[package.metadata]
+requires-dist = [{name="client", extras=["http"]}]
 
 [[package]]
 name = "client"
@@ -140,8 +142,9 @@ def test_empty_runtime() -> None:
     """Even matching declarations cannot demonstrate a nonempty closure."""
     project = _PROJECT.replace(b'["client[http]"]', b"[]")
     lock = _LOCKED.replace(b'[{ name = "client", extra = ["http"] }]', b"[]")
+    lock = lock.replace(b'[{name="client", extras=["http"]}]', b"[]")
     result = admit_python(project, lock, _target())
-    assert result.error, "Lock bytes changed"
+    assert result.error == "empty_selection", "Empty closure accepted"
     assert not result.packages, "Partial inventory published"
 
 
@@ -176,3 +179,98 @@ def test_normalized_extra() -> None:
     client, transport = result.packages
     assert client.extras == {"http"}, "Extra not normalized"
     assert transport.name == "transport", "Transport edge missing"
+
+
+def test_metadata_bounds() -> None:
+    """Different direct bounds reject even a jointly satisfying version."""
+    manifest = _PROJECT.replace(b"client[http]", b"client[http]>=1")
+    stale = _LOCKED.replace(b'extras=["http"]', b'extras=["http"], specifier=">=2"')
+    assert not admit_python(manifest, stale.replace(b">=2", b">=1"), _target()).error, (
+        "Matching bounds rejected"
+    )
+    result = admit_python(manifest, stale, _target())
+    assert result.error == "metadata_bounds", "Stale bound admitted"
+    assert not result.packages, "Partial inventory leaked"
+
+
+@pytest.mark.parametrize("suffix", [b"", b"&subdirectory=foo", b"#subdirectory=foo"])
+def test_git_metadata_identity(suffix: bytes) -> None:
+    """Reject alternate subdirectories even at the same resolved commit."""
+    base = b"https://example.org/org/repo"
+    commit = b"a" * 40
+    url = base + b"?rev=" + commit
+    source = b'git = "' + url + b"#" + commit + b'"'
+    manifest = _PROJECT.replace(
+        b"client[http]", b"client[http] @ git+" + base + b"@" + commit
+    )
+    lock = _LOCKED.replace(_PIN, source, 1).replace(
+        b'extras=["http"]', b'extras=["http"], git="' + url + suffix + b'"'
+    )
+    result = admit_python(manifest, lock, _target())
+    if suffix:
+        assert result.error == "metadata_source", "Git subdirectory admitted"
+        assert not result.packages, "Partial Git inventory leaked"
+    else:
+        assert result.error is None, "Correct Git metadata rejected"
+        fragment = lock.replace(b"#" + commit, b"#" + commit + b"&subdirectory=foo")
+        assert admit_python(manifest, fragment, _target()).error == "git_source", (
+            "Lock fragment accepted"
+        )
+        amended = manifest.replace(commit, commit + b"#subdirectory=foo")
+        assert admit_python(amended, lock, _target()).error == "source_mismatch", (
+            "Manifest fragment accepted"
+        )
+
+
+@pytest.mark.parametrize("count", [255, 256])
+def test_repeated_edge_work(count: int) -> None:
+    """Limit aggregate work across repeated edges and many extra activations."""
+    extras = [f"x{i}" for i in range(255)]
+    quoted = ",".join(f'"{item}"' for item in extras).encode()
+    manifest = _PROJECT.replace(b"http", ",".join(extras).encode())
+    edges = b",".join([b'{name="transport"}'] * count)
+    optional = "\n".join(f"{item}=[]" for item in extras).encode()
+    lock = _LOCKED.replace(b'"http"', quoted).replace(
+        b"[package.optional-dependencies]",
+        b"dependencies=[" + edges + b"]\n[package.optional-dependencies]\n" + optional,
+    )
+    result = admit_python(manifest, lock, _target())
+    # 256 root units and 256 visits to each outgoing edge.
+    if count == 255:
+        assert result.error is None, "Exact work budget rejected"
+        assert len(result.packages) == 2, "Deduplicated closure changed"
+        return
+    assert result.error == "work_limit", "Repeated work admitted"
+    assert not result.packages, "Budget bypass exposed partial inventory"
+
+
+@pytest.mark.parametrize(
+    ("replacement", "expected"),
+    [
+        (b"", "invalid_table"),
+        (b"[package.metadata]\nrequires-dist = []", "metadata_names"),
+        (
+            b'[package.metadata]\nrequires-dist = [{name="client"}, {name="Client"}]',
+            "duplicate_metadata",
+        ),
+        (b'[package.metadata]\nrequires-dist = [{name="client"}]', "metadata_extras"),
+        (
+            b'[package.metadata]\nrequires-dist = [{name="client", directory="."}]',
+            "unsupported_metadata",
+        ),
+        (
+            b"""[package.metadata]
+requires-dist = [{name="client", marker="sys_platform == 'linux'"}]""",
+            "metadata_marker",
+        ),
+    ],
+)
+def test_metadata_failure(replacement: bytes, expected: str) -> None:
+    """Fail closed on stale, ambiguous or unsupported root declarations."""
+    altered = _LOCKED.replace(
+        b'[package.metadata]\nrequires-dist = [{name="client", extras=["http"]}]',
+        replacement,
+    )
+    result = admit_python(_PROJECT, altered, _target())
+    assert result.error == expected, "Wrong metadata diagnostic"
+    assert not result.packages, "Incomplete metadata exposed an inventory"

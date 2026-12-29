@@ -6,7 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from jobsworth.js_graph import MAX_EDGES, MAX_STATES, Graph, Package
+from jobsworth.js_graph import MAX_EDGES, MAX_STATES, Graph, Inventory, Package
 from jobsworth.js_inventory import admit_npm
 from jobsworth.js_wire import MAX_BYTES, InventoryError
 
@@ -72,3 +72,63 @@ def test_state_bounds() -> None:
     graph.add(("extra", "runtime"), "0")
     with pytest.raises(InventoryError, match=r"^limit$"):
         graph.inventory()
+
+
+def _workspace_graph(edges: set[tuple[int, int]]) -> Inventory:
+    """Supply two owners with distinct installed copies of every dependency.
+
+    Returns
+    -------
+    The result of public npm admission.
+    """
+    root = {"workspaces": ["apps/*"]}
+    manifests = {".": json.dumps(root).encode()}
+    packages: dict[str, object] = {"": root}
+    for owner in ("alpha", "beta"):
+        path = f"apps/{owner}"
+        index = int(owner == "beta")
+        manifest = {
+            "name": owner,
+            "dependencies": {f"p{index}": "*"},
+            "devDependencies": {f"p{1 - index}": "*"},
+        }
+        packages[path] = manifest
+        manifests[path] = json.dumps(manifest).encode()
+        packages[f"node_modules/{owner}"] = {"resolved": path, "link": True}
+        for i in range(5):
+            packages[f"{path}/node_modules/p{i}"] = {
+                "version": f"1.0.{index}",
+                "dependencies": {f"p{b}": "*" for a, b in edges if a == i},
+            }
+    return admit_npm(
+        manifests, json.dumps({"lockfileVersion": 3, "packages": packages}).encode()
+    )
+
+
+@given(st.sets(st.tuples(st.integers(0, 4), st.integers(0, 4)), max_size=25))
+def test_workspace_closure(edges: set[tuple[int, int]]) -> None:
+    """Cross-check two owners, independently seeded categories and nested slots."""
+    result = _workspace_graph(edges)
+    expected = set()
+    roots = [
+        ("apps/alpha", "runtime", 0),
+        ("apps/alpha", "development", 1),
+        ("apps/beta", "runtime", 1),
+        ("apps/beta", "development", 0),
+    ]
+    for owner, category, start in roots:
+        closure = {start}
+        for _ in range(4):
+            closure |= {b for a, b in edges if a in closure}
+        version = "1.0.0" if owner == "apps/alpha" else "1.0.1"
+        expected.update(
+            (owner, category, f"{owner}/node_modules/p{i}", version) for i in closure
+        )
+    actual = {
+        (row.owner, row.category, row.package.slot, row.package.version)
+        for row in result.rows
+    }
+    assert actual == expected, (
+        "workspace-local closure crossed an owner or slot boundary"
+    )
+    assert len(result.rows) == len(expected), "workspace inventory duplicated a slot"

@@ -1,5 +1,7 @@
 """Translate package-lock version three installed paths into exact edges."""
 
+import dataclasses
+
 from jobsworth.js_graph import Graph, Inventory, Package, integrity, source
 from jobsworth.js_wire import Document, directory, mapping, package, require, text
 from jobsworth.js_workspace import (
@@ -13,6 +15,13 @@ from jobsworth.js_workspace import (
 )
 
 LOCK_VERSION = 3
+
+
+@dataclasses.dataclass(slots=True)
+class _Installed(Graph):
+    """Distinguish workspace links from absent installed package slots."""
+
+    links: set[str] = dataclasses.field(default_factory=set)
 
 
 def _slot(path: str, owners: set[str]) -> str:
@@ -33,7 +42,7 @@ def _slot(path: str, owners: set[str]) -> str:
     return package(parts[-1])
 
 
-def _find(parent: str, name: str, graph: Graph) -> str | None:
+def _find(parent: str, name: str, graph: _Installed) -> str | None:
     """Use Node's nearest installed ancestor, never a sibling workspace.
 
     Returns
@@ -43,6 +52,7 @@ def _find(parent: str, name: str, graph: Graph) -> str | None:
     current = parent
     while True:
         key = f"{current}/node_modules/{name}" if current else f"node_modules/{name}"
+        require(key not in graph.links, "unsupported-feature")
         if key in graph.packages:
             return key
         if not current:
@@ -52,7 +62,7 @@ def _find(parent: str, name: str, graph: Graph) -> str | None:
             current = current.rpartition("/")[0]
 
 
-def _edges(graph: Graph, parent: str, row: Document, field: str) -> None:
+def _edges(graph: _Installed, parent: str, row: Document, field: str) -> None:
     """Bind every dependency to its nearest slot and check range consistency."""
     for name, spec in bindings(row, field).items():
         selector(spec)
@@ -75,7 +85,7 @@ def _owner(manifest: Document, row: Document) -> None:
 
 
 def _register(
-    graph: Graph, manifests: dict[str, Document], installed: Document
+    graph: _Installed, manifests: dict[str, Document], installed: Document
 ) -> None:
     """Record external packages and check workspace link metadata."""
     owners = set(manifests)
@@ -85,6 +95,7 @@ def _register(
         supported(row)
         if row.get("link") is True:
             _check_link(path, name, row, manifests)
+            graph.links.add(path)
             continue
         _external(graph, path, name, row)
 
@@ -101,7 +112,7 @@ def _check_link(
     )
 
 
-def _external(graph: Graph, path: str, name: str, row: Document) -> None:
+def _external(graph: _Installed, path: str, name: str, row: Document) -> None:
     """Bind the registry package name and evidence to the installed slot."""
     require("link" not in row and row.get("name", name) == name, "unsupported-feature")
     require("devDependencies" not in row, "unsupported-feature")
@@ -125,7 +136,7 @@ def npm_inventory(manifests: dict[str, Document], lock: Document) -> Inventory:
     """
     records = _packages(lock)
     _check_members(manifests, records)
-    graph = Graph()
+    graph = _Installed()
     _register(
         graph,
         manifests,
@@ -165,7 +176,7 @@ def _packages(lock: Document) -> Document:
 
 
 def _seed_roots(
-    graph: Graph, manifests: dict[str, Document], records: Document
+    graph: _Installed, manifests: dict[str, Document], records: Document
 ) -> None:
     """Seed each workspace independently for runtime and development."""
     for owner, manifest in manifests.items():

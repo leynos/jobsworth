@@ -202,3 +202,43 @@ Against 4c957d4 the candidate adds 1,281 code and feature lines and 58 guide
 lines across 15 non-plan files. The dependency manifest and lock each have zero
 net lines. This milestone leaves Jobsworth audit integration open, with no
 consumer policy changes or release claim.
+
+## Revision 2, workspace link and closure review
+
+Assessment 8202832573 at d11c198 found that a dependency on an npm workspace
+link became a missing edge. The regression test initially failed with other
+package rows still present. Preserve exact link slots separately from external
+packages. On each nearest-ancestor lookup, reject a selected link atomically
+with unsupported-feature. A nearer installed package still wins. A link used
+solely for workspace ownership remains valid.
+
+The expanded closure oracle generates directed graphs on five vertices. Each of
+two owners gets its own nested copy of every slot and a distinct version.
+Opposite runtime and development seeds exercise four independent closures. A
+simple path has at most four edges, so four relaxation steps suffice even for
+cyclic graphs. Compare the exact owner, category, installed slot and version
+sets and row count. The focused run passed 50 tests.
+
+Integrated parent 31397e0 through an ordinary merge. Both guides retain the
+updated Python text before the existing JavaScript sections. The earlier
+candidate qualification above remains historical.
+
+Two independent disposable mutations were detected. Removing link registration
+failed the atomic rejection example. Collapsing all seed owners to the root
+failed the generated closure comparison even on an edgeless graph. Both drivers
+verified that they imported their own copies.
+
+The integrated candidate passed 573 tests with two workers. Formatting, lint,
+type checking, audit, Markdown, Mermaid and release build all passed. A
+duplication finding led to shared nested fixture setup, followed by new format,
+lint, type, test, CodeScene and coverage checks. The staged delta was clear.
+Line coverage was 5,828 of 6,062 lines (96.14%). The branch hook limitation
+remains. Current accounting is 1,382 code and feature lines and 58 guide lines
+across 15 non-plan files against 31397e0.
+
+The fresh isolated installation used the same hash-enforced dependency export
+and the integrated wheel with SHA-256
+`71d2f877e3180233fa4d6f6822bfdf63173e822d808658020007705b478443d4`. All 32
+installed modules matched the source and archive. Both four-row inventories
+replayed, and a dependency on the web workspace link returned
+unsupported-feature without retaining any records.

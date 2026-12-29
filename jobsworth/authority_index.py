@@ -1,4 +1,9 @@
-"""Validate the closed central index schema and its exact group declarations."""
+"""Validate the closed central index schema and exact group declarations.
+
+The authority transaction calls _decode and _index to reject incoherent policy
+before publication. Shared authority_types limits, AuthorityError and
+canonical_path keep this validation aligned with object acquisition.
+"""
 
 import re
 import tomllib
@@ -12,8 +17,7 @@ def _decode(content: bytes) -> dict[str, object]:
 
     Returns
     -------
-    object
-        The validated result described above.
+    dict[str, object]
 
     Raises
     ------
@@ -33,8 +37,7 @@ def _index(
 
     Returns
     -------
-    object
-        The validated result described above.
+    tuple[str, tuple[str, ...], tuple[tuple[str, tuple[str, ...]], ...]]
 
     Raises
     ------
@@ -62,8 +65,7 @@ def _files(value: object) -> tuple[str, ...]:
 
     Returns
     -------
-    object
-        The validated result described above.
+    tuple[str, ...]
 
     Raises
     ------
@@ -85,8 +87,7 @@ def _groups(value: object) -> tuple[tuple[str, tuple[str, ...]], ...]:
 
     Returns
     -------
-    object
-        The validated result described above.
+    tuple[tuple[str, tuple[str, ...]], ...]
 
     Raises
     ------

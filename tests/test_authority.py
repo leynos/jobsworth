@@ -6,28 +6,14 @@ from pathlib import Path
 
 import pytest
 from cuprum import ExecutionContext, scoped, sh
-from hypothesis import given
-from hypothesis import strategies as st
 
 from jobsworth.authority import AuthorityError, acquire_snapshot
 from jobsworth.git_authority import LocalGitAuthority
 from jobsworth.git_commands import CATALOGUE, GIT
 
-INDEX = b"""schema_version = 1
-namespace = "central"
-exception_files = ["first.toml", "second.toml"]
-[groups]
-products = ["github.com/example/product"]
-[guardrails]
-allow_local_exceptions = true
-max_exception_days = 90
-max_local_exception_days = 30
-"""
-LEDGER = b"""schema_version = 1
-document_type = "central-exceptions"
-namespace = "central"
-exceptions = []
-"""
+FIXTURES = Path(__file__).parent / "fixtures"
+INDEX = (FIXTURES / "authority-index.toml").read_bytes()
+LEDGER = (FIXTURES / "authority-empty.toml").read_bytes()
 
 
 @dataclasses.dataclass(slots=True)
@@ -37,27 +23,25 @@ class MemoryAuthority:
     files: dict[str, bytes]
     commits: list[str] = dataclasses.field(default_factory=list)
     resolutions: int = 0
-    references: list[str] = dataclasses.field(default_factory=list)
+    commit: str = "a" * 40
 
     def resolve(self, ref: str) -> str:
         """Resolve once to an immutable witness.
 
         Returns
         -------
-        object
-            The validated result described above.
+        str
         """
-        self.references.append(ref)
+        assert ref == "main", "unexpected fixture reference"
         self.resolutions += 1
-        return "a" * 40
+        return self.commit
 
     def read_blob(self, commit: str, path: str, limit: int) -> bytes:
         """Read an object while checking the caller's remaining bound.
 
         Returns
         -------
-        object
-            The validated result described above.
+        bytes
 
         Raises
         ------
@@ -79,8 +63,7 @@ def authority() -> MemoryAuthority:
 
     Returns
     -------
-    object
-        The validated result described above.
+    MemoryAuthority
     """
     return MemoryAuthority({
         "index.toml": INDEX,
@@ -169,8 +152,7 @@ def git(repository: Path, *args: str) -> str:
 
     Returns
     -------
-    object
-        The validated result described above.
+    str
     """
     with scoped(catalogue=CATALOGUE):
         result = sh.make(GIT)("-C", str(repository), *args).run_sync(
@@ -232,6 +214,8 @@ def test_real_git_commit_survives_branch_movement(
     (git_repository / "index.toml").write_bytes(INDEX)
     for name in ("first.toml", "second.toml"):
         (git_repository / name).write_bytes(LEDGER)
+    (git_repository / "nested").mkdir()
+    (git_repository / "nested/ledger.toml").write_bytes(LEDGER)
     commit_changes(git_repository, "Initial")
     source = LocalGitAuthority(git_repository / ".git")
     git(git_repository, "checkout", "-qb", "authority-witness")
@@ -241,6 +225,9 @@ def test_real_git_commit_survives_branch_movement(
         (git(git_repository, "rev-parse", "HEAD^{tree}"), "tree"),
     ):
         assert source.read_object(object_id, 1048576)[0] == kind, "object kind changed"
+    assert source.read_blob(commit, "nested/ledger.toml", len(LEDGER)) == LEDGER, (
+        "nested blob changed"
+    )
     with pytest.raises(AuthorityError, match="invalid-object-limit"):
         source.read_object(commit, 1048577)
     moving = MovingAuthority(source.git_dir, is_head_relative=is_head_relative)
@@ -266,8 +253,7 @@ def grant(identifier: str, *, group: str = "products") -> bytes:
 
     Returns
     -------
-    object
-        The validated result described above.
+    bytes
     """
     content = (Path(__file__).parent / "fixtures/authority-grant.toml").read_bytes()
     return content.replace(b"FIXTURE", identifier.encode()).replace(
@@ -324,28 +310,6 @@ def test_aggregate_limit_cannot_be_raised(
     assert authority.resolutions == 0, "invalid request resolved"
 
 
-@given(
-    st.permutations((
-        "github.com/example/a",
-        "github.com/example/b",
-        "github.com/example/c",
-    ))
-)
-def test_group_order_never_changes_membership(members: list[str]) -> None:
-    """Every generated member order normalizes to the same exact group."""
-    literal = ", ".join('"' + member + '"' for member in members).encode()
-    content = INDEX.replace(b'"github.com/example/product"', literal)
-    source = MemoryAuthority({
-        "index.toml": content,
-        "first.toml": LEDGER,
-        "second.toml": LEDGER,
-    })
-    snapshot = acquire_snapshot(source, "main", "index.toml")
-    assert snapshot.groups == (("products", tuple(sorted(members))),), (
-        "group order changed"
-    )
-
-
 @pytest.mark.parametrize(
     ("old", "new"),
     [
@@ -370,3 +334,32 @@ def test_invalid_index_cannot_publish(
     authority.files["index.toml"] = INDEX.replace(old, new)
     with pytest.raises(AuthorityError):
         acquire_snapshot(authority, "main", "index.toml")
+
+
+def test_promisor_missing_object_cannot_run_transport(git_repository: Path) -> None:
+    """A configured transport marker stays absent during missing-object reads."""
+    command = git_repository / "transport"
+    command.write_text('#!/bin/sh\n: > "$0.called"\n', encoding="utf-8")
+    command.chmod(0o755)
+    for key, value in {
+        "core.repositoryFormatVersion": "1",
+        "extensions.partialClone": "origin",
+        "remote.origin.promisor": "true",
+        "remote.origin.url": "ssh://example.invalid/repository",
+        "core.sshCommand": f'"{command}"',
+    }.items():
+        git(git_repository, "config", key, value)
+    with pytest.raises(AuthorityError, match="git-object-unavailable"):
+        LocalGitAuthority(git_repository / ".git").read_object("0" * 40, 1024)
+    assert not command.with_suffix(".called").exists(), "configured transport executed"
+
+
+@pytest.mark.parametrize("commit", ["", "x" * 40])
+def test_invalid_resolved_commit_never_reads(
+    authority: MemoryAuthority, commit: str
+) -> None:
+    """An invalid object-port resolution cannot initiate document reads."""
+    authority.commit = commit
+    with pytest.raises(AuthorityError, match="invalid-commit"):
+        acquire_snapshot(authority, "main", "index.toml")
+    assert not authority.commits, "invalid resolution read policy bytes"

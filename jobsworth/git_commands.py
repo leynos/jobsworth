@@ -1,4 +1,9 @@
-"""Collect bounded Git plumbing output in an isolated command environment."""
+"""Collect bounded subprocess evidence for the local Git authority adapter.
+
+GitCommands is the authority adapter's sole Git subprocess boundary. It uses
+Cuprum and an isolated environment, excluding ambient Git configuration and
+denying transport protocols before git_authority interprets the returned bytes.
+"""
 
 import dataclasses
 import tempfile
@@ -33,8 +38,7 @@ class GitCommands:
 
         Returns
         -------
-        object
-            The validated result described above.
+        str
 
         Raises
         ------
@@ -46,6 +50,7 @@ class GitCommands:
             "GIT_CONFIG_NOSYSTEM": "1",
             "GIT_CONFIG_GLOBAL": "/dev/null",
             "GIT_NO_REPLACE_OBJECTS": "1",
+            "GIT_ALLOW_PROTOCOL": "",
             "GIT_TERMINAL_PROMPT": "0",
             "LC_ALL": "C",
             "GIT_NO_LAZY_FETCH": "1",

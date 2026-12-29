@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD012 -->
 # Resolve and validate one central authority snapshot
 
-Status IN PROGRESS following owner approval.
+Status COMPLETE for local implementation; hosted review pending.
 
 Branch `roadmap-3.1.1`. Roadmap task 3.1.1.
 
@@ -299,3 +299,47 @@ code and 45/120 configuration lines across 14 files including this plan. Logs
 are `/tmp/authority-final2-*.out` and
 `/tmp/jobsworth-authority-coverage-final.xml`. Known SlipCover branch warnings
 remain explicit. Hosted review remains pending the published repair.
+
+Revision note, 2026-12-29. PR66 pre-merge documentation now names each
+authority module's actual relationship and documents the runtime Cuprum pin and
+local port/adapter boundary in the developer guide and design. Two real policy
+TOML fixtures replace inline constants; they are configuration, and all test
+execution stays counted code. Generated group tests now vary actual repository
+identities and membership, rather than only fixed permutations. Generated path
+witnesses cover canonical names, traversal, aliases and exact byte limits.
+Original finite examples and all existing assertions remain. Object admission
+already has finite boundary witnesses; an arbitrary in-range limit cannot
+promise successful retrieval of an absent or oversized object. That generic
+recommendation is therefore inapplicable as written. Current code remains
+1050/1050 lines. Reassessment and final qualification are pending.
+
+Revision note, 2026-12-29. The local adapter now denies all Git transport
+protocols using GIT_ALLOW_PROTOCOL with an empty value. Denied transports
+cannot invoke configured transport commands. Both GIT_TERMINAL_PROMPT=0 and
+GIT_NO_LAZY_FETCH remain as independent guards. The requested missing-object
+witness and declaration-order/nested-blob qualification wait for the pending
+numerical decision; source remains 1050.
+
+Revision note, 2026-12-29. The owner approves a 1200 net-code ceiling for
+remaining PR66 controls; configuration and documentation limits remain
+unchanged. Previous ceilings 900, 950 and 1050 and their exceptions remain
+recorded above. Redundant generic return descriptions now use exact annotated
+types, reclaiming space without deleting any contract or test. Missing promisor
+objects, nested blobs and generated declaration ordering complete the remaining
+qualification. Prior terminal and lazy-fetch guards remain alongside protocol
+denial.
+
+Revision note, 2026-12-29. Final review controls qualify with 164 passing tests
+and SlipCover 0.9611 (96.11%), above the 96.04% floor. All eight Python files
+score 10.00 in CodeScene and staged delta has no issues. Code gates, audit,
+documentation and Mermaid gates pass. Missing promisor objects do not invoke
+configured transport commands. Nested exact-size blob reads, generated group
+declaration ordering, exact path bounds and full integer admission against a
+valid empty object are covered. The previously generic in-range recommendation
+is now scoped to that valid object witness. Final totals are 1178/1200 code,
+58/120 configuration and 41/220 documentation lines across 18 files including
+this plan. Wheel SHA-256 is
+`739332b054279b7406d7509b1ca066d4a1c8e4646192088983ef68fe4229cbfc`; installed
+imports resolve from the isolated wheel environment. Evidence is
+`/tmp/authority-ready3-*.out` and
+`/tmp/jobsworth-authority-coverage-ready3.xml`.

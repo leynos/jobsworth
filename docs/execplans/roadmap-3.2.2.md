@@ -109,7 +109,7 @@ Feature: Compose reviewed policy grants
 ```
 
 Run focused pytest before production changes to observe the expected missing
-module or failing behavior, then rerun after implementation. A scrutineer runs
+module or failing behaviour, then rerun after implementation. A scrutineer runs
 make fmt, make check-fmt, make lint, make typecheck, make test, make audit,
 make markdownlint and make nixie sequentially. Preserve logs in /tmp and
 durable receipts in the leased marathon evidence directory. Run CodeScene
@@ -119,8 +119,9 @@ candidate.
 ## Progress
 
 - [x] 2026-12-29 selected task and parent requirements reconciled.
-- [ ] Expert review and predecessor API reconciliation.
-- [ ] M1 plan checkpoint gated and pushed.
+- [x] Expert reviews and provisional API reconciliation.
+- [ ] Final predecessor integration.
+- [x] M1 plan checkpoint gated and pushed as dfceff0.
 - [ ] M2 red evidence, implementation, independent verification and publication.
 
 ## Surprises & discoveries
@@ -152,3 +153,37 @@ duplicate grant models. compose_policy accepts tuples of central and local
 Ledger values, ScopeContext, central group facts and explicit Guardrails.
 CompositionEntry retains its full grant, qualified ID, origin, scope result and
 all disabling reasons. It does not evaluate current time or lifecycle.
+
+Revision note, 2026-12-29. The missing composition module established the red
+stage. Fourteen focused tests pass against temporary predecessor package paths,
+covering overlaps, exact withdrawals, disabled locals, duplicate identities and
+explicit lifetime boundaries. This is provisional evidence, with final
+integration and full gates still pending.
+
+Revision note, 2026-12-29. Focused red evidence is a missing module. Initial 14
+examples passed using provisional predecessor package paths. Composition
+context now bundles scope context, groups and explicit guardrails to keep a
+small public function. Added BDD and independent set/permutation properties. No
+scanner integration acceptance or roadmap completion is claimed.
+
+Revision note, 2026-12-29. Provisional focused tests pass 61 cases against the
+actual in-progress schema and scope modules. CodeScene reports 10.00 on all
+five Python files. A scratch-only mutant that ignored every withdrawal failed
+the exact per-entry disposition witness for the intended reason. The repository
+source was untouched by the mutation experiment. Logs are
+/tmp/test-jobsworth-3.2.2-focus4.out and /tmp/mutation-jobsworth-3.2.2.out.
+Scoped lint and final integration remain pending.
+
+Revision note, 2026-12-29. Scoped full lint and format checks now pass.
+Independent stable-source review found no semantic or non-vacuity defect.
+Source and tests total 701 code lines across six files, with 24 documentation
+lines across two files and zero configuration changes. Added four explicit
+offset-equivalent lifetime boundary cases before final integration gates. The
+schema/scopes implementation commits remain the actual integration
+prerequisites. Formal review does not block this work.
+
+Revision note, 2026-12-29. The final provisional test suite passes 65 cases,
+including the offset-equivalent cap boundaries. Format, Markdown, spelling
+and Mermaid gates pass. Durable copies of focused receipts are in the leased
+marathon composition-receipts directory. No final candidate or completion
+claim is made until typed-schema and scope integration followed by all gates.

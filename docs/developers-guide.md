@@ -245,3 +245,17 @@ listed in repository, target and profile order. Missing context is unknown. A
 known mismatch excludes scope even when another dimension is unknown. Global
 scope still requires complete target context. Scope eligibility is one
 condition used by policy composition. Occurrence acceptance remains separate.
+
+## Policy composition
+
+`jobsworth.policy_composition.compose_policy` consumes immutable policy ledgers
+and an explicit composition context. It preserves every grant and its original
+metadata. Output sorts by namespace-qualified identity and retains all
+independent disabling reasons. A named withdrawal affects its central grant
+only. Unmatched withdrawal names remain visible. Repeating a withdrawal name
+has no additional effect. Duplicate qualified grants invalidate composition.
+
+Central guardrails require explicit local permission. Optional lifetime limits
+compare expiry minus review exactly, including microseconds. An absent limit
+adds no ceiling. These mechanics do not adopt any organization policy values.
+The output describes availability for later lifecycle and occurrence checks.

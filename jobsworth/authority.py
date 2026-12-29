@@ -84,20 +84,26 @@ def acquire_snapshot(
         Policy or object evidence violates the required contract.
     """
     commit = _resolve_request(source, ref, index_path, total_limit)
-    index = source.read_blob(commit, index_path, min(OBJECT_LIMIT, total_limit))
-    remaining = total_limit - len(index)
-    namespace, paths, groups = _index(_decode(index))
-    documents = [PolicyDocument(index_path, index)]
-    seen: set[str] = set()
-    for path in paths:
-        absolute_path = str(PurePosixPath(index_path).parent / path)
-        if absolute_path == index_path or remaining <= 0:
-            raise AuthorityError("snapshot-limit-or-cycle")
-        content = source.read_blob(commit, absolute_path, min(OBJECT_LIMIT, remaining))
-        remaining -= len(content)
-        _ledger(content, namespace, frozenset(name for name, _ in groups), seen)
-        documents.append(PolicyDocument(absolute_path, content))
-    return AuthoritySnapshot(commit, tuple(documents), groups)
+    position = 0
+    try:
+        index = source.read_blob(commit, index_path, min(OBJECT_LIMIT, total_limit))
+        remaining = total_limit - len(index)
+        namespace, paths, groups = _index(_decode(index))
+        documents = [PolicyDocument(index_path, index)]
+        seen: set[str] = set()
+        for position in range(1, len(paths) + 1):
+            absolute_path = str(PurePosixPath(index_path).parent / paths[position - 1])
+            _require_budget(absolute_path, index_path, remaining)
+            content = source.read_blob(
+                commit, absolute_path, min(OBJECT_LIMIT, remaining)
+            )
+            remaining -= len(content)
+            _ledger(content, namespace, frozenset(name for name, _ in groups), seen)
+            documents.append(PolicyDocument(absolute_path, content))
+        return AuthoritySnapshot(commit, tuple(documents), groups)
+    except AuthorityError as error:
+        error.document = position
+        raise
 
 
 def _resolve_request(
@@ -123,3 +129,15 @@ def _resolve_request(
     if not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", commit):
         raise AuthorityError("invalid-commit")
     return commit
+
+
+def _require_budget(path: str, index: str, remaining: int) -> None:
+    """Reject self-references and exhausted aggregate evidence budgets.
+
+    Raises
+    ------
+    AuthorityError
+        A ledger repeats the index or exceeds the remaining budget.
+    """
+    if path == index or remaining <= 0:
+        raise AuthorityError("snapshot-limit-or-cycle")

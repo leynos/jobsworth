@@ -1219,8 +1219,8 @@ its earlier immutable receipt retains its original e712f4b base.
 ## Review repair milestone M3
 
 - [x] Record the owner's revised code allowance. Keep all other tolerances.
-- [ ] Challenge the design and publish the gated checkpoint.
-- [ ] Separate read and publication, qualify both and replay the built wheel.
+- [x] Challenge the design and publish the gated checkpoint.
+- [x] Separate read and publication, qualify both and replay the built wheel.
 - [ ] Remote live transport remains outside this local milestone.
 
 Use the reviewed base above. Keep the existing acquisition command as an
@@ -1270,3 +1270,33 @@ private envelope storage. The storage adapter handles file bytes, permissions,
 bounds and atomic replacement only. Git proof collection remains an adapter
 operation. The mode service consumes verified policy documents. Follow up
 runner injection and typed timestamps on their owning predecessor branches.
+
+### M3 results
+
+The checkpoint is `5e965eeb0945a772cf27a7a0bbad11c999dfeed9`. The initial
+focused test could not import the new interface. During implementation, two
+failure injections caught the loss of the source diagnostic. Both passed after
+restoring the static fallback. Dead-code analysis could not resolve temporary
+adapter method calls. Direct storage functions and the injectable
+`EnvelopeStorage` interface now separate opaque persistence from
+`VerifiedCache` admission. The compatibility constructor `ProofCache` wires the
+file functions. The cache protocol is generic over document sources. Generation
+keys bind authority, index, format and commit. A cold read yields a pending
+record only. Replayed membership must match before the store call.
+
+All nine Make gates passed including 427 tests with two workers. Raw DF12 and
+staged CodeScene passed after extracting repeated cold read setup and combining
+related publication checks. SlipCover 1.1.0 XML measured 4,135 of 4,280 lines
+(96.61%) overall. The branch hook warning remains. Code totals 2,040 net lines
+and guides 124, across 12 non-plan files. No configuration changed.
+
+The built wheel SHA-256 is
+`32a97d7810761eb48d904e36f35c300813affd75e48ce62a00d93078a4e00e66`. The lock
+export with required hashes installed into an isolated environment. All 23
+modules matched between source, wheel and installed package. The CLI help,
+dependency check and installed draft-removal replay passed. The 30 dependent
+tests exported from `cb6e7451bf81f221c3c962051f18688f820de011` passed against
+this source. This is a compatibility replay, not hosted qualification of a
+child merge. Receipts are in the leased marathon-5037 evidence directory under
+cache-m3 and in `/tmp/*-jobsworth-cache-m3-r3.out`. No remote-live claim is
+made.

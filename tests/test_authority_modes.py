@@ -8,8 +8,16 @@ from hypothesis import given
 from hypothesis import strategies as st
 from test_policy_cache import make_cache, make_central_authority_proof
 
-from jobsworth.authority_modes import AuthorityRequest, acquire_authority
+from jobsworth.authority import acquire_snapshot
+from jobsworth.authority_modes import (
+    AuthorityRequest,
+    PendingPublication,
+    acquire_authority,
+    publish_proof,
+    query_authority,
+)
 from jobsworth.authority_types import AuthorityError
+from jobsworth.cache_files import EnvelopeStorage, VerifiedCache
 from jobsworth.policy_cache import GitProof, ProofError
 
 if typ.TYPE_CHECKING:
@@ -238,9 +246,7 @@ def test_expected_failures_are_structured_without_masking_interruptions(
         result = acquire_authority(request, source, cache)
         assert (result.status, result.diagnostic) == (
             "incomplete",
-            "authority-filesystem-error"
-            if isinstance(error, OSError)
-            else "invalid-index",
+            "cache-load-failed" if isinstance(error, OSError) else "invalid-index",
         ), "Failure diagnostic"
         assert result.commit == source.proof.commit, "Retain known provenance"
         assert result.snapshot is None, "No grants survive failure"
@@ -249,3 +255,126 @@ def test_expected_failures_are_structured_without_masking_interruptions(
     else:
         with pytest.raises(type(error)):
             acquire_authority(request, source, cache)
+
+
+def _cold_read() -> tuple[Source, TracedCache, PendingPublication]:
+    """Collect a live request for publication tests.
+
+    Returns
+    -------
+    tuple[Source, TracedCache, PendingPublication]
+    """
+    source = Source()
+    cache = TracedCache("cold", source.proof)
+    request = AuthorityRequest(
+        "live", "github.com/example/policy", "main", "index.toml"
+    )
+    pending = query_authority(request, source, cache)
+    assert isinstance(pending, PendingPublication), "Cold acquisition must be pending"
+    return source, cache, pending
+
+
+def test_query_and_publish_are_separate() -> None:
+    """A cold read cannot write, and publication retains the original resolution."""
+    source, cache, pending = _cold_read()
+    request = pending.request
+    assert cache.stores == 0, "A query never publishes"
+    source.available = False
+    result = publish_proof(pending, cache)
+    assert (cache.stores, source.resolutions) == (1, 1), (
+        "Single publication and resolution"
+    )
+    assert result.cache == "published", "Published outcome"
+    assert result.snapshot, "Verified publication"
+    altered = dataclasses.replace(pending, commit="1" * 40)
+    refused = publish_proof(altered, cache)
+    assert (refused.snapshot, cache.stores) == (None, 1), "Reject switched commits"
+    cache.state = "warm"
+    source.available = True
+    hit = query_authority(request, source, cache)
+    assert not isinstance(hit, PendingPublication), "Hit requires no publication"
+    assert (hit.cache, cache.stores) == ("hit", 1), "No repeated writes"
+
+
+@pytest.mark.parametrize(
+    ("site", "code"),
+    [
+        ("resolve", "source-filesystem-error"),
+        ("read_blob", "source-filesystem-error"),
+        ("store", "cache-publish-failed"),
+        ("load", "cache-load-failed"),
+    ],
+)
+def test_failure_boundaries(
+    monkeypatch: pytest.MonkeyPatch, site: str, code: str
+) -> None:
+    """Errors retain a bounded label and never disclose paths."""
+
+    def fail(*_args: object) -> typ.Never:
+        """Simulate a private error at a single boundary.
+
+        Raises
+        ------
+        OSError
+        """
+        raise OSError("private-path")
+
+    source = Source()
+    cache = TracedCache("cold", source.proof)
+    monkeypatch.setattr(
+        TracedCache if site in {"store", "load"} else Source, site, fail
+    )
+    request = AuthorityRequest(
+        "live", "github.com/example/policy", "main", "index.toml"
+    )
+    result = acquire_authority(request, source, cache)
+    assert (result.diagnostic, result.snapshot) == (code, None), "Refuse failed access"
+    assert "private-path" not in repr(result), "Never expose filesystem details"
+
+
+def test_publication_refuses_authority_substitution() -> None:
+    """An independently valid authority cannot adopt another pending proof."""
+    source = Source()
+    cache = TracedCache("cold", source.proof)
+    request = AuthorityRequest(
+        "pinned", "github.com/example/policy", source.proof.commit, "index.toml"
+    )
+    pending = query_authority(request, source, cache)
+    assert isinstance(pending, PendingPublication), "Cold acquisition"
+    other = dataclasses.replace(request, authority="github.com/example/other")
+    result = publish_proof(dataclasses.replace(pending, request=other), cache)
+    assert (cache.stores, result.diagnostic) == (0, "publication-request-mismatch"), (
+        "Do not rebind"
+    )
+    assert publish_proof(pending, cache).revocation_unchecked, "Pin remains historical"
+
+
+def test_replay_admission_is_injectable() -> None:
+    """A failed admission blocks publication even after successful collection."""
+    _, cache, pending = _cold_read()
+
+    def reject(*_args: object) -> typ.Never:
+        """Refuse the second admission.
+
+        Raises
+        ------
+        ProofError
+        """
+        raise ProofError("injected-rejection")
+
+    refused = publish_proof(pending, cache, admit=reject)
+    assert (cache.stores, refused.diagnostic) == (0, "injected-rejection"), (
+        "No partial write"
+    )
+
+
+def test_opaque_storage_roundtrip() -> None:
+    """A byte-only adapter can round-trip verified evidence without files."""
+    data: dict[str, bytes] = {}
+    storage = EnvelopeStorage(data.get, data.__setitem__)
+    cache = VerifiedCache(storage, acquire_snapshot)
+    proof = Source().proof
+    authority = "github.com/example/policy"
+    cache.store(authority, "index.toml", proof)
+    assert len(data) == 1, "Exactly one envelope"
+    assert cache.load(authority, proof.commit, "index.toml") == proof, "Replayed proof"

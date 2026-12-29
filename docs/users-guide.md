@@ -256,3 +256,13 @@ See the [developer API example](developers-guide.md#policy-authority-cache) for
 explicit mode selection through `AuthorityRequest` and `acquire_authority`.
 Expected failures return an incomplete selection with no usable snapshot and a
 stable diagnostic; they never select another mode automatically.
+
+### Cache outcomes
+
+The acquisition command exposes `cache` as `bypassed` when no lookup occurs,
+`hit` for a verified entry, `miss` when cold collection fails, `rejected` for
+refused cache reads, `published` after replacement or `publication-failed` on
+refusal. Filesystem failures report `source-filesystem-error`,
+`cache-load-failed` or `cache-publish-failed`. An incomplete result never
+provides a snapshot. A complete pinned result still carries
+`revocation_unchecked`. It only verifies the selected pin.

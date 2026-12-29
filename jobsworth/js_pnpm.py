@@ -1,8 +1,8 @@
 """Translate pnpm generation nine importers and exact snapshot keys."""
 
 from jobsworth import js_workspace as workspace_rules
-from jobsworth.js_graph import Graph, Inventory, Package, integrity, source
-from jobsworth.js_wire import Document, mapping, package, require, text
+from jobsworth.js_graph import Graph, Inventory, Package, require
+from jobsworth.js_wire import Document, integrity, mapping, package, source, text
 
 
 def _records(graph: Graph, lock: Document) -> Document:
@@ -14,6 +14,8 @@ def _records(graph: Graph, lock: Document) -> Document:
     """
     packages = workspace_rules.bindings(lock, "packages")
     snapshots = workspace_rules.bindings(lock, "snapshots")
+    # Peer-context keys deliberately differ from plain metadata keys.
+    require(not any("(" in key for key in snapshots), "unsupported-feature")
     require(packages.keys() == snapshots.keys(), "conflict")
     for key, value in packages.items():
         name, _, actual = text(key).rpartition("@")

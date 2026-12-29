@@ -1,8 +1,9 @@
-"""Reconcile explicit manifest ownership and direct dependency declarations."""
+"""Adapt shared npm and pnpm manifest declarations to inventory inputs."""
 
 import semantic_version
 
 from jobsworth import js_wire
+from jobsworth.js_graph import InventoryError, require
 
 CATEGORIES = {"dependencies": "runtime", "devDependencies": "development"}
 UNSUPPORTED = {
@@ -26,7 +27,7 @@ UNSUPPORTED = {
 
 def supported(row: js_wire.Document) -> None:
     """Reject unresolved semantics such as optional platform edges."""
-    js_wire.require(not UNSUPPORTED.intersection(row), "unsupported-feature")
+    require(not UNSUPPORTED.intersection(row), "unsupported-feature")
 
 
 def version(value: object) -> str:
@@ -37,7 +38,7 @@ def version(value: object) -> str:
     The exact supplied version.
     """
     result = js_wire.text(value)
-    js_wire.require(semantic_version.validate(result), "unsupported-feature")
+    require(semantic_version.validate(result), "unsupported-feature")
     return result
 
 
@@ -49,7 +50,7 @@ def selector(value: object) -> semantic_version.NpmSpec:
     A comparator for the declared range.
     """
     spec = js_wire.text(value)
-    js_wire.require(spec == "*" or spec[0] in "^~0123456789", "unsupported-feature")
+    require(spec == "*" or spec[0] in "^~0123456789", "unsupported-feature")
     if spec != "*":
         version(spec.removeprefix("^").removeprefix("~"))
     return semantic_version.NpmSpec(spec)
@@ -75,18 +76,18 @@ def reconcile(
 
     Raises
     ------
-    js_wire.InventoryError
+    InventoryError
         If the supplied value violates the profile.
     """
-    js_wire.require("." in manifests and manifests.keys() == owners, "ownership")
+    require("." in manifests and manifests.keys() == owners, "ownership")
     if not isinstance(patterns, list):
-        raise js_wire.InventoryError("ownership")
+        raise InventoryError("ownership")
     expected = {"."}
     for pattern in patterns:
         matches = _members(js_wire.text(pattern), owners)
-        js_wire.require(bool(matches) and expected.isdisjoint(matches), "ownership")
+        require(bool(matches) and expected.isdisjoint(matches), "ownership")
         expected.update(matches)
-    js_wire.require(expected == owners, "ownership")
+    require(expected == owners, "ownership")
     _check_names(manifests)
 
 
@@ -97,11 +98,11 @@ def _check_names(manifests: dict[str, js_wire.Document]) -> None:
         supported(manifest)
         if path != ".":
             js_wire.directory(path)
-            js_wire.require("workspaces" not in manifest, "ownership")
+            require("workspaces" not in manifest, "ownership")
         elif "name" not in manifest:
             continue
         name = js_wire.package(manifest.get("name"))
-        js_wire.require(name not in names, "ownership")
+        require(name not in names, "ownership")
         names.add(name)
 
 
@@ -117,4 +118,4 @@ def bindings(row: js_wire.Document, field: str) -> js_wire.Document:
 
 def satisfies(actual: str, spec: object) -> None:
     """Reject a pinned version outside its declared range."""
-    js_wire.require(selector(spec).match(semantic_version.Version(actual)), "conflict")
+    require(selector(spec).match(semantic_version.Version(actual)), "conflict")

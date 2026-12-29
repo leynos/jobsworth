@@ -242,3 +242,52 @@ and the integrated wheel with SHA-256
 installed modules matched the source and archive. Both four-row inventories
 replayed, and a dependency on the web workspace link returned
 unsupported-feature without retaining any records.
+
+## Revision 3, peer diagnostics and verification
+
+Assessment 8203107824 identified incorrect diagnostic precedence. Two new cases
+demonstrated that peer-qualified pnpm snapshots returned conflict. Check
+snapshot keys before comparing them to the metadata table. A plain version
+mismatch remains a conflict. Any unsupported peer context rejects all rows. The
+new tests cover both single and multiple scoped peers.
+
+The assessment banner also identified four insufficiently isolated guards.
+Supply an importer whose version satisfies two different selectors, two members
+with identical names, an extra nested workspace link and an owner absent from
+the selected patterns. Each failure must retain its exact diagnostic and no
+rows.
+
+The pnpm property compares two importers, four independent seeds and four
+snapshot vertices to Warshall closure. After pivot k the relation contains all
+paths through the first k intermediate vertices. The npm property generates one
+to six nested levels with an independent presence flag at each level. The last
+populated level in construction order is the nearest slot. No population means
+the root wins.
+
+Keep the reachability model independent of YAML, SRI and registry syntax. The
+wire adapter validates declaration formats. The workspace module translates
+common manifest vocabulary. Each lock adapter owns its distinct binding rules
+and passes opaque slots to the common graph reducer. The domain owns the stable
+rejection contract and count limits.
+
+Revision 3 passed 59 focused and 582 integrated tests. Separate disposable
+copies verified that removing each of five guards caused an assertion failure.
+The peer-key check was detected twice, and the importer selector, expected
+owner set, unique member name and link path checks were each detected by their
+own isolated case. Import origin was verified for each mutation.
+
+Final formatting, lint, type, test, audit, Markdown, Mermaid and release build
+checks passed. Earlier duplication and complexity findings led to smaller test
+fixtures and a separate closure oracle. The staged CodeScene delta checked nine
+eligible modules and reported no issues. The two-worker run used private
+memory-backed test data. SlipCover 1.1.0 reported 5,937 of 6,177 lines
+(96.11%). The branch instrumentation limitation remains.
+
+The isolated CPython 3.14.7 installation used a hash-enforced dependency export
+and the wheel with SHA-256
+`bbd2a538736651076be52a69a1dedc06ed0410cf472f9a0ffeeb43a905df5e5f`. All 32
+modules matched the source and archive. Both four-row comparisons replayed, and
+the installed library rejected a peer-qualified pnpm snapshot atomically with
+unsupported-feature. Against the last integrated parent, 31397e0, the totals
+are 1,596 code and feature lines and 64 guide lines in 16 non-plan files. No
+further dependency changes were needed.

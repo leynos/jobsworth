@@ -2,8 +2,16 @@
 
 import dataclasses
 
-from jobsworth.js_graph import Graph, Inventory, Package, integrity, source
-from jobsworth.js_wire import Document, directory, mapping, package, require, text
+from jobsworth.js_graph import Graph, Inventory, Package, require
+from jobsworth.js_wire import (
+    Document,
+    directory,
+    integrity,
+    mapping,
+    package,
+    source,
+    text,
+)
 from jobsworth.js_workspace import (
     CATEGORIES,
     bindings,

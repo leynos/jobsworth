@@ -421,3 +421,9 @@ propagates runtime and development seeds independently. Its 20,000-edge and
 50,000-state limits yield an explicit limit diagnostic. Test with
 `uv run --locked pytest tests/test_js*.py`. The library is independent of
 policy grants, native findings and CLI status selection.
+
+The shared workspace module translates manifest fields for both adapters.
+Registry syntax and integrity declarations belong to the wire adapter. The
+graph receives opaque identifiers and supplies the rejection contract without
+importing the decoders. In pnpm documents, reject peer-qualified snapshot keys
+as unsupported before checking metadata key equality.

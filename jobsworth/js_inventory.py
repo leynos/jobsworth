@@ -1,9 +1,9 @@
 """Admit supplied JavaScript workspace inventories without external resolution."""
 
-from jobsworth.js_graph import Inventory
+from jobsworth.js_graph import Inventory, InventoryError, require
 from jobsworth.js_npm import npm_inventory
 from jobsworth.js_pnpm import pnpm_inventory
-from jobsworth.js_wire import MAX_BYTES, Document, InventoryError, decode, require
+from jobsworth.js_wire import MAX_BYTES, Document, decode
 
 
 def _read(files: dict[str, bytes], size: int) -> dict[str, Document]:

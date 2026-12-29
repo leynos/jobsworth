@@ -10,9 +10,9 @@ from jobsworth.js_inventory import admit_npm, admit_pnpm
 
 def test_npm_owner() -> None:
     """A missing workspace cannot look like an empty root."""
-    root = {"workspaces": ["apps/*"]}
-    lock = {"lockfileVersion": 3, "packages": {"": root}}
-    result = admit_npm({".": json.dumps(root).encode()}, json.dumps(lock).encode())
+    manifests = {".": b'{"workspaces":["apps/*"]}'}
+    lock = b'{"lockfileVersion":3,"packages":{"":{"workspaces":["apps/*"]}}}'
+    result = admit_npm(manifests, lock)
     assert result.errors == ("ownership",), "missing owner accepted"
     assert not result.rows, "invalid owner leaked rows"
 

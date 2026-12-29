@@ -1,9 +1,23 @@
 """Classify installed package slots by workspace and dependency category."""
 
 import dataclasses
-import re
 
-from jobsworth.js_wire import InventoryError, require
+
+class InventoryError(ValueError):
+    """Report one stable failure code without echoing the document."""
+
+
+def require(condition: object, code: str = "malformed") -> None:
+    """Reject invalid facts, for example require(False, "ownership").
+
+    Raises
+    ------
+    InventoryError
+        If the supplied value violates the profile.
+    """
+    if not condition:
+        raise InventoryError(code)
+
 
 MAX_EDGES = 20_000
 MAX_STATES = 50_000
@@ -11,7 +25,7 @@ MAX_STATES = 50_000
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class Package:
-    """Preserve one installed slot, for example node_modules/app."""
+    """Preserve an opaque slot identifier independently of package identity."""
 
     slot: str
     name: str
@@ -102,45 +116,3 @@ class Graph:
         if item.integrity is None:
             self.gaps.add("missing-integrity")
         self.packages[item.slot] = item
-
-
-def _optional(raw: object, pattern: str) -> str | None:
-    """Distinguish absent metadata from unsupported syntax.
-
-    Returns
-    -------
-    The validated field, or None for absent evidence.
-
-    Raises
-    ------
-    InventoryError
-        If the declaration does not match the admitted format.
-    """
-    if raw is None:
-        return None
-    if not isinstance(raw, str) or not re.fullmatch(pattern, raw):
-        raise InventoryError("unsupported-feature")
-    return raw
-
-
-def source(raw: object) -> str | None:
-    """Accept an exact HTTPS tarball URL without user info or query data.
-
-    Returns
-    -------
-    The original URL or None when absent.
-    """
-    url = _optional(raw, r"https://[A-Za-z0-9.-]+/[A-Za-z0-9._~@/+-]+")
-    if url is not None:
-        require(not {"..", "."}.intersection(url.split("/")), "unsupported-feature")
-    return url
-
-
-def integrity(raw: object) -> str | None:
-    """Retain single SHA-512 SRI declarations without asserting verification.
-
-    Returns
-    -------
-    The integrity declaration or None when absent.
-    """
-    return _optional(raw, r"sha512-[a-zA-Z0-9+/]{86}==")

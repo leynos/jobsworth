@@ -6,27 +6,13 @@ import typing as typ
 
 import yaml
 
+from jobsworth.js_graph import InventoryError, require
+
 type Document = dict[str, object]
 MAX_BYTES = 4 * 1024 * 1024
 MAX_DEPTH = 48
 MAX_ITEMS = 100_000
 MAX_TEXT = 1024
-
-
-class InventoryError(ValueError):
-    """Report one stable failure code without echoing the document."""
-
-
-def require(condition: object, code: str = "malformed") -> None:
-    """Reject invalid facts, for example require(False, "ownership").
-
-    Raises
-    ------
-    InventoryError
-        If the supplied value violates the profile.
-    """
-    if not condition:
-        raise InventoryError(code)
 
 
 def mapping(value: object) -> Document:
@@ -202,3 +188,45 @@ def package(value: object) -> str:
         "unsupported-feature",
     )
     return name
+
+
+def _optional(raw: object, pattern: str) -> str | None:
+    """Distinguish absent metadata from unsupported syntax.
+
+    Returns
+    -------
+    The validated field, or None for absent evidence.
+
+    Raises
+    ------
+    InventoryError
+        If the declaration does not match the admitted format.
+    """
+    if raw is None:
+        return None
+    if not isinstance(raw, str) or not re.fullmatch(pattern, raw):
+        raise InventoryError("unsupported-feature")
+    return raw
+
+
+def source(raw: object) -> str | None:
+    """Accept an exact HTTPS tarball URL without user info or query data.
+
+    Returns
+    -------
+    The original URL or None when absent.
+    """
+    url = _optional(raw, r"https://[A-Za-z0-9.-]+/[A-Za-z0-9._~@/+-]+")
+    if url is not None:
+        require(not {"..", "."}.intersection(url.split("/")), "unsupported-feature")
+    return url
+
+
+def integrity(raw: object) -> str | None:
+    """Retain single SHA-512 SRI declarations without asserting verification.
+
+    Returns
+    -------
+    The integrity declaration or None when absent.
+    """
+    return _optional(raw, r"sha512-[a-zA-Z0-9+/]{86}==")

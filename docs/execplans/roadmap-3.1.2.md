@@ -1328,3 +1328,28 @@ check and CLI help, and replayed the draft-removal case. All 30 additional
 tests from `b3b72c43c5b6b54a62912d0decd8fe5317706a9e` passed against this
 source. The leased evidence subdirectory is `cache-m4`. Remote transport is
 still unqualified.
+
+### Composition defaults follow-up
+
+After reassessment of `4ab282675413101f6aaf9d6311c13e7a526b41a1`, the
+application wiring selects concrete services and translates filesystem errors
+at adapter calls. The mode service no longer imports the concrete collector or
+TOML decoder, or catches operating system exceptions. Existing callers can
+still supply an admission callable. The public command also accepts the same
+service pair as the query. A document-only invocation failed with TypeError
+before this change. The injected collector now publishes one verified envelope
+with no raw reads from the supplied source.
+
+All nine Make gates and staged CodeScene passed with 431 tests. The historical
+SlipCover scope excluding the virtual environment measured 4,216 of 4,364 lines
+(96.61%). A separate explicit package source run included additional statements
+and measured 1,570 of 1,692 (92.79%). Branch coverage is unverified. Total
+change against the composition parent is 2,202 net code lines, 132 guide lines
+and 12 non-plan files.
+
+Wheel SHA-256
+`a24153fd8ef7cf4a443727e1f604eaa5b3b8109e3c230b27b9c33cd13b6a9d32` matched all
+23 modules in source and the isolated hash-locked installation. Help, package
+consistency, installed draft removal and 30 dependent tests from
+`9aa455ab465bbfcdacb3f20c608754878040e49a` passed. The leased evidence
+subdirectory is `cache-m5`. Remote live transport remains unqualified.

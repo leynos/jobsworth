@@ -12,7 +12,7 @@ import json
 import os
 import stat
 import tempfile
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 from jobsworth.authority import acquire_snapshot
@@ -22,6 +22,7 @@ from jobsworth.policy_cache import (
     OBJECT_LIMIT,
     GitProof,
     ProofError,
+    git_membership,
 )
 
 ENCODED_LIMIT = 32 * OBJECT_LIMIT
@@ -56,6 +57,54 @@ def _key(authority: str, commit: str, index: str) -> str:
 
 
 type Admission = cabc.Callable[[AuthorityObjects, str, str], AuthoritySnapshot]
+
+
+type Collector = cabc.Callable[[AuthorityObjects, AuthoritySnapshot], AuthorityObjects]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class MembershipServices:
+    """Wire TOML admission and Git membership at the application boundary."""
+
+    admit: Admission = acquire_snapshot
+    collect: Collector = git_membership
+
+
+def membership_services(
+    admit: Admission | MembershipServices | None,
+) -> MembershipServices:
+    """Wire defaults for callers supplying just a decoder, e.g. a TOML reader.
+
+    Returns
+    -------
+    MembershipServices
+        The supplied services or an adapter pair with default Git collection.
+    """
+    if isinstance(admit, MembershipServices):
+        return admit
+    if admit is None:
+        return MembershipServices()
+    return MembershipServices(admit)
+
+
+@contextmanager
+def translate_filesystem_errors(code: str) -> cabc.Generator[None]:
+    """Convert file errors to a static label, e.g. cache-load-failed.
+
+    Yields
+    ------
+    None
+        A single bounded adapter interaction.
+
+    Raises
+    ------
+    ProofError
+        Filesystem access failed.
+    """
+    try:
+        yield
+    except OSError:
+        raise ProofError(code) from None
 
 
 @dataclasses.dataclass(frozen=True, slots=True)

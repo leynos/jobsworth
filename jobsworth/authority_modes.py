@@ -3,19 +3,23 @@
 authority.py validates; git_authority.py reads; policy_cache.py proves cache pins.
 """
 
-import collections.abc as cabc
 import dataclasses
 import re
 import typing as typ
 
-from jobsworth.authority import acquire_snapshot
 from jobsworth.authority_types import (
     AuthorityError,
     AuthorityObjects,
     AuthoritySnapshot,
     canonical_path,
 )
-from jobsworth.policy_cache import ProofError, git_membership
+from jobsworth.cache_files import (
+    Admission,
+    MembershipServices,
+    membership_services,
+    translate_filesystem_errors,
+)
+from jobsworth.policy_cache import ProofError
 
 
 class SnapshotCache(typ.Protocol):
@@ -58,18 +62,6 @@ class AuthorityRequest:
     index: str
 
 
-type Collector = cabc.Callable[[AuthorityObjects, AuthoritySnapshot], AuthorityObjects]
-type Admission = cabc.Callable[[AuthorityObjects, str, str], AuthoritySnapshot]
-
-
-@dataclasses.dataclass(frozen=True, slots=True)
-class MembershipServices:
-    """Supply policy admission and membership evidence to the mode service."""
-
-    admit: Admission = acquire_snapshot
-    collect: Collector = git_membership
-
-
 @dataclasses.dataclass(frozen=True, slots=True)
 class PendingPublication:
     """A cold miss, never an authorization result."""
@@ -86,7 +78,7 @@ def acquire_authority(
     source: AuthorityObjects,
     cache: SnapshotCache,
     *,
-    admit: Admission = acquire_snapshot,
+    admit: Admission | MembershipServices | None = None,
 ) -> AuthoritySelection:
     """Query and publish a cold proof, e.g. for a newly resolved live ref.
 
@@ -95,9 +87,10 @@ def acquire_authority(
     AuthoritySelection
         A verified selection or an incomplete result without central grants.
     """
-    result = query_authority(request, source, cache, services=MembershipServices(admit))
+    services = membership_services(admit)
+    result = query_authority(request, source, cache, services=services)
     if isinstance(result, PendingPublication):
-        return publish_proof(result, cache, admit=admit)
+        return publish_proof(result, cache, admit=services.admit)
     return result
 
 
@@ -111,15 +104,11 @@ def _failure(
     AuthoritySelection
         No usable snapshot.
     """
-    diagnostic = {
-        "publication-failed": "cache-publish-failed",
-        "rejected": "cache-load-failed",
-    }.get(outcome, "source-filesystem-error")
     return AuthoritySelection(
         mode,
         None,
         mode == "pinned" and commit is not None,
-        diagnostic if isinstance(error, OSError) else str(error),
+        str(error),
         getattr(error, "document", None),
         commit,
         outcome,
@@ -130,7 +119,7 @@ def publish_proof(
     pending: PendingPublication,
     cache: SnapshotCache,
     *,
-    admit: Admission = acquire_snapshot,
+    admit: Admission | None = None,
 ) -> AuthoritySelection:
     """Replay the pending proof before writing, without resolving a live ref again.
 
@@ -145,10 +134,12 @@ def publish_proof(
         _validate_central_request(request.mode, request.authority, request.index)
         if request.mode == "pinned":
             _require_exact_commit(request.ref, commit)
-        snapshot = admit(pending.proof, commit, request.index)
-        _check_replay(pending, snapshot)
-        cache.store(request.authority, request.index, pending.proof)
-    except (ProofError, AuthorityError, OSError) as error:
+        with translate_filesystem_errors("cache-publish-failed"):
+            admission = membership_services(admit).admit
+            snapshot = admission(pending.proof, commit, request.index)
+            _check_replay(pending, snapshot)
+            cache.store(request.authority, request.index, pending.proof)
+    except (ProofError, AuthorityError) as error:
         return _failure(request.mode, commit, error, "publication-failed")
     return AuthoritySelection(
         request.mode,
@@ -197,13 +188,14 @@ def query_authority(
         return AuthoritySelection(mode, None, diagnostic=diagnostic)
     try:
         _validate_central_request(mode, request.authority, request.index)
-        commit = source.resolve(request.ref) if mode == "live" else request.ref
-    except (ProofError, AuthorityError, OSError) as error:
+        with translate_filesystem_errors("source-filesystem-error"):
+            commit = source.resolve(request.ref) if mode == "live" else request.ref
+    except (ProofError, AuthorityError) as error:
         return _failure(mode, None, error, "bypassed")
     if re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", commit) is None:
         return AuthoritySelection(mode, None, diagnostic="full-commit-required")
     return _read_selected(
-        request, commit, _Membership(source, services or MembershipServices()), cache
+        request, commit, _Membership(source, membership_services(services)), cache
     )
 
 
@@ -243,21 +235,23 @@ def _read_selected(
         Cached admission, a structured failure or pending proof.
     """
     try:
-        proof = cache.load(request.authority, commit, request.index)
-        if proof is not None:
-            snapshot = membership.services.admit(proof, commit, request.index)
-            return AuthoritySelection(
-                request.mode,
-                snapshot,
-                request.mode == "pinned",
-                commit=commit,
-                cache="hit",
-            )
-    except (ProofError, AuthorityError, OSError) as error:
+        with translate_filesystem_errors("cache-load-failed"):
+            proof = cache.load(request.authority, commit, request.index)
+            if proof is not None:
+                snapshot = membership.services.admit(proof, commit, request.index)
+                return AuthoritySelection(
+                    request.mode,
+                    snapshot,
+                    request.mode == "pinned",
+                    commit=commit,
+                    cache="hit",
+                )
+    except (ProofError, AuthorityError) as error:
         return _failure(request.mode, commit, error, "rejected")
     try:
-        return membership.collect(request, commit)
-    except (ProofError, AuthorityError, OSError) as error:
+        with translate_filesystem_errors("source-filesystem-error"):
+            return membership.collect(request, commit)
+    except (ProofError, AuthorityError) as error:
         return _failure(request.mode, commit, error, "miss")
 
 

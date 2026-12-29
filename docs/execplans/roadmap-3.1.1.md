@@ -1,9 +1,9 @@
 <!-- markdownlint-disable MD012 -->
 # Resolve and validate one central authority snapshot
 
-Status M4 and review integration locally qualified: 258 tests pass, 96.34% line
-coverage and installed-wheel acceptance pass. Hosted qualification and review
-equilibrium for the new head remain pending.
+Status bounded commit/budget model verified: 112,896 core combinations, 13
+boundary probes and four mutant witnesses. Runtime is unchanged from e0bcbf8;
+hosted review of this proof follow-up remains lead-owned.
 
 Branch `roadmap-3.1.1`. Roadmap task 3.1.1.
 
@@ -146,6 +146,37 @@ establishes complete, same-commit publication. The fake-port call-list witness
 proves one admission per document; real adapters establish the representation
 relation separately. Later replay is a distinct acquisition.
 
+The bounded transition check strengthens the named commit-pinning lemma. Let C
+be the single resolved commit, T the admitted total limit, M the per-object
+limit, and S_i the sum of lengths in the validated prefix. A successful read
+uses C and min(M, T-S_i); for ledger reads S_i must be below T. The reader
+rejects excess bytes before returning, so the next successful prefix satisfies
+S_(i+1)=S_i+L_i<=T and L_i<=M. Decoder failure stops before publication. By
+induction every returned prefix belongs to C, consumes exactly its original
+bytes and remains bounded; only the complete validated prefix is published.
+Branch movement cannot affect C. This argument assumes the immutable-object and
+admitted-decoder port contracts, not correctness of an arbitrary reader.
+
+An independent harness executes the actual public `SnapshotTransaction.collect`
+against a prefix-sum oracle rather than its private helpers. Its exhaustive
+core uses both initial commits, independent length vectors from {1,2} for each
+commit's index and two ledgers, limits 1..7, two root layouts and nine movement
+points. Those points include before/after resolution and before/after fetch
+inside each read, including the nested ledger. Seven source/decoder fault modes
+give `2 * 64 * 7 * 2 * 9 * 7 = 112896` combinations. All pass, as do 13
+separate boundary probes (12 distinct inputs; above-maximum rejection is
+checked twice). The extra initial-commit choice doubles the planned core.
+
+The oracle independently derives the chosen commit, cumulative prefix lengths
+and first violating position. It checks resolve count, each requested
+commit/path/limit, read-prefix stopping, outcome, error ordinal, original byte
+values and complete publication. Four mutants of the actual public method
+expose mixed commits, excess aggregate bytes, an oversized object and a
+partially published snapshot. This is finite exhaustion plus the conditional
+induction sketch, not an unbounded machine-checked proof. Opaque admitted bytes
+model transaction contracts; wire parsing and native Git remain separately
+qualified. The proof introduces no runtime or dependency.
+
 Git's object-addressed retrieval, TOML decoding and SHA-256 implementations are
 external axioms. Tests exercise repository-owned orchestration against actual
 Git without attempting to prove Git internals. Digest verification establishes
@@ -211,6 +242,11 @@ fetch witnesses through the public API.
       the final index-ordinal assertion then passes its focused suite.
 - [x] 2026-12-29 Refresh final assertion gates and installed-wheel acceptance.
       The normal-merge repair is ready for publication.
+- [x] 2026-12-29 State the commit/budget induction and finite model bounds for
+      the property-warning follow-up; product code remains unchanged.
+- [x] 2026-12-29 Independent public-transaction model passes 112,896 core
+      combinations and 13 boundary probes; four actual-method mutants each
+      produce intended witnesses. Bounds and assumptions remain explicit.
 - [ ] Record hosted qualification and review equilibrium for the repaired head.
 
 ## Surprises & discoveries
@@ -259,6 +295,12 @@ warning/delta text rather than treating process success as clearance.
   guards/assertions. Observe successful native completion to prove prompt
   overflow rejection without a fragile wall-clock threshold.
 
+- 2026-12-29 Use an independent finite exhaustive model of the actual public
+  typed transaction plus a conditional prefix-sum induction. Bind the harness
+  and result to published source e0bcbf8 and explicit port assumptions,
+  retaining both in leased evidence. Do not claim arbitrary-size machine proof
+  or alter runtime/dependencies to obtain verification.
+
 ## Outcomes & retrospective
 
 
@@ -277,6 +319,13 @@ fresh CPython 3.14.7 wheel passes locked/hash-verified runtime provisioning, uv
 pip check, CLI help and native Git snapshot/raw digest/frozen control/ overflow
 acceptance outside the checkout. Its SHA-256 and exact receipts are recorded in
 the final revision note below.
+
+Independent exhaustive verification adds 112,896 public-transaction model
+combinations and 13 boundary probes, with four concrete actual-method mutant
+witnesses. These are qualification cases, separate from the 258 ordinary tests.
+The conditional proof assumes immutable bounded object reads and admitted
+frozen decoder values; it does not claim unbounded machine verification or
+prove TOML/native Git behaviour.
 
 Independent transaction replay establishes actual branch movement and missing
 final-blob failure on the merged runtime. Native Git 2.45.2 transport denial
@@ -801,3 +850,71 @@ serially to retain the mutation; normal suites use six workers. Final code is
 No rebase or PR mutation is performed. Final document gates, exact committed
 b677/head CodeScene delta and remote-head verification complete publication;
 new-head hosted checks and review equilibrium remain lead-owned.
+
+Revision note, 2026-12-29. Assessment 8191151829 clears code and requests
+bounded evidence for read ordering, cumulative byte budgets and the named
+lemma. The verification section records the prefix-sum induction and planned
+finite model before its result. An independent reviewer owns a harness in
+leased evidence over the actual public typed transaction, including movement
+inside nested reads and real limit endpoints. The product runtime and code
+ceiling remain unchanged; actual counts, mutation witnesses and limitations
+will be recorded rather than crediting planned checks.
+
+Revision note, 2026-12-29. Independent bounded verification executes the actual
+public typed transaction at source `e0bcbf854e40dda6dab1e71e019d825e6951e2c9`,
+whose package path and HEAD are verified before/after. It passes 112,896 core
+combinations and 13 boundary probes. Both initial source commits are
+enumerated, doubling the planned 56,448 core without exceeding the bounded-work
+allowance. Core success/failure aggregates were not emitted, so no additional
+count is claimed. The boundary phase includes six accepted and seven rejected
+checks; one above-maximum input is deliberately checked twice.
+
+Let M=OBJECT_LIMIT (1,048,576 bytes) and T=TOTAL_LIMIT (8,388,608 bytes). The
+explicit boundary probes are:
+
+| Document lengths                 | Total limit      | Outcome                                       |
+| -------------------------------- | ---------------- | --------------------------------------------- |
+| (M-1, 1, 1)                      | M+4              | Accepted                                      |
+| (M, 1, 1)                        | M+4              | Accepted                                      |
+| (M+1, 1, 1)                      | M+4              | object-limit                                  |
+| (2, 1, 1)                        | 5                | Accepted                                      |
+| (2, 1, 1)                        | 4, exact sum     | Accepted                                      |
+| (2, 1, 1)                        | 3                | snapshot-limit-or-cycle before the third read |
+| (2, 2, 2)                        | 6, exact sum     | Accepted                                      |
+| (1, 1, 1)                        | T                | Accepted                                      |
+| (1, 1, 1)                        | T+1              | invalid-acquisition before resolve/read       |
+| Not read; four additional checks | 0, -1, True, T+1 | invalid-acquisition before resolve/read       |
+
+Every core case checks the single resolved commit, requested paths and limits,
+first failing position/read prefix, static failure ordinal, original bytes and
+atomic outcome. Actual-method mutants yield concrete witnesses: head-relative
+re-resolution mixes commit bytes; omitted index accounting publishes four bytes
+under a three-byte cap; relaxed object clamping publishes an M+1 index; and
+returning from the error handler publishes a two-document prefix after the last
+ledger is missing. Mutation compilation or unrelated errors are not credited as
+witnesses.
+
+The retained harness is evidence/marathon-5037/model_authority_transaction.py,
+SHA-256 `3a6250f8bca1d8dfb48f334241460929bbd15d4afe68b2d4e952336b0fd04606`. Its
+output is model_authority_transaction.out, SHA-256
+`33d0d3906d882662904cc159a15ca9ae908955adb8a0159ee8e1c6efb4ae7778`. The
+source-bound command, compact proof and limitations are also retained in
+model_authority_transaction-summary.md and finalized context pack pk_3glenjms
+revision 4. Reproduce in a worktree at the stated source commit with its locked
+Python 3.14.7 environment:
+
+```sh
+TMPDIR=/dev/shm/jobsworth-authority-model \
+  .venv/bin/python \
+  ../../bare.git.scratch/evidence/marathon-5037/model_authority_transaction.py
+```
+
+This is finite exhaustion plus a conditional induction argument, not an
+unbounded machine-checked proof. Source reads must honour their pre-capture
+bounds and immutable commit identity; decoders must return admitted frozen
+values or reject. Opaque model bytes do not prove TOML admission or native Git
+correctness. Those remain separate receipts. No new runtime or dependency
+accompanies this result. The prior 258 ordinary tests, wheel and native Git
+qualification are separate from model-case counts. New documentation gates
+remain required before publication; no migration version or policy default is
+invented.

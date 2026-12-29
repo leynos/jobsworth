@@ -1,10 +1,10 @@
 # Implement pure lifecycle and UTC evaluation (1.2.2)
 
-Status is IN PROGRESS after integration onto schema implementation. Both policy
-and verification reviewers challenged this draft and their findings were
-incorporated. Predecessor implementation is
-`3d1e4e4b3819c0b778aa44046c66cbac00c4085c`. Branch is intended to be
-`roadmap-1.2.2`, based on `roadmap-1.2.1`. The tracked plan will be
+Status is COMPLETE for local M1 implementation and verification. Hosted
+acceptance, formal review and merge remain with the lead and are pending.
+Branch is `roadmap-1.2.2`, based on `roadmap-1.2.1` at
+`e43c24159dd918882cb89b57fa463d73ea37bfd7`. The frozen implementation head is
+`561f5c3c6b129fcb9a26c7de7e437b542830c6b8`. This plan is
 `docs/execplans/roadmap-1.2.2.md`.
 
 ## Purpose and context
@@ -15,23 +15,35 @@ stable reasons. A grant at its exact expiry instant is ineligible. This work
 enables later exact occurrence evaluation without claiming that temporal
 eligibility alone authorizes an occurrence.
 
-The repository at `560fa553` is a scaffold. Task 1.2.1 is introducing the
-strict schema and CLI in a parallel owned worktree. Its final domain types and
-tests must be inspected through CodeGraph before this draft selects module
-paths or an exact API. There is no comparable completed lifecycle ExecPlan
-history available in the supplied context. The expected change is one pure
-domain module, focused tests and guide updates. No worktree or production
-changes have been made for this task.
+The implemented pure domain module is `jobsworth/lifecycle.py`. It exposes
+immutable `LifecycleTimes`, immutable `LifecycleResult` and
+`evaluate_lifecycle`. Unit boundaries, Gregorian integer-oracle properties, and
+BDD scenarios live in `tests/test_lifecycle.py`,
+`tests/test_lifecycle_properties.py`, `tests/test_lifecycle_behaviour.py` and
+`tests/features/policy_lifecycle.feature`. Local gates pass with 167 tests and
+96.89 percent line coverage. The frozen predecessor provides the real typed
+schema through `jobsworth.toml_adapter.decode_document` and `check_documents`,
+with immutable models in `jobsworth.policy`. Grants retain validated timestamp
+strings. The lifecycle operation takes explicit aware datetimes. Later audit
+orchestration owns conversion and exact matching.
+
+The scaffold at `560fa553` was the historical starting point. The initial
+planning and replay notes below record that history. They do not describe the
+current implementation state. No previous lifecycle ExecPlan budget history was
+available when the initial limits were set. The implementation uses 441 net
+code lines in five files, zero configuration lines and 22 net documentation
+lines in three files, with the ExecPlan excluded.
 
 ## Conformance basis
 
 The basis is roadmap task 1.2.2 in `docs/roadmap.md`, design section 4 in
 `docs/jobsworth-design.md`, G1 and G3 in `docs/terms-of-reference.md`, and
 accepted ADR 0001 in `docs/adrs/adr-0001-scanner-and-policy-boundary.md`. The
-exact predecessor SHA and its schema revision must be recorded before
-execution. G3 and design section 4 map to milestone M1 and tests of the exact
-exclusive expiry boundary. G1 maps to preservation of identity and ownership
-through the evaluator input rather than any invented grant.
+frozen conformance base is `e43c24159dd918882cb89b57fa463d73ea37bfd7`, and the
+implementation head is `561f5c3c6b129fcb9a26c7de7e437b542830c6b8`. G3 and
+design section 4 map to milestone M1 and tests of the exact exclusive expiry
+boundary. G1 maps to preservation of identity and ownership through the
+evaluator input rather than any invented grant.
 
 ## Constraints
 
@@ -307,3 +319,44 @@ limitation. Logs are `/tmp/*-jobsworth-1.2.2-e43.out`; coverage XML is
 changed during qualification. Immediate explicit-lease publication follows the
 final plan-receipt documentation checks. Source and documentation budget
 accounting remains unchanged from the prior repair.
+
+Revision note, 2026-12-29. Assessment 8186099302 correctly identified stale
+current status and initial context. Those sections now describe completed local
+M1 work, its frozen typed-schema base and the remaining hosted work.
+Independent read-only expert review used finalized context pack `pk_qrjwizqr`,
+revision 7, on exact base e43c241 and head 561f5c3, with plan blob
+`14dda05394d5c7d8cbdcef2c4c9da9751fd17a20`. The reviewer independently verified
+implementation blob `98f8daff74a56301a8a300f32c0074537eb302d2`, oracle blob
+`27296f28cd9e4187de9ff2950db500d27d27dfcd` and boundary-test blob
+`3223749cd675d42850fed29256819331fff61431`. No runtime or mathematical defect
+was found. The initial whole-local-M1 verdict was not clear solely because this
+plan's status and context were stale. This documentation repair addresses those
+findings; independent confirmation is recorded separately below.
+
+All nine local e43 logs were read and their SHA-256 digests verified against
+the retained receipt manifest `frozen-561-local-logs.json` in the leased
+marathon evidence area. Its SHA-256 is
+`90075ede3fc715c37d74115ec995c0a3a20476afe9b07afb34d34d40079181c0`. The
+coverage XML digest is
+`152fe17c7b282cdca57d26f2d4f4f99fdbde7fb1f23a3c830a66c6eece8dc7d1`. Logs
+establish local gate success, 167 tests and 1496/1544 covered lines. Local
+actionlint disables ShellCheck integration; hosted CI provides that check.
+Branch instrumentation remains unverified. These receipts establish local
+evidence only. They do not claim a machine-checked proof or hosted merge
+acceptance. The context-pack server cannot resolve sibling-worktree source
+refs. The pack therefore exports exact Git blobs and resolves the design ref,
+and the reviewer verified the exported blob IDs against the frozen Git tree.
+Publication of this staged documentation repair is held for the lead's schema
+decision. No runtime or test files changed.
+
+Independent confirmation, 2026-12-29. The separate read-only Wyvern expert
+reviewer returned **clear for local M1 acceptance** for base
+`e43c24159dd918882cb89b57fa463d73ea37bfd7`, frozen source head
+`561f5c3c6b129fcb9a26c7de7e437b542830c6b8` and revised working-plan blob
+`c26ae44aade14ffb4f997c28f18cff7910192c7f`, using finalized context pack
+`pk_qrjwizqr` revision 7. The expert independently verified the source blobs,
+all nine log hashes and the XML hash, found the lifecycle and its verification
+sound, and found no remaining local M1 gap. The reviewed documentation closes
+the stale status/context findings. This appended confirmation records that
+verdict without changing the reviewed contract or code. Hosted acceptance and
+merge readiness remain outside this receipt and pending with the lead.

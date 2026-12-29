@@ -166,3 +166,41 @@ named Make gates with 568 tests. The staged CodeScene delta checked all five
 eligible files with no issues. Serial SlipCover passed all 568 tests and
 reported 5,475 of 5,687 lines (96.27 percent). The branch hook warning still
 applies. This receipt is the only subsequent change to the tested tree.
+
+## Review repair
+
+Assessment 8203040042 requests a generated, independent full projection. Keep
+the fixed linear oracle and add generated inventories with zero to six
+requirements, unused replacements and optional archive and manifest sums.
+Compare all records against a simple construction independent of production
+lookups. Permute requirement, replacement and checksum lines separately.
+Recompute the original byte hashes for each ordering because input digests are
+intentionally order sensitive. Assert unchanged semantic projections. The
+testing banner also requests direct controls for Go 1.16, v01 suffixes,
+uppercase hosts and gopkg.in. Prove each using a single in-memory mutation.
+Leave the production API unchanged as requested by the testing assessment.
+
+## Review qualification
+
+Relative to c18fa2e, the only non-plan changes are the two test blobs. Use git
+rev-parse HEAD:tests/test_go_inventory.py to compare with
+b233ee263394166367fb17a9089583935bd25183 and repeat for
+tests/test_go_permutations.py at 2c5174a1e0f79c5566b1a2aaaa4786d3ba2fef71. The
+earlier pre-receipt tree identifier was local. These blob identifiers are
+preserved in the publication commit itself.
+
+The 50 focused cases passed. The generated full projection ran 100 successful
+examples. Every inventory contains a guaranteed unused redirect even at zero
+requirements. Mutation checks in memory rejected admission of 1.16, removal of
+suffix checks, admission of gopkg.in, lowercasing of input paths and omission
+of the guaranteed unused redirect. Removing the host case guard alone survived
+because the shared name validator independently rejects uppercase hosts.
+Inverting the guard rejected the native fixture. The lowercase-normalization
+mutation specifically failed the new uppercase case.
+
+After adding slots to the generated case record, all named Make gates and 573
+tests passed. Serial SlipCover reported 5,566 of 5,778 lines (96.33 percent)
+with the same branch hook limitation. CodeScene checked both changed test files
+without issues. Against 31397e0 the delta includes 912 code and fixture lines,
+60 guide lines and ten non-plan files. The hosted review must be refreshed on
+the published head.

@@ -160,3 +160,12 @@ require repository, ref and path as shown in the design. This command checks
 those fields without fetching Git authority. Exact timestamp offsets require
 hours below 24 and minutes below 60. File paths identify a file and cannot be
 `.`. File rule identifiers include the nonempty `checkov:` qualified rule.
+
+## Grant lifecycle
+
+Temporal eligibility uses a single caller-supplied UTC instant. A grant must be
+active and satisfy `created_at <= reviewed_at <= now < expires_at`. At the
+exact expiry instant it becomes ineligible. Draft and withdrawn records never
+become eligible. Lifecycle evaluation retains every failed condition in
+deterministic order. Eligibility still requires complete evidence and exact
+occurrence matching in the audit evaluator.

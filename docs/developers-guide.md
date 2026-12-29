@@ -195,3 +195,16 @@ installed wheel requires Python 3.14 and Cyclopts at runtime.
 Policy field validators share `matching_text` for complete lexical grammars.
 Only implementation-owned expressions enter this helper. Policy documents
 cannot supply regular expressions or commands.
+
+## Lifecycle domain boundary
+
+`jobsworth.lifecycle.LifecycleTimes` is an immutable value containing the
+stored state and three timezone-aware instants. Construction normalizes UTC and
+rejects unsupported states, naive instants and UTC overflow. Policy parsing
+owns timestamp syntax and the complete grant schema.
+`evaluate_lifecycle(times, now)` performs no I/O and returns a
+`LifecycleResult`. Its reasons follow state, creation ordering, review ordering
+and expiry. Empty reasons establish temporal eligibility only. Consumers must
+supply one evaluation instant for the complete evaluation. The integer-timeline
+property oracle and exact-boundary mutation witness exercise these contracts
+without introducing a second production evaluator.

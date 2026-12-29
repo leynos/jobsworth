@@ -93,3 +93,36 @@ def test_utc_overflow_is_invalid(instant: dt.datetime) -> None:
     times = LifecycleTimes("active", INSTANT, INSTANT, INSTANT)
     with pytest.raises(ValueError, match="representable"):
         evaluate_lifecycle(times, instant)
+
+
+@pytest.mark.parametrize(
+    "instant",
+    [
+        dt.datetime.min.replace(tzinfo=dt.UTC),
+        dt.datetime.max.replace(tzinfo=dt.UTC),
+        dt.datetime.min.replace(tzinfo=dt.timezone(dt.timedelta(hours=-1))),
+        dt.datetime.max.replace(tzinfo=dt.timezone(dt.timedelta(hours=1))),
+    ],
+)
+def test_representable_extrema_evaluate_successfully(instant: dt.datetime) -> None:
+    """Admitted extrema normalize and evaluate without arithmetic overflow."""
+    times = LifecycleTimes("active", instant, instant, instant)
+    assert evaluate_lifecycle(times, instant).reasons == ("expired",), (
+        "representable extrema must evaluate normally with exclusive expiry"
+    )
+
+
+@pytest.mark.parametrize("boundary", ["minimum", "maximum"])
+def test_extreme_interval_has_eligible_instant(boundary: str) -> None:
+    """The minimum and maximum expiry boundaries admit active witnesses."""
+    step = dt.timedelta(microseconds=1)
+    expiry = (
+        dt.datetime.max.replace(tzinfo=dt.UTC)
+        if boundary == "maximum"
+        else (dt.datetime.min.replace(tzinfo=dt.UTC) + step)
+    )
+    start = expiry - step
+    times = LifecycleTimes("active", start, start, expiry)
+    assert evaluate_lifecycle(times, start).is_eligible, (
+        "an active witness one microsecond before extreme expiry must be eligible"
+    )

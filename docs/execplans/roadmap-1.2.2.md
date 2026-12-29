@@ -161,7 +161,12 @@ new owner approval gate.
 
 ## Outcomes & retrospective
 
-Draft only. No runtime, tests, configuration or tracked documentation changed.
+The local lifecycle implementation is complete. It preserves the pure domain
+boundary and exact expiry contract, with all failing conditions retained. The
+assessment identified weaknesses in the first verification strategy rather than
+an implementation defect. The repaired oracle now independently computes
+calendar and offset arithmetic, and supported extrema have positive witnesses.
+Hosted review and merge remain with the lead after the published repair.
 
 Revision note, 2026-12-29. Expert review adds classified witness counts,
 nonzero offset witnesses, explicit input admission and stable diagnostics. The
@@ -235,3 +240,70 @@ lines across five files, zero configuration lines, and 22 net documentation
 lines across three files, excluding this plan, within all category limits. The
 local candidate satisfies the lifecycle scope and architecture contract.
 Publication and hosted review remain the lead's lifecycle responsibility.
+
+Revision note, 2026-12-29. Assessment 8176002187 found two valid omissions in
+verification rather than a runtime defect. The fixed-epoch ordering property
+did not meet the promised independent calendar-and-offset oracle, and
+successful representable datetime extrema were untested. Replace that property
+with Gregorian integer arithmetic over varied years, months, days, times and
+fixed offsets, with no datetime normalization in the oracle. Known 2000, 2100
+and 2400 century-boundary differences challenge its leap rules. Add successful
+evaluation at UTC extrema and offset extrema that remain representable, plus
+eligible one-microsecond intervals at each end. Existing overflow,
+exact-expiry, state, ordering and mixed-offset tests remain. This test-only
+repair has no production-code Red stage. The assessment's identified missing
+witnesses establish the prior gap. New oracle and extrema receipts, full gates
+and updated source counts are pending.
+
+Revision note, 2026-12-29. Assessment repair passes the complete sequential
+local gates with 119 tests. Independent review found no mathematical or
+input-domain flaw in the Gregorian oracle. The explicit eligible leap-day
+witness crosses a month boundary with UTC, +02:00, +03:00 and -05:00 inputs.
+Hypothesis reports 100 accepted calendar cases, including three eligible and 97
+ineligible cases, with six internal invalid draws and no test failures. The
+constructive eligible and mixed-offset properties each passed 100 cases with
+zero invalid draws. Counts are in
+`/tmp/property-stats-jobsworth-1.2.2-counts.out`. Clean-environment
+`cs delta --staged` identifies roadmap-1.2.2 at 349d895 and reports no issues
+for this repair. An earlier delta receipt naming another branch was discarded.
+SlipCover reports 1109/1146 covered lines (96.77 percent), above the 96.04
+percent floor. Branch metrics remain unverified due to the previously
+documented pytest hook warning. Repair coverage XML is
+`/tmp/jobsworth-lifecycle-coverage-repair.xml`. Final source budget accounting
+is 441 net code lines in five files, zero configuration lines and 22 net
+documentation lines in three files, with this plan excluded. All limits hold.
+
+Revision note, 2026-12-29. Rebased the exact child series from the recorded
+149c2f2 boundary onto typed-schema predecessor 4748fd7. The verified recovery
+bundle and old series, patch and range-diff are in the leased marathon sidecar.
+Only concurrent guide append contexts conflicted. Retained all new schema
+documentation and lifecycle sections with correct heading spacing. The plan and
+verification repair replay unchanged. Lifecycle production and test files are
+byte-identical to dc4fba1. The real schema boundary is now
+`jobsworth.toml_adapter.decode_document` and `check_documents`, returning
+immutable policy models. `Grant` keeps validated timestamp strings. The
+lifecycle value continues to take explicit datetime inputs, so no adapter or
+replacement schema model was introduced during restacking. This supersedes the
+draft-era dictionary-parser orientation. Full qualification is renewed for this
+new base before the explicit-lease push.
+
+Revision note, 2026-12-29. The single 4748fd7 qualification passed all gates,
+167 tests, clear CodeScene delta and 96.90 percent line coverage. Publication
+was held for the parent's hosted offline-wheel cache repair. Replayed the same
+child series onto that repair e43c241 with unchanged patches. A shared
+stash-reference race briefly applied another task's stash in this isolated
+worktree. Archived those accidental copies, restored only those paths to HEAD,
+then applied the lifecycle stash by its immutable object ID. Other worktrees
+and shared stashes were preserved. All future stash recovery uses object IDs.
+Lifecycle production and test files remain byte-identical to dc4fba1. Full
+qualification on e43c241 precedes immediate lease publication.
+
+Revision note, 2026-12-29. Candidate 74a3e71 on e43c241 passed all sequential
+local gates with 167 tests. CodeScene reports no delta issues against e43c241.
+SlipCover line coverage is 1496/1544 (96.89 percent), above the 96.04 percent
+floor. Branch instrumentation retains the documented pytest incompatibility
+limitation. Logs are `/tmp/*-jobsworth-1.2.2-e43.out`; coverage XML is
+`/tmp/jobsworth-lifecycle-coverage-e43.xml`. No lifecycle source or test
+changed during qualification. Immediate explicit-lease publication follows the
+final plan-receipt documentation checks. Source and documentation budget
+accounting remains unchanged from the prior repair.

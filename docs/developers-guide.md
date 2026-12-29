@@ -384,3 +384,38 @@ authoritative Git adapter. Remote fetching and audit occurrence evaluation need
 their own qualification evidence. Explicit local-only selection reads no
 central ports and leaves the caller's supplied local ledgers available to
 composition.
+
+## Python profile boundary
+
+The `python_profile` entry point binds the static root project, direct
+requirements, groups and explicit marker environment to a supplied lock.
+`python_lock` decodes TOML and validates nodes and edge targets before
+selection. `python_inventory` traverses the resulting in-memory graph once per
+package, group and active extra. Preserve separate direct and transitive
+memberships when adding callers. Use the existing packaging dependency for PEP
+508 markers, version constraints and normalized names.
+
+Both byte inputs have an 8 MiB limit. The supported profile bounds decoded
+nesting to 32 levels, records to 4,096 and dependency edges to 16,384.
+Traversal admits up to 65,536 states. Reject unsupported input atomically. A
+digest identifies the supplied bytes, without attesting to their origin.
+
+### Go declaration inventory
+
+The bounded `go_manifest` adapter parses supplied bytes into typed coordinates
+and replacement directives. The pure `go_inventory` resolver uses a single
+exact lookup with wildcard fallback and joins checksums by effective coordinate
+and suffix. It retains original requirements alongside their destinations. Use
+these records only for declared input evidence.
+
+To regenerate the independent fixture projection from the repository root, use
+a local Go 1.26.10 toolchain with module resolution disabled.
+
+```sh
+GOWORK=off GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local \
+  go mod edit -json tests/fixtures/go/inventory.mod
+```
+
+Compare with `tests/fixtures/go/inventory.json` and run
+`uv run --locked pytest tests/test_go_inventory.py`. The native tool checks
+declaration parsing. Separate tests check the resolver semantics.

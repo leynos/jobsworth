@@ -1,6 +1,6 @@
 # Admit explicit Go module inputs (4.1.1)
 
-Status: Approved for execution by the owner, pending team challenge.
+Status: Reviewed and approved. Local implementation qualified.
 
 ## Purpose / big picture
 
@@ -35,9 +35,9 @@ precondition. Do not read local replacement paths.
 ## Progress
 
 - [x] 2026-12-29. Check roadmap, design and existing policy name grammar.
-- [ ] Challenge, gate and push this plan.
-- [ ] Implement inventory, tests and guides.
-- [ ] Integrate predecessor, qualify and publish.
+- [x] Challenge, gate and push this plan at 859e81a.
+- [x] Implement inventory, tests and guides.
+- [x] Integrate predecessor and qualify the local implementation.
 
 ## Surprises & discoveries
 
@@ -52,7 +52,8 @@ dependency. No mutable evidence store or new port is needed.
 
 ## Outcomes & retrospective
 
-Pending. Native scanner integration is outside this milestone.
+Local implementation qualified. Native scanner integration is outside this
+milestone.
 
 ## Verification plan
 
@@ -111,3 +112,44 @@ given the conflicting directives, when inventory is read, then the exact target
 lacks an archive. Run the focused suite including test_exact_precedence and
 test_wrong_version, expecting success before and assertion failure after
 preferring the wildcard or ignoring the version.
+
+## Implementation evidence
+
+The plan checkpoint passed all documentation gates. Both expert reviews
+informed ownership, checksum and oracle requirements. Go 1.26.10 produced the
+checked-in JSON offline. All 38 focused cases pass, including the one-MiB
+boundary and permutations of the four replacement directives.
+
+In an isolated Python process, replacing the resolver's exact-first lookup with
+wildcard-first selected example.org/other instead of example.org/fork and
+failed test_exact_precedence. Selecting the first archive with matching path
+but ignoring its version returned a checksum for v1.1.1 instead of the expected
+gap at v1.1.0 and failed test_wrong_version. The temporary process used a
+single source substitution per mutation and restored the function between
+checks. No tracked files were changed by the experiment.
+
+The initial CodeScene delta reported overall complexity in go_manifest.
+Separating header, checksum and suffix validation cleared the delta.
+
+A follow-up differential probe against Go 1.26.10 found that an indirect marker
+followed by a semicolon requires whitespace and additional text. The initial
+focused test rejected one of five spellings incorrectly. The corrected
+annotation grammar passes all seven spelling cases and all 45 focused tests,
+including a tab-separated comment.
+
+## Qualification receipt
+
+Integrated Python parent 4c957d48e8c2ff2cadcde516b308bbd523a49270 by ordinary
+merge. The three guides preserve the parent text. The delta is 736 code and
+fixture lines, 60 guide lines and nine non-plan files. The initial lint
+failures exposed redundant future imports, missing assertion messages and a
+behavioural helper needing a direct witness. The revised original checksum test
+checks the positive case when the replacement version differs.
+
+All named Make gates passed with 555 tests using six workers and private
+memory-backed test inputs. CodeScene checked eight eligible staged files
+without issues. Both new runtime modules scored 10.00. A separate serial
+SlipCover 1.1.0 run passed 555 tests and covered 5,379 of 5,586 lines (96.29
+percent) against a 96.04 percent floor. The pytest branch hook warning leaves
+branch coverage unverified. Hosted checks and review remain separate. No
+roadmap completion or supported audit profile is claimed.

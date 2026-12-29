@@ -271,3 +271,61 @@ A cached grant still expires at its exact recorded UTC instant. Central removal
 of one grant and a local withdrawal naming that grant each leave other
 overlapping grants visible. Temporal eligibility and composition alone do not
 establish that a specific audit occurrence is accepted.
+
+## Python inventory admission
+
+Use `jobsworth.python_profile.admit_python` with the raw bytes of
+`pyproject.toml`, the raw bytes of `uv.lock`, and an explicit
+`packaging.markers.Environment` containing all eleven target values. The
+optional fourth argument is a frozen set of group names. Runtime dependencies
+are always selected. For example, `frozenset({"dev"})` adds the development
+group. A package reached from both roots records both memberships. Inspect
+`direct_groups` for direct requirements and `extras` for the union of selected
+extra activations.
+
+The supported input is a single static project with an editable root at `.`,
+lock version 1 revision 5, one record per canonical package name and matching
+Python constraints. Registry sources require HTTPS. Git sources require an
+HTTPS URL with the same full commit in the revision and fragment. Direct Git
+requirements must explicitly pin that commit. Other local sources, workspaces,
+dynamic declarations, root extras, multiple version candidates, source
+overrides and unknown groups are unsupported. Group entries must be individual
+requirement strings. Specify the target environment independently of the
+machine running Jobsworth.
+
+A successful result contains sorted packages and both input SHA-256 digests. On
+failure, `error` contains a stable code and `packages` is empty. Treat this as
+incomplete coverage. An inventory alone cannot establish audit coverage,
+advisory applicability, artefact availability or lock regeneration parity. The
+library performs no installation, fetching or execution.
+
+### Standalone Go declarations
+
+The Python library accepts one standalone module with explicitly supplied
+ownership. The caller must establish that no workspace, vendor tree or second
+module owns the input. Pass the original bytes to
+`jobsworth.go_inventory.inventory_go(manifest, sums, ownership="standalone")`.
+Use `None` for an absent go.sum. Unknown ownership, workspace and vendor
+contexts fail with `unsupported_ownership` before parsing.
+
+The admitted subset uses ASCII with LF or CRLF, unquoted fields, line comments,
+a domain-qualified module path, and one Go directive. Supported Go versions are
+1.17 to 1.26, with optional patch numbers from 1.21. Only require and replace
+directives may accompany these headers, singly or in blocks. Module paths
+preserve case outside the lowercase host. The subset excludes proxy escapes,
+gopkg.in paths and version build metadata. Module versions require a leading v
+and semantic version with the corresponding major path suffix from v2 onwards.
+Each input is limited to 1 MiB, 8,192 lines and 4,096 bytes per line.
+Unsupported syntax, duplicates and malformed sums raise `ValueError` without
+returning partial rows.
+
+The inventory preserves input hashes, indirect markers and all replacements,
+including unused declarations. An exact replacement wins over a wildcard and
+applies once. Relative local destinations starting with ./ or ../ are opaque
+paths and carry a `local_replacement` gap. No path is opened. An absent archive
+checksum yields `missing_archive` even if an unrelated version or the module
+manifest has a checksum. Only canonical h1 entries are read.
+
+This is a declaration inventory. Checksums are recorded without verifying
+archives. It cannot establish the selected build list, transitive closure,
+source authenticity, symbol reachability or audit coverage.

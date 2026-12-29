@@ -335,3 +335,22 @@ preserved and lexical path/hostname restrictions are checked. Local-source
 resolution and version-to-module binding belong to profile qualification.
 Repository identities reject empty DNS labels and invalid label boundaries.
 These checks validate selectors without claiming scanner or source coverage.
+
+## Python inventory selection (task 2.2.1)
+
+An independent admission function accepts supplied manifest and lock bytes, a
+complete marker environment and explicit groups. The TOML adapter binds direct
+requirements to unique source-qualified identities before selection. The pure
+selector tracks visited package, group and extra combinations. This preserves
+overlap and terminates on cycles. Only a complete traversal can publish an
+inventory. Permission to accept a finding never derives from inventory
+membership. Scanner reconciliation remains pending.
+
+### Standalone Go declaration evidence
+
+For independent 4.1.1 development, the library admits explicitly standalone
+module declarations through a strict bytes adapter. The pure resolver applies
+one exact or wildcard replacement, keeping local destinations unresolved. It
+binds archive and manifest sums separately by effective path and version. The
+[user guide](users-guide.md) describes the supported subset. Discovery,
+build-list resolution and scanner qualification remain outstanding.

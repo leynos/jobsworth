@@ -243,6 +243,9 @@ def admit_ids(ids: list[tuple[str, str]], seen: set[tuple[str, str]]) -> None:
 def admit_document(
     document: Configuration | Ledger, seen: set[tuple[str, str]]
 ) -> None:
-    """Admit typed policy with ``admit_document(ledger, seen)`` extending grant IDs."""
+    """Extend the supplied ID set with ``admit_document(ledger, seen)``.
+
+    Cross-document uniqueness holds only within this supplied set.
+    """
     if isinstance(document, Ledger):
         admit_ids(list(document.qualified_ids), seen)

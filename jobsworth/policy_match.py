@@ -94,7 +94,10 @@ def _name(name: str, ecosystem: str, at: str) -> None:
         case "python" | "pypi":
             valid = _python_name(name)
         case "cargo":
-            valid = re.fullmatch(r"[\w-]+", name) is not None
+            valid = (
+                name[:1].isidentifier()
+                and name.translate(str.maketrans("-\u200c\u200d", "___")).isidentifier()
+            )
         case "go":
             _go_name(name, at)
             return

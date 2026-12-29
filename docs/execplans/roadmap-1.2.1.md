@@ -1,9 +1,8 @@
 # Implement strict policy document validation (1.2.1)
 
-Status is LOCALLY COMPLETE after approved domain-boundary review repairs under
-the owner's standing execution authorization. The lead owns hosted
-qualification and PR lifecycle. Branch is `roadmap-1.2.1`. Roadmap task is
-1.2.1.
+Status is LOCALLY QUALIFIED for Cargo name-start review repairs under the
+owner's standing execution authorization. The lead owns hosted qualification
+and PR lifecycle. Branch is `roadmap-1.2.1`. Roadmap task is 1.2.1.
 
 ## Purpose and context
 
@@ -123,7 +122,7 @@ Task 1.2.1 implements strict structural validation, static safe diagnostics,
 cross-document qualified-ID uniqueness and the installed Cyclopts command.
 Temporal eligibility remains assigned to 1.2.2. Source validation is pure and
 the CLI performs filesystem reads at its adapter boundary. The review repair
-uses 1,939 net code lines, 150 configuration lines and 139 documentation lines
+uses 1,950 net code lines, 150 configuration lines and 141 documentation lines
 across 20 non-plan files against main 560fa553. Every Python file is under 400
 lines. Earlier receipts below retain their exact historical candidates. The
 original 900-line estimate and later 1,100-line ceiling were revised by the
@@ -518,3 +517,80 @@ and installed metadata consistency checks. Final usage is 1,939 code lines
 (including the BDD feature), 150 configuration lines, 139 prose lines and 20
 non-plan files. Hosted qualification and stack integration remain with the
 lead; this receipt makes no scanner or consumer-adoption claim.
+
+Revision 27 investigates review assessment 8190014921 against published
+62c74b2. Disposable, offline `cargo metadata --no-deps` manifests using Cargo
+1.101.0 reject `123crate`, `-crate`, `1` and `123`, while accepting `_crate`,
+`Private_Name`, `µname` and `name-123`. No package was installed, built or run.
+The raw version, command, names, statuses and native errors are retained as
+`domain-boundary-repair/cargo-name-probe.json`. Add the two missing rejection
+controls and valid underscore/hyphen witnesses before changing the codec.
+
+The renewed architecture warning correctly identifies representation choices:
+timestamp text and qualified withdrawal strings remain validated by the codec,
+while direct domain construction does not enforce those lexical contracts.
+Changing Grant timestamp types and Ledger withdrawal types is a public API
+migration affecting the downstream lifecycle/composition stack. It requires
+coordinated approval and does not fit the remaining 11-code-line tolerance. The
+supported Match vocabulary/required identity constructor proposal has the same
+remaining-budget constraint. Report those limits to the lead rather than
+silently changing the model. Correct the inaccurate primitive-module summary
+and clarify that cross-ledger uniqueness is relative to the supplied seen set.
+Do not invent a release version or a migration between unpublished versions.
+
+Cargo's Unicode continuation rule also admits combining marks, zero-width
+non-joiner and zero-width joiner. Independent manifests reject leading joiners
+and a superscript-digit start; Roman numeral and private-case starts are valid.
+The codec checks the first identifier character separately and maps only
+hyphens and continuation joiners to underscores during identifier validation.
+It retains the original name byte-for-byte. The corpus does not prove Unicode
+table equivalence across all Cargo and Python versions; profile qualification
+must bind those toolchain versions. Native results are retained in
+`cargo-xid-probe.json` and `cargo-joiner-probe.json` beside the first probe.
+
+The focused Red test admits both newly forbidden starts: two failures and 23
+passes, recorded in `/tmp/cargo-name-red.out`. Six new parameter witnesses
+include starts, continuation marks/joiners and a retained private-source name.
+Forecast after formatting is 1,949 code lines, 150 configuration lines and 20
+non-plan files. The renewed Testing finding identifies valid missing exact
+oracles and boundary witnesses. A disposable validation replay confirms all 26
+mutation pairs yield a static diagnostic and deeply nested arrays raise native
+RecursionError before the decoder emits exactly `(0, "/", "invalid_toml")`. Raw
+results are `exact-oracle-assessment.json`. Adding every requested witness
+cannot fit the remaining one-code-line allowance; the lead is informed before
+any further scope increase. Cargo and documentation qualification proceeds
+independently. No direct-constructor representation change is included.
+
+Revision 28 records successful Cargo repair qualification: all sequential Make
+gates and release build pass, with 164 tests under the unchanged six-worker
+private test-TMPDIR configuration. SlipCover XML reports 1,428 of 1,479 lines,
+or 96.551724 percent; the branch-hook warning remains visible. All ten
+CodeScene files score 10.00. Raw DF12 lint scores 10.00 and duplication passes.
+Logs use `/tmp/*-jobsworth-cargo-repair.out`; XML is
+`/tmp/jobsworth-coverage-cargo-repair.xml`. The rebuilt wheel SHA-256 is
+`13a64550f5023584bab7182d2587f727ec102f7f4e6373c65e3d9a07696d08e2`. Formatted
+accounting is exactly 1,950 code lines, 150 configuration lines, 141 prose
+lines and 20 non-plan files. The user's guide also explains exit four without
+inventing a release version. Additional Testing findings remain reported for a
+scope decision; this receipt qualifies the Cargo repair rather than claiming
+those missing regression tests have been implemented.
+
+Revision 29 records the independent mutation finding and its repair. Removing
+Cargo's first-character check fails two cases. Removing continuation checking
+initially passes all 27 name cases, demonstrating a missing oracle. Retain the
+original `***` witness and add `name***` through the same declarative parameter
+row. Both guard removals now fail selected tests in disposable copies. The
+production codec digest remains unchanged; initial surviving-mutant and final
+killed-mutant receipts are retained separately.
+
+The final candidate passes all sequential Make gates, 165 tests and the release
+build. Raw DF12 lint and duplication pass, and all ten CodeScene files remain
+10.00. Logs use `/tmp/*-jobsworth-cargo-fix.out`. SlipCover reports 1,455 of
+1,506 lines, or 96.613546 percent, in `/tmp/jobsworth-coverage-cargo-fix.xml`.
+The parameter generator makes 27 more source positions in the parameter table
+executable; coverage scope and tools are unchanged, and the preceding 96.551724
+percent receipt also clears the 96.04 floor. The branch-hook warning remains
+retained. The final wheel digest remains
+`13a64550f5023584bab7182d2587f727ec102f7f4e6373c65e3d9a07696d08e2`. Usage
+remains exactly 1,950/150/141 lines and 20 non-plan files. Additional Testing
+gaps remain reported; publication does not claim their completion.

@@ -142,8 +142,9 @@ installed wheel supplies the `jobsworth` command on Python 3.14. The command
 writes one JSON object to stdout with `schema_version = 1`, a `valid` boolean
 and `diagnostics`. Diagnostics contain the zero-based document position, a
 schema-owned location and a static error code. Invalid or unreadable policy
-exits with status 3. Interruption exits with status 130. No arguments produces
-a missing-document diagnostic. Valid structure exits zero and does not
+exits with status 3. Unexpected runtime failure exits with status 4 and
+publishes no policy value. Interruption exits with status 130. No arguments
+produces a missing-document diagnostic. Valid structure exits zero and does not
 authorize an exception or claim scanner coverage.
 
 Every supplied document rejects unknown fields, including nested fields. Ledger
@@ -171,9 +172,10 @@ binding remain separate roadmap work.
 
 Package names are checked by ecosystem. Python grants require normalized names
 such as `friendly-bard`; alternate spellings are rejected. Cargo keeps case and
-Unicode alphanumeric spelling. npm, pnpm and Bun keep exact legacy case and
-scoped names. Go keeps module path case. No codec silently merges these
-occurrence identities. Invalid names produce `invalid_name` without echoing the
-rejected value. Repository hosts require lowercase DNS labels, with no empty
-labels or leading/trailing hyphens. These are syntax checks; source identity
-and scanner coverage require separate qualification.
+Unicode identifier spelling, with hyphens and continuation joiners. npm, pnpm
+and Bun keep exact legacy case and scoped names. Go keeps module path case. No
+codec silently merges these occurrence identities. Invalid names produce
+`invalid_name` without echoing the rejected value. Repository hosts require
+lowercase DNS labels, with no empty labels or leading/trailing hyphens. These
+are syntax checks; source identity and scanner coverage require separate
+qualification.

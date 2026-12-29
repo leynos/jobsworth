@@ -181,3 +181,11 @@ SlipCover reports the pytest hook warning. Logs and XML use
 /tmp/jobsworth-scopes-coverage-integrated-9. Final code uses 451 lines in five
 files, zero configuration lines and ten guide lines. The pure plateau is ready
 for publication above 06898db; full task integration remains pending 2.1.3.
+
+Revision note, 2026-12-29. Provisionally replayed on local authority f549735
+which includes the repaired typed schema. Recovery bundle is verified and
+range-diff preserves both scope commits, apart from retaining the predecessor
+Cuprum guide paragraph beside the scope paragraph. Tests now consume the actual
+Scope returned by toml_adapter.decode_document. No pending authority adapter
+changes were copied. Full qualification and publication wait for the real
+parent commit. Focused checks are provisional only.

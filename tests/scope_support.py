@@ -1,29 +1,20 @@
 """Build immutable scope inputs from admitted predecessor ledger bytes."""
 
-import dataclasses
 import json
-import tomllib
+import typing as typ
 
-from jobsworth.policy import check_documents
+from jobsworth.toml_adapter import check_documents, decode_document
 
-
-@dataclasses.dataclass(frozen=True, slots=True)
-class AdmittedScope:
-    """Immutable test representation of a structurally admitted scope."""
-
-    kind: str
-    repositories: tuple[str, ...] = ()
-    groups: tuple[str, ...] = ()
-    target_paths: tuple[str, ...] = ()
-    profiles: tuple[str, ...] = ()
+if typ.TYPE_CHECKING:
+    from jobsworth.policy import Ledger, Scope
 
 
-def admitted_scope(kind: str, **selectors: tuple[str, ...]) -> AdmittedScope:
+def admitted_scope(kind: str, **selectors: tuple[str, ...]) -> Scope:
     """Validate complete wire policy before constructing immutable selectors.
 
     Returns
     -------
-    AdmittedScope
+    Scope
         Scope values reconstructed from admitted TOML.
 
     Raises
@@ -71,11 +62,5 @@ content_digest = "sha256:DIGEST"
     if check_documents([text]):
         msg = "Scope fixture must pass actual policy admission"
         raise ValueError(msg)
-    data = tomllib.loads(text)["exceptions"][0]["scope"]
-    return AdmittedScope(
-        data["kind"],
-        *(
-            tuple(data.get(key, ()))
-            for key in ("repositories", "groups", "target_paths", "profiles")
-        ),
-    )
+    ledger = typ.cast("Ledger", decode_document(text))
+    return ledger.grants[0].scope

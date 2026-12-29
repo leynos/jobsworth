@@ -1,6 +1,6 @@
 # 2.2.2 Explain a recorded package decision
 
-Status: Locally qualified, pending hosted review.
+Status: Review repairs qualified locally, pending hosted review.
 
 ## Purpose / big picture
 
@@ -265,3 +265,41 @@ hash-checked environment matched the source, wheel and installed modules.
 Repeated all previous CLI checks. The extra mixed-scope case returned zero with
 an accepted but incomplete historical decision and both independent scope
 reasons intact.
+
+Revision 9 addresses review 8202904360 and the two blocking entry-point checks
+in 8202690066. Reproduce unexpected command errors, preserve the policy error
+stream and explicitly test explanation exit four and 130. Compare generated
+projections against the complete evaluator result. Replay success, evidence
+failure and usage through the existing installed wheel harness. Document the
+adapter boundary and verify the full candidate.
+
+Revision 10 keeps the closed schema and shares domain predicates between the
+reader and evaluator. The JSON adapter owns schema and integrity checks.
+Consolidated exchange and installed-wheel tests in the existing entry-point
+suite. Moved the reviewed snapshot unchanged with its scenario. A failing
+injected runtime error had printed JSON to standard output. The repair routes a
+fixed diagnostic to standard error while preserving policy failure behaviour.
+Generated traces cover zero through ten grants, expiry, missing source and
+mixed decisions. All 57 focused tests and the moved snapshot passed before
+final qualification.
+
+Revision 11 records the final review repair. The direct entry-point regression
+injected a private exception through the real argument parser and descriptor
+reads. It now receives only `internal_error` on standard error with exit four.
+Interruption remains silent. Five installed-wheel cases cover success, modified
+report, wrong ID, missing arguments and an unknown option. The generated
+ordered projection and contradictory scope controls passed. The closed schema
+stayed unchanged.
+
+All Make gates passed including 554 tests. SlipCover measured 5,351 of 5,562
+lines (96.21%) with the known branch instrumentation warning. Inspection of raw
+CodeScene output found excessive complexity despite a zero tool status.
+Extracting parser dispatch resolved it. All nine Python files now score 10.00
+with a clear staged delta. Accounting against e75b6e8 is 1,067 net code lines
+and 16 non-plan files.
+
+The reviewed wheel SHA-256 is
+`876173b472ea78971333a73dfeb45e0d428f18c223230bc0eb67b33a74a4622d`. The fresh
+hash-checked installation matched all source modules and repeated the success,
+rejection, mixed-scope, consistency and usage receipts. Hosted qualification
+and renewed assessment remain pending.

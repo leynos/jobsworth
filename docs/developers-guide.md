@@ -427,3 +427,29 @@ contents.
 
 The syrupy development dependency records one focused grant projection. Pair
 snapshot updates with the semantic assertions in the behaviour test.
+
+### Recorded explanation boundary
+
+Treat `jobsworth.explanation` as the private output adapter. Its public
+`explain_record(occurrence, sidecar, report)` entry point accepts an occurrence
+ID and two immutable byte strings. The implementation in
+`jobsworth.explanation_json` checks the closed envelope and version,
+identifier, original digest, resolved pointer, UTC instant and grant fields. It
+returns canonical ASCII JSON with derived status fields. The JSON adapter owns
+strict decoding, canonical encoding, occurrence identifiers, digests and
+`EvidenceError`. No evaluator imports either adapter.
+
+The Linux `jobsworth.explain_command` adapter owns bounded reads from regular
+file descriptors and the Cyclopts command. The `jobsworth.cli` dispatcher
+disables automatic parser diagnostics for this command so an unexpected option
+cannot be reflected. Successful rendering exits zero. Incomplete evidence,
+usage and internal errors return two, three and four with fixed diagnostics on
+standard error. Interruption exits 130 silently. Policy commands retain their
+existing machine-readable failure envelope.
+
+The immutable decision and historical reader share the domain functions
+`GrantOutcome.is_match`, `any_grant_matches` and `evidence_complete` in
+`jobsworth.package_evaluation`. The reader rejects an excluded scope without a
+corresponding grant rejection. Domain tests and generated sidecar projections
+compare the complete ordered traces and derived outcomes. Neither command
+trusts a sidecar to authorize an audit.

@@ -60,6 +60,14 @@ def check(*files: str) -> None:
 app.command(explain)
 
 
+def _dispatch() -> None:
+    """Keep parser failures private for explain, including unknown options."""
+    if sys.argv[1:2] == ["explain"]:
+        app(sys.argv[1:], print_error=False, exit_on_error=False)
+    else:
+        app()
+
+
 def main() -> None:
     """Run the installed command with a sanitized final error boundary.
 
@@ -72,16 +80,16 @@ def main() -> None:
         With status four for an unexpected execution failure.
     """
     try:
-        if sys.argv[1:2] == ["explain"]:
-            app(sys.argv[1:], print_error=False, exit_on_error=False)
-        else:
-            app()
+        _dispatch()
     except cyclopts.CycloptsError:
         print("invalid_request", file=sys.stderr)
         sys.exit(3)
     except KeyboardInterrupt:
         sys.exit(130)
     except Exception as error:
+        if sys.argv[1:2] == ["explain"]:
+            print("internal_error", file=sys.stderr)
+            raise SystemExit(4) from error
         print(
             json.dumps({
                 "schema_version": 1,

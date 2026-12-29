@@ -302,7 +302,8 @@ It cannot establish coverage of the entire audit.
 Exit zero means the historical explanation was rendered. A verified rejection
 also returns zero. Missing, inconsistent or unreadable evidence returns two with
 `incomplete_evidence`. Missing arguments return three with `invalid_request`.
-Unexpected failures return four. Interruption returns
+Unexpected failures return four with `internal_error` on standard error.
+Interruption returns
 130. The command checks report bytes and pointer resolution. A writer who
 replaces a sidecar can change its claims. Obtain the record from trusted
 storage and never follow a path supplied inside it.

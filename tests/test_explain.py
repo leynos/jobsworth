@@ -5,11 +5,13 @@ import json
 import os
 import sys
 import typing as typ
+from unittest import mock
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from jobsworth import explain_command
 from jobsworth.explain_command import explain
 from jobsworth.explanation import explain_record
 from jobsworth.explanation_json import EvidenceError, digest, occurrence_id
@@ -221,3 +223,77 @@ def test_same_report_different_pointer() -> None:
     changed = "/a~1b/~0/1"
     with pytest.raises(EvidenceError):
         explain_record(occurrence_id(DIGEST, POINTER), record(pointer=changed), REPORT)
+
+
+@pytest.mark.parametrize("case", [(RuntimeError, 4), (KeyboardInterrupt, 130)])
+def test_explain_failure_streams(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: pathlib.Path,
+    case: tuple[type[BaseException], int],
+) -> None:
+    """Reserve stdout for verified explanations even on unexpected failure."""
+    failure, status = case
+    path = tmp_path / "private-id"
+    path.write_bytes(REPORT)
+    args = [
+        "jobsworth",
+        "explain",
+        "private-id",
+        "--report",
+        str(path),
+        "--sidecar",
+        str(path),
+    ]
+    monkeypatch.setattr(sys, "argv", args)
+    with mock.patch.object(
+        explain_command, "explain_record", side_effect=failure("canary")
+    ) as boundary:
+        assert_exit_status(status)
+    boundary.assert_called_once_with("private-id", REPORT, REPORT)
+    output = capsys.readouterr()
+    assert not output.out, "Unexpected failure polluted the explanation stream"
+    expected = "internal_error\n" if status == 4 else ""
+    assert output.err == expected, "Unexpected diagnostic or private value"
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_main_explanation(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    changed: bool,
+) -> None:
+    """The real parser verifies both paths before returning a decision."""
+    report = tmp_path / "secret-path"
+    report.write_bytes(REPORT + (b" " if changed else b""))
+    sidecar = tmp_path / "sidecar"
+    sidecar.write_bytes(record())
+    identifier = occurrence_id(DIGEST, POINTER)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "jobsworth",
+            "explain",
+            identifier,
+            "--report",
+            str(report),
+            "--sidecar",
+            str(sidecar),
+        ],
+    )
+    if changed:
+        assert_exit_status(2)
+        assert capsys.readouterr() == ("", "incomplete_evidence\n"), (
+            "Unsafe evidence failure"
+        )
+    else:
+        assert_exit_status(0)
+        output = capsys.readouterr()
+        assert not output.err, "Valid explanation wrote diagnostics"
+        assert json.loads(output.out)["accepted"] is False, "Rejection lost"
+        assert json.loads(output.out)["occurrence"] == identifier, (
+            "Wrong record selected"
+        )

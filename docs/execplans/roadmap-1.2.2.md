@@ -161,7 +161,12 @@ new owner approval gate.
 
 ## Outcomes & retrospective
 
-Draft only. No runtime, tests, configuration or tracked documentation changed.
+The local lifecycle implementation is complete. It preserves the pure domain
+boundary and exact expiry contract, with all failing conditions retained. The
+assessment identified weaknesses in the first verification strategy rather than
+an implementation defect. The repaired oracle now independently computes
+calendar and offset arithmetic, and supported extrema have positive witnesses.
+Hosted review and merge remain with the lead after the published repair.
 
 Revision note, 2026-12-29. Expert review adds classified witness counts,
 nonzero offset witnesses, explicit input admission and stable diagnostics. The
@@ -235,3 +240,35 @@ lines across five files, zero configuration lines, and 22 net documentation
 lines across three files, excluding this plan, within all category limits. The
 local candidate satisfies the lifecycle scope and architecture contract.
 Publication and hosted review remain the lead's lifecycle responsibility.
+
+Revision note, 2026-12-29. Assessment 8176002187 found two valid omissions in
+verification rather than a runtime defect. The fixed-epoch ordering property
+did not meet the promised independent calendar-and-offset oracle, and
+successful representable datetime extrema were untested. Replace that property
+with Gregorian integer arithmetic over varied years, months, days, times and
+fixed offsets, with no datetime normalization in the oracle. Known 2000, 2100
+and 2400 century-boundary differences challenge its leap rules. Add successful
+evaluation at UTC extrema and offset extrema that remain representable, plus
+eligible one-microsecond intervals at each end. Existing overflow,
+exact-expiry, state, ordering and mixed-offset tests remain. This test-only
+repair has no production-code Red stage. The assessment's identified missing
+witnesses establish the prior gap. New oracle and extrema receipts, full gates
+and updated source counts are pending.
+
+Revision note, 2026-12-29. Assessment repair passes the complete sequential
+local gates with 119 tests. Independent review found no mathematical or
+input-domain flaw in the Gregorian oracle. The explicit eligible leap-day
+witness crosses a month boundary with UTC, +02:00, +03:00 and -05:00 inputs.
+Hypothesis reports 100 accepted calendar cases, including three eligible and 97
+ineligible cases, with six internal invalid draws and no test failures. The
+constructive eligible and mixed-offset properties each passed 100 cases with
+zero invalid draws. Counts are in
+`/tmp/property-stats-jobsworth-1.2.2-counts.out`. Clean-environment
+`cs delta --staged` identifies roadmap-1.2.2 at 349d895 and reports no issues
+for this repair. An earlier delta receipt naming another branch was discarded.
+SlipCover reports 1109/1146 covered lines (96.77 percent), above the 96.04
+percent floor. Branch metrics remain unverified due to the previously
+documented pytest hook warning. Repair coverage XML is
+`/tmp/jobsworth-lifecycle-coverage-repair.xml`. Final source budget accounting
+is 441 net code lines in five files, zero configuration lines and 22 net
+documentation lines in three files, with this plan excluded. All limits hold.

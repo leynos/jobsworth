@@ -235,3 +235,13 @@ normalized group membership. The caller must bind the authority identity and
 requested index path alongside it. Persistent caching, remote transport and
 live/pinned/local-only orchestration remain separate work in task 3.1.2. The
 local object-store tests establish no remote-live qualification claim.
+
+## Exact scope evaluation
+
+`jobsworth.policy_scopes.match_scope` consumes immutable, validated scope
+values, canonical repository and target context, and central group facts. Its
+result is `matched`, `unmatched` or `unknown`, with every failed dimension
+listed in repository, target and profile order. Missing context is unknown. A
+known mismatch excludes scope even when another dimension is unknown. Global
+scope still requires complete target context. Scope eligibility is one
+condition used by policy composition. Occurrence acceptance remains separate.

@@ -9,6 +9,7 @@ from hypothesis import given as generated
 from hypothesis import strategies as st
 from pytest_bdd import given, scenarios, then, when
 
+from jobsworth.ancestry import Decision, Verdict, all_paths_through_any
 from jobsworth.cargo_graph import (
     Capture,
     CargoGraph,
@@ -317,3 +318,21 @@ def test_invalid_json_member(prefix: bytes) -> None:
     """Reject repeated keys and non-standard numbers in a complete graph."""
     raw = workspace_bytes().replace(b"{", prefix, 1)
     assert selected_graph(raw) is None, "Invalid JSON member accepted"
+
+
+def test_bound_ancestry() -> None:
+    """Bind the two sources and reject an incompatible platform."""
+    raw = workspace_bytes()
+    graph = selected_graph(raw)
+    target = f"{_PUBLIC}#lib@1.0.0"
+    twin = f"{_PRIVATE}#lib@1.0.0"
+    approved = frozenset({_ROOT})
+    assert all_paths_through_any(graph, target, frozenset({twin})) == Decision(
+        Verdict.DISPROVEN, (_ROOT, target)
+    ), "An unrelated source cannot cut the selected source's route"
+    assert all_paths_through_any(graph, target, approved) == Decision(Verdict.PROVEN), (
+        "The sole root cuts every route"
+    )
+    assert all_paths_through_any(other_platform(raw), target, approved) == Decision(
+        Verdict.UNKNOWN
+    ), "The same approval cannot repair incompatible selection"

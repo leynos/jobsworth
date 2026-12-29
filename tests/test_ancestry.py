@@ -1,20 +1,13 @@
 """Compare the ancestry predicate with exhaustive simple path enumeration."""
 
 import itertools
-import typing as typ
 
 import pytest
 from pytest_bdd import given as given_step
 from pytest_bdd import scenario, then
 
 from jobsworth.ancestry import Decision, Verdict, all_paths_through_any
-
-
-class Example(typ.NamedTuple):
-    """Supply opaque package IDs in place of the Cargo producer."""
-
-    roots: frozenset[str]
-    edges: dict[str, frozenset[str]]
+from jobsworth.cargo_graph import CargoGraph
 
 
 def _subsets(nodes: str) -> tuple[frozenset[str], ...]:
@@ -31,7 +24,7 @@ def _subsets(nodes: str) -> tuple[frozenset[str], ...]:
     )
 
 
-def _paths(graph: Example, target: str) -> list[tuple[str, ...]]:
+def _paths(graph: CargoGraph, target: str) -> list[tuple[str, ...]]:
     """Try permutations independently of the production graph traversal.
 
     Returns
@@ -50,7 +43,9 @@ def _paths(graph: Example, target: str) -> list[tuple[str, ...]]:
     return paths
 
 
-def _compare(graph: Example, target: str, subsets: tuple[frozenset[str], ...]) -> None:
+def _compare(
+    graph: CargoGraph, target: str, subsets: tuple[frozenset[str], ...]
+) -> None:
     """Check every witness against the independent list of simple routes."""
     paths = _paths(graph, target)
     for approved in subsets:
@@ -73,7 +68,7 @@ def test_all_graphs(nodes: str) -> None:
     for rows in itertools.product(subsets, repeat=len(nodes)):
         edges = dict(zip(nodes, rows, strict=True))
         for roots, target in itertools.product(subsets, nodes):
-            _compare(Example(roots, edges), target, subsets)
+            _compare(CargoGraph(roots, edges), target, subsets)
 
 
 @scenario("features/ancestry.feature", "A second source survives")
@@ -82,14 +77,14 @@ def test_source_twins() -> None:
 
 
 @given_step("two sources of the same dependency", target_fixture="diamond")
-def source_graph() -> Example:
+def source_graph() -> CargoGraph:
     """Both intermediate nodes lead to the selected library.
 
     Returns
     -------
         A graph with two distinct sources.
     """
-    return Example(
+    return CargoGraph(
         frozenset({"app"}),
         {
             "app": frozenset({"git#mid@1", "registry#mid@1"}),
@@ -101,7 +96,7 @@ def source_graph() -> Example:
 
 
 @then("one approval leaves a route through the other source")
-def check_route(diamond: Example) -> None:
+def check_route(diamond: CargoGraph) -> None:
     """Preserve the complete surviving path."""
     result = all_paths_through_any(diamond, "lib", frozenset({"git#mid@1"}))
     assert result == Decision(Verdict.DISPROVEN, ("app", "registry#mid@1", "lib")), (
@@ -110,7 +105,7 @@ def check_route(diamond: Example) -> None:
 
 
 @then("both approvals cut every route")
-def check_cut(diamond: Example) -> None:
+def check_cut(diamond: CargoGraph) -> None:
     """Confirm complete approval before removing evidence."""
     assert all_paths_through_any(diamond, "lib", diamond.edges["app"]) == Decision(
         Verdict.PROVEN
@@ -118,10 +113,10 @@ def check_cut(diamond: Example) -> None:
 
 
 @then("a missing record prevents proof")
-def check_partial(diamond: Example) -> None:
+def check_partial(diamond: CargoGraph) -> None:
     """Missing adjacency invalidates the proof even for approved branches."""
     for node in diamond.edges:
-        partial = Example(
+        partial = CargoGraph(
             diamond.roots, {k: v for k, v in diamond.edges.items() if k != node}
         )
         assert all_paths_through_any(partial, "lib", diamond.edges["app"]) == Decision(
@@ -129,8 +124,10 @@ def check_partial(diamond: Example) -> None:
         ), f"Missing node {node} should prevent proof"
 
 
-@pytest.mark.parametrize("graph", [None, Example(frozenset({""}), {"": frozenset()})])
-def test_unbound(graph: Example | None) -> None:
+@pytest.mark.parametrize(
+    "graph", [None, CargoGraph(frozenset({""}), {"": frozenset()})]
+)
+def test_unbound(graph: CargoGraph | None) -> None:
     """Missing selection or blank identity fails closed."""
     assert all_paths_through_any(graph, "", frozenset()) == Decision(Verdict.UNKNOWN), (
         "Unbound input must remain unknown"

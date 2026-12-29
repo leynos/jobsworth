@@ -1,6 +1,6 @@
 # 5.2.2 Prove universal dependency ancestry
 
-Status: Implementation in progress under the marathon mandate.
+Status: Supplied graph integration verified. Capture remains pending.
 
 ## Purpose / big picture
 
@@ -28,7 +28,7 @@ Collapsing sources could hide an alternate route. Retain opaque package IDs.
 
 - [x] 2026-12-29. Confirm design and challenge with Wyvern and expert.
 - [x] 2026-12-29. Implement the predicate and oracle. All 37 tests pass.
-- [ ] Integrate with the validated 5.2.1 producer.
+- [x] 2026-12-29. Bind the 5.2.1 adapter. All 99 tests pass.
 
 ## Surprises and discoveries
 
@@ -140,3 +140,12 @@ Initial reviewed plan separates the proof from graph admission.
 
 The independent oracle now covers all directed graphs through three nodes. The
 producer integration remains pending.
+
+Replayed on the supplied metadata adapter at `593d8b18`. The only replay
+conflict concerned adjacent developer guide additions. Both sections were
+retained. A recovery bundle preserves `55889e0`. Use the real `CargoGraph` for
+both exhaustive checks and integration tests. Capture and operational
+qualification depend on task 2.1.2 and remain outside this milestone.
+
+The integrated case verifies an exact surviving source, a proven root cut and
+an unknown result after a platform mismatch using the same supplied bytes.

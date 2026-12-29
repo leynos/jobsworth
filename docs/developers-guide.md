@@ -205,9 +205,9 @@ capture adapter and audit integration remain pending task 2.1.2.
 
 Use `jobsworth.ancestry.all_paths_through_any(graph, target, approved)` only
 with an admitted graph for the exact selection. Pass `None` if binding fails.
-The read-only graph view is limited to this predicate. Its roots and adjacency
-use opaque, source-qualified Cargo package identifiers. Include explicit empty
-adjacency for leaves. The caller must keep these inputs stable during the call.
+The binder returns a `CargoGraph` whose roots and adjacency use opaque,
+source-qualified Cargo package identifiers. Include explicit empty adjacency
+for leaves. The caller must keep these inputs stable during the call.
 
 An unreachable target yields `UNKNOWN`. A reachable one yields `DISPROVEN` with
 a shortest surviving path or `PROVEN` when every path crosses an approved

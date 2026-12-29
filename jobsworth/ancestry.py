@@ -5,21 +5,7 @@ import typing as typ
 from collections import deque
 
 if typ.TYPE_CHECKING:
-    import collections.abc as cabc
-
-
-class Graph(typ.Protocol):
-    """Read-only projection of an admitted Cargo graph."""
-
-    @property
-    def roots(self) -> frozenset[str]:
-        """The audited package IDs, for example frozenset({'app'})."""
-        ...
-
-    @property
-    def edges(self) -> cabc.Mapping[str, frozenset[str]]:
-        """Include explicit leaves, for example {'app': frozenset()}."""
-        ...
+    from jobsworth.cargo_graph import CargoGraph
 
 
 class Verdict(enum.Enum):
@@ -50,7 +36,7 @@ def _trace(parents: dict[str, str], target: str) -> tuple[str, ...]:
     return tuple(reversed(path))
 
 
-def _route(graph: Graph, target: str, removed: frozenset[str]) -> tuple[str, ...]:
+def _route(graph: CargoGraph, target: str, removed: frozenset[str]) -> tuple[str, ...]:
     """Find a shortest surviving route, for example (root,) for a root target.
 
     Returns
@@ -72,7 +58,7 @@ def _route(graph: Graph, target: str, removed: frozenset[str]) -> tuple[str, ...
 
 
 def all_paths_through_any(
-    graph: Graph | None, target: str, approved: frozenset[str]
+    graph: CargoGraph | None, target: str, approved: frozenset[str]
 ) -> Decision:
     """Check that every route passes through an approved proper ancestor.
 

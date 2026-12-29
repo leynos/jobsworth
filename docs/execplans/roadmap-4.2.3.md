@@ -72,3 +72,7 @@ coverage unverified. CodeScene delta reported no issues. See
 `/tmp/jobsworth-filematch-restack-coverage.xml`. No dependency audit or scanner
 qualification was run. The comparison milestone is complete. The roadmap
 remains open for evidence and evaluator integration.
+
+PR #71 hosted lint identified four missing assertion messages (C9102). The
+local pass did not establish hosted lint parity. Give each assertion a failure
+diagnostic and verify the tracked test module reaches DF12.

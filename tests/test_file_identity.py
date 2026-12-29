@@ -2,8 +2,8 @@
 
 from hashlib import sha256
 
+import hypothesis
 import pytest
-from hypothesis import given
 from hypothesis import strategies as st
 from pytest_bdd import given as given_step
 from pytest_bdd import scenario, then, when
@@ -38,7 +38,7 @@ _EMPTY = Match(
 )
 def test_empty_file(observation: FileEvidence, expected: FileComparison) -> None:
     """Empty bytes have a known digest and missing evidence remains unknown."""
-    assert compare_file(_EMPTY, observation) is expected
+    assert compare_file(_EMPTY, observation) is expected, "unexpected empty-file result"
 
 
 def _selector(content: bytes) -> Match:
@@ -57,7 +57,7 @@ def _selector(content: bytes) -> Match:
     )
 
 
-@given(content=st.binary(min_size=1), offset=st.integers(min_value=0))
+@hypothesis.given(content=st.binary(min_size=1), offset=st.integers(min_value=0))
 def test_changed_byte(content: bytes, offset: int) -> None:
     """A single flipped bit anywhere invalidates the unchanged selector."""
     selector = _selector(content)
@@ -65,8 +65,8 @@ def test_changed_byte(content: bytes, offset: int) -> None:
     changed[offset % len(content)] ^= 1
     original = compare_file(selector, FileEvidence(_RULE, _PATH, content))
     altered = compare_file(selector, FileEvidence(_RULE, _PATH, bytes(changed)))
-    assert original is FileComparison.SAME
-    assert altered is FileComparison.DIFFERENT
+    assert original is FileComparison.SAME, "original bytes should match"
+    assert altered is FileComparison.DIFFERENT, "changed byte should differ"
 
 
 @scenario("features/file_identity.feature", "A change elsewhere in the file")
@@ -103,4 +103,4 @@ def append_newline(selector: Match) -> FileComparison:
 @then("the file identity differs")
 def assert_changed(comparison: FileComparison) -> None:
     """Require a definite difference."""
-    assert comparison is FileComparison.DIFFERENT
+    assert comparison is FileComparison.DIFFERENT, "appended newline should differ"

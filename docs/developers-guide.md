@@ -246,6 +246,15 @@ fields are required explicitly. Original byte evidence remains unchanged in the
 snapshot. A later replay may decode that immutable evidence separately; this is
 distinct from repeated admission inside one acquisition.
 
+`jobsworth.authority_index` is the dedicated authority-index TOML adapter. It
+owns UTF-8/TOML parsing and the closed section-5 wire schema, returning a frozen
+`AuthorityIndex` from `decode_index`. The separate ledger wire shape is owned
+by `jobsworth.toml_adapter.decode_document`. The composition root connects both
+codecs; the index adapter does not invoke the ledger adapter. Parsing and
+wire-field validation belong to these adapters; grant authorization and
+snapshot-wide relationships do not. This division does not require relocating
+one adapter's parser into another adapter.
+
 `jobsworth.git_authority.LocalGitAuthority` reads an existing local Git object
 store. It performs no remote fetch. Unqualified names resolve in `refs/heads`,
 while `HEAD`, explicit references and full commit IDs remain explicit. Blob

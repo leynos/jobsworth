@@ -1,4 +1,4 @@
-"""Admit original TOML index bytes into frozen authority index values."""
+"""Decode index TOML in the dedicated authority serialization adapter."""
 
 import re
 import tomllib

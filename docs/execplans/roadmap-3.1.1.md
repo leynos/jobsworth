@@ -1,7 +1,9 @@
 <!-- markdownlint-disable MD012 -->
 # Resolve and validate one central authority snapshot
 
-Status M4 locally qualified; typed-boundary repair ready for hosted review.
+Status M4 locally qualified after typed-boundary repair; 220 tests pass. Hosted
+checks for cf1454f passed; review repairs and new-head qualification remain
+pending.
 
 Branch `roadmap-3.1.1`. Roadmap task 3.1.1.
 
@@ -27,18 +29,19 @@ scope matching. This task validates the facts those later tasks will consume.
 ## Context and orientation
 
 
-The baseline is a scaffold with no policy runtime. Task 1.2.1 introduces strict
-consumer and ledger codecs. Its exact public interfaces must be inspected with
-CodeGraph after its implementation is available. The relevant external boundary
-is Git object access. Git metadata and TOML are untrusted data. Runtime command
-execution follows docs/scripting-standards.md using Cuprum's executable
-catalogue and an explicitly controlled environment.
+Task 1.2.1 now supplies the strict configuration and ledger codecs. The
+implementation is stacked on lifecycle task 1.2.2, accounting predecessor
+1202f4079479d80b08cd481b6ad7e8ba6a24a34e. Published repair
+cf1454f3577bff8ef9f459acc258f395d496f4c5 qualifies the typed transaction and
+installed wheel locally. The architectural boundary is immutable Git object
+access plus format decoding. Git metadata and TOML are untrusted data. Runtime
+execution follows docs/scripting-standards.md with Cuprum's catalogue and a
+controlled environment.
 
-The lead owns integration and publication. This plan is prepared in the leased
-scratch evidence task marathon-5037. The final plan belongs at
-`docs/execplans/roadmap-3.1.1.md` in an isolated worktree based on task 1.2.1.
-No comparable implementation plan exists on the baseline. Budgets will be
-confirmed after the predecessor's interfaces are surveyed.
+The worktree is jobsworth-authority-5037 on roadmap-3.1.1. The lead owns PR
+state and integration. Execution receipts live in the renewed leased scratch
+area evidence/marathon-5037. The plan and implementation share the task PR;
+revision notes below preserve the historical decisions and repairs.
 
 ## Constraints
 
@@ -49,7 +52,8 @@ commands, submodules or repository code. Deny path traversal, absolute paths,
 empty paths, duplicate document paths and non-regular blob objects. Validate
 all referenced ledgers, namespace relationships, qualified IDs and group
 references before returning any snapshot. Preserve raw document bytes and
-digests alongside the commit and authority identity.
+digests alongside the commit. The caller binds the authority identity and
+requested index path; those are not fields of AuthoritySnapshot.
 
 No vulnerability scanning, policy grants, policy lifetime ratification, live
 policy changes, persistent cache, release publication or consumer migration
@@ -71,13 +75,15 @@ report if any ceiling or accepted trust boundary is exceeded.
 ## Risks
 
 
-The predecessor schema may omit central ledger variants. Reconcile this before
-implementation instead of adding permissive parsing. Git replacement refs and
-ambient configuration can defeat object provenance, so isolate command
-configuration and disable replacement objects. A large object can exceed memory
-before post-capture size checks, so output must be bounded during collection.
-Cuprum output facilities must be verified before selecting the subprocess
-strategy. No successful test may claim a bound its adapter cannot enforce.
+The shared schema now admits both ledger variants, but central acquisition must
+reject local authority even when its namespace matches. Upcoming schema repair
+restacks must preserve the typed decoder and static error mapping. Git
+replacement refs and ambient configuration can defeat object provenance, so
+isolate command configuration and disable replacement objects. A large object
+can exceed memory before post-capture size checks, so output must be bounded
+during collection. Cuprum output facilities must be verified before selecting
+the subprocess strategy. No successful test may claim a bound its adapter
+cannot enforce.
 
 ## Milestones
 
@@ -101,9 +107,12 @@ evidence. Never alter another agent's work.
 
 Invariant A says every document in a returned snapshot comes from the same
 resolved commit. The lemma is that after resolution every object lookup accepts
-only that commit ID. CmdMox verifies invocation shape. A real repository test
-moves the branch after the index read and proves the ledger remains from the
-old commit. A deliberately head-relative lookup must make that test fail.
+only that commit ID. Real disposable Git tests replaced planned CmdMox
+invocation assertions because the fixed executable and replacement environment
+exclude PATH shims; detailed command fault injection remains a limitation. A
+real repository test moves the branch after the index read and proves the
+ledger remains from the old commit. A deliberately head-relative lookup must
+make that test fail.
 
 Invariant B says publication is all-or-nothing. The pure constructor returns
 one immutable snapshot only after every ledger validates. Parameterized tests
@@ -140,21 +149,18 @@ Git without attempting to prove Git internals. Digest verification establishes
 byte identity and provenance rather than authentication of policy approval. No
 formal proof tool is justified for this I/O-focused task.
 
-The proposed BDD feature is tests/features/authority_snapshot.feature.
+The implemented BDD feature is tests/features/authority_snapshot.feature:
 
 ```gherkin
 Feature: Coherent central authority
-  Scenario: Authority branch moves during retrieval
-    Given a valid index and two draft ledgers at a commit
-    When the authority branch moves after the index is retrieved
-    Then every returned document comes from the original commit
-
   Scenario: Last ledger is invalid
-    Given an index referencing a valid ledger and an invalid ledger
-    When the central authority is acquired
+    Given a valid index referencing an invalid final ledger
+    When the authority snapshot is acquired
     Then no usable snapshot is published
-    And a diagnostic identifies the invalid document
 ```
+
+Real disposable Git unit tests independently cover branch movement and its
+seeded head-relative counterexample; this is not a second BDD scenario.
 
 Run focused pytest examples in the red stage before production code and again
 after each change. Acceptance then runs make check-fmt, make lint, make
@@ -175,29 +181,86 @@ fetch witnesses through the public API.
       tests.
 - [x] 2026-12-29 Qualify the local Git adapter and negative controls.
 - [x] 2026-12-29 Complete full local gates and prepare publication receipts.
+- [x] 2026-12-29 M2 admits typed index/ledger values and atomically stages the
+      complete same-commit snapshot through explicit ports.
+- [x] 2026-12-29 M3 qualifies the local Git adapter with real branch movement,
+      nested objects, symlinks/gitlinks and controlled transport witnesses.
+- [x] 2026-12-29 Repair PR66 typed decoding, stream drain, protocol denial and
+      collection-time metadata bounds without weakening guards or assertions.
+- [x] 2026-12-29 M4 publishes cf1454f after seven local gates, 220 tests,
+      96.14% line coverage and independent installed-wheel acceptance.
+- [x] 2026-12-29 Assessment 8188999616 records passing hosted lint-test,
+      act-validation and CodeScene checks for cf1454f.
+- [x] 2026-12-29 Independent public-API replay proves branch movement and
+      missing-final-blob atomic failure; context pack pk_nrx7zxxs revision 11.
+- [x] 2026-12-29 Native Git 2.45.2 transport-denial controls pass offline in
+      the cached image; this is not full older-platform qualification.
+- [ ] Complete newly requested guard/overflow controls within the approved
+      ceiling, then qualify and publish the repaired head.
+- [ ] Record hosted qualification and review equilibrium for the repaired head.
 
 ## Surprises & discoveries
 
 
-The design's central index example lacks a document_type field. Use the strict
-schema selected by task 1.2.1 and document any necessary implementation detail
-without silently changing the accepted contract.
+The design's central index has no document_type discriminator; its dedicated
+TOML adapter validates that exact wire shape. Ledger wire decoding remains in
+the established policy TOML adapter. The pure transaction imports neither.
+
+Planned CmdMox command assertions were replaced by real Git object tests,
+because the fixed executable and replacement environment exclude PATH shims.
+Those witnesses do not claim comprehensive command-level fault injection.
+
+A 32768-entry duplicate tree exposed a pipe-drain defect: raising inside the
+sink could leave Git blocked until timeout. The repaired sink retains bounded
+bytes, drains and discards excess output, then reports its sticky limit result.
+CodeScene exit zero can still contain warnings; final receipts inspect actual
+warning/delta text rather than treating process success as clearance.
 
 ## Decision log
 
 
-2026-12-29 The lead assigned plan preparation only until task 1.2.1 exists. The
-lead authorized implementation in jobsworth-authority-5037. Persistent caching
-remains in task 3.1.2. All fixtures are disposable and no live authority access
-is necessary for acceptance.
+- 2026-12-29 The lead authorized isolated implementation after task 1.2.1.
+  Persistent caching stays in task 3.1.2; fixtures are disposable.
+- 2026-12-29 Owner-approved code ceilings progressed from 900 through 950,
+  1050, 1200, 1325 and 1400. Detailed causes, overrun corrections and receipts
+  remain in the dated revision notes below. Configuration and documentation
+  ceilings stay 120 and 220; ExecPlans are excluded from accounting.
+- 2026-12-29 Introduce the once-per-document typed decoder port. The public
+  composition root wires the dedicated index TOML adapter and existing ledger
+  adapter; the pure transaction receives immutable values and retains original
+  byte evidence. This repairs duplicate parsing and raw-dictionary traversal.
+- 2026-12-29 Deny all Git transport with empty GIT_ALLOW_PROTOCOL, retaining
+  NO_LAZY_FETCH and TERMINAL_PROMPT guards independently. Qualification uses
+  local Git 2.52.0; the controlled positive marker does not claim older
+  binaries.
+- 2026-12-29 Bound acquisition to 128 distinct ledgers, 1 MiB per object and
+  8 MiB total. Callers may tighten, never raise, the total cap. Required
+  central lifetime fields are data; no pilot limit is adopted as a default.
+- 2026-12-29 Replace planned CmdMox assertions with native Git witnesses under
+  controlled argv and environment; retain the fault-injection limitation.
 
 ## Outcomes & retrospective
 
 
-The published local implementation passes its required gates and qualification
-witnesses. Collection-time metadata bounds and independent protocol controls
-qualify on the repaired schema/lifecycle stack. Hosted review remains pending;
-remote fetching stays deferred.
+Published candidate cf1454f3577bff8ef9f459acc258f395d496f4c5 resolves one
+commit, admits each index/ledger once, checks typed cross-document
+relationships and publishes complete immutable byte evidence or a static error
+with its document ordinal. The bounded local Git adapter rejects nonregular or
+oversized objects, denies transport and drains excess metadata without
+publishing it.
+
+All seven Make gates pass with 220 tests. SlipCover measures 2189/2277 lines
+(96.14%); branch coverage is unverified because its pytest hook warns. Scoped
+CodeScene checks score 10.00 and exact predecessor/head delta has no issues.
+The CPython 3.14.7 installed wheel passes CLI help, uv pip check and
+independent native Git snapshot/raw digest/frozen control/overflow acceptance
+outside the checkout. Its SHA-256 and exact logs remain in the final revision
+note below.
+
+Hosted checks passed for cf1454f, as recorded by assessment 8188999616. New
+review repairs still require their own gates and hosted equilibrium. Task 3.1.2
+owns coherent cache/trust modes; remote-live support, scanner coverage, grants
+and release publication are not delivered here.
 
 Revision note, 2026-12-29. Initial planning draft records the atomic
 acquisition contract, verification witnesses and predecessor dependency.
@@ -590,3 +653,37 @@ read its old dictionary; its owner has the agreed fields. No rebase or PR
 mutation is performed. Final document gates, exact committed CodeScene delta
 and remote-head verification remain required before publication. Hosted checks
 and review equilibrium for the repair remain the lead's next boundary.
+
+Revision note, 2026-12-29. Assessment 8188999616 identifies verification gaps
+without a confirmed new runtime defect. Structured sections now reconcile
+actual M2-M4 delivery, hosted results for cf1454f, historical decisions and
+remaining review controls. Existing revision notes are preserved. The dedicated
+index TOML adapter is explicit in its module summary and developer guide; no
+parser relocation or hypothetical common wire shape is introduced. No future
+release version or migration boundary is invented.
+
+Independent replay proves both transaction cases with real Git and no authored
+test helpers: main moves after the index read, yet all three documents/digests
+come from the original commit; a missing final blob raises
+regular-blob-required with document 2 and no snapshot. Leased evidence is
+replay_authority_snapshot.py/.out, script SHA-256
+`8cc13a430321e00cbc03b2033be7352e18447eb3921dd3e92fc6d4d326c1e185`, context
+pack pk_nrx7zxxs revision 11. Python 3.14.7 and Git 2.52.0 were used.
+
+Cached alpine/git:v2.45.2 supplies native Git 2.45.2, manifest digest
+`sha256:22ab341ead80d18c1be6836c16f4263eeb1bd7e87414f4263884c6726761be29`. With
+no network, a read-only root and temporary fixture, fixed cat-file argv and
+isolated environment invoke an inert SSH marker in the positive arm; empty
+GIT_ALLOW_PROTOCOL prevents invocation in the denied arm. Both omit
+NO_LAZY_FETCH to isolate protocol denial, without claiming when that guard
+appeared. Leased authority-git245-transport.sh/.out records script SHA-256
+`e6e75f7c57e3996967c1bfacea9552dc956f4fb1772a19a331a460b2016915b8`. Independent
+replay passes in authority-git245-transport-independent.out. This qualifies the
+native transport boundary, not the complete installed wheel on that older
+image, and establishes no invented minimum Git version.
+
+A formatted test preview totals 1427 code lines, above the current 1400
+ceiling; it is not applied. It preserves all cases and assertions while adding
+first/final local-ledger rejection, exact error codes, index self-reference and
+a deterministic native-completion observation for overflow. The requested 1450
+ceiling remains pending; working code stays 1384.

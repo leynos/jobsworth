@@ -210,3 +210,9 @@ package uses the locked `cuprum==0.2.0b2` runtime dependency for controlled Git
 commands. This is additive pre-release library functionality; it changes no
 existing CLI invocation and requires no migration of stored policy. No next
 release version or publication is implied by these instructions.
+
+The local object adapter has been qualified with Git 2.52.0. Transport denial
+was also exercised directly with native Git 2.45.2 using the same fixed argv
+and isolated environment, with positive and denied inert-marker controls. That
+older transport witness does not establish a minimum Git version or full
+installed-wheel qualification on the older image.

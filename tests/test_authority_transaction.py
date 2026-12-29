@@ -4,6 +4,8 @@ from pathlib import Path
 from unittest import mock
 
 import pytest
+from hypothesis import example, given
+from hypothesis import strategies as st
 
 from jobsworth import git_commands
 from jobsworth.authority import acquire_snapshot
@@ -146,3 +148,79 @@ def test_command_faults_have_static_diagnostics(
     with pytest.raises(AuthorityError, match=code) as rejected:
         git_commands.GitCommands(Path()).run("cat-file", "-t", "a" * 40)
     assert str(rejected.value) == code, "command fault exposed private text"
+
+
+type Lengths = tuple[int, int, int]
+_PATHS = ("index.toml", "first.toml", "second.toml")
+_OBJECT_CAP = 1 << 20
+
+
+def _prefix_oracle(
+    lengths: tuple[int, ...], total: int, missing: int | None
+) -> tuple[list[int], str | None]:
+    """Predict read limits and the first rejection using independent prefixes.
+
+    Returns
+    -------
+    The attempted limits and the first error code, if any.
+    """
+    limits = []
+    for position, length in enumerate(lengths):
+        available = total - sum(lengths[:position])
+        if available <= 0:
+            return limits, "snapshot-limit-or-cycle"
+        limits.append(min(_OBJECT_CAP, available))
+        if position == missing:
+            return limits, "missing-blob"
+        if length > limits[-1]:
+            return limits, "object-limit"
+    return limits, None
+
+
+@given(
+    padding=st.tuples(*(st.integers(0, 128) for _ in _PATHS)),
+    offset=st.one_of(
+        st.integers(-len(INDEX) - 2 * len(LEDGER) - 384, 128), st.just(_OBJECT_CAP)
+    ),
+    missing=st.one_of(st.none(), st.integers(0, 2)),
+    commit=st.sampled_from(("a" * 40, "b" * 64)),
+)
+@example(padding=(0, 0, 0), offset=0, missing=None, commit="a" * 40)
+@example(padding=(0, 1, 1), offset=-1, missing=None, commit="b" * 64)
+@example(padding=(0, 0, 0), offset=-len(LEDGER), missing=2, commit="a" * 40)
+@example(padding=(1, 0, 0), offset=0, missing=0, commit="a" * 40)
+@example(padding=(0, 1, 0), offset=0, missing=1, commit="b" * 64)
+@example(padding=(1, 2, 3), offset=_OBJECT_CAP, missing=2, commit="b" * 64)
+def test_transaction_prefix(
+    padding: Lengths, offset: int, missing: int | None, commit: str
+) -> None:
+    """Only a successful bounded prefix ending at the last ledger can publish."""
+    files = {
+        path: raw + b" " * extra
+        for path, raw, extra in zip(
+            _PATHS, (INDEX, LEDGER, LEDGER), padding, strict=True
+        )
+    }
+    lengths = tuple(map(len, files.values()))
+    total = max(1, sum(lengths) + offset)
+    limits, code = _prefix_oracle(lengths, total, missing)
+    if missing is not None:
+        del files[_PATHS[missing]]
+    source = mock.Mock(wraps=MemoryAuthority(files, commit=commit))
+    if code is None:
+        snapshot = acquire_snapshot(source, "main", _PATHS[0], total_limit=total)
+        assert snapshot.commit == commit, "published commit changed"
+        evidence = tuple(item.content for item in snapshot.documents)
+        assert evidence == tuple(files.values()), "published a prefix or altered bytes"
+        assert sum(map(len, evidence)) <= total, "published beyond the aggregate limit"
+    else:
+        with pytest.raises(AuthorityError, match=f"^{code}$") as rejection:
+            acquire_snapshot(source, "main", _PATHS[0], total_limit=total)
+        ordinal = len(limits) - int(code != "snapshot-limit-or-cycle")
+        assert rejection.value.document == ordinal, "wrong first rejection"
+    reads = [
+        mock.call.read_blob(commit, _PATHS[i], cap) for i, cap in enumerate(limits)
+    ]
+    assert source.mock_calls == [mock.call.resolve("main"), *reads], (
+        "incorrect read prefix"
+    )

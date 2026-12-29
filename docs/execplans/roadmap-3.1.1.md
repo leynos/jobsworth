@@ -65,7 +65,7 @@ port. Adapters do not call other adapters.
 
 
 Count changes against the immediate lifecycle predecessor (currently b677e205).
-ExecPlan files are excluded. Approved ceilings are 1,450 net code lines in
+ExecPlan files are excluded. Approved ceilings are 2,900 net code lines in
 source and tests, 120 net configuration lines in manifests and lockfiles, and
 220 net documentation lines. Assign each file to exactly one category. Lockfile
 lines count as configuration. Record `git diff --numstat BASE` and category
@@ -918,3 +918,54 @@ accompanies this result. The prior 258 ordinary tests, wheel and native Git
 qualification are separate from model-case counts. New documentation gates
 remain required before publication; no migration version or policy default is
 invented.
+
+## Revision, permanent transaction property
+
+Assessment 8192410597 requests an in-tree property over the cumulative
+transaction budget. The existing controls measure 1,448 of 1,450 code lines.
+Two remaining lines cannot express generated lengths, failure positions and an
+independent oracle. The standing owner instruction doubles this binding ceiling
+to 2,900. Keep the 120 configuration and 220 guide limits unchanged. The larger
+ceiling is headroom, not a target. Restrict changes to this plan and the
+existing transaction tests. Reuse Hypothesis, MemoryAuthority, standard mock
+call recording and the existing valid typed fixtures. Avoid a parallel
+acquisition implementation, new dependencies or copying the leased model
+harness. No changes to Git transport, authority or publication policy.
+
+For lengths L and total T, let P(i) be the sum of lengths before position i.
+Until the first failure, exactly P(i) bytes have been admitted. Therefore a
+read at i is permitted only with positive remaining capacity, and its limit is
+the smaller of one MiB and T minus P(i). An absent object fails before a size
+check. A returned object that fits advances the invariant by L(i). No later
+request is permitted after the first rejection. On success compare the complete
+ordered bytes and resolved commit. On failure require an exact code and ordinal
+with no snapshot. Generate lengths and missing positions and include explicit
+cases for zero remaining capacity, a short final read, an exact sum and a total
+above the object cap. Challenge with disposable mutations before the full
+suite. Record measurements after qualification.
+
+On 29 December 2026 UTC, the focused command
+
+```sh
+uv run --locked pytest tests/test_authority_transaction.py -k transaction_prefix --hypothesis-show-statistics -q
+```
+
+passed 100 generated cases without invalid draws and six explicit examples. The
+property uses the public acquisition entry point and real TOML decoding. A mock
+wrapping the existing in-memory source records the complete call list. The
+three document lengths vary independently through harmless trailing whitespace.
+Generated missing-object positions and exhausted or insufficient budgets
+compete for the first failure. Both commit widths are exercised.
+
+In five independent disposable copies, the focused test detected omitting the
+remaining-byte debit, requesting another commit, ignoring the per-object cap,
+replacing the failure ordinal with zero and publishing only a prefix. Each copy
+changed one expression and verified its own import origin. Logs and the numstat
+receipt are retained under the leased transaction-property evidence directory.
+
+All Make gates passed including 259 tests with two workers. The staged
+CodeScene delta was clear. SlipCover 1.1.0 reported 2,451 of 2,543 lines
+(96.38%). The pytest branch hook warning remains. No runtime or dependencies
+changed. The new property uses 78 additional test lines. Against b677e205 the
+counts are 1,526 of 2,900 code lines, 47 of 120 configuration lines and 96 of
+220 documentation lines excluding plans.

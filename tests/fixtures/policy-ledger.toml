@@ -1,0 +1,67 @@
+document = '''
+schema_version = 1
+document_type = "local-exceptions"
+namespace = "local"
+[[exceptions]]
+id = "EXAMPLE"
+state = "draft"
+category = "misconfiguration"
+owner = "team:example"
+reviewed_by = "team:example"
+issue = "https://example.invalid/1"
+rationale = "Synthetic contract witness"
+removal_criteria = "Remove with corrected file"
+created_at = "2026-01-01T00:00:00Z"
+reviewed_at = "2026-01-01T00:00:00+00:00"
+expires_at = "2026-02-01T00:00:00.000001Z"
+[exceptions.scope]
+kind = "local"
+target_paths = ["."]
+profiles = ["github-actions-v1"]
+[exceptions.match]
+identifier = "checkov:CKV_GHA_2"
+[exceptions.match.subject]
+type = "file"
+path = ".github/workflows/ci.yml"
+content_digest = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+'''
+
+mutations = [
+  ["2026-01-01T00:00:00Z", "2026-01-01T00:00:00+01:60"],
+  ["2026-01-01T00:00:00Z", "2026-01-01T00:00:00+24:00"],
+  ["checkov:CKV_GHA_2", "checkov:"],
+  ["category = \"misconfiguration\"", "category = \"vulnerability\""],
+  ["path = \".github/workflows/ci.yml\"", "path = \".\""],
+  ["team:example", "team:\\u0001example"],
+  ["team:example", "team:\\u0085example"],
+  ["schema_version = 1", "schema_version = true"],
+  ["owner = \"team:example\"", "owner = true"],
+  ["path = \".github/workflows/ci.yml\"", "path = \"./ci.yml\""],
+  ["namespace = \"local\"", "namespace = \"invalid:namespace\""],
+  ["state = \"draft\"", "state = \"expired\""],
+  ["kind = \"local\"", "kind = \"global\""],
+  ["target_paths = [\".\"]", "target_paths = []"],
+  ["profiles = [\"github-actions-v1\"]", "profiles = []"],
+  ["2026-01-01T00:00:00Z", "2026-01-01T00:00:00"],
+  ["2026-01-01T00:00:00Z", "2026-01-01T00:00:60Z"],
+  ["2026-01-01T00:00:00Z", "2026-01-01T00:00:00.0000001Z"],
+  ["2026-01-01T00:00:00Z", "0001-01-01T00:00:00+01:00"],
+  ["path = \".github/workflows/ci.yml\"", "path = \"../ci.yml\""],
+  ["sha256:0000000000000000000000000000000000000000000000000000000000000000", "sha256:wrong"],
+  ["identifier = \"checkov:CKV_GHA_2\"", "identifier = \"CKV_GHA_2\""],
+  ["owner = \"team:example\"", "owner = \"\""],
+  ["[exceptions.match]", "[exceptions.match]\nunknown = \"private\""],
+  ["[exceptions.scope]", "[exceptions.scope]\nunknown = \"private\""],
+  ["[exceptions.match.subject]", "[exceptions.match.subject]\nunknown = \"private\""],
+]
+scope_cases = [
+  ["local-exceptions", "kind = \"local\"", "kind = \"local\"\nrepositories = [\"github.com/example/project\"]"],
+  ["local-exceptions", "kind = \"local\"", "kind = \"local\"\ngroups = [\"products\"]"],
+  ["central-exceptions", "kind = \"local\"", "kind = \"global\"\nrepositories = [\"github.com/example/project\"]"],
+  ["central-exceptions", "kind = \"local\"", "kind = \"global\"\ngroups = [\"products\"]"],
+  ["central-exceptions", "kind = \"local\"", "kind = \"repository\"\nrepositories = [\"github.com/example/project\"]\ngroups = [\"products\"]"],
+  ["central-exceptions", "kind = \"local\"", "kind = \"group\"\ngroups = [\"products\"]\nrepositories = [\"github.com/example/project\"]"],
+  ["local-exceptions", "target_paths = [\".\"]\n", ""],
+  ["local-exceptions", "profiles = [\"github-actions-v1\"]\n", ""],
+  ["central-exceptions", "", ""],
+]

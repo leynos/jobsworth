@@ -1,6 +1,6 @@
 # Jobsworth technical design
 
-**Status:** proposed, revision 0.3, 2026-11-01. **Scope:** the local and
+**Status:** proposed, revision 0.4, 2026-12-29. **Scope:** the local and
 trusted-CI audit contract for the supported dependency and configuration
 inputs. **Audience:** maintainers implementing, reviewing, or operating the
 audit. **Runtime:** Python 3.14. See
@@ -173,6 +173,43 @@ Withdrawing one grant does not withdraw another overlapping grant. Deleting a
 central grant is not a subject prohibition; central guardrails can disable
 local grants. Subject bans and general local overrides are deferred.
 
+The domain-owned `AuthorityObjects` port supplies immutable objects to the
+acquisition transaction. `LocalGitAuthority` in `jobsworth/git_authority.py`
+implements the port against an existing local object store without remote
+fetching. The index follows the example above without a `document_type`
+discriminator. Collection is bounded to 1 MiB per object, 8 MiB per snapshot
+and 128 referenced ledgers. Remote transport remains unsupported.
+
+### Implemented authority modes and cache
+
+The application service `acquire_authority` takes an explicit
+`AuthorityRequest` and domain-owned source and cache ports. Live mode resolves
+the authoritative local Git store once before cache lookup. An unavailable live
+source fails even with a warm cache. Pinned mode selects one full immutable
+commit and records that later revocations have not been checked. Valid cached
+pins remain eligible while their source is unavailable; invalid entries fail.
+Local-only mode accesses neither port. Expected evidence or filesystem failures
+return a structured incomplete selection with no snapshot and a stable
+diagnostic; interruption and programming failures propagate. No failure changes
+the mode.
+
+`ProofCache` binds authority identity, commit and canonical index path in a
+versioned JSON envelope. Base64-encoded raw commit, tree and blob objects
+retain original bytes. Public cache reads verify object hashes and exact
+tree-path membership, then revalidate the complete policy snapshot. Sidecar
+checksums alone cannot establish membership. Bounds are 32 MiB encoded, 16 MiB
+decoded, 1 MiB per object and 512 objects. The snapshot keeps its separate 8
+MiB limit.
+
+The adapter is qualified on Linux using directory descriptors and
+`/proc/self/fd`. It requires an account-owned private 0700 directory and
+regular 0600 entries; nonblocking admission rejects special files. Atomic
+replacement publishes complete generations while existing readers retain their
+original inode. The caller supplies the trusted parent path; operators manage
+retention separately from expiry. This format decision stays within the
+existing Git authority boundary and does not change ADR 0001. Remote live
+qualification is still absent.
+
 ## 6. Cargo ancestry
 
 Where Axinite-style exceptions need it, obtain complete source-qualified Cargo
@@ -207,7 +244,8 @@ findings. Preserve all diagnostics even when only one exit code is returned.
 
 Proposed CLI: `jobsworth discover`, `jobsworth policy check`,
 `jobsworth policy explain`, `jobsworth audit`, and
-`jobsworth explain OCCURRENCE`. None is implemented in the current scaffold.
+`jobsworth explain OCCURRENCE`. `jobsworth policy check` implements structural
+admission. The other surfaces remain proposed.
 
 ## 8. Verification and migration
 
@@ -251,3 +289,49 @@ guard,[^6] Podbot's audit target,[^7] and the typos-config-builder design.[^8]
 [^6]: <https://github.com/leynos/axinite/blob/fff22f8a137bcd01cba2b5729ae698afe41c2461/scripts/verify_audit_ignore_paths.py>
 [^7]: <https://github.com/leynos/podbot/blob/6e46a97fd0640bc7608674a31d5e05398da1afca/Makefile>
 [^8]: <https://github.com/leynos/typos-config-builder/blob/ed29c47f3308a6197ebd5fe6be34e25442105963/docs/typos-config-builder-design.md>
+
+## Implemented structural policy admission
+
+Task 1.2.1 defines consumer and ledger validation through
+`jobsworth policy check FILE...`. The command validates structure independently
+of authority resolution and grant eligibility. Scope tables use `kind` equal to
+`local`, `global`, `repository` or `group`. Repository scope requires a nonempty
+`repositories` array and group scope requires a nonempty `groups` array. Local
+scope requires `target_paths` and `profiles`. Central scopes may restrict those
+dimensions too. Selectors within each array are alternatives. Unknown fields
+and empty selector arrays fail. Central group membership is validated during
+atomic authority resolution in task 3.1.1.
+
+Package subject tables use `type = "package"`, `ecosystem`, `name`, `source`
+and nonempty `versions`. File subjects use the fields in section 4. Namespace
+and ID components contain ASCII letters, digits, dot, underscore or hyphen and
+start with a letter or digit. Namespace-qualified IDs are unique across all
+supplied ledgers. Every stored record requires full metadata, including for
+draft and withdrawn states. Timestamps are quoted offset strings with
+microsecond precision or less. Instants that cannot be represented in UTC fail
+admission.
+
+Structural admission constructs frozen configuration, ledger, grant and scope
+models in `jobsworth.policy`. TOML tables and parser failures belong to
+`jobsworth.toml_adapter`, which publishes typed documents only after complete
+validation. Syntax helpers admit exact versions through Packaging or
+semantic-version according to the documented ecosystem spelling. Unknown
+ecosystems and wildcard versions fail. Parser recursion and oversized integer
+failures produce static invalid-policy diagnostics without parser excerpts.
+
+Task 1.2.1 domain constructors own authority mode/selector compatibility,
+pinned full-object-ID constraints, required inventories and target-ID
+uniqueness. Domain violations identify logical fields. Adapter-owned
+`Diagnostic` records and `policy_diagnostics` translate those fields to stable
+JSON pointers. Scope and grant records contain no document coordinates.
+`policy_match` owns ecosystem name/version parsing. The domain imports only the
+standard library, and lifecycle timestamp evaluation remains separate.
+
+Python grant names must already have the normalized PyPA spelling. Cargo names
+preserve case and Unicode alphanumeric code points without applying
+crates.io-only publishing restrictions. npm, pnpm and Bun names preserve exact
+legacy URI-safe and scoped spellings, including case. Go module path case is
+preserved and lexical path/hostname restrictions are checked. Local-source
+resolution and version-to-module binding belong to profile qualification.
+Repository identities reject empty DNS labels and invalid label boundaries.
+These checks validate selectors without claiming scanner or source coverage.

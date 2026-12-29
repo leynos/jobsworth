@@ -1,6 +1,6 @@
 # 2.1.3 Aggregate coverage and diagnostics independently
 
-Status: Independent implementation qualified. Integration pending.
+Status: Independent library qualified. Package integration approved.
 
 ## Purpose / big picture
 
@@ -27,6 +27,8 @@ observations can hide gaps. Retain every supplied diagnostic.
 
 - [x] 2026-12-29. Check design and search for existing aggregation.
 - [x] 2026-12-29. Implement and qualify the independent library.
+- [x] 2026-12-29. Review M2 using evaluation pack `pk_poln4poa`.
+- [ ] Integrate the supplied package decisions and qualify the M2 result.
 - [ ] Integrate with the audit command after prerequisites land.
 
 ## Surprises & discoveries
@@ -94,6 +96,50 @@ Show a blocking finding alongside partial coverage, then interruption.
 Commit this plan, add tests and the evaluator, document the internal contract
 and record receipts. A reviewer can replay all examples without a scanner.
 
+### EP-M2 Package status integration
+
+After the parent pull request is available and #70 is retargeted, preserve the
+old head in a recovery ref. Merge the published evaluation branch without
+rewriting either history. Preserve both developers' guide additions. Stop on
+unexpected conflicts, aborting only this merge. Gate and push the revised plan
+checkpoint before writing code. Account against that integrated parent using
+`git diff --numstat`. M1 used 246 code and feature lines and five files. The
+original 500-line and eight-file ceilings still apply.
+
+Add `summarize_packages` in `jobsworth/package_outcomes.py`. The caller
+supplies required keys, independent observations, a sequence of capability key
+and `PackageDecision` pairs, and existing diagnostics. One observation can have
+zero or many decisions. A complete observation with no findings needs no
+synthetic decision. A decision without an observed key is incomplete. The
+caller owns exhaustive binding of normalized facts to the original evidence and
+keeps the immutable traces. Never infer coverage from the decision count.
+
+For each pair emit a blocking reason for a missing match and an independent
+incomplete reason for every occurrence evidence gap, including missing or
+malformed coordinates. Detect repeated report digest and pointer coordinates
+within one capability and inconsistent evaluation instants. Keep diagnostic
+keys free from raw report values and malformed coordinates. Delegate all
+capability checks and precedence to `summarize` once. The result is a sorted
+multiset union of the original and derived diagnostics. Permutations preserve
+that union and its maximum status. A match can remove only its own blocking
+reason. No result can remove an independent coverage failure.
+
+Run `pytest tests/test_package_outcomes.py` before and after adding the
+function. Expect missing API failure first, then passing tests. Use the real
+evaluator and include a behavioural case with an accepted occurrence and a
+missing required capability. Exercise complete empty reports, empty required
+keys, several occurrences per key, unknown keys, missing source and pointer,
+duplicate coordinates, overlapping grants, mixed instants and simultaneous
+statuses 1, 2, 3, 4 and 130. Check multiplicities, safe diagnostics and
+permutation invariance. Independently disable the acceptance and evidence
+guards in disposable copies. Require targeted assertion failures and verify
+unchanged primary files. Run the gates below plus `make audit`, line coverage
+and CodeScene on the integrated candidate. Record the results here.
+
+This milestone depends on the pure package evaluator for 1.2.2 integration.
+Task 2.1.2, native evidence retention and the audit command remain outstanding.
+Keep 2.1.3 unchecked.
+
 ## Milestones and plateaus
 
 Publish the library milestone independently. Defer command integration.
@@ -120,8 +166,8 @@ Context pack pk_finq2bkt records the design boundary.
 
 ## Interfaces and dependencies
 
-The sole public calculation accepts typed records and returns an immutable
-summary. No installation or tool invocation occurs during evaluation.
+Both calculations accept typed records and return an immutable summary. No
+installation or tool invocation occurs during evaluation.
 
 ## Revision note
 

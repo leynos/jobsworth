@@ -3,9 +3,9 @@
 The [terms of reference](terms-of-reference.md) define goals G1–G6. The
 [design](jobsworth-design.md) defines the intended behaviour;
 [ADR 0001](adrs/adr-0001-scanner-and-policy-boundary.md) fixes Python 3.14,
-Trivy, and Checkov. **All tasks are pending.** Each phase tests an idea through
-review-sized tasks with explicit success conditions. There are no date
-commitments.
+Trivy, and Checkov. **Tasks 1.2.1 and 1.2.2 have local acceptance evidence;
+other tasks are pending.** Each phase tests an idea through review-sized tasks
+with explicit success conditions. There are no date commitments.
 
 ## 1. Prove scanner and policy contracts
 
@@ -25,10 +25,10 @@ affected capability rather than silently broadening grants.
 
 ### 1.2. Establish policy validation
 
-- [ ] 1.2.1. Implement strict versioned TOML/schema validation and
+- [x] 1.2.1. Implement strict versioned TOML/schema validation and
       `jobsworth policy check`. **Success:** unknown fields, duplicate IDs,
       invalid scope, malformed dates, and empty selectors fail.
-- [ ] 1.2.2. Implement pure lifecycle and UTC evaluation. Requires 1.2.1.
+- [x] 1.2.2. Implement pure lifecycle and UTC evaluation. Requires 1.2.1.
       **Success:** draft, withdrawn, and expired grants cannot authorize;
       expiry is exclusive at the exact instant.
 
@@ -66,7 +66,7 @@ or general policy language.
 
 ### 3.1. Authority and freshness
 
-- [ ] 3.1.1. Resolve one Git ref to a commit and validate the index and
+- [x] 3.1.1. Resolve one Git ref to a commit and validate the index and
       every ledger. Requires 1.2.1. **Success:** mixed revisions, invalid
       groups, duplicate paths, and partial fetches fail atomically.
 - [ ] 3.1.2. Implement verified snapshot caching and live/pinned/local-only

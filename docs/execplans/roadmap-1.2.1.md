@@ -1,0 +1,520 @@
+# Implement strict policy document validation (1.2.1)
+
+Status is LOCALLY COMPLETE after approved domain-boundary review repairs under
+the owner's standing execution authorization. The lead owns hosted
+qualification and PR lifecycle. Branch is `roadmap-1.2.1`. Roadmap task is
+1.2.1.
+
+## Purpose and context
+
+At the comparison base Jobsworth exposes a scaffold greeting. Maintainers need
+to reject malformed configuration and exception ledgers before any policy is
+trusted. `jobsworth policy check FILE...` will validate TOML documents and emit
+stable JSON diagnostics without scanning. Exit zero means structurally valid
+policy. Exit three means invalid policy. This does not authorize a grant.
+
+CodeGraph's module summary found no existing policy implementation. The
+existing wheel includes `jobsworth/`. Cyclopts is a development dependency and
+must become a locked runtime dependency for the installed CLI. Standard library
+TOML decoding and explicit pure validators establish the document boundary.
+Locked Packaging and semantic-version parsers admit exact ecosystem versions.
+No comparable implementation ExecPlan exists in the scaffold.
+
+## Conformance basis
+
+Baseline is main `560fa5531d3811a729c886aab216474a6fc1c8cc`. Terms of reference
+G1 and G3 require accountable and bounded acceptance. Design revision 0.3
+sections 3–5 define document fields and exact selectors. The implemented schema
+elaboration is recorded in design revision 0.4. ADR 0001 fixes Python 3.14 and
+the scanner boundary. Roadmap 1.2.1 maps to milestones M1 and M2 below. This
+task does not implement scanning or authority resolution. No accepted ADR
+changes are needed.
+
+## Constraints
+
+Keep validation pure behind a TOML/CLI adapter. Reject unknown nested fields,
+wrong types, missing required fields, unsupported versions, duplicate IDs and
+empty selectors. Never echo untrusted values or TOML parser excerpts into
+public diagnostics. Do not execute document content or resolve remote policy.
+Drafts are valid documents and grant nothing. Do not adopt lifetime ceilings.
+Every code file stays under 400 lines. Preserve independent dependency work.
+
+## Tolerances (exception triggers)
+
+Compare against baseline with `git diff --numstat 560fa553` and classify Python
+source/tests as code, manifest/lock hunks as configuration, and prose as
+documentation. Count additions minus deletions separately. Limits are 1,950
+code lines, 150 configuration lines and 200 documentation lines, across 20
+non-plan files. ExecPlan files are excluded from all these limits. These
+budgets cover explicit validators, CLI, finite negative cases and BDD
+witnesses. Exceeding any limit requires escalation before further edits.
+
+## Risks
+
+The design now records exact central repository and group selector arrays.
+Validation cannot prove source identity or scanner coverage. Future profiles
+require qualification. Temporal ordering belongs to task 1.2.2 and is
+deliberately unevaluated here.
+
+## Milestones
+
+M1 commits this reviewed plan after Markdown gates and pushes a checkpoint. M2
+introduces failing tests, implements validation and the installed CLI, updates
+guides and schema details, then passes sequential full repository gates and
+installed-wheel checks before committing and pushing. Recovery is a new
+corrective commit. No existing deployed policy format needs migration.
+
+## Verification plan
+
+The representation relation maps TOML tables to version-one validated policy
+records. Invariant V1 requires every admitted field and selector to be known,
+nonempty and correctly typed. V2 requires unique namespace-qualified IDs. V3
+requires timezone-aware timestamps and exact file digests. TOML parsing is a
+standard-library axiom, exercised through duplicate-key and malformed input
+cases. Named pytest cases cover valid config, package/file ledgers and each
+scope, then one-field negative controls for every rejection class. A generated
+unknown-field test demonstrates nested-field closure. An end-to-end subprocess
+runs the wheel CLI from outside the repository. No formal proof is claimed.
+
+Proposed `tests/features/policy_check.feature` specifies the observable CLI.
+
+```gherkin
+Feature: Validate policy before use
+  Scenario: Invalid fields cannot enter policy
+    Given a ledger with an unknown field
+    When policy check validates the ledger
+    Then the exit status is three
+    And diagnostics identify the field location without its value
+```
+
+Run focused pytest before production changes to observe missing behaviour, then
+after implementation. Run `make fmt`, `make check-fmt`, `make lint`,
+`make typecheck`, `make test`, `make audit`, `make markdownlint` and
+`make nixie` sequentially through the scrutineer, preserving logs in `/tmp`.
+Each gate must exit zero. Build and install a wheel in a fresh environment and
+validate a valid and invalid document. Tests witness valid states before
+negative mutations, so rejecting every document cannot satisfy acceptance.
+
+## Progress
+
+- [x] 2026-12-29 reconciled baseline, roadmap and design.
+- [x] 2026-12-29 policy and verification reviewers identified scope boundaries.
+- [x] M1 plan checkpoint gated and pushed.
+- [x] 2026-12-29 M2 red evidence, implementation, full gates and wheel evidence.
+- [x] 2026-12-29 qualify the hosted coverage repair with contractual tests.
+- [x] 2026-12-29 repair domain boundaries, names and hosts; qualify all guards.
+
+## Surprises & discoveries
+
+`docs/repository-layout.md` referenced by AGENTS.md is absent. The design has
+no exact central scope schema. This plan documents the chosen field shapes.
+
+## Decision log
+
+Use immutable domain models, a dedicated TOML adapter, established version
+parsers and Cyclopts at the boundary. Central index cross-file/group resolution
+stays in 3.1.1. Qualified IDs are namespace plus ID. Consumer config has no
+document_type in the design example, so classify it by the absence of that
+ledger discriminator.
+
+## Outcomes & retrospective
+
+Task 1.2.1 implements strict structural validation, static safe diagnostics,
+cross-document qualified-ID uniqueness and the installed Cyclopts command.
+Temporal eligibility remains assigned to 1.2.2. Source validation is pure and
+the CLI performs filesystem reads at its adapter boundary. The review repair
+uses 1,939 net code lines, 150 configuration lines and 139 documentation lines
+across 20 non-plan files against main 560fa553. Every Python file is under 400
+lines. Earlier receipts below retain their exact historical candidates. The
+original 900-line estimate and later 1,100-line ceiling were revised by the
+owner through 1,650 and 1,900 to 1,950 for the approved review repairs.
+
+Initial `qualified3` receipts show passing formatting, full lint, type
+checking, 80 tests, dependency audit, Markdown/spelling, Mermaid and release
+build. All four changed Python files score 10.00 in CodeScene, and the staged
+delta reports no issues. Logs use `/tmp/*-jobsworth-policy121-qualified3.out`.
+The earlier Red receipt is `/tmp/red-jobsworth-policy-121.out`.
+
+The actual Make-built candidate wheel has SHA-256
+`0b376ba099f189fbd8f4d1fc80af05d255746d391831270fd113738608262a43`. It was
+installed with the runtime lock constraints on CPython 3.14.7. Running from
+`/tmp` with Python path overrides removed imports Jobsworth from the fresh
+environment's `site-packages`. Help exits zero. Valid configuration exits zero
+and emits the following response.
+
+```json
+{"diagnostics": [], "schema_version": 1, "valid": true}
+```
+
+Changing only the schema version to a boolean exits three and emits this static
+diagnostic, with empty stderr.
+
+```json
+{
+  "diagnostics": [{
+    "code": "unsupported_schema",
+    "document": 0,
+    "location": "/schema_version"
+  }],
+  "schema_version": 1,
+  "valid": false
+}
+```
+
+The bounded wheel receipt is `/tmp/wheel-jobsworth-policy121-qualified3.out`.
+Build tooling uses locked development dependency `build` 1.6.1 and isolated
+Hatchling 1.33.0. This qualifies the local candidate wheel. The lead records
+publication, hosted checks, review and merge receipts separately.
+
+Revision 1 on 2026-12-29 establishes the reviewed task boundary and tests.
+
+Revision 2 records reviewer clarifications. V3 admits ISO-8601 offset
+timestamps with at most six fractional digits, rejecting greater precision
+instead of rounding. It checks SHA-256 lexical representation, leaving all
+temporal ordering to 1.2.2. Schema versions must be integers, excluding
+booleans.
+
+CLI stdout is one JSON object with `schema_version`, `valid`, and
+`diagnostics`. Each diagnostic has an integer `document` position, a
+schema-owned `location` and static `code`, sorted by those fields. Arbitrary
+keys and values are never printed. Known fields may identify a location. Stderr
+is reserved for CLI usage errors. Repeated namespace and ID pairs across
+supplied ledgers fail. Namespaces and IDs use ASCII letters, digits, dot,
+underscore and hyphen.
+
+Consumer fields are exactly the section 3 example. Authority modes are live,
+pinned and local-only. Target IDs, paths, inputs, profiles and capabilities are
+mandatory. Ledgers use the section 4 fields. All records, including draft and
+withdrawn, require the same metadata. Scope kind is local, global, repository
+or group. Local requires target_paths and profiles. Repository requires
+repositories. Group requires groups. Central target_paths/profiles are optional
+restrictions, and every present array must be nonempty. Only central-exceptions
+accepts central scopes. Subject types are package and file. Package fields are
+ecosystem, name, source and versions. File fields are path and content_digest.
+Match contains identifier and subject. Empty selectors are invalid. Central
+index cross-file resolution remains deferred.
+
+M1 runs `make fmt`, `make check-fmt`, `make markdownlint` and `make nixie`
+sequentially. The BDD text above will be an executable pytest-bdd scenario. The
+focused Red test must fail with missing policy validation import on the
+scaffold before production files are introduced. No prior implementation-plan
+budget history was found during orientation.
+
+Revision 3 on 2026-12-29 records M1 passing all four gates and pushed checkpoint
+`6670b8ee`. M2 observed Red through a missing policy-module import
+(`/tmp/red-jobsworth-policy-121.out`) before implementation. Thirty focused
+unit and BDD cases now pass (`/tmp/green-jobsworth-policy-121.out`). Native
+TOML datetimes are explicitly rejected because the parser can truncate
+submicrosecond digits. Quoted offset timestamps retain the exact admission
+contract. Full gates and installed-wheel acceptance remain pending.
+
+Revision 4 records lead negative-control review. Authority is mandatory, with
+explicit local-only mode containing only `mode`; live/pinned require all Git
+selector fields. Category must agree with package/file subject. File paths
+cannot be `.`, rule IDs cannot have an empty Checkov suffix, repository scopes
+use canonical host/owner/repository identity, and wildcard versions fail.
+Offset hours/minutes are checked before datetime parsing to prevent its
+normalization of malformed offsets. Recursion errors from deeply nested TOML
+produce static parser diagnostics. These are structural refinements consistent
+with design sections 3–5. Full gates remain pending.
+
+Revision 5 records 46 passing focused unit, property and executable BDD tests.
+Ruff and interrogate passed before the final lead refinements. Pylint found
+seven empty-sequence comparisons in tests, now simplified. Pure field
+validation lives in `jobsworth/policy_values.py`, keeping document composition
+and field contracts readable and under the 400-line file limit. Pinned
+configuration refs require full lowercase Git object IDs. File selectors reject
+`.` and metadata rejects control characters. Full gates remain pending.
+
+Revision 6 records owner approval to raise the code limit from 900 to 1,100 net
+lines for CLI failure handling, regression tests and mandatory lint fixes.
+Configuration and documentation limits remain unchanged. The original estimate
+missed the installed runtime failure envelope and detailed DF12 test diagnostic
+requirements. Consolidated ledger mutation cases recover space without dropping
+negative controls. Code accounting includes all new Python modules, tests and
+feature specifications against baseline, excluding this ExecPlan. Record final
+counts at acceptance. The CLI sanitizes unexpected command execution errors to
+status four. Cyclopts invocation syntax errors retain its usage behaviour.
+
+Revision 7 records clean Ruff, interrogate, Pylint, DF12 Python lint,
+Ambrleaks, Skylos and Vulture checks. The duplication detector flagged only a
+shared import block with the existing documentation-refresh tests. Use qualified
+`hypothesis.given` to distinguish property generation from the BDD `given`
+decorator and avoid the duplicate import pattern. No duplication suppression or
+lint rule waiver was introduced. Remaining gates and wheel checks are pending.
+
+Revision 8 records Vulture evidence for qualified BDD registrations. It marked
+`policy_check_exit`, `invalid_policy_status` and `safe_policy_diagnostic` as
+unused after decorator qualification. Register `@bdd.when` and `@bdd.then`
+alongside the existing pytest-BDD decorator entries. Function bodies remain
+checked, and no function-name suppression is added. This reflects the runtime
+registration mechanism demonstrated by the executable feature test.
+
+Revision 9 records all sequential code gates passing in run m2m, including 79
+tests, full lint, type checking and dependency audit. Markdown syntax passed;
+the spelling gate found one US spelling in this plan, now corrected. Nixie,
+installed-wheel acceptance and final documentation gates remain pending.
+
+Revision 10 records passing documentation and Mermaid gates. The release Make
+target failed because `build` was absent from the scaffold's development
+requirements. Owner direction includes the development-only `build` dependency
+and its locked transitive requirements within this task's configuration budget,
+because installed-wheel delivery is an explicit acceptance criterion. Runtime
+dependencies remain limited to Cyclopts and its locked runtime requirements.
+The changed lockfile requires fresh sequential gates before acceptance.
+
+Revision 11 records CodeScene's thirteen new complexity/readability findings.
+Passing Make gates and the installed-wheel replay did not clear these findings.
+Separate scope and subject field admission from record composition, authority
+from target inventories, and metadata from selector validation. Canonical path
+validation now compares PurePosixPath's normalized representation, still
+rejecting parent traversal and backslashes. The timestamp grammar admits only
+explicit valid UTC offsets before datetime conversion, so its awareness follows
+from that grammar and the standard-library parser contract. UTC conversion
+still rejects overflow. All 49 focused tests pass after these changes. The
+previous wheel digest remains historical evidence and will be rebuilt after
+this source revision is qualified.
+
+Revision 12 records all four changed Python files at CodeScene health 10.00
+with no warnings. The remaining aggregate issue was repeated lexical grammar
+checking. The shared `matching_text` helper removes that repeated decision and
+diagnostic construction. Its expressions are defined by implementation call
+sites, and policy cannot supply expressions. Scope composition remains with
+records and ledgers. Pure field admission retains exact subject identities.
+CodeGraph found no existing equivalent grammar helper. Final Make, wheel and
+staged CodeScene delta evidence remain pending for this source revision.
+
+Revision 13 records local completion with final Make, installed-wheel and
+CodeScene receipts. The roadmap marks only 1.2.1 as implemented with local
+acceptance evidence. Publication and hosted review remain the lead's work.
+
+Revision 14 records PR 64 run 52456392183 failing the shared coverage ratchet.
+At pinned shared-actions revision `872f59f53717b5bebe8e24b2f4a7496b089a939a`,
+line coverage may fall by at most one percentage point from 97.04. The gate
+compares two-decimal percentages, giving a 96.04 floor. Local characterization
+reproduces 858 covered lines of 898, or 95.55 percent. The combined line/branch
+JSON percentage is a different metric. SlipCover 1.1.0 warns about pytest's
+branch-rewriting signature in both CI and the local replay; preserve that
+limitation. Additional tests exercise unreadable policy inputs, interruption
+priority, valid and invalid withdrawal references, forbidden central
+withdrawals, metadata types and canonical paths. The implementation and all
+coverage settings remain unchanged. The repair must fit the remaining 39 net
+code lines under the approved 1,100 ceiling.
+
+Revision 15 records the faithful project-environment coverage replay after the
+37-line test-only repair. All 88 tests pass. XML reports 892 covered lines of
+917, or 97.27 percent, above the 96.04 floor. The prior 95.55 percent was
+reproduced before edits. Fifteen previously missed production lines are now
+exercised. Raw reports are `/tmp/jobsworth-coverage-after.json` and
+`/tmp/jobsworth-coverage-after.xml`. Both retain the SlipCover pytest hook
+warning. No coverage baseline, source scope, skips or required checks changed.
+Final sequential Make gates and CodeScene qualification remain pending before
+publication of the repair commit.
+
+Revision 16 records all sequential repair gates passing with 88 tests,
+CodeScene scores of 10.00 on all four Python files, and no staged delta issues.
+The repair adds 37 net code lines, reaching 1,098 of the approved 1,100
+ceiling. Gate logs use `/tmp/*-jobsworth-pr64repair.out`. Production code,
+runtime requirements and the qualified wheel are unchanged. The final repair
+commit omits a CI-skip marker so hosted qualification can assess the new
+candidate.
+
+Revision note, 2026-12-29. The owner raised the net code ceiling from 1,100 to
+1,650 lines for schema review repairs and CLI regression tests. Current usage
+is 1,098 lines. The non-plan file limit rises from 12 to 18. Other limits
+remain unchanged. Resume implementation and requalify the revised candidate.
+
+Revision 17 records review repairs under the owner-approved 1,650 code-line and
+18-file limits. The former 1,100-line ceiling remains historical accounting.
+Review identified wildcard versions admitted as exact selectors and oversized
+TOML integers escaping the parser boundary. The Red receipt
+`/tmp/pr64-schema-red.out` reproduces both wildcard variants and the integer
+failure. Immutable domain records now sit behind a dedicated TOML adapter.
+`decode_document` returns a typed configuration or ledger and `check_documents`
+returns static diagnostics. Established Packaging and semantic-version parsers
+provide explicit ecosystem grammars as locked runtime dependencies. No unknown
+ecosystem receives a fallback grammar.
+
+Independent generated timestamp cases exposed normalization of hour 24. The
+lexical grammar now rejects it before datetime parsing. Focused replay passes
+77 cases, including exact diagnostic oracles, valid and invalid BDD scenarios,
+authority declarations and complementary subject/category rejection. New
+offline installed-wheel tests build and install into a fresh environment and
+invoke help, valid policy and invalid policy outside the source tree. Shared
+TOML witnesses move to declarative fixture files within the separate
+configuration budget without dropping cases. Full gates, coverage and current
+wheel evidence remain pending. Earlier wheel hashes and acceptance counts above
+describe their exact historical candidates. No release version has been
+selected for this repair. The release-scoped migration-guide requirement does
+not justify inventing a version or claiming publication. Existing refinements
+and current guidance remain recorded here and in the design. Exact JSON
+assertions cover the small CLI contract directly, making snapshots redundant.
+
+Revision 18 records lint remediation without suppressions. The installed-wheel
+runner now uses the adopted Cuprum 0.2.0b2 executable catalogue with a replaced
+clean environment and a 180-second deadline. Cuprum is a locked development
+requirement for qualification, not an application runtime dependency. A shared
+validated match constructor replaces duplicate file/package assembly. The
+single-caller text-normalization wrapper is inlined into the existing text
+validator, preserving admission checks and its documented contract. Timestamp
+properties now generate invalid minutes, seconds and offset components as well
+as hours. Final formatted accounting and full gates remain pending.
+
+Revision 19 records passing sequential `make fmt`, `make check-fmt`,
+`make lint`, `make typecheck`, `make test` (135 passed), `make audit`,
+`make markdownlint`, `make nixie` and `make build-release`. Logs use the suffix
+`-jobsworth-final4.out`. All seven admitted ecosystem spellings have real
+version-parser witnesses, including PyPA prereleases and Go's leading `v`.
+Unknown ecosystem rejection has an exact static-code assertion. The established
+field-table validator now defaults to a root location and no optional fields,
+removing the redundant required-only wrapper. No suppression was introduced.
+The current Make-built wheel has SHA-256
+`c282eef4d3e908f42c802d17892bee00df6c12e09c09cc12efccbb3fe3cc924d`. Automated
+offline installation verifies help, valid policy and safe invalid policy from
+outside the checkout. The first coverage attempt found a stale qualification
+environment missing newly locked requirements. Refresh that environment and
+preserve the failed attempt as setup evidence. Coverage and CodeScene remain
+pending before publication.
+
+Revision 20 records final local acceptance after the control-character
+simplification. The previous predicate checked exactly Unicode category `Cc`.
+The equivalent C0/C1 range grammar preserves that contract with less branching.
+Both U+0001 and U+0085 rejection witnesses remain. No additional Unicode
+categories were rejected. All sequential Make gates pass, including 136 tests,
+dependency audit, Markdown/spelling, Mermaid and actual release build. Logs use
+`/tmp/*-jobsworth-csfix.out`. SlipCover 1.1.0 XML reports 1,284 covered lines
+of 1,320, or 97.272727 percent, above the 96.04 floor. The pytest branch-hook
+activation warning remains explicit. Raw XML is
+`/tmp/jobsworth-coverage-csfix.xml`. No baseline, coverage scope, required
+check or skip was changed.
+
+All eight checked Python files score 10.00 in CodeScene and staged delta
+reports no issues. Receipts are `/tmp/cs-check-jobsworth-csfix2.out` and
+`/tmp/cs-delta-staged-jobsworth-csfix2.out`. The final Make-built wheel has
+SHA-256 `c6a74c1495e8769ef09f51df33dea5175850155d8e69c774e7786a243db998be`. The
+offline installed-wheel tests verify help, valid policy and safe invalid policy
+outside the checkout. Final accounting is 1,650 net code lines, 108
+configuration lines, 97 documentation lines and 18 non-plan files against main
+560fa553. Every code file remains below 400 lines. These receipts qualify the
+local candidate. Hosted review, CI, merge and descendant stack integration
+remain the lead's responsibilities. No scanner qualification or consumer
+migration is claimed by this task.
+
+Revision 21 records hosted runs 52521114169 and 52521114046 failing the
+installed-wheel fixture. Both logs show packaging 26.3 missing from the
+runner's uv runtime cache during the offline dependency-resolving install.
+Local warm-cache qualification did not establish that prerequisite. The repair
+explicitly provisions the complete exported runtime lock with retained hashes
+and `--require-hashes`, then installs the built wheel offline with `--no-deps`.
+`uv pip check` verifies wheel metadata against that installed dependency set.
+There is no network fallback or skipped test. Dependency provisioning is the
+named index-using setup step. Build backend cache qualification remains
+separate. Reproduce the old missing-runtime-cache failure, then validate the
+new preparation from the same empty runtime cache before publication. Final
+full gates and exact accounting remain pending.
+
+Revision 22 records successful cold-runtime qualification. The empty-cache
+negative control fails the old offline installation because Cyclopts is the
+first uncached dependency, confirming the same mechanism as the hosted
+Packaging failure. No selective cache seeding was used to force a package name.
+The revised fixture itself starts with a new disposable runtime cache on each
+invocation. Explicit hash-verified provisioning succeeds, followed by offline
+wheel installation and a successful metadata consistency check. The focused
+three installed-wheel cases and all 136 repository tests pass.
+
+All sequential Make gates and release build pass. Logs use
+`/tmp/*-jobsworth-coldtest.out`. SlipCover XML reports 1,279 covered lines of
+1,315, or 97.262357 percent, above the 96.04 floor. The existing pytest
+branch-hook warning remains. All eight CodeScene files score 10.00 and staged
+delta has no issues. Final accounting is 1,645 code lines, 108 configuration
+lines, 101 documentation lines and 18 non-plan files. Production code and
+requirements did not change. The rebuilt wheel retains SHA-256
+`c6a74c1495e8769ef09f51df33dea5175850155d8e69c774e7786a243db998be`. The
+owner-controlled hosted requalification remains pending publication of this
+repair. No checks, tests or cache-miss failures were hidden or skipped.
+
+Revision 23 records explicit owner approval to raise the code ceiling from
+1,650 to 1,900 net lines and the non-plan file ceiling from 18 to 20. The
+configuration and documentation ceilings remain 150 and 200. Current published
+usage is 1,645 code lines across 18 files. This exception covers the confirmed
+canonical-name and DNS-label gaps, Authority and Configuration construction
+invariants, removal of vendor parser dependencies and diagnostic provenance
+from the domain, direct-domain and missing scope-matrix tests, and module-level
+explanations. No lifecycle representation or accepted ADR changes are included.
+
+The pure domain will expose static violations with logical field coordinates.
+Adapters map those coordinates to existing JSON pointers and diagnostic codes.
+Authority owns mode-dependent presence and pinned full-object-ID constraints.
+Configuration owns nonempty inventory and unique target IDs. A concrete match
+adapter owns ecosystem grammars and established third-party parsers. Canonical
+names remain ecosystem-specific, including Cargo's private-source name grammar
+rather than crates.io-only publishing restrictions. Module documentation and
+user/developer guidance will name these boundaries. Preserve all earlier
+negative controls and add direct construction, scope-authority, invalid name
+and host-label cases. Independently disable each relevant guard in a disposable
+copy and observe the corresponding negative control fail. Full Make gates, raw
+DF12 lint, CodeScene, coverage and current wheel qualification are required
+before the final repair is committed and pushed.
+
+Revision 24 records the independent Red characterization at e43c241. Pinned
+branch refs, empty Configuration inventories, a Cargo `***` name and a
+repository with an empty hostname label were admitted. The probe log is
+`/tmp/jobsworth-pr64-domain-red.out`. Its second label is imprecise: the actual
+expression passed `targets=()` to Configuration; the local exception path
+itself is valid. The new constructors and field codecs reject those inputs.
+Lexical admission stays in adapters; semantic constructor errors use logical
+coordinates and become existing pointer diagnostics at the boundary. The domain
+now imports only the standard library. The bounded test artisan added missing
+scope and direct-construction controls. Existing mutation rows and the new
+scope matrix move to a declarative fixture without dropping cases. The first
+focused replay passes 123 cases and finds a diagnostic mismatch for an absolute
+Go module path. Empty path elements now produce `invalid_name`, matching other
+malformed-name cases. Full qualification remains pending.
+
+Revision 25 records owner approval to raise the code ceiling from 1,900 to
+1,950 net lines while retaining the 20-file limit and the 150/200 configuration
+and documentation ceilings. At the trigger, code used 1,898 lines. Focused
+behaviour passes all 124 cases and the domain imports under `python -S` without
+external parsers. Raw DF12 requires a match dispatch and CodeScene identifies
+constructor and module complexity. Source edits paused before the exception.
+The approved repair separates pinned-reference validation, exact text admission
+and PyPA-name parsing into meaningful pure functions. No rule or coverage
+suppression is authorized. The final exception class is `PolicyViolationError`,
+following the enforced Error suffix convention.
+
+Revision 26 records local completion of the domain-boundary repair. Authority,
+Configuration, Scope and Ledger constructors own their semantic invariants. The
+domain imports under `python -S` without vendor parsers. Concrete codecs retain
+exact name spelling and validate ecosystem names and DNS host labels. Static
+logical fields become JSON pointers only at the adapter boundary.
+Pinned-reference validation remains directly in the constructor: extracting an
+otherwise unneeded helper produced dead-code diagnostics, so the final explicit
+branch avoids that helper without suppressing a rule.
+
+All ten independently disabled guards are killed by selected negative controls
+in disposable copies. The primary domain source digest remains unchanged. The
+matrix covers scope exclusions and required selectors, ledger direction, three
+authority guards, empty and duplicate inventories, names and hostnames. Raw
+matrix and individual failures are retained in the leased evidence area.
+
+Sequential formatting, checks, full lint including raw DF12, type checking,
+audit, Markdown/spelling, Mermaid and release build pass. All ten CodeScene
+files score 10.00 without warnings. The default 24-worker test run encounters
+an existing docs-refresh Hypothesis wall-clock deadline on shared storage; its
+failure and retry logs remain retained. Six workers on shared storage pass 158
+tests, but an independent replay reproduces the timing sensitivity. A private
+mode-0700 `/dev/shm` directory used only for disposable test temporary files
+passes the unchanged six-worker suite (158 tests in 6.47 seconds) and coverage
+suite (158 tests in 5.81 seconds). Build outputs remain on disk. No workers,
+deadline, test, coverage scope or required check was weakened.
+
+SlipCover XML reports 1,426 of 1,477 lines, or 96.547055 percent, above the
+96.04 floor. The existing pytest branch-hook warning remains visible. Raw
+receipts use `/tmp/*-jobsworth-boundary9*` and are copied into leased scratch.
+The Make-built wheel has SHA-256
+`a9ebc5388665a07d7554c6035de2a0ffcd8710af5ba418abc40e64c2bad44a6f`.
+Fresh-runtime tests retain hash-verified provisioning, offline wheel install
+and installed metadata consistency checks. Final usage is 1,939 code lines
+(including the BDD feature), 150 configuration lines, 139 prose lines and 20
+non-plan files. Hosted qualification and stack integration remain with the
+lead; this receipt makes no scanner or consumer-adoption claim.

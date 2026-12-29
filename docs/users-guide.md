@@ -204,12 +204,13 @@ failures without including policy contents. Its optional `document` ordinal is
 zero for the index and starts at one for referenced ledgers. Failed collection
 never returns a partial snapshot.
 
-Live authority resolution, pinned/cache modes and their orchestration remain
-separate task 3.1.2 work. They are not provided by this local-store API. The
-package uses the locked `cuprum==0.2.0b2` runtime dependency for controlled Git
-commands. This is additive pre-release library functionality; it changes no
-existing CLI invocation and requires no migration of stored policy. No next
-release version or publication is implied by these instructions.
+The [authority trust modes](#authority-trust-modes) layer adds live resolution
+and pinned cache replay to this local-store API. Remote fetching remains
+unsupported. The package uses the locked `cuprum==0.2.0b2` runtime dependency
+for controlled Git commands. This is additive pre-release library
+functionality; it changes no existing CLI invocation and requires no migration
+of stored policy. No next release version or publication is implied by these
+instructions.
 
 ## Composition semantics
 
@@ -235,3 +236,8 @@ Cached policy preserves original bytes and validates Git commit membership
 before reuse. Keep its private cache outside source trees and published
 artefacts. Operators choose cache retention separately from policy expiry. A
 retained cache entry never extends a grant's lifetime.
+
+See the [developer API example](developers-guide.md#policy-authority-cache) for
+explicit mode selection through `AuthorityRequest` and `acquire_authority`.
+Expected failures return an incomplete selection with no usable snapshot and a
+stable diagnostic; they never select another mode automatically.

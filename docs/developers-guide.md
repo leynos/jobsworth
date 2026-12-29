@@ -249,9 +249,10 @@ command has a 15-second deadline. Git failures expose stable diagnostics.
 
 A snapshot contains the commit, original document paths, bytes, digests and
 normalized group membership. The caller must bind the authority identity and
-requested index path alongside it. Persistent caching, remote transport and
-live/pinned/local-only orchestration remain separate work in task 3.1.2. The
-local object-store tests establish no remote-live qualification claim.
+requested index path alongside it. The
+[policy authority cache](#policy-authority-cache) adds persistent caching and
+explicit live, pinned and local-only orchestration. Remote transport remains
+unsupported; local tests establish no remote-live qualification claim.
 
 The package requires `cuprum==0.2.0b2` at runtime. `jobsworth/git_commands.py`
 uses it for controlled Git plumbing; the pin and its resolved dependency graph
@@ -298,20 +299,23 @@ decoding.
 
 ## Policy authority cache
 
-The application service `select_authority` takes an explicit `AuthorityRequest`
-and domain-owned source and cache ports. The selected source is an existing
-local Git object store. Remote fetching requires separate qualification. Live
-mode resolves its ref once before reading any cache. An unavailable live source
-raises an authority failure even when a cached snapshot exists. Pinned mode
-requires a full immutable commit and records that subsequent revocations have
-not been checked. Local-only mode accesses neither source nor cache.
+The application service `acquire_authority` takes an explicit
+`AuthorityRequest` and domain-owned source and cache ports. The selected source
+is an existing local Git object store. Remote fetching requires separate
+qualification. Live mode resolves its ref once before reading any cache. An
+unavailable live source raises an authority failure even when a cached snapshot
+exists. Pinned mode requires a full immutable commit and records that
+subsequent revocations have not been checked. Local-only mode accesses neither
+source nor cache.
 
-`ProofCache` uses a private directory owned by the invoking account with mode
-0700 and regular entries with mode 0600. It publishes one complete immutable
-file through atomic replacement and syncs the file and directory. Readers
-retain one complete generation during concurrent publication. The parent path
-is supplied by the trusted caller. Temporary files left by process termination
-are unused and follow the operator's cache retention policy.
+`ProofCache` construction only configures its path. `store` creates the private
+directory; `load` treats an absent directory as a cold miss. The directory is
+owned by the invoking account with mode 0700 and regular entries with mode
+0600. It publishes one complete immutable file through atomic replacement and
+syncs the file and directory. Readers retain one complete generation during
+concurrent publication. The parent path is supplied by the trusted caller.
+Temporary files left by process termination are unused and follow the
+operator's cache retention policy.
 
 Cache keys bind the authority identity, full commit, exact index path and
 format version. Raw Git objects are verified against their object identifiers
@@ -324,3 +328,12 @@ count at 512. The policy snapshot retains its independent 8 MiB limit.
 The cache adapter uses Linux directory descriptors and `/proc/self/fd` for
 staging. Other platform support is unqualified. Corrupt cached evidence raises
 an explicit failure. It never silently changes authority mode.
+
+`AuthoritySelection.status` is `complete` or `incomplete`. Incomplete results
+carry no snapshot, a stable `diagnostic`, a document ordinal when available and
+the resolved `commit` when known. Filesystem failures use
+`authority-filesystem-error` without leaking paths. Interruption and
+programming failures propagate. For example,
+`AuthorityRequest("live", "github.com/example/policy", "main", "index.toml")`
+explicitly selects live local authority. Pass it with `LocalGitAuthority` and
+`ProofCache` to `acquire_authority`; inspect `status` before using its snapshot.

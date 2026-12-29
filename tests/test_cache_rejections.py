@@ -44,8 +44,7 @@ def test_cache_rejects_envelope_mutations(
 ) -> None:
     """One changed field cannot satisfy the original public cache request."""
     proof = make_proof()
-    cache = make_cache(tmp_path)
-    cache.store("authority", "policy.toml", proof)
+    cache = make_cache(tmp_path, proof)
     entry = next((tmp_path / "cache").iterdir())
     value = json.loads(entry.read_bytes())
     if isinstance(value[field], dict) and isinstance(replacement, dict):
@@ -61,8 +60,7 @@ def test_cache_rejects_envelope_mutations(
 def test_cache_rejects_invalid_json(tmp_path: Path, data: bytes) -> None:
     """Malformed and duplicate-key envelopes fail through public reads."""
     proof = make_proof()
-    cache = make_cache(tmp_path)
-    cache.store("authority", "policy.toml", proof)
+    cache = make_cache(tmp_path, proof)
     next((tmp_path / "cache").iterdir()).write_bytes(data)
     with pytest.raises(ProofError):
         cache.load("authority", proof.commit, "policy.toml")
@@ -104,9 +102,7 @@ def test_resolved_source_rejects_rebinding(monkeypatch: pytest.MonkeyPatch) -> N
 
     source = Source()
     resolved = _Resolved(source, source.proof.commit)
-    assert resolved.resolve(source.proof.commit) == source.proof.commit, (
-        "The original pin remains available"
-    )
+    assert resolved.resolve(source.proof.commit) == source.proof.commit, "Pin"
     with pytest.raises(ProofError, match="resolved-commit-mismatch"):
         resolved.resolve("b" * 40)
     with pytest.raises(ProofError, match="resolved-commit-mismatch"):
@@ -168,7 +164,7 @@ def test_mode_rejects_invalid_requests(
     """Invalid mode inputs fail before authority acquisition."""
     from test_authority_modes import Source
 
-    from jobsworth.authority_modes import AuthorityRequest, select_authority
+    from jobsworth.authority_modes import AuthorityRequest, acquire_authority
 
     source = Source()
     monkeypatch.setattr(
@@ -176,8 +172,11 @@ def test_mode_rejects_invalid_requests(
         "read_blob",
         lambda obj, *args: obj.proof.read_blob(*args).replace(b"Synthetic", b"Changed"),
     )
-    with pytest.raises(ProofError):
-        select_authority(AuthorityRequest(*selection), source, make_cache(tmp_path))
+    selected = acquire_authority(
+        AuthorityRequest(*selection), source, make_cache(tmp_path)
+    )
+    assert selected.status == "incomplete", "Contradictory inputs cannot authorize"
+    assert selected.snapshot is None, "No partial central snapshot"
 
 
 def test_cache_rejects_public_directory(tmp_path: Path) -> None:
@@ -193,8 +192,7 @@ def test_private_entry_required(
 ) -> None:
     """Entry permissions cannot widen the cache's data access contract."""
     proof = make_proof()
-    cache = make_cache(tmp_path)
-    cache.store("authority", "policy.toml", proof)
+    cache = make_cache(tmp_path, proof)
     next(cache.root.iterdir()).chmod(0o644)
     with pytest.raises(ProofError, match="unsafe-cache-entry"):
         cache.load("authority", proof.commit, "policy.toml")
@@ -269,8 +267,7 @@ def test_cache_detects_growth_after_metadata_admission(
     from jobsworth.cache_files import _is_safe_cache_file
 
     proof = make_proof()
-    cache = make_cache(tmp_path)
-    cache.store("authority", "policy.toml", proof)
+    cache = make_cache(tmp_path, proof)
     entry = next(cache.root.iterdir())
     monkeypatch.setattr(cache_files, "ENCODED_LIMIT", entry.stat().st_size)
 
@@ -292,13 +289,13 @@ def test_cache_detects_growth_after_metadata_admission(
         cache.load("authority", proof.commit, "policy.toml")
 
 
+@pytest.mark.parametrize("stage", ["mkstemp", "fsync", "replace"])
 def test_failed_publication_retains_previous_generation(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stage: str
 ) -> None:
     """A failure before replacement preserves the previous complete bytes."""
     proof = make_proof()
-    cache = make_cache(tmp_path)
-    cache.store("authority", "policy.toml", proof)
+    cache = make_cache(tmp_path, proof)
     entry = next(cache.root.iterdir())
     before = entry.read_bytes()
     updated = GitProof(
@@ -316,8 +313,39 @@ def test_failed_publication_retains_previous_generation(
         message = "injected publication failure"
         raise OSError(message)
 
-    monkeypatch.setattr(cache_files.os, "replace", fail_publish)
+    port = cache_files.tempfile if stage == "mkstemp" else cache_files.os
+    monkeypatch.setattr(port, stage, fail_publish)
     with pytest.raises(OSError, match="injected publication failure"):
         cache.store("authority", "policy.toml", updated)
     assert entry.read_bytes() == before, "Keep the previous complete generation"
     assert list(cache.root.iterdir()) == [entry], "Remove unpublished staging files"
+
+
+@pytest.mark.parametrize("missing", ["index.toml", "ledger.toml"])
+def test_public_load_requires_every_policy_blob(tmp_path: Path, missing: str) -> None:
+    """Valid retained hashes cannot hide a missing required policy document."""
+    from test_authority_modes import Source
+
+    source = Source()
+    cache = make_cache(tmp_path)
+    cache.store("authority", "index.toml", source.proof)
+    entry = next(cache.root.iterdir())
+    value = json.loads(entry.read_bytes())
+    content = source.proof.read_blob(source.proof.commit, missing, 1048576)
+    del value["objects"][object_id("blob", content)]
+    entry.write_text(json.dumps(value))
+    with pytest.raises(ProofError, match="missing-object"):
+        cache.load("authority", source.proof.commit, "index.toml")
+    del source.proof.objects[object_id("blob", content)]
+    with pytest.raises(ProofError, match="missing-object"):
+        cache.store("authority", "index.toml", source.proof)
+
+
+def test_public_load_refuses_fifo_without_waiting(tmp_path: Path) -> None:
+    """Nonblocking admission rejects a FIFO before any read or writer wait."""
+    from jobsworth.cache_files import _key
+
+    cache = make_cache(tmp_path)
+    cache_files.os.mkfifo(cache.root / _key("authority", "a" * 40, "index.toml"), 0o600)
+    with pytest.raises(ProofError, match="unsafe-cache-entry"):
+        cache.load("authority", "a" * 40, "index.toml")

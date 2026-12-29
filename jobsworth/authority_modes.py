@@ -1,4 +1,7 @@
-"""Coordinate explicit policy authority modes through domain-owned ports."""
+"""Acquire live, pinned or local-only snapshots with explicit freshness status.
+
+authority.py validates; git_authority.py reads; policy_cache.py proves cache pins.
+"""
 
 import dataclasses
 import re
@@ -6,6 +9,7 @@ import typing as typ
 
 from jobsworth.authority import acquire_snapshot
 from jobsworth.authority_types import (
+    AuthorityError,
     AuthorityObjects,
     AuthoritySnapshot,
     canonical_path,
@@ -35,7 +39,15 @@ class AuthoritySelection:
 
     mode: str
     snapshot: AuthoritySnapshot | None
-    revocation_unchecked: bool
+    revocation_unchecked: bool = False
+    diagnostic: str | None = None
+    document: int | None = None
+    commit: str | None = None
+
+    @property
+    def status(self) -> str:
+        """The complete or incomplete status; refused live lookups are incomplete."""
+        return "complete" if self.diagnostic is None else "incomplete"
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -48,14 +60,14 @@ class AuthorityRequest:
     index: str
 
 
-def select_authority(
+def acquire_authority(
     request: AuthorityRequest,
     source: AuthoritySource,
     cache: SnapshotCache,
 ) -> AuthoritySelection:
     """Select policy with no automatic mode change or stale live fallback.
 
-    ``select_authority(AuthorityRequest('pinned', authority, full_commit,
+    ``acquire_authority(AuthorityRequest('pinned', authority, full_commit,
     index), source, cache)`` uses only that pin. Live mode resolves the
     supplied local authority store before cache access. Cold acquisitions
     publish a complete independently replayed Git proof.
@@ -65,27 +77,35 @@ def select_authority(
     AuthoritySelection
         The selected mode and validated policy snapshot.
 
-    Raises
-    ------
-    ProofError
-        The request is invalid or its selected authority evidence is incomplete.
+    Expected evidence and filesystem failures return an incomplete selection.
+    Interruption and programming failures propagate to the caller.
     """
-    mode, authority, ref, index = (
-        request.mode,
-        request.authority,
-        request.ref,
-        request.index,
-    )
-    if mode == "local-only":
-        if any((authority, ref, index)):
-            raise ProofError("local-only-fields")
-        return AuthoritySelection(mode, None, revocation_unchecked=False)
-    _validate_central_request(mode, authority, index)
-    commit = source.resolve(ref) if mode == "live" else ref
-    if re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", commit) is None:
-        raise ProofError("full-commit-required")
-    snapshot = _verified_snapshot(request, commit, source, cache)
-    return AuthoritySelection(mode, snapshot, revocation_unchecked=mode == "pinned")
+    mode = request.mode
+    commit = None
+    try:
+        if mode == "local-only":
+            if any((request.authority, request.ref, request.index)):
+                return AuthoritySelection(mode, None, diagnostic="local-only-fields")
+            return AuthoritySelection(mode, None, revocation_unchecked=False)
+        _validate_central_request(mode, request.authority, request.index)
+        candidate = source.resolve(request.ref) if mode == "live" else request.ref
+        if re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", candidate) is None:
+            return AuthoritySelection(mode, None, diagnostic="full-commit-required")
+        commit = candidate
+        snapshot = _verified_snapshot(request, commit, source, cache)
+        return AuthoritySelection(mode, snapshot, mode == "pinned", commit=commit)
+    except (ProofError, AuthorityError, OSError) as error:
+        diagnostic = (
+            "authority-filesystem-error" if isinstance(error, OSError) else str(error)
+        )
+        return AuthoritySelection(
+            mode,
+            None,
+            mode == "pinned" and commit is not None,
+            diagnostic,
+            getattr(error, "document", None),
+            commit,
+        )
 
 
 def _verified_snapshot(

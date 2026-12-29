@@ -8,7 +8,7 @@ if typ.TYPE_CHECKING:
 from cuprum import ExecutionContext, scoped, sh
 from test_authority_modes import Source
 
-from jobsworth.authority_modes import AuthorityRequest, select_authority
+from jobsworth.authority_modes import AuthorityRequest, acquire_authority
 from jobsworth.cache_files import ProofCache
 from jobsworth.git_authority import LocalGitAuthority
 from jobsworth.git_commands import CATALOGUE, GIT
@@ -42,8 +42,9 @@ def test_local_git_modes_and_cached_pin(tmp_path: Path) -> None:
             )
             assert result.ok, "Fixture Git operation must succeed"
     cache = ProofCache(tmp_path / "cache")
+    assert not cache.root.exists(), "Constructor performs no filesystem effects"
     source = LocalGitAuthority(repository / ".git")
-    live = select_authority(
+    live = acquire_authority(
         AuthorityRequest("live", "github.com/example/policy", "main", "index.toml"),
         source,
         cache,
@@ -51,20 +52,18 @@ def test_local_git_modes_and_cached_pin(tmp_path: Path) -> None:
     assert live.snapshot is not None, "Live snapshot must be complete"
     assert len(live.snapshot.documents) == 2, "Every indexed ledger must be retained"
     unavailable = LocalGitAuthority(tmp_path / "absent")
-    pinned = select_authority(
+    pinned = acquire_authority(
         AuthorityRequest(
             "pinned", "github.com/example/policy", live.snapshot.commit, "index.toml"
         ),
         unavailable,
         cache,
     )
-    assert pinned.snapshot == live.snapshot, (
-        "Cache replay must preserve the exact snapshot"
-    )
+    assert pinned.snapshot == live.snapshot, "Exact cached pin"
     assert pinned.revocation_unchecked, "Pinned mode must disclose delayed revocation"
 
     _change_authority(repository)
-    newer = select_authority(
+    newer = acquire_authority(
         AuthorityRequest("live", "github.com/example/policy", "main", "index.toml"),
         source,
         cache,
@@ -73,16 +72,14 @@ def test_local_git_modes_and_cached_pin(tmp_path: Path) -> None:
     assert newer.snapshot.commit != live.snapshot.commit, (
         "Live must observe branch movement"
     )
-    old = select_authority(
+    old = acquire_authority(
         AuthorityRequest(
             "pinned", "github.com/example/policy", live.snapshot.commit, "index.toml"
         ),
         unavailable,
         cache,
     )
-    assert old.snapshot == live.snapshot, (
-        "Pinned must retain the old immutable authority"
-    )
+    assert old.snapshot == live.snapshot, "Pin survives branch movement"
 
 
 def _change_authority(repository: Path) -> None:

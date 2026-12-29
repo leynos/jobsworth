@@ -1,4 +1,7 @@
-"""Verify bounded membership proofs and acquire exact policy objects."""
+"""Verify immutable Git membership independently of cache storage.
+
+cache_files.py stores; cache_codec.py decodes; git_proof_codec.py verifies proofs.
+"""
 
 import dataclasses
 import typing as typ

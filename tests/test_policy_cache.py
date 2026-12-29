@@ -1,6 +1,8 @@
 """Exercise Git membership proofs independently of policy decisions."""
 
+import base64
 import hashlib
+import json
 import typing as typ
 
 import pytest
@@ -96,7 +98,8 @@ content_digest = "PLACEHOLDER"
     return make_tree_proof({"index.toml": index, "ledger.toml": ledger})
 
 
-FIXTURE_BLOB = b"policy"
+CENTRAL_PROOF = make_central_authority_proof()
+FIXTURE_BLOB = CENTRAL_PROOF.read_blob(CENTRAL_PROOF.commit, "index.toml", 1048576)
 
 
 def make_proof(blob: bytes = FIXTURE_BLOB, path: str = "policy.toml") -> GitProof:
@@ -107,33 +110,43 @@ def make_proof(blob: bytes = FIXTURE_BLOB, path: str = "policy.toml") -> GitProo
     GitProof
         The commit, root tree and requested blob.
     """
-    return make_tree_proof({path: blob})
+    files = {path: blob}
+    if blob == FIXTURE_BLOB:
+        files["ledger.toml"] = CENTRAL_PROOF.read_blob(
+            CENTRAL_PROOF.commit, "ledger.toml", 1048576
+        )
+    return make_tree_proof(files)
 
 
-def make_cache(root: Path) -> ProofCache:
-    """Create the standard private test cache beneath one temporary root.
+def make_cache(root: Path, proof: GitProof | None = None) -> ProofCache:
+    """Create a private cache, optionally initialized with valid policy evidence.
 
     Returns
     -------
     ProofCache
         The cache used by the public read and write tests.
     """
-    return ProofCache(root / "cache")
+    directory = root / "cache"
+    directory.mkdir(mode=0o700)
+    cache = ProofCache(directory)
+    if proof is not None:
+        cache.store("authority", "policy.toml", proof)
+    return cache
 
 
-def test_proof_rejects_recomputed_blob_without_tree_membership() -> None:
-    """A self-consistent replacement blob cannot inherit an old commit."""
-    proof = make_proof(b"original")
-    assert proof.read_blob(proof.commit, "policy.toml", 100) == b"original", (
-        "Original bytes must be readable"
-    )
-    objects = {
-        key: record for key, record in proof.objects.items() if record[0] != "blob"
-    }
-    objects[object_id("blob", b"replacement")] = ("blob", b"replacement")
-    bad = GitProof(proof.commit, objects)
-    with pytest.raises(ProofError):
-        bad.read_blob(proof.commit, "policy.toml", 100)
+def test_proof_rejects_recomputed_blob_without_tree_membership(tmp_path: Path) -> None:
+    """A self-consistent replacement blob cannot inherit an old cached commit."""
+    proof = make_proof()
+    cache = make_cache(tmp_path)
+    _assert_cache_round_trip(cache, proof)
+    entry = next(cache.root.iterdir())
+    value = json.loads(entry.read_bytes())
+    del value["objects"][object_id("blob", FIXTURE_BLOB)]
+    raw = b"replacement"
+    value["objects"][object_id("blob", raw)] = ["blob", base64.b64encode(raw).decode()]
+    entry.write_text(json.dumps(value))
+    with pytest.raises(ProofError, match="missing-object"):
+        cache.load("github.com/example/policy", proof.commit, "policy.toml")
 
 
 def _assert_cache_round_trip(cache: ProofCache, proof: GitProof) -> None:
@@ -141,9 +154,8 @@ def _assert_cache_round_trip(cache: ProofCache, proof: GitProof) -> None:
     cache.store("github.com/example/policy", "policy.toml", proof)
     loaded = cache.load("github.com/example/policy", proof.commit, "policy.toml")
     assert loaded is not None, "Stored proof must be readable"
-    assert loaded.read_blob(proof.commit, "policy.toml", 100) == FIXTURE_BLOB, (
-        "Retain original blob bytes"
-    )
+    restored = loaded.read_blob(proof.commit, "policy.toml", 1048576)
+    assert restored == FIXTURE_BLOB, "Retain original blob bytes"
 
 
 def test_cache_round_trip_and_mutation(tmp_path: Path) -> None:
@@ -151,11 +163,14 @@ def test_cache_round_trip_and_mutation(tmp_path: Path) -> None:
     proof = make_proof()
     cache = make_cache(tmp_path)
     _assert_cache_round_trip(cache, proof)
-    assert cache.load("github.com/other/policy", proof.commit, "policy.toml") is None, (
-        "Cache evidence must preserve the tested contract"
-    )
+    other = cache.load("github.com/other/policy", proof.commit, "policy.toml")
+    assert other is None, "Separate authority cache"
     entry = next((tmp_path / "cache").iterdir())
-    entry.write_bytes(entry.read_bytes().replace(b"cG9saWN5", b"ZXZpbCEh"))
+    entry.write_bytes(
+        entry.read_bytes().replace(
+            base64.b64encode(FIXTURE_BLOB), base64.b64encode(b"changed")
+        )
+    )
     with pytest.raises(ProofError):
         cache.load("github.com/example/policy", proof.commit, "policy.toml")
 
@@ -196,9 +211,8 @@ def test_exact_tree_membership_preserves_generated_blob(
     proof = make_tree_proof({"policy.toml": content}, algorithm)
     commit_id = proof.commit
     blob_id = next(key for key, (kind, _) in proof.objects.items() if kind == "blob")
-    assert proof.read_blob(commit_id, "policy.toml", 1048576) == content, (
-        "Proven blob bytes must survive"
-    )
+    restored = proof.read_blob(commit_id, "policy.toml", 1048576)
+    assert restored == content, "Proven blob bytes must survive"
     proof.objects[blob_id] = ("blob", content + b"changed")
     with pytest.raises(ProofError, match="object-digest"):
         proof.read_blob(commit_id, "policy.toml", 1048576)

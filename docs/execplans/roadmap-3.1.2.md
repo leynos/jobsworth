@@ -1,7 +1,9 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is IN PROGRESS pending renewed coverage and wheel qualification. Branch
-is `roadmap-3.1.2`, based on `roadmap-3.1.1`. The tracked plan will be
+Status is COMPLETE for the qualified local-transport implementation and review
+repairs. Remote transport and downstream integration remain unqualified. Branch
+is `roadmap-3.1.2`, based on composition task 3.2.2 at
+`5c663b5ac46f0684d6ce8ec531664c6e2ed75a48`. The tracked plan is
 `docs/execplans/roadmap-3.1.2.md`.
 
 ## Purpose and big picture
@@ -145,23 +147,13 @@ are external interface axioms. Tests exercise owned orchestration against those
 interfaces. No formal proof is claimed. Native scanner coverage and hosted CI
 remain separate evidence.
 
-Proposed `tests/features/authority_modes.feature` will include the following
-behaviour, using the existing pytest-bdd runner.
-
-```gherkin
-Feature: Choose authority trust explicitly
-  Scenario: A warm cache cannot hide a live outage
-    Given a validated cached authority snapshot
-    And the live authority is unavailable
-    When live policy mode runs
-    Then the outcome is incomplete
-    And no central grant becomes usable
-  Scenario: Pinned authority records delayed revocation
-    Given a snapshot at a specified immutable commit
-    When pinned policy mode runs after the authority branch moves
-    Then the selected commit remains unchanged
-    And delayed revocation is reported
-```
+Named pytest regressions and real Git scenarios deliver the planned behavioural
+cases through the public application boundary. They replace the proposed
+separate pytest-bdd feature: existing fixtures exercise the complete transition
+without a second step-binding layer. The C5 Hypothesis test generates mode,
+availability and cache-state partitions against an independent outcome table
+without rejected-case filtering. Poisoned local-only ports raise on any read;
+explicit counters verify zero source and cache access.
 
 Exact focused commands and expected red import or contract failure will be
 filled after the predecessor API survey. A scrutineer exclusively runs
@@ -320,12 +312,12 @@ below 1500; final accounting follows.
 
 Revision note. Final qualification uses composition
 `5c663b5ac46f0684d6ce8ec531664c6e2ed75a48`. All nine new Python files are
-staged. Exact final accounting is 1548 code lines across five production
-modules and four test modules, 44 guide lines, zero configuration lines and
-eleven non-plan files. Ceilings remain 1750 code, 100 configuration, 220
-documentation and twelve files. This plan is excluded. Historical counts above
-describe their revisions. The final count supersedes every earlier current
-count.
+staged. Initial implementation accounting was 1548 code lines across five
+production modules and four test modules, 44 guide lines, zero configuration
+lines and eleven non-plan files. Ceilings remain 1750 code, 100 configuration,
+220 documentation and twelve files. This plan is excluded. Historical counts
+above describe their revisions. The review accounting below supersedes this
+historical count.
 
 The initial estimate omitted strict lint documentation and fault-injection
 costs. Approved ceilings changed from 900 through 1200 and 1500 to 1750. An
@@ -333,7 +325,7 @@ intermediate extraction briefly reached 1505 lines before planned consolidation
 restored the approved bound, before any implementation commit. Estimate codec
 boundaries and failure controls together in future work.
 
-Default-scope SlipCover 1.1.0 on Python 3.14.7 passes 365 tests and measures
+The initial SlipCover 1.1.0 run on Python 3.14.7 passed 365 tests and measured
 3514/3650 executable lines, or 96.27%, above the unchanged 96.04% threshold. No
 scope exclusions were used. The branch metric is 96.14%, with qualification
 limited by the recorded pytest rewrite-hook warning. Receipts are
@@ -342,7 +334,7 @@ limited by the recorded pytest rewrite-hook warning. Receipts are
 10.00 without warnings. All sequential Make gates pass, including DF12 and
 duplication. Final logs end in `/tmp/*jobsworth-cache-5037-roadmap-3.1.2-*.out`.
 
-The rebuilt wheel passes installation, CLI help and cache replay from outside
+The initial wheel passed installation, CLI help and cache replay from outside
 the checkout in a fresh Python 3.14.7 environment. Its SHA-256 is
 `c93e534e5bb0d85614ae1ea1e2731cb9dd69dba01d86f8330f82020d45e6a2f2`. Runtime
 metadata requires Cuprum 0.2.0b2, Cyclopts 4.25.2, packaging 26.3 or newer and
@@ -367,3 +359,142 @@ guide. Remove those rows only. No table separator residue was present. Every
 predecessor line and every cache explanation remains intact; guide accounting
 is corrected from 49 to 44 added lines. Documentation gates qualify this repair
 separately; runtime source and existing acceptance receipts are unchanged.
+
+Review repair. Reconcile stale status and design/guide statements with the
+local profile and record the JSON envelope decision in design section 5. The
+roadmap remains unchecked until the lead reconciles the stack at its acceptance
+boundary. Local authoritative Git stores are qualified; remote transport is an
+explicit gap. No roadmap completion is inferred from this repair.
+
+Add the promised C5 Hypothesis oracle across four modes, two availability
+states and three cache states. Valid cached pins remain eligible during an
+outage; invalid cache entries fail. Preserve named regressions and strengthen
+local-only poisoning and live revocation provenance. E2E confirms its real Git
+outage wrappers do not depend on the corrected in-memory fixture.
+
+Assessment requires structured incomplete selections for expected evidence and
+filesystem errors, with absent snapshot, stable diagnostic, document position
+and known commit. Interruption and programming failures remain visible. Public
+cache reads now require a complete validated policy snapshot; nonblocking entry
+admission rejects FIFOs. Requalify all affected callers and verification before
+publication. Final review receipts and revised accounting follow gates.
+
+Architecture review names the application command `acquire_authority`, with
+private replay/query logic and an explicit cache publication port. No parallel
+public cache-only live query is introduced. `ProofCache` construction performs
+no filesystem effects; `store` creates the private directory and absent-root
+reads are cold misses. E2E is notified of the unreleased internal API rename. A
+formatter forecast briefly reached 1754 code lines; stop before further gates
+and consolidate redundant fixture documentation without removing assertions.
+
+## Review plateau qualification
+
+The final review repair is qualified on composition predecessor
+`5c663b5ac46f0684d6ce8ec531664c6e2ed75a48`, without a rebase. Current
+accounting is 1750 net code lines, 92 net documentation lines, zero
+configuration lines and twelve non-plan files. The approved ceilings are 1750,
+220, 100 and twelve respectively. Code includes fixture data and docstrings.
+Review formatting/documentation forecasts briefly reached 1758 lines before
+consolidation; no over-limit implementation was committed or published.
+
+`acquire_authority` reports expected evidence and filesystem failures as an
+immutable incomplete selection: absent snapshot, stable diagnostic, available
+document ordinal and known commit. Filesystem diagnostics omit raw paths.
+Interruption and programming failures propagate. Replay queries and publication
+remain separate port methods; there is no public cache-only live query.
+`ProofCache` construction performs no I/O. Both public reads and publication
+validate complete policy membership; nonblocking admission rejects FIFOs.
+Guides and design describe these implemented contracts and the bounded format.
+Owned module documentation findings are fixed in `authority_modes.py` and
+`policy_cache.py`; inherited module findings remain with their owners.
+
+No GitHub releases were listed by the authenticated release API; no published
+v1 callers are known. This makes no claim about untracked external callers. The
+internal command rename and structured result contract were sent to the E2E
+owner and captured in context pack `pk_mp2ihq2a`, revision 4.
+
+### Contract argument and negative controls
+
+Assume typed request fields, immutable Git object contents at an admitted
+commit, trusted adapters and the documented Linux filesystem semantics. A
+central complete selection contains one fully validated snapshot; an incomplete
+selection contains none. Commit provenance is assigned after admitting its full
+identifier. Mode admission precedes cache access; live resolution precedes
+every cache lookup. A warm cache cannot convert a failed live lookup into a
+successful selection. The independent 24-partition Hypothesis table checks
+modes, source availability and cold, valid-warm or invalid cache states.
+Poisoned local-only ports prove zero source and cache calls.
+
+A disposable experiment ran the named warm-outage regression successfully, then
+injected silent fallback to a valid cached pin. Its exact `Refuse outage`
+assertion rejected the mutation. The in-memory reference was restored and
+tracked bytes stayed unchanged. Receipt: `/tmp/cache-seeded-fallback.out`. This
+establishes non-vacuity, not a formal proof against arbitrary changes.
+
+Public reads reject missing index/ledger blobs and a replacement blob with its
+own recomputed ID while the original commit/tree remain selected. Native Git
+2.52.0 independently matched all four retained objects in each SHA-1/SHA-256
+synthetic proof: commit, tree and two blobs. Exact command:
+`git --git-dir=<store>/.git hash-object --literally -t KIND --stdin`. The
+initial harness used the worktree directory instead of `.git`; its failed
+receipt is preserved separately. Logs are
+`/tmp/cache-review-proof-git-oracle.out` and
+`/tmp/cache-review-proof-git-oracle-harness-path-failure.out`. This qualifies
+object framing and membership representation, not remote transport or native
+SHA-256 authority acquisition. The committed real-Git mode witness uses the
+normal local repository profile.
+
+Atomic replacement partitions failures before staging creation, during
+prepublication writing and at/after publication. Committed cases inject
+`mkstemp`, file-sync and replace failures, plus interruption after replacement.
+Before publication the original entry remains unchanged and temporary files are
+removed. After replacement readers may see the new complete inode. A separate
+disposable harness injected write and flush errors through real staging streams
+with normal context-manager ownership. Both retained old entry bytes, left only
+the original entry, closed the real stream and made `fstat` return `EBADF` for
+the staging descriptor. Receipt: `/tmp/cache-write-flush-fault.out`. These are
+independently replayed harness cases, not additional committed unit tests.
+Standard-library ownership and Linux atomic replacement remain explicit
+interface assumptions.
+
+Cache-local Git tests establish branch movement and old-pin retention. Actual
+active-grant revocation and movement during acquisition require dependent 3.2.3
+replay. Its `test_branch_movement_and_pin_have_distinct_policy_evidence` cases
+retain FIRST/SECOND at A, delete FIRST at B and compare live B with pinned A.
+Resolution-outage and object-outage witnesses use actual local Git adapters.
+They still require replay on this command/result API; their older receipts are
+not current acceptance. The roadmap checkbox remains lead-owned at the stack's
+acceptance boundary.
+
+### Final receipts and limitations
+
+Fresh sequential `make fmt`, `make check-fmt`, `make lint`, `make typecheck`,
+`make test`, `make audit`, `make markdownlint` and `make nixie` pass. The full
+suite passes 375 tests. Lint includes DF12, duplication and workflows. Scoped
+CodeScene reports no issues. The fresh test log is
+`/tmp/test-jobsworth-cache-5037-roadmap-3.1.2-8.out`; other gate logs use the
+same candidate prefix under `/tmp`.
+
+Default-scope SlipCover passes 375 tests and measures 3668/3795 executable
+lines (96.65%), above the unchanged 96.04% threshold, without exclusions. The
+reported branch value is 96.14%, but the pytest rewrite-hook warning prevents
+claiming full branch qualification. Receipts:
+`/tmp/jobsworth-cache-coverage-final.xml` and
+`/tmp/jobsworth-cache-coverage-final.out`.
+
+The rebuilt wheel passes fresh Python 3.14 installation, CLI help and installed
+authority-mode checks outside the checkout; imports resolve to site-packages.
+Synthetic SHA-1/SHA-256 cases cover cold live acquisition, cached pin during
+outage, local-only and structured live outage without a snapshot. Wheel SHA-256:
+`68683f95642e6f1394cdb49844a9df492794e6493d176f2beaf9f7c69550bd6d`. Metadata
+requires Python 3.14+, Cuprum 0.2.0b2, Cyclopts 4.25.2, packaging 26.3+ and
+semantic-version 2.10.0+, all locked runtime dependencies. Receipts:
+`/tmp/cache-review-{build,install,cli,authority}.out`.
+
+Source and test bytes stayed unchanged across qualification. The nine-file
+source manifest SHA-256 is
+`c906f331f094c9d2b0ba09d5bcb9d0e976a8913a4e918001f88f6114de95b355`. The
+canonical manifest is retained in the leased execution evidence area.
+Publication records final commit and remote readback separately to avoid
+self-referential commit identifiers here. No remote authority fetch, published
+package, consumer migration or release qualification is claimed.

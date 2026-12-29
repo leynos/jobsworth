@@ -13,6 +13,7 @@ import tempfile
 from contextlib import suppress
 from pathlib import Path
 
+from jobsworth.authority import acquire_snapshot
 from jobsworth.cache_codec import _decode
 from jobsworth.policy_cache import (
     OBJECT_LIMIT,
@@ -27,12 +28,11 @@ CACHE_FORMAT_VERSION = 1
 
 
 def _is_safe_cache_file(info: os.stat_result) -> bool:
-    """Check regular-file ownership, permissions and encoded size.
+    """Return whether entry type, ownership, permissions and size are safe.
 
     Returns
     -------
     bool
-        Whether all cache entry metadata is safe.
     """
     is_regular_owned = stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid()
     has_private_mode = stat.S_IMODE(info.st_mode) == PRIVATE_FILE_MODE
@@ -41,12 +41,11 @@ def _is_safe_cache_file(info: os.stat_result) -> bool:
 
 
 def _key(authority: str, commit: str, index: str) -> str:
-    """Bind one cache entry to exact request metadata and format version.
+    """Return a hexadecimal cache key bound to exact request and format version.
 
     Returns
     -------
     str
-        The stable hexadecimal cache key.
     """
     return hashlib.sha256(
         json.dumps([1, authority, commit, index]).encode()
@@ -57,8 +56,7 @@ class ProofCache:
     """Use a caller-selected private cache owned by the current account."""
 
     def __init__(self, root: Path) -> None:
-        """Create a private cache, for example ``ProofCache(Path('cache'))``."""
-        root.mkdir(mode=PRIVATE_DIRECTORY_MODE, exist_ok=True)
+        """Configure a cache path without I/O, e.g. ``ProofCache(Path('cache'))``."""
         self.root = root
 
     def _directory(self) -> int:
@@ -87,6 +85,8 @@ class ProofCache:
     def load(self, authority: str, commit: str, index: str) -> GitProof | None:
         """Read and validate a bounded complete generation or return absent.
 
+        Policy errors propagate as AuthorityError and filesystem errors as OSError.
+
         Returns
         -------
         GitProof | None
@@ -97,12 +97,15 @@ class ProofCache:
         ProofError
             The cache entry is malformed, unsafe or exceeds its bounds.
         """
-        directory = self._directory()
+        try:
+            directory = self._directory()
+        except FileNotFoundError:
+            return None
         try:
             try:
                 descriptor = os.open(
                     _key(authority, commit, index),
-                    os.O_RDONLY | os.O_NOFOLLOW,
+                    os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
                     dir_fd=directory,
                 )
             except FileNotFoundError:
@@ -114,19 +117,25 @@ class ProofCache:
                 data = stream.read(ENCODED_LIMIT + 1)
                 if len(data) > ENCODED_LIMIT:
                     raise ProofError("cache-size")
-            return _decode(data, authority, commit, index)
+            proof = _decode(data, authority, commit, index)
+            acquire_snapshot(proof, commit, index)
+            return proof
         finally:
             os.close(directory)
 
     def store(self, authority: str, index: str, proof: GitProof) -> None:
         """Atomically replace one complete generation with owner-only access.
 
+        AuthorityError and OSError propagate from policy validation and filesystem I/O.
+
         Raises
         ------
         ProofError
             The proof is invalid or the encoded entry exceeds its bound.
         """
+        self.root.mkdir(mode=PRIVATE_DIRECTORY_MODE, exist_ok=True)
         proof.verify()
+        acquire_snapshot(proof, proof.commit, index)
         value = {
             "version": CACHE_FORMAT_VERSION,
             "authority": authority,

@@ -1,8 +1,9 @@
 # Implement strict policy document validation (1.2.1)
 
-Status is COMPLETE for local implementation and verification under the owner's
-standing execution authorization. The lead owns the remaining PR lifecycle.
-Branch is `roadmap-1.2.1`. Roadmap task is 1.2.1.
+Status is COMPLETE for local implementation and coverage repair under the
+owner's standing execution authorization. The lead owns hosted qualification
+and the remaining PR lifecycle. Branch is `roadmap-1.2.1`. Roadmap task is
+1.2.1.
 
 ## Purpose and context
 
@@ -99,6 +100,7 @@ negative mutations, so rejecting every document cannot satisfy acceptance.
 - [x] 2026-12-29 policy and verification reviewers identified scope boundaries.
 - [x] M1 plan checkpoint gated and pushed.
 - [x] 2026-12-29 M2 red evidence, implementation, full gates and wheel evidence.
+- [x] 2026-12-29 qualify the hosted coverage repair with contractual tests.
 
 ## Surprises & discoveries
 
@@ -119,14 +121,14 @@ cross-document qualified-ID uniqueness and the installed Cyclopts command.
 Temporal eligibility remains assigned to 1.2.2. Source validation is pure and
 the CLI performs filesystem reads at its adapter boundary. The original size
 estimate missed strict lint documentation and the installed error boundary. The
-owner approved 1,100 net code lines, and the final implementation uses 1,061.
-Configuration uses 36 net lines. Every Python file is under 400 lines.
+owner approved 1,100 net code lines, and the repaired implementation uses
+1,098. Configuration uses 36 net lines. Every Python file is under 400 lines.
 
-Final `qualified3` receipts show passing formatting, full lint, type checking,
-80 tests, dependency audit, Markdown/spelling, Mermaid and release build. All
-four changed Python files score 10.00 in CodeScene, and the staged delta
-reports no issues. Logs use `/tmp/*-jobsworth-policy121-qualified3.out`. The
-earlier Red receipt is `/tmp/red-jobsworth-policy-121.out`.
+Initial `qualified3` receipts show passing formatting, full lint, type
+checking, 80 tests, dependency audit, Markdown/spelling, Mermaid and release
+build. All four changed Python files score 10.00 in CodeScene, and the staged
+delta reports no issues. Logs use `/tmp/*-jobsworth-policy121-qualified3.out`.
+The earlier Red receipt is `/tmp/red-jobsworth-policy-121.out`.
 
 The actual Make-built candidate wheel has SHA-256
 `0b376ba099f189fbd8f4d1fc80af05d255746d391831270fd113738608262a43`. It was
@@ -280,3 +282,34 @@ staged CodeScene delta evidence remain pending for this source revision.
 Revision 13 records local completion with final Make, installed-wheel and
 CodeScene receipts. The roadmap marks only 1.2.1 as implemented with local
 acceptance evidence. Publication and hosted review remain the lead's work.
+
+Revision 14 records PR 64 run 52456392183 failing the shared coverage ratchet.
+At pinned shared-actions revision `872f59f53717b5bebe8e24b2f4a7496b089a939a`,
+line coverage may fall by at most one percentage point from 97.04. The gate
+compares two-decimal percentages, giving a 96.04 floor. Local characterization
+reproduces 858 covered lines of 898, or 95.55 percent. The combined line/branch
+JSON percentage is a different metric. SlipCover 1.1.0 warns about pytest's
+branch-rewriting signature in both CI and the local replay; preserve that
+limitation. Additional tests exercise unreadable policy inputs, interruption
+priority, valid and invalid withdrawal references, forbidden central
+withdrawals, metadata types and canonical paths. The implementation and all
+coverage settings remain unchanged. The repair must fit the remaining 39 net
+code lines under the approved 1,100 ceiling.
+
+Revision 15 records the faithful project-environment coverage replay after the
+37-line test-only repair. All 88 tests pass. XML reports 892 covered lines of
+917, or 97.27 percent, above the 96.04 floor. The prior 95.55 percent was
+reproduced before edits. Fifteen previously missed production lines are now
+exercised. Raw reports are `/tmp/jobsworth-coverage-after.json` and
+`/tmp/jobsworth-coverage-after.xml`. Both retain the SlipCover pytest hook
+warning. No coverage baseline, source scope, skips or required checks changed.
+Final sequential Make gates and CodeScene qualification remain pending before
+publication of the repair commit.
+
+Revision 16 records all sequential repair gates passing with 88 tests,
+CodeScene scores of 10.00 on all four Python files, and no staged delta issues.
+The repair adds 37 net code lines, reaching 1,098 of the approved 1,100
+ceiling. Gate logs use `/tmp/*-jobsworth-pr64repair.out`. Production code,
+runtime requirements and the qualified wheel are unchanged. The final repair
+commit omits a CI-skip marker so hosted qualification can assess the new
+candidate.

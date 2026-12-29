@@ -3,6 +3,7 @@
 import json
 import string
 from pathlib import Path
+from unittest import mock
 
 import hypothesis
 import pytest
@@ -90,6 +91,8 @@ def test_all_stored_states_are_structurally_valid(state: str) -> None:
         ('path = ".github/workflows/ci.yml"', 'path = "."'),
         ("team:example", "team:\\u0001example"),
         ("schema_version = 1", "schema_version = true"),
+        ('owner = "team:example"', "owner = true"),
+        ('path = ".github/workflows/ci.yml"', 'path = "./ci.yml"'),
         ('namespace = "local"', 'namespace = "invalid:namespace"'),
         ('state = "draft"', 'state = "expired"'),
         ('kind = "local"', 'kind = "global"'),
@@ -232,16 +235,20 @@ def safe_policy_diagnostic(command_exit: tuple[int, str]) -> None:
     ], "Policy contract mismatch"
 
 
+@pytest.mark.parametrize("filename", ["", "missing.toml", "invalid.toml"])
 def test_empty_check_invocation_reports_invalid_policy(
     capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    filename: str,
 ) -> None:
-    """Omitting files cannot produce an accidental empty validation pass."""
+    """Missing and unreadable policy inputs cannot become an empty pass."""
+    if filename == "invalid.toml":
+        (tmp_path / filename).write_bytes(b"\xff")
     with pytest.raises(SystemExit) as error:
-        check()
+        check(*([str(tmp_path / filename)] if filename else []))
     assert error.value.code == 3, "Policy contract mismatch"
-    assert (
-        json.loads(capsys.readouterr().out)["diagnostics"][0]["code"]
-        == "missing_document"
+    assert json.loads(capsys.readouterr().out)["diagnostics"][0]["code"] == (
+        "unreadable_document" if filename else "missing_document"
     ), "Policy contract mismatch"
 
 
@@ -295,12 +302,42 @@ def test_configuration_authority_and_file_boundaries(old: str, new: str) -> None
     assert check_documents([CONFIG.replace(old, new)]), "Invalid policy must fail"
 
 
+@pytest.mark.parametrize(
+    ("failure", "status"), [(ValueError, 4), (KeyboardInterrupt, 130)]
+)
 def test_internal_failure_is_sanitized(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    failure: type[BaseException],
+    status: int,
 ) -> None:
     """Unexpected command failures preserve the exit taxonomy without values."""
-    monkeypatch.setattr(cli, "app", lambda: int("private_error"))
+    monkeypatch.setattr(cli, "app", mock.Mock(side_effect=failure("private_error")))
     with pytest.raises(SystemExit) as error:
         cli.main()
-    assert error.value.code == 4, "Internal errors need status four"
+    assert error.value.code == status, "Failures must preserve exit priority"
     assert "private_error" not in capsys.readouterr().out, "Do not leak error values"
+
+
+@pytest.mark.parametrize(
+    ("kind", "reference", "expected"),
+    [
+        ("local", "central:FIX-1", []),
+        ("local", "unqualified", ["invalid_field"]),
+        ("global", "central:FIX-1", ["invalid_scope"]),
+    ],
+)
+def test_withdrawal_scope_and_qualified_references(
+    kind: str,
+    reference: str,
+    expected: list[str],
+) -> None:
+    """Only local ledgers admit exact qualified withdrawal references."""
+    document = LEDGER.replace('kind = "local"', f'kind = "{kind}"')
+    if kind == "global":
+        document = document.replace("local-exceptions", "central-exceptions")
+    document = document.replace(
+        "[[exceptions]]", f'withdrawals = ["{reference}"]\n[[exceptions]]', 1
+    )
+    codes = [diagnostic.code for diagnostic in check_documents([document])]
+    assert codes == expected, "Withdrawal scope and qualified ID must be checked"

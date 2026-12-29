@@ -208,3 +208,15 @@ cannot supply regular expressions or commands.
 The existing field-table validator defaults to no optional fields and a root
 location. Required-only wire shapes reuse those defaults. Nested shapes supply
 their location and shapes with optional fields supply those fields explicitly.
+
+## Compare file identities
+
+Pass an admitted file selector and a `FileEvidence` observation to
+`jobsworth.file_identity.compare_file`. The caller must supply complete bytes
+from the same revision as the observation. Supply `None` if completeness is
+uncertain. Empty bytes are a valid file. The function reuses policy admission
+for the scanner-qualified identifier and canonical repository-relative path,
+then compares the SHA-256 digest of all bytes, including line endings.
+Malformed or missing observations yield `FileComparison.UNKNOWN`. Compare
+explicitly with `FileComparison.SAME` for identity. Scope, lifecycle and
+coverage remain separate obligations.

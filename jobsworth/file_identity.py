@@ -8,7 +8,7 @@ import enum
 import typing as typ
 from hashlib import sha256
 
-from jobsworth import policy_values
+from jobsworth import policy_match, policy_values
 
 if typ.TYPE_CHECKING:
     from jobsworth.policy import Match
@@ -48,19 +48,12 @@ def compare_file(selector: Match, evidence: FileEvidence) -> FileComparison:
     digest = "sha256:" + sha256(evidence.content).hexdigest()
     subject = {"type": "file", "path": evidence.path, "content_digest": digest}
     try:
-        policy_values.match(
+        observed = policy_match.decode_match(
             {"identifier": evidence.identifier, "subject": subject}, "/match"
         )
     except policy_values.InvalidDocumentError:
         return FileComparison.UNKNOWN
 
-    expected = (
-        selector.subject_type,
-        selector.identifier,
-        selector.path,
-        selector.content_digest,
-    )
-    observed = ("file", evidence.identifier, evidence.path, digest)
-    if expected == observed:
+    if selector == observed:
         return FileComparison.SAME
     return FileComparison.DIFFERENT

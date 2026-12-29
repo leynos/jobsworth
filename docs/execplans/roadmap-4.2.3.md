@@ -76,3 +76,13 @@ remains open for evidence and evaluator integration.
 PR #71 hosted lint identified four missing assertion messages (C9102). The
 local pass did not establish hosted lint parity. Give each assertion a failure
 diagnostic and verify the tracked test module reaches DF12.
+
+PR #64 moved identity admission to `policy_match.decode_match` at 62c74b2.
+Replay both guide sections and compare its admitted record directly with the
+selector. This avoids reconstructing the equality relation in the caller.
+
+The replay passed all seven named targets. DF12 included both Python files and
+CodeScene delta was clear. All 170 tests passed with six workers and a private
+test directory in shared memory. SlipCover measured 1512 of 1564 lines
+(96.68%). Branch coverage remains unverified after the hook warning. Logs are
+under `/tmp/filematch-base62*`.

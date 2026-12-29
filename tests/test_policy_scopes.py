@@ -140,7 +140,12 @@ def test_local_scope_requires_trusted_local_repository() -> None:
     assert result.reasons == ("repository:unknown",), "Wrong local reason"
 
 
-def test_fixture_rejects_empty_repository_scope() -> None:
-    """The immutable bridge cannot bypass actual codec admission."""
+@pytest.mark.parametrize("kind", ["repository", "global"])
+def test_bridge_rejects_invalid_policy_or_decoded_type(
+    kind: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The typed bridge enforces both policy and decoder contracts."""
+    if kind == "global":
+        monkeypatch.setattr("tests.scope_support.decode_document", lambda _: None)
     with pytest.raises(ValueError, match="Scope fixture"):
-        admitted_scope("repository")
+        admitted_scope(kind)

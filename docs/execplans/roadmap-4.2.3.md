@@ -27,7 +27,8 @@ bytes and strings. Missing evidence cannot imply equality.
 ## Progress
 
 - [x] 2026-12-29 12:32 UTC. Wyvern and domain review completed.
-- [ ] Implement and qualify the comparison.
+- [x] 2026-12-29 12:36 UTC. Implement the comparison and exercise 148 tests.
+- [ ] Replay on the corrected schema and check line coverage.
 
 ## Surprises and discoveries
 
@@ -55,7 +56,10 @@ to recover without changing schema admission.
 
 ## Outcomes and retrospective
 
-Pending qualification. No consumer evidence or release is claimed.
+On 4748fd7 the seven named targets passed, with 148 tests and CodeScene
+10.00 on both Python files. The staged patch is preserved before replay
+because the predecessor needs an offline wheel test repair. There is no
+consumer evidence or release claim.
 
 ## Revision note
 

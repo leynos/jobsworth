@@ -235,3 +235,32 @@ normalized group membership. The caller must bind the authority identity and
 requested index path alongside it. Persistent caching, remote transport and
 live/pinned/local-only orchestration remain separate work in task 3.1.2. The
 local object-store tests establish no remote-live qualification claim.
+||||||| Stash base
+## Policy authority cache
+
+The application service `select_authority` takes an explicit `AuthorityRequest`
+and domain-owned source and cache ports. The selected source is an existing
+local Git object store. Remote fetching requires separate qualification. Live
+mode resolves its ref once before reading any cache. An unavailable live source
+raises an authority failure even when a cached snapshot exists. Pinned mode
+requires a full immutable commit and records that subsequent revocations have
+not been checked. Local-only mode accesses neither source nor cache.
+
+`ProofCache` uses a private directory owned by the invoking account with mode
+0700 and regular entries with mode 0600. It publishes one complete immutable
+file through atomic replacement and syncs the file and directory. Readers
+retain one complete generation during concurrent publication. The parent path
+is supplied by the trusted caller. Temporary files left by process termination
+are unused and follow the operator's cache retention policy.
+
+Cache keys bind the authority identity, full commit, exact index path and
+format version. Raw Git objects are verified against their object identifiers
+and traversed from the requested commit through regular-file tree entries.
+Policy validation runs again against the resulting original bytes. Sidecar
+checksums alone cannot establish this membership. Encoded envelopes are capped
+at 32 MiB, decoded proof bytes at 16 MiB, each object at 1 MiB and the object
+count at 512. The policy snapshot retains its independent 8 MiB limit.
+
+The cache adapter uses Linux directory descriptors and `/proc/self/fd` for
+staging. Other platform support is unqualified. Corrupt cached evidence raises
+an explicit failure. It never silently changes authority mode.

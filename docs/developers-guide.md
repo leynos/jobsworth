@@ -252,3 +252,13 @@ local object-store tests establish no remote-live qualification claim.
 The package requires `cuprum==0.2.0b2` at runtime. `jobsworth/git_commands.py`
 uses it for controlled Git plumbing; the pin and its resolved dependency graph
 are recorded in `pyproject.toml` and `uv.lock`.
+
+## Exact scope evaluation
+
+`jobsworth.policy_scopes.match_scope` consumes immutable, validated scope
+values, canonical repository and target context, and central group facts. Its
+result is `matched`, `unmatched` or `unknown`, with every failed dimension
+listed in repository, target and profile order. Missing context is unknown. A
+known mismatch excludes scope even when another dimension is unknown. Global
+scope still requires complete target context. Scope eligibility is one
+condition used by policy composition. Occurrence acceptance remains separate.

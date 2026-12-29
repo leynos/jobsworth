@@ -1,4 +1,9 @@
-"""Compare complete Go inventory records with an independent fixture builder."""
+"""Check jobsworth.go_inventory against independently constructed records.
+
+Construct expected rows before rendering their directives. Comparing original
+and permuted inputs detects lost declarations and unused replacements while
+allowing the raw input digests to change.
+"""
 
 import base64
 import dataclasses as dc

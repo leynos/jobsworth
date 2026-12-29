@@ -1,4 +1,11 @@
-"""Declarative Go inventory for a single explicitly standalone module."""
+"""Build the declared inventory for one explicitly standalone Go module.
+
+The documented public entry point inventory_go checks caller-supplied
+ownership and consumes parse_manifest and parse_sums from jobsworth.go_manifest.
+It applies one replacement and reports local_replacement or missing_archive
+gaps so that absent evidence remains visible. This does not resolve the build
+list or authenticate a source.
+"""
 
 import dataclasses as dc
 import hashlib

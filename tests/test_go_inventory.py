@@ -1,4 +1,9 @@
-"""Behavioural and independent witnesses for Go declaration inventory."""
+"""Exercise jobsworth.go_inventory against native Go declaration evidence.
+
+Compare declared coordinates and replacements with the offline go mod edit
+JSON fixture. Independently check admission boundaries, checksum attribution
+and exact replacement precedence at the public inventory_go entry point.
+"""
 
 import hashlib
 import json
@@ -116,6 +121,8 @@ def test_linear_lookup(directives: list[bytes], *, exact: bool) -> None:
     ("data", "reason"),
     [
         (b"", "missing_header"),
+        (_HEADER + b"require example.org/lib v1.0.0+build", "version"),
+        (_HEADER + b"replace example.org/a => example.org/b v1.0.0+build", "version"),
         (_HEADER + b"go 1.24", "header"),
         (_HEADER + b"toolchain go1.24.0", "unsupported_directive"),
         (_HEADER + b"require (", "unclosed_block"),
@@ -258,3 +265,15 @@ def test_indirect_spelling(comment: bytes, *, expected: bool) -> None:
     data = _HEADER + b"require example.org/lib v1.2.3 // " + comment + b"\n"
     (entry,) = _read(data).declarations
     assert entry.indirect is expected, "indirect annotation differs from Go"
+
+
+def test_line_limit_inclusive() -> None:
+    """Admit exactly 8,192 physical lines including the headers."""
+    data = _HEADER + b"// padding\n" * 8190
+    assert _read(data).manifest.module == "example.org/app", "line limit excluded"
+
+
+def test_width_limit_inclusive() -> None:
+    """Admit a 4,096-character comment without counting its line ending."""
+    data = _HEADER + b"//" + b"x" * 4094 + b"\n"
+    assert _read(data).manifest.module == "example.org/app", "width limit excluded"

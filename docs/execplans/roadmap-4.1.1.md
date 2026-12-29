@@ -183,8 +183,8 @@ Leave the production API unchanged as requested by the testing assessment.
 ## Review qualification
 
 Relative to c18fa2e, the only non-plan changes are the two test blobs. Use git
-rev-parse HEAD:tests/test_go_inventory.py to compare with
-b233ee263394166367fb17a9089583935bd25183 and repeat for
+rev-parse 4433ba4735d2fb874340aa36d6915264b6da2505:tests/test_go_inventory.py
+to compare with b233ee263394166367fb17a9089583935bd25183 and repeat for
 tests/test_go_permutations.py at 2c5174a1e0f79c5566b1a2aaaa4786d3ba2fef71. The
 earlier pre-receipt tree identifier was local. These blob identifiers are
 preserved in the publication commit itself.
@@ -204,3 +204,29 @@ with the same branch hook limitation. CodeScene checked both changed test files
 without issues. Against 31397e0 the delta includes 912 code and fixture lines,
 60 guide lines and ten non-plan files. The hosted review must be refreshed on
 the published head.
+
+## Admission and documentation follow-up
+
+The refreshed pre-merge review at 4433ba4735d2fb874340aa36d6915264b6da2505
+identified missing exact-bound tests and incomplete module documentation. Add
+two build metadata rejection cases and separate admission checks at 8,192 lines
+and 4,096 characters. Run independent in-memory mutations for each of the three
+guards, then confirm the unchanged implementation passes the complete focused
+suite. Document parser dependencies, standalone ownership and test oracles.
+
+## Admission follow-up receipt
+
+The two runtime modules have identical executable syntax trees to
+4433ba4735d2fb874340aa36d6915264b6da2505 after excluding their module
+docstrings. The focused Go suite passed all 54 cases. Three independent
+in-memory substitutions changed one guard per run. Permitting version metadata
+failed both require and replace cases. A strict line bound failed only
+test_line_limit_inclusive. A strict width bound failed only
+test_width_limit_inclusive. The other 53 tests passed for each bound mutation.
+The runtime on disk was unchanged.
+
+All Make gates passed with 577 tests. Serial SlipCover covered 5,574 of 5,786
+lines (96.34 percent), subject to the previous branch hook caveat. All four Go
+files scored 10.00 and the staged delta was clear. Compared with 31397e0 the
+implementation now uses 952 code and fixture lines, 60 guide lines and ten
+non-plan files. This is standalone qualification.

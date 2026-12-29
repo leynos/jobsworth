@@ -1,4 +1,13 @@
-"""Bounded parser for the admitted unquoted Go declaration subset."""
+"""Parse bounded, unquoted Go declarations and checksum records.
+
+Convert go.mod requirements, indirect markers and replacements to Coordinate,
+Replacement and Manifest values for jobsworth.go_inventory. Index go.sum by
+exact module version and record kind. Reuse jobsworth.policy_match._go_name
+to keep module spelling consistent with selectors and translate
+jobsworth.policy_values.InvalidDocumentError to the parser's path diagnostic.
+This parser does not resolve a build list, authenticate sources or verify
+archive bytes against checksums.
+"""
 
 import base64
 import dataclasses as dc

@@ -40,7 +40,9 @@ GIT_ENVIRONMENT = {
 
 
 class MetadataSink(io.StringIO):
-    """Reject excessive metadata chunks before retaining their decoded text."""
+    """Retain bounded metadata and drain excess chunks without keeping them."""
+
+    is_exceeded: bool = False
 
     def write(self, text: str) -> int:
         """Append a bounded UTF-8 metadata chunk.
@@ -48,15 +50,10 @@ class MetadataSink(io.StringIO):
         Returns
         -------
         int
-
-        Raises
-        ------
-        AuthorityError
-            The next chunk exceeds the metadata byte budget.
         """
-        if len(self.getvalue().encode()) + len(text.encode()) > METADATA_LIMIT:
-            raise AuthorityError("metadata-limit")
-        return super().write(text)
+        size = len(self.getvalue().encode()) + len(text.encode())
+        self.is_exceeded = self.is_exceeded or size > METADATA_LIMIT
+        return len(text) if self.is_exceeded else super().write(text)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -107,7 +104,11 @@ class GitCommands:
         except UnicodeDecodeError:
             raise AuthorityError("invalid-git-metadata") from None
         except OSError, TimeoutError:
-            raise AuthorityError("git-execution-failed") from None
+            exceeded = sink and sink.is_exceeded
+            code = "metadata-limit" if exceeded else "git-execution-failed"
+            raise AuthorityError(code) from None
+        if sink and sink.is_exceeded:
+            raise AuthorityError("metadata-limit")
         if not result.ok:
             raise AuthorityError("git-object-unavailable")
         return sink.getvalue() if sink is not None else ""

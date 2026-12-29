@@ -295,8 +295,8 @@ establish applicability to a selected operating system or processor.
 Flat manifest resolutions must agree with lock overrides. Declaring both
 resolutions and overrides in the manifest is unsupported. Root optional peers
 may be absent only when both documents agree on optionality. A present peer
-still participates in runtime classification. Invalid DNS registry hosts retain
-the unknown-registry gap. For each missing required dependency, inspect
+still participates in runtime classification. All package URLs retain the
+unknown-registry gap. For each missing required dependency, inspect
 `result.missing_edges` for the owning slot and dependency name. The empty owner
 denotes the root workspace.
 
@@ -316,7 +316,8 @@ The command returns private JSON with `schema_version`, sorted `observed` paths,
 agreement only. No package or configuration check has run. Exit two indicates
 incomplete inventory. Inspect each diagnostic before updating the trusted
 configuration. Exit three indicates invalid configuration or request. Invalid
-options report `invalid_request` on standard error.
+options return the same unverified inventory JSON on standard output with an
+`invalid_request` diagnostic. The invalid option text is withheld.
 
 - A `missing` path was declared but absent. An `unexpected` path has no owner.
   A `duplicate` has multiple claims. A `missing_pair` identifies an omitted
@@ -331,10 +332,13 @@ options report `invalid_request` on standard error.
   `github-actions-v1` at .github/workflows for direct .yml and .yaml files.
   Other YAML files, binary Bun locks, workspace markers and nested project
   roots of the same family need separate ownership or profile evidence.
-- The command reports regular candidate names without opening their contents.
-  It cannot verify lock generation, actual workspace membership, file
-  readability or rule execution. Other ordinary files are ignored. Unsupported
-  filenames outside this vocabulary cannot be inferred.
+- The command opens regular files to check access without reading contents.
+  A denied open gives `unreadable`. A dependency YAML file inside the workflow
+  directory gives `ambiguous_kind` even with a dependency owner. It cannot
+  verify lock generation, actual workspace membership, later readability or
+  rule execution. Other ordinary files are ignored. Unsupported filenames
+  outside this vocabulary cannot be inferred.
 - Symlinks, special files, inaccessible directories, unsafe names and limits
-  make the inventory incomplete. Only the root .git metadata is excluded. Keep
-  paths private. This command makes no atomic snapshot guarantee.
+  make the inventory incomplete. Only a regular root .git file or directory is
+  excluded. Unsafe paths are withheld from diagnostics. Keep paths private.
+  This command makes no atomic snapshot guarantee.

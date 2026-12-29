@@ -207,3 +207,43 @@ specific regression. The pinned pilot replay and independent oracle produced
 the same classifications, digest and evidence gaps as before the repair. The
 full change against cb6e745 uses 1,098 code and feature lines and nine non-plan
 files. Hosted review and profile integration remain pending.
+
+## Revision note 7
+
+Review 8203111352 identified package URL and registry conflation. The Testing
+check in 8202586450 also requested admission guard witnesses. Six new cases
+failed before repair, including the origin and tarball controls. Keep exact URL
+text out of the default record representation and expose it as package_url.
+Leave registry empty regardless of URL syntax. Independent registry evidence
+remains outside this inventory. Reject overlong slot paths with the same limit
+diagnostic as other excessive inputs.
+
+Bun 1.4.4 locally accepted three static fixtures with empty, HTTPS origin and
+tarball URL fields. The commands bun pm hash-string and bun pm ls --all
+reported identical package name and version evidence. Network tracing showed no
+connect calls. This observation neither identifies a registry nor qualifies Bun
+1.3.11. No package installation or consumer execution occurred.
+
+## Revision note 8
+
+All six Testing groups now have concrete witnesses. The added cases cover
+unscoped and scoped identity mismatches, malformed names, patch traversal and
+ambiguity, package URL preservation and private representation, peer metadata
+and exact versus excessive resource limits. Exercise 10,000 slots, 512 path
+characters, 100,000 edges, 200,000 values and 8 MiB each of input and patch
+data. Each limit also has an over-by-one case.
+
+The 16 isolated mutations each failed at least one targeted assertion. They
+remove identity or name checks, patch path or uniqueness checks, source URL
+preservation, privacy or registry separation, six size checks and three peer
+metadata checks. The pinned inventory and independent pilot oracle replayed
+without changing the prior 676 paths or evidence gaps.
+
+One run measured 5,128 of 5,343 lines below the required floor. Consolidate
+repeated rejection assertions and verify absence of partial slots and edge
+diagnostics. The resulting 1,233 code and feature lines across six files pass
+the full sequence with two workers. All 509 tests pass, including 60 profile
+tests. Both Pylint passes scored 10.00. The staged CodeScene check is clear.
+SlipCover recorded 5,134 of 5,339 lines (96.16 percent). Its pytest hook
+warning leaves branch coverage unverified. Hosted review and 4.1.2 integration
+remain outstanding.

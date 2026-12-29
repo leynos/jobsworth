@@ -409,8 +409,12 @@ The immutable `Inventory.missing_edges` tuple records sorted, unique (owner
 path, dependency name) pairs. The graph resolves all locked records once before
 the two independent walks. Shared paths produce one diagnostic per missing
 edge. Unclassified slots still contribute missing edge evidence. The root uses
-Bun's empty workspace key. The existing policy DNS validator also checks the
-host in the restricted HTTPS registry origin format.
+Bun's empty workspace key.
+
+The second registry tuple item is an opaque package URL. Preserve its exact
+text in `Slot.package_url` and leave `Slot.registry` empty. Neither an HTTPS
+origin nor a tarball path establishes an independently verified registry. Keep
+URLs out of public artefacts because they may carry sensitive data.
 
 ## Discovery boundary
 
@@ -427,3 +431,12 @@ coverage decisions. The Cyclopts adapter `discover_command` preserves traversal
 errors independently of path discrepancies. Keep unsupported profile
 generations, workspace ownership and execution verification at the relevant
 profile boundary. No digest or report is produced by enumeration.
+
+The reader probes regular file access with a nonblocking, no-follow descriptor
+and checks its kind before closing it. No bytes are consumed from observed
+files. The root Git exclusion also checks the kind first. The reducer omits
+unsafe declared targets and observed names before constructing diagnostics and
+reports an independent `unsafe_name` gap. Recognized lock names overlapping
+workflow YAML cause `ambiguous_kind`. The parser adapter uses the inventory
+envelope for invalid discovery options while other commands retain their
+existing error contracts.

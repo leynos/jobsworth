@@ -52,6 +52,13 @@ def _observe(
     )
 
 
+def _assert_rejected(result: Inventory, reason: str) -> None:
+    """Check atomic rejection, including absence of derived edge diagnostics."""
+    assert result.gaps == (reason,), "unexpected rejection reason"
+    assert not result.slots, "partial inventory escaped rejection"
+    assert not result.missing_edges, "rejected input reached traversal"
+
+
 def test_resolutions() -> None:
     """Compare manifest resolutions with the normalized lock overrides."""
     root = {"name": "demo", "dependencies": {"a": "^2"}}
@@ -59,15 +66,13 @@ def test_resolutions() -> None:
     manifest = root | {"resolutions": specs}
     packages = {"a": _entry("a")}
     result = _observe(root, manifest, packages, overrides=specs)
-    assert not result.gaps, "resolution did not select the locked version"
+    assert result.gaps == ("unknown-registry",), (
+        "resolution did not select the locked version"
+    )
     assert result.slots[0].runtime, "resolved slot missing"
-    assert _observe(root, manifest, packages).gaps == ("manifest",), (
-        "stale lock admitted"
-    )
+    _assert_rejected(_observe(root, manifest, packages), "manifest")
     both = manifest | {"overrides": specs}
-    assert _observe(root, both, packages, overrides=specs).gaps == ("manifest",), (
-        "ambiguous declarations accepted"
-    )
+    _assert_rejected(_observe(root, both, packages, overrides=specs), "manifest")
 
 
 def test_optional_root_peer() -> None:
@@ -77,36 +82,14 @@ def test_optional_root_peer() -> None:
     manifest = root | {"peerDependenciesMeta": {"b": {"optional": True}}}
     packages = {"a": _entry("a")}
     result = _observe(locked, manifest, packages)
-    assert not result.gaps, "absent optional peer treated as required"
+    assert result.gaps == ("unknown-registry",), (
+        "absent optional peer treated as required"
+    )
     assert [s.path for s in result.slots] == ["a"], "unexpected peer slot"
-    assert _observe(root, manifest, packages).gaps == ("manifest",), (
-        "manifest mismatch missed"
-    )
-    assert _observe(locked, root, packages).gaps == ("manifest",), (
-        "lock mismatch missed"
-    )
+    _assert_rejected(_observe(root, manifest, packages), "manifest")
+    _assert_rejected(_observe(locked, root, packages), "manifest")
     packages["b"] = _entry("b")
     assert _observe(locked, manifest, packages).slots[1].runtime, "present peer omitted"
-
-
-@pytest.mark.parametrize(
-    "host",
-    [
-        "-",
-        "a-.com",
-        "a..com",
-        "-pkg.example",
-        "x" * 64 + ".com",
-        ".".join(["a" * 63] * 4),
-    ],
-)
-def test_bad_registry(host: str) -> None:
-    """Malformed DNS never supplies known registry evidence."""
-    root = {"name": "demo", "dependencies": {"a": "*"}}
-    item = _entry("a")
-    item[1] = "https://" + host
-    result = _observe(root, root, {"a": item})
-    assert result.gaps == ("unknown-registry",), "invalid host accepted"
 
 
 def test_missing_edges() -> None:
@@ -118,7 +101,7 @@ def test_missing_edges() -> None:
     }
     packages = {"a": _entry("a", "x", "y"), "b": _entry("b", "x")}
     result = _observe(root, root, packages)
-    assert result.gaps == ("missing-edge",), "absence concealed"
+    assert result.gaps == ("missing-edge", "unknown-registry"), "absence concealed"
     assert result.missing_edges[:2] == (("", "x"), ("", "y")), (
         "missing root diagnostics"
     )
@@ -139,14 +122,18 @@ def test_scoped_parent_fallback() -> None:
     observed = {s.path for s in result.slots if s.runtime}
     expected = {"a", "a/@scope/b", "a/c"}
     assert observed == expected, "incorrect enclosing scope"
-    assert result.gaps == ("unclassified",), "unselected root c hidden"
+    assert result.gaps == ("unclassified", "unknown-registry"), (
+        "unselected root c hidden"
+    )
 
 
 def test_invalid_peer_specification() -> None:
     """An invalid peer request cannot become a satisfied version."""
     root = {"name": "demo", "peerDependencies": {"a": "invalid!"}}
     result = _observe(root, root, {"a": _entry("a")})
-    assert result.gaps == ("version-request",), "invalid range accepted"
+    assert result.gaps == ("unknown-registry", "version-request"), (
+        "invalid range accepted"
+    )
     assert result.slots[0].runtime, "peer evidence discarded"
 
 
@@ -162,5 +149,160 @@ def test_blank_before_final_comma() -> None:
     }
     raw = json.dumps(doc)[:-1] + " \t, }"
     result = inventory("bun.lock", raw.encode(), json.dumps(root).encode())
-    assert not result.gaps, "legal whitespace rejected"
+    assert result.gaps == ("unknown-registry",), "legal whitespace rejected"
     assert len(result.slots) == 1, "slot lost during normalization"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "",
+        "https://example.com/",
+        "https://-",
+        "https://a-.com",
+        "https://a..com",
+        "https://-pkg.example",
+        "https://" + "x" * 64 + ".com",
+        "https://" + ".".join(["a" * 63] * 4),
+        "http://registry.npmjs.org/",
+        "https://example.com/a/-/a-1.0.0.tgz?part=%2F",
+    ],
+)
+def test_source_url(url: str) -> None:
+    """Preserve the exact raw package URL without inferring a registry."""
+    root = {"name": "demo", "dependencies": {"a": "*"}}
+    entry = _entry("a")
+    entry[1] = url
+    result = _observe(root, root, {"a": entry})
+    assert result.gaps == ("unknown-registry",), "origin inferred from URL"
+    (slot,) = result.slots
+    assert slot.package_url == url, "raw package URL changed"
+    assert not slot.registry, "synthetic registry"
+    if url:
+        assert url not in repr(result), "package URL exposed in representation"
+
+
+@pytest.mark.parametrize(
+    ("path", "identity", "reason"),
+    [
+        ("a", "b", "identity"),
+        ("a/@scope/b", "@other/b", "identity"),
+        ("a", "bad!", "name"),
+    ],
+)
+def test_bad_identity(path: str, identity: str, reason: str) -> None:
+    """Require the final component of every slot to match the package."""
+    root = {"name": "demo", "dependencies": {"a": "*"}}
+    result = _observe(root, root, {path: _entry(identity)})
+    assert result.gaps == (reason,), "wrong slot identity diagnostic"
+    assert not result.slots, "partial identity retained"
+
+
+@pytest.mark.parametrize(
+    ("peer", "declaration"),
+    [("unknown", {}), ("a", {"extra": False}), ("a", {"optional": 0})],
+)
+def test_bad_peer_metadata(peer: str, declaration: dict[str, object]) -> None:
+    """Reject undeclared peer keys, unknown fields and numeric booleans."""
+    root = {"name": "demo", "peerDependencies": {"a": "*"}}
+    manifest = root | {"peerDependenciesMeta": {peer: declaration}}
+    result = _observe(root, manifest, {"a": _entry("a")})
+    assert result.gaps == ("manifest",), "unrecognized peer admitted"
+    assert not result.slots, "invalid peer retained"
+
+
+def _patched(path: str, blob: bytes, *, ambiguous: bool = False) -> Inventory:
+    """Supply opaque patch bytes to one or two identical package slots.
+
+    Returns
+    -------
+    Inventory
+    """
+    root = {"name": "demo", "dependencies": {"a": "*"}}
+    patches = {"patchedDependencies": {"a@1.0.0": path}}
+    packages = {"a": _entry("a", "a")} if ambiguous else {"a": _entry("a")}
+    if ambiguous:
+        packages["a/a"] = _entry("a")
+    lock = {
+        "lockfileVersion": 1,
+        "configVersion": 1,
+        "workspaces": {"": root},
+        "packages": packages,
+        **patches,
+    }
+    return inventory(
+        "bun.lock",
+        json.dumps(lock).encode(),
+        json.dumps(root | patches).encode(),
+        {path: blob},
+    )
+
+
+@pytest.mark.parametrize("path", ["../fix.patch", "./fix.patch", "a//fix.patch"])
+def test_patch_path(path: str) -> None:
+    """Refuse invalid patch components even with corresponding bytes."""
+    result = _patched(path, b"patch")
+    assert result.gaps == ("patch",), "unsafe relative path"
+    assert not result.slots, "untrusted path retained"
+
+
+def test_duplicate_patch_target() -> None:
+    """Refuse an ambiguous patch while retaining both observed slots."""
+    result = _patched("a.patch", b"patch", ambiguous=True)
+    assert result.gaps == ("patch", "unknown-registry"), "ambiguous patch accepted"
+    assert [s.patch_digest for s in result.slots] == [None, None], "patch attached"
+
+
+def test_patch_size() -> None:
+    """Check the exact patch budget before hashing."""
+    data = bytes(8 * 1024 * 1024)
+    exact = _patched("a.patch", data)
+    assert exact.slots[0].patch_digest, "at-limit patch excluded"
+    over = _patched("a.patch", data + b"x")
+    assert over.gaps == ("limit",), "large patch admitted"
+    assert not over.slots, "partial patch records"
+
+
+def _boundary(limit: int, kind: str) -> Inventory:
+    """Construct exact-size lock records, independent of production limits.
+
+    Returns
+    -------
+    Inventory
+    """
+    root = {"name": "demo", "dependencies": {"a": "*"}}
+    packages: dict[str, list[object]]
+    match kind:
+        case "slots":
+            packages = {str(i): _entry(str(i)) for i in range(limit)}
+        case "edges":
+            packages = {"a": _entry("a", *(str(i) for i in range(limit)))}
+        case _:
+            packages = {"a" * limit: _entry("a" * limit)}
+    return _observe(root, root, packages)
+
+
+@pytest.mark.parametrize(
+    ("kind", "limit"), [("slots", 10_000), ("edges", 100_000), ("path", 512)]
+)
+def test_graph_boundary(kind: str, limit: int) -> None:
+    """Exercise exact and excessive graph sizes on the public profile."""
+    assert _boundary(limit, kind).slots, "at-limit graph excluded"
+    result = _boundary(limit + 1, kind)
+    assert result.gaps == ("limit",), "oversized graph accepted"
+    assert not result.slots, "graph partly published"
+
+
+@pytest.mark.parametrize("kind", ["bytes", "values"])
+def test_document_boundary(kind: str) -> None:
+    """Exercise exact JSON limits before checking lock generation."""
+    if kind == "bytes":
+        raw = b"{}".ljust(8 * 1024 * 1024)
+        larger = raw + b" "
+    else:
+        raw = b'{"items":[' + b"0," * 199997 + b"0]}"
+        larger = raw[:-2] + b",0]}"
+    _assert_rejected(inventory("bun.lock", raw, b"{}"), "generation")
+    result = inventory("bun.lock", larger, b"{}")
+    assert result.gaps == ("limit",), "document limit ignored"
+    assert not result.slots, "partial oversized document"

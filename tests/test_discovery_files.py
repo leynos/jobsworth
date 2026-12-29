@@ -152,7 +152,12 @@ def test_bad_flags(
     with pytest.raises(SystemExit) as exc:
         command.main()
     assert exc.value.code == 3, "bad option returned wrong status"
-    assert capsys.readouterr() == ("", "invalid_request\n"), "option disclosed"
+    output = capsys.readouterr()
+    assert not output.err, "option disclosed"
+    expected = d.document(d.Inventory((), (d.Gap("invalid_request"),)))
+    assert json.loads(output.out) == json.loads(json.dumps(expected)), (
+        "missing JSON error"
+    )
 
 
 def test_root_metadata_and_nested_boundary(tmp_path: pathlib.Path) -> None:
@@ -166,3 +171,48 @@ def test_root_metadata_and_nested_boundary(tmp_path: pathlib.Path) -> None:
     assert not paths, "administrative contents exposed"
     expected = (d.Gap("unsafe_entry", "nested/.git"),)
     assert gaps == expected, "nested repository overlooked"
+
+
+@pytest.mark.parametrize("kind", ["link", "pipe"])
+def test_unsafe_root_metadata(tmp_path: pathlib.Path, kind: str) -> None:
+    """The root Git exclusion requires a regular file or directory."""
+    path = tmp_path / ".git"
+    if kind == "link":
+        path.symlink_to(tmp_path)
+    else:
+        os.mkfifo(path)
+    assert fs.enumerate_inputs(tmp_path) == ((), (d.Gap("unsafe_entry", ".git"),)), (
+        "Special metadata hidden"
+    )
+
+
+def test_denied_regular_input(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Stat success cannot vouch for a regular file's readability."""
+    from unittest import mock
+
+    project(tmp_path)
+    original = os.open
+
+    def deny(path: str, flags: int, *, dir_fd: int | None = None) -> int:
+        """Simulate a denied descriptor without changing actual file permissions.
+
+        Returns
+        -------
+        int
+            An open file descriptor for all other paths.
+
+        Raises
+        ------
+        PermissionError
+            On the designated lock.
+        """
+        if path == "Cargo.lock":
+            raise PermissionError
+        return original(path, flags, dir_fd=dir_fd)
+
+    monkeypatch.setattr(os, "open", mock.Mock(side_effect=deny))
+    assert d.Gap("unreadable", "Cargo.lock") in fs.enumerate_inputs(tmp_path)[1], (
+        "Denied lock admitted"
+    )

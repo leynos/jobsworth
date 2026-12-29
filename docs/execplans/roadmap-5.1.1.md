@@ -172,3 +172,40 @@ returned three. Unknown options returned three without reflecting the option.
 All inventory documents retained unverified coverage. The change used 725 net
 code and feature lines, zero configuration lines, 63 guide lines and ten
 non-plan files. No scanner qualification is implied.
+
+## Revision note 3
+
+Review 8203309416 identifies five boundary cases. Reproduce each before repair.
+Reject overlapping dependency and workflow classification, check the kind of
+root Git metadata before exclusion and verify read access by opening regular
+entries without reading file contents. Test denied access by injecting a
+permission failure, independent of host account privileges. Reject unsafe
+declared inputs and target roots before constructing path diagnostics. Return
+the version-one JSON envelope for invalid discovery options while preserving
+the other command contracts. Repeat all gates and isolated installed-wheel
+qualification.
+
+## Revision note 4
+
+Integrated parent 0113351 by normal merge. Preserved the Bun changes and
+discovery guidance in both conflicted documents. Seven cases reproduced all
+five findings before implementation. All 32 discovery tests passed after
+repair. The shared workflow fixture keeps the ordinary and overlapping profile
+checks directly comparable.
+
+All nine Make gates passed including 541 tests at two workers. Isolated
+SlipCover 1.1.0 reported 5,584 of 5,814 lines (96.044 percent), above the 96.04
+percent floor. The branch hook warning remains. CodeScene found no staged
+issues and all six Python files scored 10.00. The change totals 881 net code
+and feature lines, 76 guide lines and ten non-plan files with no configuration
+changes.
+
+Wheel SHA-256
+`07d9e1bf529cb8033a89057e1752f7f3ae0bac545ebf5894c3a2842011a4aa66` matched 29
+modules across source, wheel and the fresh hash-checked installation. Outside
+the checkout, a real permission denial, root Git symlink and FIFO, unsafe
+declared input, and dual-role workflow lock each returned two. Root Git
+directories remained excluded and two successes produced identical JSON. A bad
+option returned three with an empty error stream and an unverified inventory
+diagnostic. No raw option or unsafe declaration appeared. The leased inputs511
+evidence directory retains replay-review.sh and wheel-review.py.

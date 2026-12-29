@@ -80,14 +80,15 @@ def candidate(path: str) -> str:
         For example, Cargo.lock gives dependency and README gives empty text.
     """
     item = pathlib.PurePosixPath(path)
+    workflow = item.parent == _WORKFLOWS and item.suffix.lower() in {".yml", ".yaml"}
     if item.name in _NAMES:
-        return "dependency"
+        return "ambiguous_kind" if workflow else "dependency"
     if item.name in _UNSUPPORTED:
         return "unsupported"
     if item.name.endswith((".tf", ".tf.json")):
         return "terraform-v1"
     if item.suffix.lower() in {".yml", ".yaml"}:
-        return "github-actions-v1" if item.parent == _WORKFLOWS else "unsupported"
+        return "github-actions-v1" if workflow else "unsupported"
     return ""
 
 
@@ -187,6 +188,28 @@ def _target_gaps(targets: tuple[Target, ...]) -> set[Gap]:
     }
 
 
+def unsafe_name(name: str) -> bool:
+    """Check relative paths from both configuration and directory entries.
+
+    Returns
+    -------
+    bool
+        True for non-printing characters or a backslash.
+    """
+    return not name.isprintable() or "\\" in name
+
+
+def _safe_target(target: Target) -> bool:
+    """Require safe names before deriving diagnostics such as missing pairs.
+
+    Returns
+    -------
+    bool
+        False if even one input cannot be displayed safely.
+    """
+    return not any(unsafe_name(path) for path in (target.path, *target.inputs))
+
+
 def reconcile(targets: tuple[Target, ...], paths: tuple[str, ...]) -> Inventory:
     """Compare unique regular paths with admitted targets.
 
@@ -194,6 +217,22 @@ def reconcile(targets: tuple[Target, ...], paths: tuple[str, ...]) -> Inventory:
     -------
     Inventory
         For example, an extra Cargo.lock yields unexpected even with no grants.
+    """
+    safe_targets = tuple(filter(_safe_target, targets))
+    safe_paths = tuple(path for path in paths if not unsafe_name(path))
+    inventory = _reconcile_safe(safe_targets, safe_paths)
+    if len(safe_targets) != len(targets) or len(safe_paths) != len(paths):
+        return inventory.with_traversal((Gap("unsafe_name"),))
+    return inventory
+
+
+def _reconcile_safe(targets: tuple[Target, ...], paths: tuple[str, ...]) -> Inventory:
+    """Compare only claims whose diagnostic paths are safe to publish.
+
+    Returns
+    -------
+    Inventory
+        For example, an unclaimed lock remains visible alongside unsafe names.
     """
     observed = _classify(paths)
     counts = _owners(targets)
@@ -206,8 +245,8 @@ def reconcile(targets: tuple[Target, ...], paths: tuple[str, ...]) -> Inventory:
     gaps.update(Gap("unexpected", path) for path in observed.keys() - counts.keys())
     gaps.update(Gap("duplicate", path) for path, count in counts.items() if count > 1)
     gaps.update(
-        Gap("unsupported", path)
+        Gap(kind, path)
         for path, kind in observed.items()
-        if kind == "unsupported"
+        if kind in {"unsupported", "ambiguous_kind"}
     )
     return Inventory(tuple(sorted(observed)), tuple(sorted(gaps)))

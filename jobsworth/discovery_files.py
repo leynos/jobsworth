@@ -64,15 +64,22 @@ def read_configuration(path: pathlib.Path) -> str:
     return raw.decode("utf-8")
 
 
-def _unsafe(name: str) -> bool:
-    """Check that the name is safe for relative POSIX diagnostics.
+def _readable(parent: int, name: str) -> bool:
+    """Probe read access without consuming file contents.
 
     Returns
     -------
     bool
-        For example, tabs and surrogate escapes are unsafe.
+        False if opening a lock is denied or its kind changed.
     """
-    return not name.isprintable() or "\\" in name
+    try:
+        descriptor = os.open(name, _FLAGS, dir_fd=parent)
+        try:
+            return stat.S_ISREG(os.fstat(descriptor).st_mode)
+        finally:
+            os.close(descriptor)
+    except OSError:
+        return False
 
 
 class _LimitError(Exception):
@@ -94,7 +101,9 @@ class _Walk:
             for entry in entries:
                 name = entry.name
                 if not prefix and name == ".git":
-                    continue
+                    metadata = os.stat(name, dir_fd=parent, follow_symlinks=False)
+                    if stat.S_IFMT(metadata.st_mode) in {stat.S_IFDIR, stat.S_IFREG}:
+                        continue
                 path = prefix + name
                 self.reserve(path)
                 self.record(parent, name, path, depth)
@@ -114,7 +123,7 @@ class _Walk:
 
     def record(self, parent: int, name: str, path: str, depth: int) -> None:
         """Admit one entry, for example a regular manifest file."""
-        if _unsafe(name):
+        if discovery.unsafe_name(name):
             self.gaps.append(discovery.Gap("unsafe_name"))
             return
         mode = os.stat(name, dir_fd=parent, follow_symlinks=False).st_mode
@@ -122,6 +131,8 @@ class _Walk:
             self.gaps.append(discovery.Gap("unsafe_entry", path))
         elif stat.S_ISREG(mode):
             self.paths.append(path)
+            if not _readable(parent, name):
+                self.gaps.append(discovery.Gap("unreadable", path))
         else:
             self.descend(parent, name, path, depth)
 

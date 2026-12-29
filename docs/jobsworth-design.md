@@ -347,6 +347,11 @@ and sorted diagnostic codes. This contract is specific to Bun. The npm and pnpm
 integration remains pending. Inventory membership alone cannot authorize an
 exception.
 
+The second Bun tuple string records a package URL when present. Its host does
+not establish the registry that resolved the package. Keep the exact URL
+private and carry the unknown-registry gap independently of the URL, patch
+digest and class membership.
+
 ### Local inventory milestone
 
 The local `jobsworth discover ROOT --config FILE` command reconciles accepted

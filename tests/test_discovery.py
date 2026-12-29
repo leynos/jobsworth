@@ -73,13 +73,23 @@ def test_profiles(profile: str, inputs: tuple[str, ...]) -> None:
     assert not has_gap, "accepted inputs rejected"
 
 
+def workflow_target(profile: str, *names: str) -> policy.Target:
+    """Claim direct workflow-directory inputs using the requested profile.
+
+    Returns
+    -------
+    policy.Target
+        A target rooted at the workflow directory, for example for a.yml.
+    """
+    root = ".github/workflows"
+    files = tuple(f"{root}/{name}" for name in names)
+    return dataclasses.replace(TARGET, path=root, inputs=files, profile=profile)
+
+
 def test_workflows() -> None:
     """Direct workflow paths have exact ownership."""
-    root = ".github/workflows"
-    files = (root + "/a.yml", root + "/b.yaml")
-    target = dataclasses.replace(
-        TARGET, path=root, inputs=files, profile="github-actions-v1"
-    )
+    target = workflow_target("github-actions-v1", "a.yml", "b.yaml")
+    files = target.inputs
     assert result(*files, targets=(target,)).observed == files, "workflow disappeared"
     assert not result(*files, targets=(target,)).diagnostics, "unexpected workflow gap"
     assert d.candidate("playbook.yaml") == "unsupported", "Ansible assumed supported"
@@ -123,3 +133,35 @@ def test_duplicate_project() -> None:
     inventory = result("a.tf", "b.tf", targets=(first, second))
     expected = (d.Gap("duplicate_target", "."),)
     assert inventory.diagnostics == expected, "target identity duplicated"
+
+
+def test_overlapping_workflow_dependency() -> None:
+    """Rooting a dependency profile in workflows cannot hide YAML ownership."""
+    target = workflow_target("pnpm-locked-v1", "package.json", "pnpm-lock.yaml")
+    files = target.inputs
+    inventory = result(*files, targets=(target,))
+    assert inventory.diagnostics == (d.Gap("ambiguous_kind", files[1]),), (
+        "Workflow role hidden"
+    )
+
+
+@pytest.mark.parametrize("root", [".", "folder\u202e"])
+def test_unsafe_declarations(root: str) -> None:
+    """Declared paths must be safe after JSON decoding."""
+    inputs = ("bad\u202e/Cargo.lock",) if root == "." else PAIR
+    target = dataclasses.replace(TARGET, path=root, inputs=inputs)
+    inventory = result(*PAIR, targets=(target,))
+    assert d.Gap("unsafe_name") in inventory.diagnostics, "Unsafe name overlooked"
+    assert all("\u202e" not in gap.path for gap in inventory.diagnostics), (
+        "Unsafe path disclosed"
+    )
+
+
+def test_unsafe_input_preserves_safe_gaps() -> None:
+    """An unsafe observation should not conceal an unrelated missing lock."""
+    actual = result("Cargo.toml", "bad\u202e/package.json")
+    assert actual.observed == ("Cargo.toml",), "Unsafe observation disclosed"
+    assert d.Gap("unsafe_name") in actual.diagnostics, "Unsafe observation lost"
+    assert d.Gap("missing", "Cargo.lock") in actual.diagnostics, (
+        "Missing lock concealed"
+    )

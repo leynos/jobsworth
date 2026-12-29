@@ -26,6 +26,7 @@ class Record:
     registry: str
     integrity: str
     edges: tuple[tuple[str, bool], ...]
+    package_url: str = dataclasses.field(default="", kw_only=True, repr=False)
 
 
 def _edges(value: object) -> tuple[tuple[str, bool], ...]:
@@ -81,7 +82,8 @@ def _identity(path: str, identity: object) -> tuple[str, str]:
     -------
     tuple[str, str]
     """
-    require(len(path) <= _MAX_PATH and bool(_SLOT.fullmatch(path)), "slot")
+    require(len(path) <= _MAX_PATH, "limit")
+    require(bool(_SLOT.fullmatch(path)), "slot")
     require(isinstance(identity, str), "identity")
     name, _, version = str(identity).rpartition("@")
     require(bool(re.fullmatch(_NAME, name, re.ASCII)), "name")
@@ -104,13 +106,21 @@ def _record(path: str, value: object) -> Record:
     """
     if not isinstance(value, list) or len(value) != _WIDTH:
         raise InvalidBunError("tuple")
-    identity, registry, meta, integrity = value
+    identity, package_url, meta, integrity = value
     name, version = _identity(path, identity)
-    require(isinstance(registry, str), "registry")
+    require(isinstance(package_url, str), "registry")
     require(
         isinstance(integrity, str) and bool(_HASH.fullmatch(integrity)), "integrity"
     )
-    return Record(path, name, version, str(registry), str(integrity), _edges(meta))
+    return Record(
+        path,
+        name,
+        version,
+        "",
+        str(integrity),
+        _edges(meta),
+        package_url=str(package_url),
+    )
 
 
 def records(value: object) -> dict[str, Record]:

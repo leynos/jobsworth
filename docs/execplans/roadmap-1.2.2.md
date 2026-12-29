@@ -1,8 +1,11 @@
 # Implement pure lifecycle and UTC evaluation (1.2.2)
 
-Status is COMPLETE for local M1 implementation and verification. Hosted
-acceptance, formal review and merge remain with the lead and are pending.
-Branch is `roadmap-1.2.2`. The frozen reviewed merge tree is
+Local M1 implementation and verification are complete. Hosted checks and formal
+review passed on `aa358f5` against schema parent `b68673c`. The review
+identified a stale summary of the original test run, corrected here. Merge
+remains pending. The branch is `roadmap-1.2.2`.
+
+The earlier independent review covered merge tree
 `14544996f4625ce4e201c372fc1979761b8229f7`, with first parent
 `b677e20521a0b343f60509d6d581e74f2b7ce43b` and typed-schema parent
 `5ef975c65f9c09cbc5b9509ed471c6b10990ba00`. This plan is
@@ -21,8 +24,9 @@ immutable `LifecycleTimes`, immutable `LifecycleResult` and
 `evaluate_lifecycle`. Unit boundaries, Gregorian integer-oracle properties, and
 BDD scenarios live in `tests/test_lifecycle.py`,
 `tests/test_lifecycle_properties.py`, `tests/test_lifecycle_behaviour.py` and
-`tests/features/policy_lifecycle.feature`. Local gates pass with 204 tests and
-96.31 percent line coverage. The frozen predecessor provides the real typed
+`tests/features/policy_lifecycle.feature`. The latest local gates passed with
+246 tests. SlipCover measured 1,767 of 1,838 lines (96.14 percent). Branch
+coverage remains unverified. The frozen predecessor provides the real typed
 schema through `jobsworth.toml_adapter.decode_document` and `check_documents`,
 with immutable models in `jobsworth.policy`. Grants retain validated timestamp
 strings. The lifecycle operation takes explicit aware datetimes. Later audit

@@ -8,9 +8,6 @@ if typ.TYPE_CHECKING:
     from packaging.markers import Environment, Marker
 
 
-_STATE_LIMIT = 65536
-
-
 class AdmissionError(ValueError):
     """Report one stable admission failure without untrusted details."""
 
@@ -98,6 +95,7 @@ class _Traversal:
     )
     pending: deque[tuple[str, str, str]] = dc.field(default_factory=deque)
     seen: set[tuple[str, str, str]] = dc.field(default_factory=set)
+    remaining_work: int = 65_536
 
     def enqueue(self, edge: Edge, group: str, extra: str | None) -> None:
         """Record an applicable edge, e.g. a direct dev requirement.
@@ -107,6 +105,10 @@ class _Traversal:
         AdmissionError
             If the selection exceeds the supported number of states.
         """
+        # Charge before marker checks and set updates, even on repeated paths.
+        self.remaining_work -= 1 + len(edge.extras)
+        if self.remaining_work < 0:
+            raise AdmissionError("work_limit")
         if not edge.applies(self.environment, extra):
             return
         membership = self.reached[edge.name]
@@ -119,8 +121,6 @@ class _Traversal:
             if state not in self.seen:
                 self.seen.add(state)
                 self.pending.append(state)
-        if len(self.seen) > _STATE_LIMIT:
-            raise AdmissionError("selection_limit")
 
     def expand(self) -> None:
         """Follow reachable dependencies, terminating even on a self-cycle."""

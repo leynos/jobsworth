@@ -4,7 +4,12 @@ import dataclasses as dc
 import hashlib
 import typing as typ
 
-from packaging.markers import Environment, UndefinedComparison, UndefinedEnvironmentName
+from packaging.markers import (
+    Environment,
+    Marker,
+    UndefinedComparison,
+    UndefinedEnvironmentName,
+)
 from packaging.requirements import Requirement
 from packaging.specifiers import SpecifierSet
 from packaging.version import Version
@@ -50,17 +55,53 @@ def _bind_requirement(req: Requirement, edge: Edge, node: Node) -> None:
     require(req.url == expected, "source_mismatch")
 
 
+def _bind_metadata(req: Requirement, record: lock.Table, node: Node) -> None:
+    """Compare locked declarations, e.g. distinguish two satisfied lower bounds."""
+    require(
+        record.keys() <= {"name", "extras", "marker", "git", "specifier"},
+        "unsupported_metadata",
+    )
+    bounds = lock.text(record["specifier"]) if "specifier" in record else ""
+    require(SpecifierSet(bounds) == req.specifier, "metadata_bounds")
+    marker = Marker(lock.text(record["marker"])) if "marker" in record else None
+    require(marker == req.marker, "metadata_marker")
+    extras = {lock.name(item) for item in lock.array(record.get("extras", []))}
+    require(extras == {lock.name(item) for item in req.extras}, "metadata_extras")
+    git = node.source.partition("#")[0] if req.url else None
+    require(record.get("git") == git, "metadata_source")
+
+
+def _records(metadata: object) -> dict[str, lock.Table]:
+    """Build the unique declared requirement map for a partition, e.g. dev.
+
+    Returns
+    -------
+    dict[str, lock.Table]
+        Declaration records indexed by normalized distribution name.
+    """
+    result = {}
+    for value in lock.array(metadata):
+        record = lock.table(value)
+        key = lock.name(record.get("name"))
+        require(key not in result, "duplicate_metadata")
+        result[key] = record
+    return result
+
+
 def _bind_partition(
-    declared: object, edges: tuple[Edge, ...], nodes: dict[str, Node]
+    declared: object, edges: tuple[Edge, ...], nodes: dict[str, Node], metadata: object
 ) -> None:
     """Check one direct partition, e.g. the runtime dependency list."""
     by_name = {edge.name: edge for edge in edges}
     require(len(by_name) == len(edges), "duplicate_edge")
+    records = _records(metadata)
+    require(records.keys() == by_name.keys(), "metadata_names")
     for value in lock.array(declared):
         req = Requirement(lock.text(value))
         key = lock.name(req.name)
         require(key in by_name, "missing_direct")
         _bind_requirement(req, by_name.pop(key), nodes[key])
+        _bind_metadata(req, records[key], nodes[key])
     require(not by_name, "unexpected_direct")
 
 
@@ -97,7 +138,7 @@ def _inventory(
     tuple[Package, ...]
         The reachable package closure.
     """
-    nodes, root, partitions = lock.index_lock(document)
+    nodes, root, partitions, metadata = lock.index_lock(document)
     project = _root(manifest, root)
     constraint = lock.text(project.get("requires-python"))
     require(document.get("requires-python") == constraint, "python_mismatch")
@@ -105,9 +146,19 @@ def _inventory(
     declared = lock.table(manifest.get("dependency-groups", {}))
     require(declared.keys() == partitions.keys(), "group_mismatch")
     require("runtime" not in declared and groups <= declared.keys(), "unknown_group")
-    _bind_partition(project.get("dependencies", []), root.dependencies, nodes)
+    require(
+        metadata.keys() <= {"requires-dist", "requires-dev"}, "unsupported_metadata"
+    )
+    dev = lock.table(metadata.get("requires-dev", {}))
+    require(dev.keys() == partitions.keys(), "metadata_groups")
+    _bind_partition(
+        project.get("dependencies", []),
+        root.dependencies,
+        nodes,
+        metadata.get("requires-dist"),
+    )
     for group, edges in partitions.items():
-        _bind_partition(declared[group], edges, nodes)
+        _bind_partition(declared[group], edges, nodes, dev[group])
     roots = {
         "runtime": root.dependencies,
         **{key: partitions[key] for key in sorted(groups)},

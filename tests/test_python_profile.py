@@ -33,6 +33,8 @@ name = "app"
 version = "1.0"
 source = { editable = "." }
 dependencies = [{ name = "core" }]
+[package.metadata]
+requires-dist = [{ name = "core", specifier = ">=1" }]
 """
 _DEV = frozenset({"dev"})
 
@@ -76,6 +78,7 @@ def _record(name: str, edges: str = "") -> bytes:
 
 _LOCK = (
     _HEADER
+    + b'[package.metadata.requires-dev]\ndev=[{name="tool", extras=[ "db" ]}]\n'
     + b'[package.dev-dependencies]\ndev = [{ name = "tool", extra = ["db"] }]\n'
     + _record(
         "core",
@@ -244,7 +247,9 @@ def test_git_identity() -> None:
     url = b"https://example.com/org/core"
     manifest = _MANIFEST.replace(b"core>=1", b"core @ git+" + url + b"@" + revision)
     git = b'git = "' + url + b"?rev=" + revision + b"#" + revision + b'"'
-    lock = _LOCK.replace(_REGISTRY.encode(), git, 1)
+    lock = _LOCK.replace(_REGISTRY.encode(), git, 1).replace(
+        b'specifier = ">=1"', b'git = "' + url + b"?rev=" + revision + b'"'
+    )
     result = admit_python(manifest, lock, _environment())
     assert result.error is None, "Pinned Git rejected"
     assert result.packages[0].source.endswith("#" + revision.decode()), (
@@ -314,3 +319,11 @@ def test_incompatible_root(old: bytes, new: bytes) -> None:
     result = admit_python(_MANIFEST.replace(old, new), _LOCK, _environment(), _DEV)
     assert result.error, "Invalid input admitted"
     assert not result.packages, "Partial inventory published"
+
+
+def test_unselected_dev_metadata() -> None:
+    """All declared groups must agree even when selecting runtime alone."""
+    lock = _LOCK.replace(b'extras=[ "db" ]', b'extras=[ "db" ], specifier=">=1"')
+    result = admit_python(_MANIFEST, lock, _environment())
+    assert result.error == "metadata_bounds", "Unselected stale bounds ignored"
+    assert not result.packages, "Partial runtime closure escaped"

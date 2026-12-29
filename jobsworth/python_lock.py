@@ -245,19 +245,20 @@ def _check_edges(nodes: dict[str, Node], groups: Partition) -> None:
             require(edge.extras <= target.optional.keys(), "missing_extra")
 
 
-def index_lock(lock: Table) -> tuple[dict[str, Node], Node, Partition]:
+def index_lock(lock: Table) -> tuple[dict[str, Node], Node, Partition, Table]:
     """Index a single root, e.g. an editable project at the lock directory.
 
     Returns
     -------
-    tuple[dict[str, Node], Node, Partition]
-        Name index, root and declared development groups.
+    tuple[dict[str, Node], Node, Partition, Table]
+        Name index, root declared groups and direct metadata.
     """
     _generation(lock)
     packages = array(lock.get("package"))
     require(len(packages) <= _PACKAGE_LIMIT, "package_limit")
     nodes = {}
     roots = []
+    metadata = {}
     groups = {}
     for raw in packages:
         item = table(raw)
@@ -266,9 +267,10 @@ def index_lock(lock: Table) -> tuple[dict[str, Node], Node, Partition]:
         nodes[node.name] = node
         if node.source == ".":
             roots.append(node)
+            metadata = table(item.get("metadata"))
             groups = partitions(item.get("dev-dependencies", {}))
         else:
             require("dev-dependencies" not in item, "nested_groups")
     require(len(roots) == 1, "missing_or_multiple_roots")
     _check_edges(nodes, groups)
-    return nodes, roots[0], groups
+    return nodes, roots[0], groups, metadata

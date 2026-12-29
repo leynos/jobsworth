@@ -303,10 +303,10 @@ The application service `acquire_authority` takes an explicit
 `AuthorityRequest` and domain-owned source and cache ports. The selected source
 is an existing local Git object store. Remote fetching requires separate
 qualification. Live mode resolves its ref once before reading any cache. An
-unavailable live source raises an authority failure even when a cached snapshot
-exists. Pinned mode requires a full immutable commit and records that
-subsequent revocations have not been checked. Local-only mode accesses neither
-source nor cache.
+unavailable live source returns an incomplete selection with no snapshot, even
+when valid cached evidence exists. Pinned mode requires a full immutable commit
+and records that subsequent revocations have not been checked. Local-only mode
+accesses neither source nor cache.
 
 `ProofCache` construction only configures its path. `store` creates the private
 directory; `load` treats an absent directory as a cold miss. The directory is
@@ -326,8 +326,9 @@ at 32 MiB, decoded proof bytes at 16 MiB, each object at 1 MiB and the object
 count at 512. The policy snapshot retains its independent 8 MiB limit.
 
 The cache adapter uses Linux directory descriptors and `/proc/self/fd` for
-staging. Other platform support is unqualified. Corrupt cached evidence raises
-an explicit failure. It never silently changes authority mode.
+staging. Other platform support is unqualified. The cache port raises an
+explicit failure for corrupt evidence; `acquire_authority` converts expected
+failures to incomplete selections. It never silently changes authority mode.
 
 `AuthoritySelection.status` is `complete` or `incomplete`. Incomplete results
 carry no snapshot, a stable `diagnostic`, a document ordinal when available and

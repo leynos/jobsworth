@@ -1,10 +1,10 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
 Status is COMPLETE for the qualified local-transport implementation and review
-repairs. Remote transport and downstream integration remain unqualified. Branch
-is `roadmap-3.1.2`, based on composition task 3.2.2 at
-`5c663b5ac46f0684d6ce8ec531664c6e2ed75a48`. The tracked plan is
-`docs/execplans/roadmap-3.1.2.md`.
+repairs. Local policy integration witnesses are linked below. Remote transport,
+consumer migration and release remain unqualified. Branch is `roadmap-3.1.2`,
+based on composition task 3.2.2 at `5c663b5ac46f0684d6ce8ec531664c6e2ed75a48`.
+The tracked plan is `docs/execplans/roadmap-3.1.2.md`.
 
 ## Purpose and big picture
 
@@ -391,7 +391,7 @@ and consolidate redundant fixture documentation without removing assertions.
 
 The final review repair is qualified on composition predecessor
 `5c663b5ac46f0684d6ce8ec531664c6e2ed75a48`, without a rebase. Current
-accounting is 1750 net code lines, 92 net documentation lines, zero
+accounting is 1750 net code lines, 93 net documentation lines, zero
 configuration lines and twelve non-plan files. The approved ceilings are 1750,
 220, 100 and twelve respectively. Code includes fixture data and docstrings.
 Review formatting/documentation forecasts briefly reached 1758 lines before
@@ -440,9 +440,10 @@ initial harness used the worktree directory instead of `.git`; its failed
 receipt is preserved separately. Logs are
 `/tmp/cache-review-proof-git-oracle.out` and
 `/tmp/cache-review-proof-git-oracle-harness-path-failure.out`. This qualifies
-object framing and membership representation, not remote transport or native
-SHA-256 authority acquisition. The committed real-Git mode witness uses the
-normal local repository profile.
+object framing only. The later native-path witness below separately verifies
+commit-to-path membership. Neither claims remote transport or full native
+SHA-256 policy authority acquisition. The committed real-Git mode witness uses
+the normal local repository profile.
 
 Atomic replacement partitions failures before staging creation, during
 prepublication writing and at/after publication. Committed cases inject
@@ -462,9 +463,9 @@ active-grant revocation and movement during acquisition require dependent 3.2.3
 replay. Its `test_branch_movement_and_pin_have_distinct_policy_evidence` cases
 retain FIRST/SECOND at A, delete FIRST at B and compare live B with pinned A.
 Resolution-outage and object-outage witnesses use actual local Git adapters.
-They still require replay on this command/result API; their older receipts are
-not current acceptance. The roadmap checkbox remains lead-owned at the stack's
-acceptance boundary.
+The immutable dependent replay below now supplies current witnesses on this
+command/result API. Earlier prototype receipts remain historical. The roadmap
+checkbox remains lead-owned at the stack's acceptance boundary.
 
 ### Final receipts and limitations
 
@@ -514,5 +515,356 @@ The final joint-state predicate passes all 375 tests and CodeScene reports
 the final default-scope coverage remains 3668/3795 (96.65%). The packaged
 modules are byte-identical to the installed-wheel qualification; the manifest
 records only the test file changing after that qualification. Wheel, native Git
-and disposable fault receipts therefore remain applicable. Final test repair
-publication still requires its exact committed delta to be clear.
+and disposable fault receipts therefore remain applicable. The final test
+repair was published as `e712f4bdbfbdeac946b6677f1daa65ab00e7c17a`; its exact
+committed delta is clear and the remote readback matches.
+
+## Follow-up verification receipt (assessment 8190527603)
+
+The assessment confirms structured incomplete results, complete policy evidence
+at public cache boundaries and nonblocking FIFO admission. This follow-up
+changes documentation only. The developer guide now distinguishes cache-port
+exceptions from the application's incomplete result. Runtime/test source
+manifest remains
+`f07b4d41102d4f242c973d69dd9659415b61156d5451a015f4d9b9bbfa32f780`. The Git
+hash-object receipt above is explicitly limited to object identity; the
+native-path comparison below is the separate membership oracle.
+
+### Immutable dependent C1/C2 witnesses
+
+[PR #74](https://github.com/leynos/jobsworth/pull/74) published
+`260e6c8e61bcdee081acc26c2926ca48cab24569` directly against this cache's
+`e712f4bdbfbdeac946b6677f1daa65ab00e7c17a`. These are implemented and tested
+witnesses rather than an open design proposal. The owner reports 30 focused and
+405 full cases passing, all Make gates, line coverage 4162/4317 (96.41%) and
+exact hosted CI green. Branch instrumentation remains unverified. Context pack
+`pk_ow3rajey`, revision 20, and leased
+`e2e-draft/structured-receipts/manifest.json` retain the source/log identities.
+
+- [Both branch timings](https://github.com/leynos/jobsworth/blob/260e6c8e61bcdee081acc26c2926ca48cab24569/tests/test_policy_interactions.py#L51-L83)
+  exercise movement between requests and during acquisition through
+  `acquire_authority`. The
+  [during-read source wrapper](https://github.com/leynos/jobsworth/blob/260e6c8e61bcdee081acc26c2926ca48cab24569/tests/test_policy_interaction_support.py#L234-L264)
+  moves the branch to B before reading A's immutable objects.
+- [Active-grant revocation](https://github.com/leynos/jobsworth/blob/260e6c8e61bcdee081acc26c2926ca48cab24569/tests/test_policy_interactions.py#L90-L99)
+  removes FIRST while retaining SECOND at B; the explicit pin at A retains
+  both. These disposable fixtures create no consumer or production grant.
+- [Warm live outage](https://github.com/leynos/jobsworth/blob/260e6c8e61bcdee081acc26c2926ca48cab24569/tests/test_policy_interactions.py#L103-L126)
+  returns incomplete with no snapshot/commit while the explicit cached pin is
+  complete. The
+  [object outage](https://github.com/leynos/jobsworth/blob/260e6c8e61bcdee081acc26c2926ca48cab24569/tests/test_policy_interactions.py#L178-L198)
+  retains the resolved commit and index ordinal 0, without a usable snapshot.
+- [Malformed new ledger](https://github.com/leynos/jobsworth/blob/260e6c8e61bcdee081acc26c2926ca48cab24569/tests/test_policy_evidence_failures.py#L121-L136)
+  retains the new commit and document ordinal 1 despite a warm older cache.
+
+These receipts establish the local mode-level C1/C2 cases at the exact
+specified descendant. They do not imply remote transport, scanner coverage,
+consumer migration or whole-roadmap completion.
+
+### Sanitized C4 write/flush receipt
+
+Both disposable cases used an existing valid cached generation and an updated
+proof whose encoded bytes would differ. An in-memory `fdopen` proxy wrapped a
+real staging stream, injected `OSError` at the named operation, and delegated
+normal context-manager exit to the real stream. The exact postconditions were:
+
+```python
+cache_files.os.fdopen = wrapped_fdopen
+try:
+    try:
+        cache.store("authority", "index.toml", updated)
+    except OSError as error:
+        assert error.errno == errno.EIO
+        assert error.strerror == f"injected-{site}"
+    else:
+        raise AssertionError(f"{site} injection did not fail")
+finally:
+    cache_files.os.fdopen = original_fdopen
+assert entry.read_bytes() == old_bytes, "Original bytes changed"
+assert list(cache.root.iterdir()) == [entry], "Staging file survived"
+assert captured["stream"].closed, "Underlying file remains open"
+try:
+    os.fstat(captured["fd"])
+except OSError as error:
+    assert error.errno == errno.EBADF
+else:
+    raise AssertionError("Staging descriptor remains valid")
+```
+
+| Injected operation | Injected error observed | Previous bytes identical | Only original entry remains | Real stream closed | Descriptor check |
+| ------------------ | ----------------------- | ------------------------ | --------------------------- | ------------------ | ---------------- |
+| `write`            | yes                     | yes                      | yes                         | `True`             | `EBADF`          |
+| `flush`            | yes                     | yes                      | yes                         | `True`             | `EBADF`          |
+
+For each operation, the harness created a fresh temporary directory, stored
+`Source().proof` unpatched and retained the sole entry and its bytes. The
+updated proof kept the same commit and required policy objects plus one
+additional correctly hashed blob. The `fdopen` wrapper affected `wb` mode only,
+retained the real stream/descriptor and delegated normal entry/exit. Its
+selected method raised `OSError(errno.EIO, f"injected-{site}")`. The original
+wrapper was restored in `finally`. The two errno/string checks above express
+the original executed conjunction without strengthening its condition.
+
+The source diff digest before and after the disposable run matched
+`fcdf24e7dd88abcc5c33f139b1d350766c56e45617fd1415bcca4ff8ba9545e4`. The receipt
+deliberately claims these observed postconditions, not every possible
+filesystem failure. Complementary
+[committed failure cases](https://github.com/leynos/jobsworth/blob/e712f4bdbfbdeac946b6677f1daa65ab00e7c17a/tests/test_cache_rejections.py#L293)
+cover staging creation, file sync and replacement; the
+[post-replacement interruption case](https://github.com/leynos/jobsworth/blob/e712f4bdbfbdeac946b6677f1daa65ab00e7c17a/tests/test_cache_rejections.py#L233)
+proves the fully published generation remains readable and interruption is
+preserved. Raw bounded logs are retained in leased `cache-qualified-repair`;
+this sanitized table makes the essential receipt available in the repository.
+
+## Native Git commit-to-path witness
+
+This disposable witness used the installed wheel at source candidate
+`e712f4bdbfbdeac946b6677f1daa65ab00e7c17a`, Git 2.52.0 and CPython 3.14.7.
+Assertions were enabled (`sys.flags.optimize == 0`). It compared owned
+`GitProof.read_blob` with native `git cat-file blob COMMIT:PATH` and
+`git rev-parse --verify COMMIT:PATH`, not merely two object-hash commands. The
+fixture contains inert bytes rather than policy grants. No remote, scanner or
+production policy was used. Source/test manifest remained
+`f07b4d41102d4f242c973d69dd9659415b61156d5451a015f4d9b9bbfa32f780`.
+
+Fixture author and committer are `Fixture <fixture@example.invalid>`. Commit A
+uses `2026-01-01T00:00:00Z`; B uses `2026-01-02T00:00:00Z`. Paths and payloads
+are `one/same.toml` = `first tree\n`, `two/same.toml` = `second tree\n`, and
+`nested/deep.toml` = `deep tree\n`. B changes only the last payload to
+`changed deep tree\n`. The replacement negative uses `replacement\n`.
+
+### Native path results
+
+- sha1: A `30831b8de6b486d719e8e7545e67b8a073467222`; B
+  `939cd80bf786d3bfae404f902a72b72187ebc181`.
+- sha256: A `9ca7d1272fd3ce3652d8f682c0369922ed443f2a1d5078b5d0fa44afbd47978c`;
+  B `cc3c75d6da32cd1fc89a3177f748a5c90313d4f0f63a8f0fd6d790d687412bef`.
+
+| Git format | Canonical path at A | Native blob ID                                                     | Content SHA-256                                                    | Native/proof/fixture equality |
+| ---------- | ------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------------------- |
+| sha1       | `one/same.toml`     | `7cbe69fca1b9cecc0985ad25e66388b61ce4073b`                         | `d49250bf0384451f09fad670d8303801fcaf6b32b3d55ba4c546f339b457d500` | match                         |
+| sha1       | `two/same.toml`     | `25368ecec1428f7e7098a0ec0f3926a83c1c62af`                         | `eb411a29d40f4470e33a580b47b95c7c9b0335aa9cfd748e7b080933d3847d27` | match                         |
+| sha1       | `nested/deep.toml`  | `94be0898f1070e35f519d98477abd12d6fd0cd4b`                         | `4ee74f6fb256e6987d46b742e44496d1ae4c767432e43158b048a8b0a1dcb22d` | match                         |
+| sha256     | `one/same.toml`     | `369f1aadcdd1328b37eb69a2b085546c2759e22dacb69e41d50c55e9c1d58a4d` | `d49250bf0384451f09fad670d8303801fcaf6b32b3d55ba4c546f339b457d500` | match                         |
+| sha256     | `two/same.toml`     | `f025f9adcf50a6da0c37f53bdeb80862ea7c73e0b7e55ad13c9363cd44caa9fc` | `eb411a29d40f4470e33a580b47b95c7c9b0335aa9cfd748e7b080933d3847d27` | match                         |
+| sha256     | `nested/deep.toml`  | `ab430781c65d325ccb9b4c663de4062dee2ead88c8c8d66f5142aa92047053ef` | `4ee74f6fb256e6987d46b742e44496d1ae4c767432e43158b048a8b0a1dcb22d` | match                         |
+
+For both formats, the same basename in different directories has different blob
+IDs and bytes. Native Git and the proof reject `missing.toml`; the proof
+diagnostic is `missing-path`. Removing the required original blob and inserting
+a replacement with its recomputed native blob ID, while retaining A and its
+tree, yields `missing-object`. Native A:path remains the original bytes. After
+B, proof B matches native B:path, proof A still matches native A:path, and
+requesting B through proof A yields `pin-mismatch`. These checks passed for
+both formats. No symlink/submodule claim is made by this fixture.
+
+### Native path reproduction
+
+Install the qualified wheel in a fresh Python 3.14 environment. Run this code
+from outside the checkout with that environment's Python and no source-tree
+`PYTHONPATH`. Every Git call uses argv, a 15-second deadline and captured
+output. The fixture disables hooks/signing only in its disposable repositories
+and sets fixed fixture identities/dates. It does not change global Git
+settings. The full result JSON is retained as
+`cache-native-path-membership-final.json`. The earlier setup-recipe failure is
+preserved separately and is not acceptance evidence. Formatting this driver
+preserved its complete Python AST.
+
+```python
+import hashlib
+import json
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+
+for key in list(os.environ):
+    if key.startswith("GIT_CONFIG_") or key in {
+        "GH_TOKEN",
+        "GITHUB_TOKEN",
+        "BASH_ENV",
+        "GIT_SSH",
+        "GIT_SSH_COMMAND",
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+    }:
+        os.environ.pop(key)
+lody = str(Path.home() / ".lody")
+os.environ["PATH"] = os.pathsep.join(
+    part
+    for part in os.environ.get("PATH", "").split(os.pathsep)
+    if part != lody and not part.startswith(lody + os.sep)
+)
+os.environ["GIT_SSH_COMMAND"] = "/usr/bin/ssh"
+os.environ.update(
+    GIT_AUTHOR_NAME="Fixture",
+    GIT_AUTHOR_EMAIL="fixture@example.invalid",
+    GIT_COMMITTER_NAME="Fixture",
+    GIT_COMMITTER_EMAIL="fixture@example.invalid",
+    GIT_AUTHOR_DATE="2026-01-01T00:00:00Z",
+    GIT_COMMITTER_DATE="2026-01-01T00:00:00Z",
+)
+
+import jobsworth
+from jobsworth.git_authority import LocalGitAuthority
+from jobsworth.policy_cache import GitProof, ProofError, collect_proof
+
+assert "site-packages" in Path(jobsworth.__file__).parts
+FIXTURES = {
+    "one/same.toml": b"first tree\n",
+    "two/same.toml": b"second tree\n",
+    "nested/deep.toml": b"deep tree\n",
+}
+
+
+def git(repo, *args, data=None, check=True):
+    argv = [
+        "/usr/bin/git",
+        "-c",
+        "core.hooksPath=/dev/null",
+        "-c",
+        "commit.gpgSign=false",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        str(repo),
+        *args,
+    ]
+    return subprocess.run(
+        argv, input=data, capture_output=True, timeout=15, check=check
+    )
+
+
+results = []
+for algorithm in ("sha1", "sha256"):
+    with tempfile.TemporaryDirectory(prefix="jobsworth-membership-") as directory:
+        repo = Path(directory)
+        git(repo, "init", "-q", "-b", "main", "--object-format=" + algorithm)
+        for path, data in FIXTURES.items():
+            target = repo / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        git(repo, "add", "--", ".")
+        git(repo, "commit", "-qm", "Fixture A")
+        commit_a = git(repo, "rev-parse", "--verify", "HEAD").stdout.decode().strip()
+        proof_a = collect_proof(
+            LocalGitAuthority(repo / ".git"), commit_a, tuple(FIXTURES)
+        )
+        rows = []
+        for path, expected in FIXTURES.items():
+            native = git(repo, "cat-file", "blob", commit_a + ":" + path).stdout
+            actual = proof_a.read_blob(commit_a, path, 1048576)
+            assert actual == native == expected
+            oid = (
+                git(repo, "rev-parse", "--verify", commit_a + ":" + path)
+                .stdout.decode()
+                .strip()
+            )
+            rows.append({
+                "path": path,
+                "blob": oid,
+                "sha256": hashlib.sha256(actual).hexdigest(),
+                "outcome": "native=proof=fixture",
+            })
+        assert (
+            rows[0]["blob"] != rows[1]["blob"]
+            and rows[0]["sha256"] != rows[1]["sha256"]
+        )
+        assert (
+            git(
+                repo, "cat-file", "blob", commit_a + ":missing.toml", check=False
+            ).returncode
+            != 0
+        )
+        try:
+            proof_a.read_blob(commit_a, "missing.toml", 1048576)
+        except ProofError as error:
+            missing = str(error)
+        else:
+            raise AssertionError("missing path admitted")
+        replacement = b"replacement\n"
+        replacement_oid = (
+            git(repo, "hash-object", "-t", "blob", "--stdin", data=replacement)
+            .stdout.decode()
+            .strip()
+        )
+        changed_objects = dict(proof_a.objects)
+        del changed_objects[rows[0]["blob"]]
+        changed_objects[replacement_oid] = ("blob", replacement)
+        changed_proof = GitProof(commit_a, changed_objects)
+        try:
+            changed_proof.read_blob(commit_a, rows[0]["path"], 1048576)
+        except ProofError as error:
+            replacement_rejection = str(error)
+        else:
+            raise AssertionError("replacement inherited old tree membership")
+        assert (
+            git(repo, "cat-file", "blob", commit_a + ":" + rows[0]["path"]).stdout
+            == FIXTURES[rows[0]["path"]]
+        )
+        changed_path = "nested/deep.toml"
+        updated = b"changed deep tree\n"
+        (repo / changed_path).write_bytes(updated)
+        os.environ.update(
+            GIT_AUTHOR_DATE="2026-01-02T00:00:00Z",
+            GIT_COMMITTER_DATE="2026-01-02T00:00:00Z",
+        )
+        git(repo, "add", "--", changed_path)
+        git(repo, "commit", "-qm", "Fixture B")
+        commit_b = git(repo, "rev-parse", "--verify", "HEAD").stdout.decode().strip()
+        proof_b = collect_proof(
+            LocalGitAuthority(repo / ".git"), commit_b, tuple(FIXTURES)
+        )
+        assert (
+            proof_b.read_blob(commit_b, changed_path, 1048576)
+            == git(repo, "cat-file", "blob", commit_b + ":" + changed_path).stdout
+            == updated
+        )
+        assert (
+            proof_a.read_blob(commit_a, changed_path, 1048576)
+            == git(repo, "cat-file", "blob", commit_a + ":" + changed_path).stdout
+            == FIXTURES[changed_path]
+        )
+        try:
+            proof_a.read_blob(commit_b, changed_path, 1048576)
+        except ProofError as error:
+            pin_rejection = str(error)
+        else:
+            raise AssertionError("A proof accepted B pin")
+        results.append({
+            "format": algorithm,
+            "A": commit_a,
+            "B": commit_b,
+            "paths": rows,
+            "missing": missing,
+            "replacement": replacement_rejection,
+            "wrong_pin": pin_rejection,
+            "old_A_retained": True,
+            "new_B_matches": True,
+        })
+        os.environ.update(
+            GIT_AUTHOR_DATE="2026-01-01T00:00:00Z",
+            GIT_COMMITTER_DATE="2026-01-01T00:00:00Z",
+        )
+print(
+    json.dumps(
+        {
+            "git": subprocess
+            .run(
+                ["/usr/bin/git", "--version"],
+                capture_output=True,
+                timeout=15,
+                check=True,
+            )
+            .stdout.decode()
+            .strip(),
+            "fixture_payloads": {
+                path: data.decode() for path, data in FIXTURES.items()
+            },
+            "results": results,
+        },
+        indent=2,
+    )
+)
+```

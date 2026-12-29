@@ -160,3 +160,51 @@ def test_file_subject() -> None:
     assert decision.assessments[0].reasons == ("subject_mismatch",), (
         "File identity stays separate"
     )
+
+
+def test_unknown_local_repository_and_unmatched_target() -> None:
+    """An unrelated target cannot hide missing local authority evidence."""
+    scope = policy.Scope("local", ("nested",), ("cargo-locked-v1",))
+    grant = dataclasses.replace(GRANT, scope=scope)
+    local = fixtures.make_ledger((grant,), namespace="local", is_local=True)
+    inputs = dataclasses.replace(POLICY, local=(local,), local_repository=None)
+    decision = evaluation.evaluate_package(FACTS, inputs, NOW)
+    central, rejected = decision.assessments
+    assert central.is_match, "Independent central grant matches"
+    assert decision.is_accepted, "A complete central grant still authorizes"
+    assert rejected.entry.scope.reasons == (
+        "repository:unknown",
+        "target:unmatched",
+    ), "Preserve the independent dimension failures"
+    assert rejected.reasons == ("scope_unmatched",), "Known mismatch takes priority"
+    assert not decision.is_complete, "A missing repository remains a coverage gap"
+    assert decision.evidence_gaps == ("scope_unknown",), "Record the authority gap"
+
+
+@pytest.mark.parametrize(
+    ("groups", "repository_reason", "gaps"),
+    [
+        ((), "repository:unknown", ("scope_unknown",)),
+        ((("products", ("github.com/example/other",)),), "repository:unmatched", ()),
+    ],
+)
+def test_group_scope_with_known_target_mismatch(
+    groups: tuple[tuple[str, tuple[str, ...]], ...],
+    repository_reason: str,
+    gaps: tuple[str, ...],
+) -> None:
+    """Only absent membership facts leave a gap alongside a known mismatch."""
+    scope = policy.Scope("group", ("nested",), groups=("products",))
+    group = dataclasses.replace(GRANT, scope=scope)
+    ledger = fixtures.make_ledger((group,), namespace="other")
+    inputs = dataclasses.replace(POLICY, central=(CENTRAL, ledger), groups=groups)
+    decision = evaluation.evaluate_package(FACTS, inputs, NOW)
+    assert decision.is_accepted, "Independent central grant remains eligible"
+    rejected = decision.assessments[1]
+    assert not rejected.is_match, "Wrong target always excludes this grant"
+    assert rejected.entry.scope.reasons == (
+        repository_reason,
+        "target:unmatched",
+    ), "Keep the exact scope trace"
+    assert decision.evidence_gaps == gaps, "Missing group differs from known exclusion"
+    assert decision.is_complete == (not gaps), "Only known evidence is complete"

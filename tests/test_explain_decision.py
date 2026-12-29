@@ -10,6 +10,8 @@ from pytest_bdd import given, scenario, then, when
 from jobsworth.explanation import encode_decision, explain_record
 from jobsworth.explanation_json import EvidenceError, digest, occurrence_id
 from jobsworth.package_evaluation import evaluate_package
+from jobsworth.policy import Scope
+from tests.composition_support import make_ledger
 from tests.package_examples import CENTRAL, FACTS, GRANT, NOW, POLICY
 
 REPORT = b'{"events":[{"item":"confidential"}]}'
@@ -119,3 +121,21 @@ def test_record_at_expiry() -> None:
     output = json.loads(raw)
     assert output["accepted"] is False, "Expiry boundary accepted"
     assert "expired" in output["grants"][0]["reasons"], "Expiry reason lost"
+
+
+def test_mixed_scope_details() -> None:
+    """Trace unknown authority separately from an excluded target."""
+    local_scope = Scope("local", ("nested",), ("cargo-locked-v1",))
+    grant = dataclasses.replace(GRANT, scope=local_scope)
+    local = make_ledger((grant,), namespace="local", is_local=True)
+    inputs = dataclasses.replace(POLICY, local=(local,), local_repository=None)
+    sidecar = encode_decision(evaluate_package(OCCURRENCE, inputs, NOW))
+    output = json.loads(explain_record(IDENTIFIER, sidecar, REPORT))
+    assert output["accepted"], "Central match lost"
+    assert not output["complete"], "Unknown authority was hidden"
+    assert output["evidence_gaps"] == ["scope_unknown"], "Wrong coverage gap"
+    rejected = output["grants"][1]
+    assert rejected["reasons"] == ["scope_unmatched"], "Wrong scope status"
+    assert rejected["scope_reasons"] == ["repository:unknown", "target:unmatched"], (
+        "Scope dimensions lost"
+    )

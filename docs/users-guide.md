@@ -294,10 +294,10 @@ jobsworth explain "$OCCURRENCE" --sidecar decision.json --report original.json
 
 The version-one JSON output identifies the occurrence, original report digest,
 JSON pointer, UTC evaluation instant and outstanding evidence gaps. Each grant
-has its qualified ID, owner, expiry, removal criteria and reasons. An empty
-reasons array means a match. A match sets `accepted` even if an unrelated grant
-was rejected. `complete` describes recorded package facts. It cannot establish
-coverage of the entire audit.
+has its qualified ID, owner, expiry, removal criteria, scope dimensions and
+reasons. An empty reasons array means a match. A match sets `accepted` even if
+an unrelated grant was rejected. `complete` describes recorded package facts.
+It cannot establish coverage of the entire audit.
 
 Exit zero means the historical explanation was rendered. A verified rejection
 also returns zero. Missing, inconsistent or unreadable evidence returns two with

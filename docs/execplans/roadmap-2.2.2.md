@@ -244,3 +244,24 @@ original confidential value appeared.
 
 The command is qualified for private recorded package decisions. Full audit
 production, hosting and consumer adoption remain outstanding.
+
+Revision 7 integrates the evaluator's mixed scope change at e75b6e8. Preserve
+the known target mismatch and unknown local authority in `scope_reasons`,
+separately from the grant-level rejection and historical evidence gap. The real
+mixed-scope test first failed on the missing key. It now passes with all nine
+decision tests. Snapshot review confirmed only the new scope arrays changed.
+Repeat full qualification for this candidate.
+
+Revision 8 supersedes the earlier candidate measurements. Integrated e75b6e8
+with both guide sections preserved. All Make gates passed including 543 tests.
+SlipCover measured 5,195 of 5,398 lines (96.24%) with the same branch hook
+warning. All eight Python files scored 10.00. The staged delta was clear. The
+final change totals 825 net code lines including feature and snapshot across 15
+non-plan files.
+
+The rebuilt wheel SHA-256 is
+`fa61006446782cfe02433d3452a1bd909ed468f46ace9e3e2f8ef907be187dbd`. A new
+hash-checked environment matched the source, wheel and installed modules.
+Repeated all previous CLI checks. The extra mixed-scope case returned zero with
+an accepted but incomplete historical decision and both independent scope
+reasons intact.

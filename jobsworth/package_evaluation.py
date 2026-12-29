@@ -209,7 +209,12 @@ def evaluate_package(
         )
         for entry in composed.entries
     )
-    if any(entry.scope.status == "unknown" for entry in composed.entries):
+    # A known mismatch decides scope but does not restore missing evidence.
+    if any(
+        reason.endswith(":unknown")
+        for entry in composed.entries
+        for reason in entry.scope.reasons
+    ):
         gaps += ("scope_unknown",)
     return PackageDecision(
         occurrence, instant, assessments, gaps, composed.unmatched_withdrawals

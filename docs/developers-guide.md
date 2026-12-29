@@ -402,6 +402,11 @@ has is_accepted true and is_complete false. Neither flag implies complete audit
 coverage. The caller must separately verify report membership, digest and
 provenance, the authority selection and every required capability.
 
+A known target mismatch can coexist with unknown repository authority. The
+combined scope status excludes the grant, while the independent scope_unknown
+gap keeps decision completeness false. Known exclusions alone leave no evidence
+gap.
+
 ## Record package decisions
 
 Use `jobsworth.explanation.encode_decision(decision)` to project one
@@ -413,11 +418,12 @@ filesystem path is part of the interchange format.
 The closed schema contains `schema_version` (integer 1), `occurrence`,
 `report_digest`, `pointer`, `evaluated_at`, `evidence_gaps`,
 `unmatched_withdrawals` and `grants`. Each sorted grant has `qualified_id`,
-`owner`, `expires_at`, `removal_criteria` and `reasons`. The two derived fields
-`accepted` and `complete` appear only in the rendered explanation. The reader
-rejects duplicate keys, invalid Unicode, non-finite numbers and ambiguous array
-indices. A JSON null at the recorded location is distinct from a missing
-member. Protect parent directories as well as file contents.
+`owner`, `expires_at`, `removal_criteria`, `scope_reasons` and `reasons`. The
+two derived fields `accepted` and `complete` appear only in the rendered
+explanation. The reader rejects duplicate keys, invalid Unicode, non-finite
+numbers and ambiguous array indices. A JSON null at the recorded location is
+distinct from a missing member. Protect parent directories as well as file
+contents.
 
 The syrupy development dependency records one focused grant projection. Pair
 snapshot updates with the semantic assertions in the behaviour test.

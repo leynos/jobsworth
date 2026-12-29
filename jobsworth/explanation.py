@@ -33,6 +33,7 @@ _GRANT = frozenset({
     "expires_at",
     "removal_criteria",
     "reasons",
+    "scope_reasons",
 })
 
 
@@ -51,6 +52,7 @@ def _project(item: GrantAssessment) -> dict[str, object]:
         "expires_at": grant.expires_at,
         "removal_criteria": grant.removal_criteria,
         "reasons": item.reasons,
+        "scope_reasons": item.entry.scope.reasons,
     }
 
 
@@ -147,6 +149,7 @@ def _accepted(value: object) -> bool:
         _text(entry["removal_criteria"])
         expiry = dt.datetime.fromisoformat(_text(entry["expires_at"]))
         require(condition=expiry.tzinfo is not None)
+        _strings(entry["scope_reasons"])
         matches.append(not _strings(entry["reasons"]))
     require(condition=identifiers == sorted(set(identifiers)))
     return any(matches)

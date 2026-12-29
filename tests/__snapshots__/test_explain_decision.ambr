@@ -8,6 +8,8 @@
       'reasons': list([
       ]),
       'removal_criteria': 'Remove on fix',
+      'scope_reasons': list([
+      ]),
     }),
     dict({
       'expires_at': '2026-12-02T00:00:00Z',
@@ -17,6 +19,8 @@
         'draft',
       ]),
       'removal_criteria': 'Remove on fix',
+      'scope_reasons': list([
+      ]),
     }),
   ])
 # ---

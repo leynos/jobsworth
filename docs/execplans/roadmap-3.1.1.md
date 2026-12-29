@@ -422,3 +422,45 @@ re-encoding is bounded by 8 KiB, and incoming chunks by the pinned 64 KiB read
 size (plus decoder tail). This independent receipt supplements the 214-test
 suite and source-based routing inspection; it does not claim an older Git
 binary or formal proof.
+
+Revision note, 2026-12-29. Hosted CodeScene check 162517504556 reports
+GitCommands.run complexity. Exact local delta 1202f407..830c1dd, including
+tests, reproduces cc 9 and score 9.68. Prior green summaries incorrectly
+treated execution success as absence of warnings; those summaries do not clear
+this finding. Output routing is now a cohesive configuration helper, separate
+from process lifecycle and failure normalization. No guard, assertion or
+timeout is removed. Corrected example docstring formatting preserves the
+1199/1200 code ceiling. No rebase is needed for this repair, and descendants
+remain scoped.
+
+Revision note, 2026-12-29. Configuration extraction alone left cc 9 unchanged
+and was removed. The bounded collector now latches one failure classification,
+so process lifecycle propagates that classification without re-evaluating
+overflow. This replaces the old boolean plus repeated diagnostic selection,
+retaining bounded capture, drain/drop, timeout and interruption semantics. All
+47 focused tests, Ruff and type checking pass. Current source is 1191/1200 code
+lines. Full CodeScene warnings and complete gates must be clear before
+publication; exit status alone is not evidence of code-health clearance.
+
+Revision note, 2026-12-29. The final cohesive repair moves completion
+validation into the bounded collector and leaves subprocess lifecycle and
+exception normalization in GitCommands.run. This working source was verified
+directly through CodeScene stdin and scores 10.00 without warnings. Earlier
+configuration/classification alternatives did not clear the threshold and were
+discarded. The exception guard uses OSError, which also catches builtin
+TimeoutError and pinned Cuprum TimeoutExpired (verified subclass
+relationships); the 15-second deadline and interruption propagation remain
+unchanged. Examples were clarified while removing duplicate blank lines. Exact
+code remains 1198 against the 1200 ceiling. Fresh full gates and exact
+post-commit delta remain required before publication.
+
+Revision note, 2026-12-29. Hosted CodeScene remediation now has actual
+clearance: every owned Python file scores 10.00, and staged delta explicitly
+reports the old complex method as fixed (9.68 to 10.00). All seven Make gates
+pass with 214 tests. SlipCover is 96.27% above 96.04%, with the known branch
+warning retained. Fresh wheel SHA-256 is
+`9763845e6bd77c6603d3e8ea941f3c6cbe2a1e126500229a653bbc0c6806b99f`; its
+installed collector rejects overflow at receipt validation. Exact code remains
+1198/1200. Logs are `/tmp/authority-finalcandidate-*.out` and
+`/tmp/jobsworth-authority-coverage-finalcandidate.xml`. The exact committed
+base/head delta will be checked before pushing, without rebasing descendants.

@@ -25,8 +25,6 @@ from jobsworth.authority_types import AuthorityError
 GIT = Program("/usr/bin/git")
 METADATA_LIMIT = 8192
 CATALOGUE = ProgramCatalogue.from_programs(GIT, name="authority-objects")
-
-
 GIT_ENVIRONMENT = {
     "PATH": "/usr/bin:/bin",
     "GIT_CONFIG_NOSYSTEM": "1",
@@ -54,6 +52,18 @@ class MetadataSink(io.StringIO):
         size = len(self.getvalue().encode()) + len(text.encode())
         self.is_exceeded = self.is_exceeded or size > METADATA_LIMIT
         return len(text) if self.is_exceeded else super().write(text)
+
+    def validate_completion(self, *, is_successful: bool) -> None:
+        """Reject incomplete output before publishing a command receipt.
+
+        Raises
+        ------
+        AuthorityError
+        """
+        if self.is_exceeded:
+            raise AuthorityError("metadata-limit")
+        if not is_successful:
+            raise AuthorityError("git-object-unavailable")
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -103,11 +113,8 @@ class GitCommands:
                 )
         except UnicodeDecodeError:
             raise AuthorityError("invalid-git-metadata") from None
-        except OSError, TimeoutError:
+        except OSError:
             code = "metadata-limit" if sink.is_exceeded else "git-execution-failed"
             raise AuthorityError(code) from None
-        if sink.is_exceeded:
-            raise AuthorityError("metadata-limit")
-        if not result.ok:
-            raise AuthorityError("git-object-unavailable")
+        sink.validate_completion(is_successful=result.ok)
         return sink.getvalue()

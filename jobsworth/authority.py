@@ -73,9 +73,7 @@ def acquire_snapshot(
 ) -> AuthoritySnapshot:
     """Acquire all policy bytes at one commit or raise without publication.
 
-        ``acquire_snapshot(source, "main", "index.toml")`` validates the index and
-        every referenced central ledger before producing a snapshot.
-
+    ``acquire_snapshot(source, "main", "index.toml")`` validates all ledgers.
 
     Returns
     -------

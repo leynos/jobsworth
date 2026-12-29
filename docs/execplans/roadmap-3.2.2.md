@@ -1,0 +1,154 @@
+# Compose local and central grants deterministically (3.2.2)
+
+Status IN PROGRESS under standing owner execution authorization. Branch is
+roadmap-3.2.2, based on the scope implementation roadmap-3.2.1.
+
+## Purpose and context
+
+Callers can combine independently validated policy grants, retaining every
+qualified identifier and a deterministic reason when a named withdrawal or
+central guardrail prevents use. An overlapping grant remains independently
+visible. This pure composition stage does not establish occurrence eligibility.
+The parent task is roadmap step 3.2, deterministic merge, under the central
+policy composition goal. Scope implementation is still in progress. The new
+schema exposes immutable Ledger and Grant types in jobsworth/policy.py.
+Composition consumes these existing types, retaining each full Grant in its
+result, and calls the scope matcher with the caller-supplied context. No
+comparable completed composition plan exists. Initial predecessor checkpoint is
+42041fc, with final replay required before milestone acceptance.
+
+## Conformance basis
+
+Use design revision 0.3 section 5, ToR G1-G3 and ADR 0001 at baseline 560fa553.
+Task 3.2.2 depends on 3.2.1. Scanner-dependent acceptance remains pending in
+earlier tasks and does not become complete through this change.
+
+## Constraints
+
+Keep domain logic free of I/O, clocks, TOML and scanner dependencies. Require
+validated immutable inputs. Reject duplicate namespace-qualified IDs before
+publishing any result. Sort output by qualified identity. A local withdrawal
+affects its exact named central grant only. Preserve every overlap. An absent
+central grant cannot imply a subject ban. Guardrails are explicit input values,
+never adopted defaults. Do not create real consumer grants or adopt proposed
+30/90-day limits. Preserve unknown scope evidence as non-authorizing. Keep code
+files below 400 lines. No scanner execution belongs to this task.
+
+## Tolerances (exception triggers)
+
+Compare against the frozen 3.2.1 implementation. Allow 1,200 net code lines in
+eight code files, 180 net documentation lines in four files, and zero
+configuration lines. Classify source and tests as code, prose as documentation.
+ExecPlans are excluded. Use git diff --numstat PREDECESSOR and account for each
+category separately. Current survey finds no implemented composition API in the
+known scaffold. The code allowance includes NumPy docstrings, negative
+controls, independent oracles, CodeScene decomposition and lint fixes. Exact
+caller and historical budget survey must be completed after predecessor
+publication. Escalate before exceeding a limit.
+
+## Risks
+
+Scope and schema APIs are still moving. Freeze and integrate the predecessor
+before final gates. Treat composition as one necessary stage, with final
+lifecycle and exact occurrence evaluation elsewhere. Withdrawal references to
+absent central grants remain visible as unmatched withdrawals and affect no
+grant. Malformed names are invalid input. Repeated withdrawal names deduplicate
+as a set. Every grant remains visible, including withdrawn and disabled local
+records. The result labels availability for later evaluation and never labels
+full eligibility.
+
+## Milestones
+
+M1 commits the reviewed plan after documentation gates and pushes a checkpoint.
+M2 introduces failing unit, BDD and property tests before production code,
+implements pure composition, updates guides and proves deterministic results.
+Final gates run against the integrated immediate predecessor. Recovery uses a
+corrective commit, retaining recovery evidence before any replay. No deployed
+format or compatibility shim is needed.
+
+## Verification plan
+
+Invariant C1 requires the same qualified grants and dispositions for every
+permutation of input ledgers and withdrawals. C2 requires a named withdrawal to
+disable exactly its named central grant. C3 preserves independent overlapping
+grants. C4 requires a disabled local-exception guardrail to prevent every local
+grant from contributing. C5 requires atomic rejection on duplicate IDs. The
+representation relation maps already validated records to immutable composition
+entries without altering identity, ownership, expiry or selectors. The proof
+sketch is membership by qualified identity followed by an independent per-entry
+predicate and a total sort. No predicate inspects adjacent entries, so
+reordering cannot change a disposition. Duplicate rejection precedes output.
+
+Use named examples for overlaps, central deletion, disabled local grants,
+unknown withdrawal references and duplicate IDs. Use Hypothesis permutations
+and independently computed sets to test C1-C5. Exhibit at least two overlapping
+central grants plus an unrelated local grant, then withdraw just one. Change
+one qualified ID and observe the other disposition. Demonstrate a generated
+nonempty admitted case and a rejected seeded mutation. Compare identity-keyed
+disposition sets with an independently computed set oracle across grant and
+withdrawal permutations. Same bare IDs in different namespaces must remain
+distinct. An unknown namespace near-match cannot withdraw a grant in another
+namespace. Explicit optional lifetime caps use fixed aware review and expiry
+timestamps and exact timedelta comparisons. A cap applies to central grants or
+local grants according to its named field. Equal duration meets the cap, and
+one microsecond beyond fails it. None means no configured ceiling. The local
+permission is an explicit boolean, with false disabling only local grants.
+Wrong types and nonpositive caps fail input validation. These mechanics do not
+ratify the proposed policy values. Do not invent a clock abstraction. CPython
+immutable tuple and dataclass semantics are runtime assumptions. No formal
+proof is claimed.
+
+Proposed tests/features/policy_composition.feature contains the scenario.
+
+```gherkin
+Feature: Compose reviewed policy grants
+  Scenario: Withdraw one overlapping grant
+    Given two central grants for the same subject
+    When local policy withdraws one qualified grant
+    Then the other grant remains available for later evaluation
+```
+
+Run focused pytest before production changes to observe the expected missing
+module or failing behavior, then rerun after implementation. A scrutineer runs
+make fmt, make check-fmt, make lint, make typecheck, make test, make audit,
+make markdownlint and make nixie sequentially. Preserve logs in /tmp and
+durable receipts in the leased marathon evidence directory. Run CodeScene
+focused and candidate delta checks. Every claimed gate must pass for the final
+candidate.
+
+## Progress
+
+- [x] 2026-12-29 selected task and parent requirements reconciled.
+- [ ] Expert review and predecessor API reconciliation.
+- [ ] M1 plan checkpoint gated and pushed.
+- [ ] M2 red evidence, implementation, independent verification and publication.
+
+## Surprises & discoveries
+
+The scope checkpoint and implementation are not yet published. Plan API and
+final acceptance are deliberately unresolved until their exact evidence exists.
+
+## Decision log
+
+The owner authorizes implementation and stacked publication without waiting for
+formal predecessor review. Use synthetic immutable policy facts only. No design
+or accepted ADR changes are proposed.
+
+## Outcomes & retrospective
+
+Planning is underway. No implementation outcome is claimed.
+
+Revision note, 2026-12-29. Initial plan records the additive composition
+contract and validation strategy while predecessor interfaces are pending.
+
+Revision note, 2026-12-29. Both expert reviews clarified unmatched withdrawals,
+namespace near-matches, all-or-nothing duplicate rejection, explicit optional
+lifetime ceilings and local permission. Local-disabled grants and withdrawn
+records remain visible. No policy lifetime values are adopted.
+
+Revision note, 2026-12-29. Scope checkpoint 42041fc is the initial base. Schema
+Grant and Ledger concepts provide existing immutable payloads, avoiding
+duplicate grant models. compose_policy accepts tuples of central and local
+Ledger values, ScopeContext, central group facts and explicit Guardrails.
+CompositionEntry retains its full grant, qualified ID, origin, scope result and
+all disabling reasons. It does not evaluate current time or lifecycle.

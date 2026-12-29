@@ -1,4 +1,9 @@
-"""Read immutable objects from an explicitly supplied local Git store."""
+"""Implement the AuthorityObjects port against an existing local Git store.
+
+LocalGitAuthority delegates subprocess collection to GitCommands and bounds
+immutable object reads with OBJECT_LIMIT. It supplies evidence for the public
+authority transaction without fetching remote objects.
+"""
 
 import dataclasses
 import re
@@ -37,8 +42,7 @@ class LocalGitAuthority:
 
         Returns
         -------
-        object
-            The validated result described above.
+        str
 
         Raises
         ------
@@ -69,8 +73,7 @@ class LocalGitAuthority:
 
         Returns
         -------
-        object
-            The validated result described above.
+        bytes
 
         Raises
         ------

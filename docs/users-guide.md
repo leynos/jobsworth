@@ -291,3 +291,50 @@ A root may declare only development or only runtime dependencies. The other
 class then has no direct roots. A root without either class is rejected.
 Membership records declared reachability across all platforms. It cannot
 establish applicability to a selected operating system or processor.
+
+Flat manifest resolutions must agree with lock overrides. Declaring both
+resolutions and overrides in the manifest is unsupported. Root optional peers
+may be absent only when both documents agree on optionality. A present peer
+still participates in runtime classification. Invalid DNS registry hosts retain
+the unknown-registry gap. For each missing required dependency, inspect
+`result.missing_edges` for the owning slot and dependency name. The empty owner
+denotes the root workspace.
+
+## Compare a local file inventory
+
+On Linux, point `jobsworth discover` at a stable project tree and a trusted
+version-one configuration file. A clean checkout avoids build artefacts and
+unrelated dependency files. Relative inputs in the configuration start at the
+project root, including the target directory itself.
+
+```sh
+jobsworth discover ./project --config ./accepted.toml
+```
+
+The command returns private JSON with `schema_version`, sorted `observed` paths,
+`diagnostics` and `coverage` set to `unverified`. Exit zero means file
+agreement only. No package or configuration check has run. Exit two indicates
+incomplete inventory. Inspect each diagnostic before updating the trusted
+configuration. Exit three indicates invalid configuration or request. Invalid
+options report `invalid_request` on standard error.
+
+- A `missing` path was declared but absent. An `unexpected` path has no owner.
+  A `duplicate` has multiple claims. A `missing_pair` identifies an omitted
+  mandatory input, even if it is also absent from disk. A `duplicate_target`
+  means that the same root and profile occur twice.
+- At each project root, `cargo-locked-v1` expects Cargo.toml and Cargo.lock,
+  `uv-locked-v1` expects pyproject.toml and uv.lock, and `go-mod-v1` expects
+  go.mod with optional go.sum. The profiles `npm-locked-v1`, `pnpm-locked-v1`
+  and `bun-locked-v1` expect package.json and respectively package-lock.json,
+  pnpm-lock.yaml or bun.lock.
+- `terraform-v1` covers direct .tf and .tf.json filenames. Use
+  `github-actions-v1` at .github/workflows for direct .yml and .yaml files.
+  Other YAML files, binary Bun locks, workspace markers and nested project
+  roots of the same family need separate ownership or profile evidence.
+- The command reports regular candidate names without opening their contents.
+  It cannot verify lock generation, actual workspace membership, file
+  readability or rule execution. Other ordinary files are ignored. Unsupported
+  filenames outside this vocabulary cannot be inferred.
+- Symlinks, special files, inaccessible directories, unsafe names and limits
+  make the inventory incomplete. Only the root .git metadata is excluded. Keep
+  paths private. This command makes no atomic snapshot guarantee.

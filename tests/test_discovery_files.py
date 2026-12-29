@@ -1,0 +1,168 @@
+"""Filesystem boundary and command integration tests."""
+
+import json
+import os
+import pathlib
+
+import pytest
+import pytest_bdd as bdd
+
+from jobsworth import discover_command as cli
+from jobsworth import discovery as d
+from jobsworth import discovery_files as fs
+
+CONFIG = b"""schema_version=1
+repository="github.com/example/project"
+local_exceptions="local.toml"
+[authority]
+mode="local-only"
+[[targets]]
+id="root"
+path="."
+inputs=["Cargo.toml","Cargo.lock"]
+profile="cargo-locked-v1"
+required_capabilities=["dependency-vulnerabilities"]
+"""
+
+bdd.scenarios("features/discovery.feature")
+
+
+@bdd.given("a declared Cargo project")
+def project(tmp_path: pathlib.Path) -> None:
+    """Make an accepted file pair."""
+    (tmp_path / "jobsworth.toml").write_bytes(CONFIG)
+    (tmp_path / "Cargo.toml").touch()
+    (tmp_path / "Cargo.lock").touch()
+
+
+@bdd.when("an unclaimed lock appears")
+def extra(tmp_path: pathlib.Path) -> None:
+    """Add an unclaimed input."""
+    (tmp_path / "uv.lock").touch()
+
+
+@bdd.then("inventory is incomplete and coverage is unverified")
+def incomplete(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Validate the command status and exact discrepancy."""
+    with pytest.raises(SystemExit) as exc:
+        cli.discover(str(tmp_path), config=str(tmp_path / "jobsworth.toml"))
+    assert exc.value.code == 2, "wrong inventory status"
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["coverage"] == "unverified", "inventory is not execution"
+    actual = payload["diagnostics"]
+    assert actual == [{"code": "unexpected", "path": "uv.lock"}], "wrong gap"
+
+
+def test_transition(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A previously agreeing inventory must change when a lock appears."""
+    project(tmp_path)
+    cli.discover(str(tmp_path), config=str(tmp_path / "jobsworth.toml"))
+    actual = json.loads(capsys.readouterr().out)["coverage"]
+    assert actual == "unverified", "claimed coverage"
+    extra(tmp_path)
+    incomplete(tmp_path, capsys)
+
+
+def test_invalid_config(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Invalid configuration wins without reflecting arbitrary input."""
+    path = tmp_path / "secret"
+    path.write_text("invalid")
+    with pytest.raises(SystemExit) as exc:
+        cli.discover(".", config=str(path))
+    assert exc.value.code == 3, "wrong invalid status"
+    assert "secret" not in capsys.readouterr().out, "disclosed path"
+
+
+def test_no_follow(tmp_path: pathlib.Path) -> None:
+    """Do not follow links or read special project files."""
+    (tmp_path / "alias").symlink_to(tmp_path)
+    os.mkfifo(tmp_path / "pipe")
+    (tmp_path / "unsafe\n").touch()
+    (tmp_path / ".git").touch()
+    expected = (
+        (),
+        (
+            d.Gap("unsafe_entry", "alias"),
+            d.Gap("unsafe_entry", "pipe"),
+            d.Gap("unsafe_name"),
+        ),
+    )
+    assert fs.enumerate_inputs(tmp_path) == expected, "untrusted entries mishandled"
+    actual = fs.enumerate_inputs(tmp_path / "alias")
+    assert actual == ((), (d.Gap("unreadable"),)), "followed root"
+    with pytest.raises(NotADirectoryError):
+        fs.read_configuration(tmp_path / "alias" / "secret")
+    with pytest.raises(ValueError, match=r"^$"):
+        fs.read_configuration(tmp_path / "pipe")
+
+
+def test_config_bound(tmp_path: pathlib.Path) -> None:
+    """One byte changes admission."""
+    path = tmp_path / "config"
+    path.write_bytes(CONFIG.ljust(1 << 20))
+    assert len(fs.read_configuration(path)) == 1 << 20, "exact cap rejected"
+    path.write_bytes(CONFIG.ljust((1 << 20) + 1))
+    with pytest.raises(ValueError, match=r"^$"):
+        fs.read_configuration(path)
+
+
+def test_depth(tmp_path: pathlib.Path) -> None:
+    """At the limit, regular files are still visible."""
+    relative = pathlib.Path(*(["d"] * 32))
+    last = tmp_path / relative
+    last.mkdir(parents=True)
+    (last / "file").touch()
+    actual = fs.enumerate_inputs(tmp_path)
+    assert actual == ((str(relative / "file"),), ()), "depth limit too strict"
+    (last / "child").mkdir()
+    actual = fs.enumerate_inputs(tmp_path)[1]
+    assert actual == (d.Gap("depth_limit", str(relative / "child")),), (
+        "depth limit bypassed"
+    )
+
+
+def test_count(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Feed the production traversal exact and oversized virtual directories."""
+    import contextlib
+    import types
+
+    (tmp_path / "a").touch()
+    entry = types.SimpleNamespace(name="a")
+    directory = [entry] * 20000
+    monkeypatch.setattr(
+        os, "scandir", lambda _: contextlib.nullcontext(iter(directory))
+    )
+    assert len(fs.enumerate_inputs(tmp_path)[0]) == 20000, "exact count rejected"
+    directory.append(entry)
+    actual = fs.enumerate_inputs(tmp_path)
+    assert actual == ((), (d.Gap("inventory_limit"),)), "prefix escaped"
+
+
+def test_bad_flags(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Unexpected options must not be echoed."""
+    import sys
+
+    from jobsworth import cli as command
+
+    monkeypatch.setattr(sys, "argv", ["jobsworth", "discover", "--private-option"])
+    with pytest.raises(SystemExit) as exc:
+        command.main()
+    assert exc.value.code == 3, "bad option returned wrong status"
+    assert capsys.readouterr() == ("", "invalid_request\n"), "option disclosed"
+
+
+def test_root_metadata_and_nested_boundary(tmp_path: pathlib.Path) -> None:
+    """A nested repository is different from administrative metadata."""
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "Cargo.lock").touch()
+    nested = tmp_path / "nested"
+    nested.mkdir()
+    (nested / ".git").touch()
+    paths, gaps = fs.enumerate_inputs(tmp_path)
+    assert not paths, "administrative contents exposed"
+    expected = (d.Gap("unsafe_entry", "nested/.git"),)
+    assert gaps == expected, "nested repository overlooked"

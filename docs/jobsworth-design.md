@@ -346,3 +346,11 @@ reconciles manifest declarations before returning immutable slot observations
 and sorted diagnostic codes. This contract is specific to Bun. The npm and pnpm
 integration remains pending. Inventory membership alone cannot authorize an
 exception.
+
+### Local inventory milestone
+
+The local `jobsworth discover ROOT --config FILE` command reconciles accepted
+paths with observed candidate names. Linux traversal is descriptor-relative and
+bounded. The adapter reports coverage as unverified, including on an exact
+inventory match. Actual input generation, workspace graph admission and
+protected-base execution remain separate qualification obligations.

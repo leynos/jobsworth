@@ -404,3 +404,26 @@ missing optional peer is permissible. A missing required edge is a gap. The
 adapter checks direct version requests and exact overrides. It does not
 replicate Bun's transitive version solver. Unknown sources, mismatched names
 and unclassified slots prevent treating this as a verified installation.
+
+The immutable `Inventory.missing_edges` tuple records sorted, unique (owner
+path, dependency name) pairs. The graph resolves all locked records once before
+the two independent walks. Shared paths produce one diagnostic per missing
+edge. Unclassified slots still contribute missing edge evidence. The root uses
+Bun's empty workspace key. The existing policy DNS validator also checks the
+host in the restricted HTTPS registry origin format.
+
+## Discovery boundary
+
+`discovery_files` walks Linux directory descriptors without following links. A
+stable tree is a caller precondition. Bound each walk to 32 directory levels,
+20,000 entries and 1 MiB cumulative relative path bytes. A traversal budget
+failure discards partial paths. Read configuration separately, with a 1 MiB
+maximum. Never execute or import the observed project.
+
+`discovery.reconcile` consumes typed targets and canonical regular paths. It
+compares claim counts and candidate sets in both directions. Each profile
+defines a filename contract only. This reducer never makes grant or execution
+coverage decisions. The Cyclopts adapter `discover_command` preserves traversal
+errors independently of path discrepancies. Keep unsupported profile
+generations, workspace ownership and execution verification at the relevant
+profile boundary. No digest or report is produced by enumeration.

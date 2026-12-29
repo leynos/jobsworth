@@ -1,6 +1,6 @@
 # Reconcile local project inputs (5.1.1)
 
-Status: Approved for execution, pending team challenge.
+Status: Local inventory milestone qualified. Audit integration pending.
 
 ## Purpose / big picture
 
@@ -35,8 +35,9 @@ paths only and never include file contents or exception values.
 ## Progress
 
 - [x] 2026-12-29. Reconcile roadmap and typed configuration.
-- [ ] Challenge and publish the checkpoint.
-- [ ] Implement, qualify and publish.
+- [x] 2026-12-29. Challenge and publish the checkpoint.
+- [x] 2026-12-29. Implement and qualify the inventory.
+- [ ] Verify hosted qualification.
 
 ## Surprises & discoveries
 
@@ -58,7 +59,8 @@ is exit two. Preserve outer interruption and internal failure handling.
 
 ## Outcomes & retrospective
 
-Pending. No coverage qualification or trusted CI integration is claimed.
+Local receipts below. No coverage qualification or trusted CI integration is
+claimed.
 
 ## Verification plan
 
@@ -133,3 +135,40 @@ Scenario: An unexpected input cannot pass
   When an unclaimed lock appears
   Then inventory is incomplete and coverage is unverified
 ```
+
+## Revision note 2
+
+The first five focused tests failed on the missing discovery module, then
+passed. The reviewed checkpoint was integrated with the repaired Bun parent
+`0aa11e0d32ff16ecfb67959907e9855dd5e77501` using a normal merge. Both guide
+additions were retained. Raw DF12 requested slots and smaller assertions.
+CodeScene led to separate classification and owner counting. Skylos reported
+indirect serialization as unused. Directly calling a module serializer resolved
+the finding.
+
+Two individually removed discrepancy checks and two wrong-code substitutions
+failed the missing or unexpected input assertions. The in-memory drivers and
+receipts are in the leased marathon-5037 evidence directory under inputs511. A
+further negative test showed that splitting Terraform lists over two identical
+root and profile pairs could hide duplicate target identity. The additional
+duplicate-target check rejected that witness.
+
+All nine named Make gates passed on the integrated candidate, including 514
+tests with two workers. Staged CodeScene reported no issues. The initial 95.90
+percent line result counted unexecuted multiline assertion diagnostics. Keeping
+the same assertions with named values and adding a nested Git test restored
+coverage. Final SlipCover 1.1.0 XML with the virtual environment excluded
+reports 5,426 of 5,643 lines (96.15 percent). A pytest hook warning leaves
+branch instrumentation unverified. Local actionlint skips ShellCheck
+integration. Hosted checks remain required.
+
+A fresh CPython 3.14.7 environment installed runtime dependencies offline from
+a hash-enforced lock export and passed pip check. The wheel matched all 29
+packaged modules against source. Its SHA-256 was
+`075ea7da0a559b0b0852245674507e696ecc94eb5fc05b778eea83484d050da0`. Outside the
+checkout, a missing lock returned two, two matched runs returned identical
+status-zero JSON, an additional lock returned two and broken configuration
+returned three. Unknown options returned three without reflecting the option.
+All inventory documents retained unverified coverage. The change used 725 net
+code and feature lines, zero configuration lines, 63 guide lines and ten
+non-plan files. No scanner qualification is implied.

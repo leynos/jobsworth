@@ -10,6 +10,7 @@ import sys
 
 import cyclopts
 
+from jobsworth.discover_command import discover
 from jobsworth.policy_diagnostics import Diagnostic
 from jobsworth.toml_adapter import check_documents
 
@@ -56,6 +57,9 @@ def check(*files: str) -> None:
         sys.exit(3)
 
 
+app.command(discover)
+
+
 def main() -> None:
     """Run the installed command with a sanitized final error boundary.
 
@@ -68,7 +72,13 @@ def main() -> None:
         With status four for an unexpected execution failure.
     """
     try:
-        app()
+        if sys.argv[1:2] == ["discover"]:
+            app(sys.argv[1:], print_error=False, exit_on_error=False)
+        else:
+            app()
+    except cyclopts.CycloptsError:
+        print("invalid_request", file=sys.stderr)
+        sys.exit(3)
     except KeyboardInterrupt:
         sys.exit(130)
     except Exception as error:

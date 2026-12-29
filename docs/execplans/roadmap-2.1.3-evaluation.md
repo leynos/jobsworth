@@ -168,3 +168,24 @@ The predecessor's isolated SlipCover 1.1.0 command with six workers measured
 branch coverage unverified. Three scored Python files received 10.00. CodeScene
 returned no score for the fixture data module. Task 2.1.3 remains open for
 integration. The library adds no coverage or scanner claims.
+
+## Mixed scope evidence repair
+
+The review on 29 December 2026 identified a missing evidence gap when a known
+mismatch dominated an unknown scope dimension. Scope matching still rejects
+that grant. Decision completeness now reads each dimension's retained reason
+independently. A missing repository or group produces scope_unknown even
+alongside a target mismatch. A known unrelated group does not. An independent
+matching grant can still authorize the supplied occurrence.
+
+The new local-repository and missing-group regression cases failed before the
+repair. The known unrelated group control passed. All 42 focused tests passed
+after the repair. The assessment shape, scope status precedence and decision
+API remain unchanged.
+
+Full repair qualification passed all Make gates with 491 tests on six workers.
+SlipCover measured 4,780 of 4,972 lines (96.14%). The pytest hook warning
+persists and branch coverage remains unverified. Both changed Python files
+scored 10.00 and the staged CodeScene delta was clear. This revision uses 541
+net code and feature lines and 31 non-plan documentation lines across eight
+files including this plan.

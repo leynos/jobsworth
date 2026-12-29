@@ -190,6 +190,15 @@ evidence store. The summary preserves all supplied diagnostics and observations
 in canonical order while choosing one exit according to the design. This pure
 library does not implement the audit command or authenticate evidence.
 
+Use `jobsworth.package_outcomes.summarize_packages` to connect supplied package
+decisions to this calculation. Pass each decision with its observed capability
+key. The caller must retain the complete original decisions and ensure every
+occurrence is supplied. Zero decisions can accompany a complete observation. A
+missing observation, repeated coordinate within one capability, mixed
+evaluation times or a decision evidence gap makes the result incomplete. The
+summary uses capability keys and stable reasons, never raw report fields. An
+unaccepted occurrence remains blocking even when another problem wins.
+
 ## Policy admission boundary
 
 `jobsworth.policy` holds immutable configuration, ledger, grant and selector
@@ -413,3 +422,8 @@ An exact central match can coexist with unknown local scope. Such a decision
 has is_accepted true and is_complete false. Neither flag implies complete audit
 coverage. The caller must separately verify report membership, digest and
 provenance, the authority selection and every required capability.
+
+A known target mismatch can coexist with unknown repository authority. The
+combined scope status excludes the grant, while the independent scope_unknown
+gap keeps decision completeness false. Known exclusions alone leave no evidence
+gap.

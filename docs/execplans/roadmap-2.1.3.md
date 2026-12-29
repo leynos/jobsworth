@@ -1,6 +1,6 @@
 # 2.1.3 Aggregate coverage and diagnostics independently
 
-Status: Independent library qualified. Package integration approved.
+Status: Independent library qualified. Package integration qualified locally.
 
 ## Purpose / big picture
 
@@ -28,7 +28,8 @@ observations can hide gaps. Retain every supplied diagnostic.
 - [x] 2026-12-29. Check design and search for existing aggregation.
 - [x] 2026-12-29. Implement and qualify the independent library.
 - [x] 2026-12-29. Review M2 using evaluation pack `pk_poln4poa`.
-- [ ] Integrate the supplied package decisions and qualify the M2 result.
+- [x] 2026-12-30. Integrate and qualify package decisions on the repaired
+      parent.
 - [ ] Integrate with the audit command after prerequisites land.
 
 ## Surprises & discoveries
@@ -183,3 +184,29 @@ activate, so branch coverage remains unverified. Substituting `min` for `max`
 in memory failed exactly the 26 precedence cases with two or more problems. The
 six remaining cases passed as expected. No dependency audit or scanner
 qualification was performed. CLI and consumer evidence remain outstanding.
+
+## Package integration receipts
+
+Checkpoint df0bd92 retained both histories and both guide sections. The focused
+tests initially failed because the new API was absent. All nine subsequently
+passed. A second ordinary merge incorporated the scope repair from parent
+e75b6e8. Comparing the staged patch before and after that merge showed only the
+changed guide blob identifiers. Against that parent the branch adds 440 Python
+and feature lines and eight files including this plan.
+
+In two disposable copies with verified local import origins, disabling the
+unaccepted branch failed test_blocking and dropping occurrence evidence gaps
+failed test_overlap. Each test produced one assertion failure. The original
+module digest stayed unchanged. Earlier coverage measured 95.92% with all
+production outcome lines covered. Naming expected and actual values kept the
+assertions and their failure text while avoiding multiline messages that only
+execute on failure. An inherited documentation timing property took 376 ms and
+then 2.60 ms on the same input with six workers. Using two workers retained its
+200 ms deadline.
+
+On the repaired parent all eight Make targets passed with 542 tests, two
+workers and private memory-backed test input directories. SlipCover 1.1.0
+measured 5,005 of 5,208 lines (96.10%) against 96.04%. Branch instrumentation
+remains unverified after the pytest hook warning. The staged CodeScene delta
+was clear. Local actionlint leaves ShellCheck integration to hosted CI. The
+audit command and scanner integration remain outstanding.

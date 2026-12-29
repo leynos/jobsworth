@@ -1,6 +1,6 @@
 # 5.2.2 Prove universal dependency ancestry
 
-Status: Approved for implementation under the marathon mandate.
+Status: Implementation in progress under the marathon mandate.
 
 ## Purpose / big picture
 
@@ -27,7 +27,7 @@ Collapsing sources could hide an alternate route. Retain opaque package IDs.
 ## Progress
 
 - [x] 2026-12-29. Confirm design and challenge with Wyvern and expert.
-- [ ] Implement and qualify the pure predicate and oracle.
+- [x] 2026-12-29. Implement the predicate and oracle. All 37 tests pass.
 - [ ] Integrate with the validated 5.2.1 producer.
 
 ## Surprises and discoveries
@@ -42,7 +42,9 @@ added a four-node diamond and a zero-edge target path. Include both.
 
 ## Outcomes and retrospective
 
-Pending implementation. No consumer parity claim.
+The oracle exercises 98,824 combinations. An in-memory mutation returning
+`PROVEN` unconditionally failed on empty roots as expected. No consumer parity
+claim.
 
 ## Context and orientation
 
@@ -135,3 +137,6 @@ entries. The predicate returns a verdict and a tuple of witness IDs.
 ## Revision note
 
 Initial reviewed plan separates the proof from graph admission.
+
+The independent oracle now covers all directed graphs through three nodes. The
+producer integration remains pending.

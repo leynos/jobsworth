@@ -200,3 +200,17 @@ leaves. Resolve occurrences and approved ancestors within that capture only. An
 absent receipt, incompatible selection or malformed graph returns `None`.
 Propagate this as unknown. Do not infer success from absent graph evidence. The
 capture adapter and audit integration remain pending task 2.1.2.
+
+## Dependency ancestry
+
+Use `jobsworth.ancestry.all_paths_through_any(graph, target, approved)` only
+with an admitted graph for the exact selection. Pass `None` if binding fails.
+The read-only graph view is limited to this predicate. Its roots and adjacency
+use opaque, source-qualified Cargo package identifiers. Include explicit empty
+adjacency for leaves. The caller must keep these inputs stable during the call.
+
+An unreachable target yields `UNKNOWN`. A reachable one yields `DISPROVEN` with
+a shortest surviving path or `PROVEN` when every path crosses an approved
+proper ancestor. The target cannot count as its own ancestor. Only the latter
+proof can satisfy this one condition of a grant. The library alone establishes
+neither grant validity nor application-level removal criteria.

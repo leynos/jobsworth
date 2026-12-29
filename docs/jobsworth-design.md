@@ -251,3 +251,12 @@ guard,[^6] Podbot's audit target,[^7] and the typos-config-builder design.[^8]
 [^6]: <https://github.com/leynos/axinite/blob/fff22f8a137bcd01cba2b5729ae698afe41c2461/scripts/verify_audit_ignore_paths.py>
 [^7]: <https://github.com/leynos/podbot/blob/6e46a97fd0640bc7608674a31d5e05398da1afca/Makefile>
 [^8]: <https://github.com/leynos/typos-config-builder/blob/ed29c47f3308a6197ebd5fe6be34e25442105963/docs/typos-config-builder-design.md>
+
+## Ancestry proof boundary
+
+The pure predicate in `jobsworth.ancestry` consumes a read-only projection of
+the bound graph described in section 6. It verifies reachability before
+deletion to prevent vacuous acceptance. Sorted breadth-first traversal chooses
+the lexicographically first shortest counterexample, including a one-package
+path for a target root. The producer retains responsibility for validating
+selection and identity before providing this view.

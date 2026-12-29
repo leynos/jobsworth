@@ -5,7 +5,9 @@ description = "Vulnerabilities? More than me job's worth, mate."
 readme = "README.md"
 requires-python = ">=3.14"
 license = { text = "ISC" }
-dependencies = []
+dependencies = [
+    "cuprum==0.2.0b2",
+]
 
 [dependency-groups]
 dev = [

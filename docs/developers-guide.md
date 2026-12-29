@@ -177,3 +177,17 @@ the Python targets and from the duplication gate. A `uv` that reports only
 online by the helper: warm the cache once with `uv tool run` on that source.
 The helper was verified here with uv 0.13.7, which names the offline reason for
 a cold cache; an older uv needs that warm-up before the first `make` run.
+
+## Policy composition
+
+`jobsworth.policy_composition.compose_policy` consumes immutable policy ledgers
+and an explicit composition context. It preserves every grant and its original
+metadata. Output sorts by namespace-qualified identity and retains all
+independent disabling reasons. A named withdrawal affects its central grant
+only. Unmatched withdrawal names remain visible. Repeating a withdrawal name
+has no additional effect. Duplicate qualified grants invalidate composition.
+
+Central guardrails require explicit local permission. Optional lifetime limits
+compare expiry minus review exactly, including microseconds. An absent limit
+adds no ceiling. These mechanics do not adopt any organization policy values.
+The output describes availability for later lifecycle and occurrence checks.

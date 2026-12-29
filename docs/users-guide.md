@@ -133,3 +133,13 @@ matching rules and directory options.
 Run `make clean` to remove local build and cache outputs, including `.venv`,
 `.uv-cache`, `.uv-tools`, Python cache directories, coverage outputs, and Rust
 `target` output when the Rust extension is enabled.
+
+## Composition semantics
+
+Local and central exceptions combine additively. Overlapping grants retain
+separate identities and review metadata. A local withdrawal names one central
+grant using its namespace and ID. It leaves other grants visible. Central
+permission can disable local exceptions while retaining their submitted records
+for explanation. Lifetime ceilings, when explicitly configured by policy
+owners, use exact instants without rounding. These library semantics are
+implemented independently of the pending scanner and audit command integration.

@@ -1,0 +1,141 @@
+# Admit a bounded Bun text inventory (4.1.3)
+
+Status: Approved for execution, pending team challenge.
+
+## Purpose / big picture
+
+Given one root package.json and Bun text lock, explain runtime and development
+reachability without executing the consumer. Preserve exact package slots,
+versions and source evidence. Report unknown evidence separately.
+
+## Constraints
+
+Follow ADR 0001, design sections 2 to 4, and G4 to G6. Base cb6e745 (#74). Task
+4.1.2 and scanner comparison remain outstanding. No scanner, CLI, installation,
+remote expansion, consumer edits, ignore translation or grants. No runtime
+dependency changes. Do not mark the roadmap complete.
+
+## Tolerances (exception triggers)
+
+Escalate beyond 1,900 net code lines, 16 non-plan files or new dependencies.
+
+## Risks
+
+Bun JSON permits trailing commas. Reject duplicate keys, malformed tuples,
+unsupported generations, binary locks and ambiguous workspace ownership. Check
+root declarations, overrides and patch declarations against the lock. A blank
+registry or missing patch bytes cannot establish resolved source.
+
+## Progress
+
+- [x] 2026-12-29. Inspect pinned inputs and dependencies.
+- [ ] Challenge and publish plan checkpoint.
+- [ ] Implement, qualify and publish inventory.
+
+## Surprises & discoveries
+
+Simulacat Core a3acf2dcafd956bc4406ba266b27f4c977e9e56b declares Bun 1.3.11,
+generation 1, overrides and a typedoc patch. The supplied pair lacks patch
+bytes. The repository layout guide is absent.
+
+## Decision log
+
+Keep a pure bytes adapter and immutable inventory in jobsworth. Report gaps
+without dropping known packages. Support a single root and fail explicitly on
+additional workspaces. Keep omitted patch identity unresolved.
+
+## Outcomes & retrospective
+
+Pending. Preserve the existing consumer controls.
+
+## Verification plan
+
+Assume immutable supplied bytes. For each root class, traverse dependency edges
+to a fixed point using the nearest matching slot. Each visited slot is
+processed once per class, so cycles terminate. Union retains shared classes.
+Every absent required edge yields a gap. Test this against a small independent
+reachability oracle. Preserve unclassified slots. Reordering keys must not
+change classification. Probe changed declarations, overrides, generation,
+binary input, source and tuple shape. Compare direct roots and inventory counts
+on the pinned pair, recording both input digests.
+
+## Milestones and plateaus
+
+Publish this plan, then one inventory milestone with tests and guides.
+
+## Concrete steps
+
+Write failing pytest and pytest-bdd cases under tests. Implement in
+jobsworth/bun_profile.py and focused sibling modules. Update the design and
+developer and user guides. Run make fmt, make check-fmt, make lint, make
+typecheck, make test, make audit, make markdownlint and make nixie
+sequentially. Inspect raw DF12, CodeScene and line coverage receipts.
+
+## Validation and acceptance
+
+Demand exact admitted identities and failure reasons, independent shared and
+development-only witnesses, deterministic replay and non-empty real inventory.
+Do not infer scanner coverage or grant eligibility.
+
+## Idempotence and recovery
+
+Repeat offline from identical bytes. Revert the milestone to restore the
+predecessor. No external consumer state changes.
+
+## Revision note
+
+Initial independent profile plan for roadmap 4.1.3.
+
+## Context and orientation
+
+The design table separates text locks from unsupported binary locks. Early
+inspection found 676 four-field registry tuples, each with a blank registry and
+SHA-512 integrity. Preserve their metadata without inventing identities.
+
+## Conformance basis
+
+The documentation contents index, design sections 2 to 4, accepted ADR 0001,
+and roadmap 4.1.3 constrain this feature. CodeGraph found no Bun inventory
+implementation in the session index. No new architectural provider is needed.
+
+## Plan of work
+
+First prove the pinned manifest and lock pair can be read offline. Next
+establish rejection tests and independent graph witnesses before filling in the
+decoder, classifier and public profile. Finish with documented limitations and
+the actual replay counts.
+
+## Artefacts and notes
+
+SHA-256 of package.json and bun.lock respectively at the pinned revision:
+
+```text
+7ca3fb6dd9f25b0cb44dc1d4ad41cd969d85a8c0769a0b1afe81ed42f82b49c2
+18c6504fb05b5f18186d3af24893ae7a0c95ff3ca235877ce5f028e0bcf1024b
+```
+
+## Interfaces and dependencies
+
+Expose a pure inventory function with the lock name, both byte strings and
+optional patch bytes by exact relative path. The result holds sorted immutable
+slots, patch digests and diagnostics. No ambient registry, file system or time
+is consulted. Test missing and changed patch bytes independently. Trust the
+standard JSON decoder and existing semantic-version dependency. Finite graph
+oracles and property tests exercise this Python-only boundary without adding a
+Rust build step.
+
+## Revision note 2
+
+Review requires exact root slots and nearest declared ancestor slots by full
+path, never a global name search. Reject duplicate keys, multiple workspace
+records or manifest workspaces, binary input, invalid tuples, mismatched
+declarations and unsupported generations with distinct diagnostics and no
+slots. Preserve slots on missing edges, patch, source or override evidence.
+Bound each document to 8 MiB, depth 48, 200,000 values and 10,000 slots. Limit
+the supplied patch set to 8 MiB. Check effective override versions and patch
+slot uniqueness. Require non-empty direct runtime and development classes on
+the pilot. Exercise three-node graphs with separate dev-only and shared
+witnesses. Remove the development traversal as a negative control. Run uv run
+--locked pytest tests/test_bun_profile.py and expect all cases to pass after
+the red baseline. The proposed tests/features/bun.feature scenario checks a
+runtime and development root sharing a dependency.

@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD012 -->
 # Resolve and validate one central authority snapshot
 
-Status COMPLETE for local implementation; hosted review pending.
+Status IN PROGRESS; stream repair qualified, typed-boundary correction pending.
 
 Branch `roadmap-3.1.1`. Roadmap task 3.1.1.
 
@@ -60,7 +60,7 @@ port. Adapters do not call other adapters.
 ## Tolerances (exception triggers)
 
 
-Count changes against the immediate lifecycle predecessor (currently 561f5c3).
+Count changes against the immediate lifecycle predecessor (currently 1202f407).
 ExecPlan files are excluded. Approved ceilings are 1,200 net code lines in
 source and tests, 120 net configuration lines in manifests and lockfiles, and
 220 net documentation lines. Assign each file to exactly one category. Lockfile
@@ -383,3 +383,42 @@ isolated wheel environment. Exact base-relative totals are 1198/1200 code,
 47/120 configuration and 39/220 documentation lines across 18 non-plan files.
 Evidence is `/tmp/authority-restacked-*.out` and
 `/tmp/jobsworth-authority-coverage-restacked.xml`.
+
+Revision note, 2026-12-29. Latest assessment reproduced a pipe-drain defect
+with 32768 duplicate tree entries: the old sink raised while Git could remain
+blocked, eventually returning a timeout diagnostic. The red witness took
+15.49s. The sink now retains a sticky overflow flag, drains and discards later
+chunks, and reports metadata-limit after completion or the preserved 15-second
+deadline. The strengthened witness passes in 0.43s. Published Git guards and
+interruption propagation are unchanged. Typed once-only decoding remains a
+separate valid review correction awaiting its numerical decision; expert review
+confirmed the boundary. This receipt does not claim that architectural
+correction is done. The public library usage notes are retained without a
+speculative release. Replay onto 1202f4079479d80b08cd481b6ad7e8ba6a24a34e
+preserved exact stash 0258b0ea88e15ccf9c6c876a3379408b0524ad62 and all five
+commits are identical by range-diff. The source remains 1199/1200 code lines.
+
+Revision note, 2026-12-29. Stream-drain repair on 1202f407 passes every Make
+gate with 214 tests and actual DF12 logs. All eight Python files score 10.00 in
+CodeScene; staged delta has no issues. A uniform sink lifecycle removed
+redundant optional-state branches without changing guards or outputs. SlipCover
+passes 214 tests at 96.26% (`/tmp/authority-drain2-coverage.out`). The fresh
+wheel SHA-256 is
+`dde83396debf919554ef27d72ff94f0fd51941ee186441414ea1eae8a4e1f51f`; its
+installed sink retains exactly 8192 bytes and discards subsequent chunks. The
+source remains 1198/1200 code lines. The user-guide notes accurately describe
+library use without declaring a future release. Typed once-only decoding
+remains an explicitly unresolved review correction; this stream receipt does
+not claim whole-plan architectural completion.
+
+Revision note, 2026-12-29. A separate read-only reviewer independently built a
+fresh native Git repository and replayed valid metadata and 32768
+duplicate-tree entries through public authority APIs, without using the
+authored test helpers. Both cases captured zero parent stdout and stderr bytes;
+valid content was unchanged and oversized metadata rejected with
+metadata-limit. The reviewer confirmed that Cuprum routes echo only to the
+configured bounded sink and withdrew the terminal-echo concern. Retained
+re-encoding is bounded by 8 KiB, and incoming chunks by the pinned 64 KiB read
+size (plus decoder tail). This independent receipt supplements the 214-test
+suite and source-based routing inspection; it does not claim an older Git
+binary or formal proof.

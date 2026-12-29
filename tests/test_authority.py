@@ -379,7 +379,7 @@ def test_duplicate_tree_entries_are_bounded(git_repository: Path) -> None:
     path = git_repository / "object"
     path.write_bytes(b"x")
     blob = git(git_repository, "hash-object", "-w", str(path))
-    path.write_bytes((b"100644 index.toml\0" + bytes.fromhex(blob)) * 1000)
+    path.write_bytes((b"100644 index.toml\0" + bytes.fromhex(blob)) * 32768)
     tree = git(
         git_repository, "hash-object", "--literally", "-t", "tree", "-w", str(path)
     )

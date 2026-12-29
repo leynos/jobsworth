@@ -1,0 +1,142 @@
+# Explain composed policy for an exact context (3.2.2)
+
+Status: Approved for execution, pending expert challenge.
+
+## Purpose / big picture
+
+A reviewer can inspect every grant and withdrawal for one configured
+repository, target root and profile at an explicit UTC instant. This additional
+milestone exposes the existing composition library through Cyclopts. It never
+authorizes an occurrence.
+
+## Constraints
+
+Keep Python 3.14 and ADR 0001. No new dependencies, remote access, Git
+commands, scanner, wall clock, consumer changes or policy writes. Accept only
+explicit local-only configuration or an immutable pinned snapshot already
+stored in the verified cache. Never silently omit the local ledger.
+
+## Tolerances (exception triggers)
+
+Allow 1,600 net code and feature lines, 16 non-plan files and 180 prose lines
+relative to integrated #78. Escalate new dependencies, changed upstream
+contracts or wider trust assumptions.
+
+## Risks
+
+Trust the supplied configuration and its parent directory. Reject symlink
+components when opening the declared relative ledger. Bound each file to 1 MiB.
+Never echo paths, raw exceptions, selectors or source strings in diagnostics.
+Output is private and includes reviewed policy metadata. Require one configured
+root and profile pair. Ignore display IDs for scope.
+
+## Progress
+
+- [x] 2026-12-29 UTC. Inspect policy, lifecycle and authority boundaries.
+- [ ] Challenge and gate this checkpoint.
+- [ ] Integrate #78, qualify and publish.
+
+## Surprises & discoveries
+
+Composition already preserves independent disabling reasons and unmatched
+withdrawals. The repository layout guide is absent.
+
+## Decision log
+
+Use the following command, adding --cache DIRECTORY only in pinned mode.
+
+```text
+jobsworth policy explain --config FILE --root . --profile cargo-locked-v1 --at 2026-12-29T10:00:00Z
+```
+
+Read local_exceptions relative to FILE. Revalidate the cache proof for the
+declared repository, commit and index. No fallback on missing pins or live
+mode. Return version-one deterministic JSON with authority mode and commit,
+delayed revocation, snapshot limits, repository context, instant, scope
+dimensions, reasons, owner, expiry and removal criteria. Missing evidence exits
+2, invalid policy or arguments 3, internal error 4 and interruption
+130. Exit zero indicates successful explanation, including expired grants.
+
+## Outcomes & retrospective
+
+Pending. Native audit and remote authority remain outside this milestone.
+
+## Conformance basis
+
+Follow roadmap 3.2.2, design sections 3, 4, 5 and 7, terms G1 to G4 and ADR
+0001. Base #78 at 4dc1597. Integrate its review repair before final gates.
+
+## Verification plan
+
+Assume a trusted configuration and cache root. Project each composition entry
+once without filtering. Eligibility requires enabled scope and lifecycle. No
+missing dimension can enable its entry. Composition preserves qualified order
+and every named withdrawal. Verify equality across permutations with Hypothesis
+and explicit exclusive expiry boundaries. A pytest-bdd scenario in
+tests/features/policy_explain.feature presents active and expired grants, runs
+the exact command and checks both records. Exercise a real pinned cache
+fixture, named withdrawals, local denial, overlaps, absent or malformed
+evidence, live mode, invalid target and path, unknown scope and secret-free
+errors. Remove the expiry and withdrawal checks independently in disposable
+copies and require targeted test failures. Record original hashes.
+
+## Milestones and concrete steps
+
+Gate the checkpoint with make fmt, check-fmt, markdownlint and nixie. Implement
+the pure projection and bounded adapter. Run pytest
+tests/test_policy_explain.py first red then green. Qualify through sequential
+make fmt, check-fmt, lint, typecheck, test, audit, markdownlint, nixie and
+build-release. Verify raw DF12, CodeScene, 96.04 percent line coverage and the
+installed wheel outside the checkout. Preserve receipts in leased marathon-5037
+evidence.
+
+## Recovery
+
+Revert this milestone alone. No cache writes or persistent state to unwind.
+Retain failed receipts and requalify after repairs.
+
+## Revision 2 after CLI and evidence review
+
+Only an explicit calendar timestamp ending in Z with seconds and optional one
+to six fractional digits is valid. Render UTC using ISO seconds with
+microseconds when present. The operator owns the config parent directory. Open
+the config leaf and all ledger components without following links. Require
+literal target path and profile membership. Invalid target, syntax, mode
+arguments (including missing or extra cache) and malformed local TOML exit 3
+with invalid_request. Missing or unsafe files, absent or malformed cache and
+unsupported live mode exit 2 with incomplete_evidence. Reject live before
+ledger or cache access. Never fall back. The outer CLI owns internal failure
+and interruption. Errors stay on standard error.
+
+Output schema version 1 includes repository, root, profile, evaluated_at,
+authority mode, commit (null locally), revocation_unchecked, guardrails (null
+for absent caps), sorted unmatched_withdrawals and grants ordered by qualified
+ID. Include each grant's ID, local flag, scope status and reasons, composition
+and timing reasons, eligibility, owner, issue, expiry and removal criteria. No
+raw TOML, selector values or filesystem paths are printed. Private JSON is
+escaped. Zero means the report was rendered.
+
+Proposed feature scenario:
+
+```gherkin
+Scenario: Exclusive expiry
+  Given an eligible local grant
+  When policy explain runs at its expiry
+  Then the command succeeds and the grant is ineligible
+```
+
+Expect the focused red test to fail because the subcommand is missing. After
+implementation require all focused cases to pass, including one local read,
+symlink rejection, sanitized errors and byte replay. In isolated copies replace
+the lifecycle reasons and composition reasons with empty tuples. Require expiry
+and named-withdrawal assertions respectively to fail before discarding copies.
+Compare source digests and verify copied import origins.
+
+## Revision 3 after authority review
+
+Add reviewer and rationale for every state. Include only the repository,
+relative target path and profile as context. Never print raw matching
+selectors, source URLs, cache paths or group lists. Operators must protect the
+output like the original policy and keep secrets out of review prose. Use
+ProofCache.load with the exact repository, full commit and index. Missing proof
+exits two. Live mode touches no Git or cache port.

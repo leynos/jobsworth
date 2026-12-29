@@ -13,7 +13,9 @@ MAX_PATH_BYTES = 4096
 
 
 class AuthorityError(ValueError):
-    """Report a stable authority diagnostic without disclosing policy bytes."""
+    """Report a static code with an optional zero-based document position."""
+
+    document: int | None = None
 
 
 class AuthorityObjects(typ.Protocol):

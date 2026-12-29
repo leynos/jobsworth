@@ -173,12 +173,14 @@ binding remain separate roadmap work.
 Package names are checked by ecosystem. Python grants require normalized names
 such as `friendly-bard`; alternate spellings are rejected. Cargo keeps case and
 Unicode identifier spelling, with hyphens and continuation joiners. npm, pnpm
-and Bun keep exact legacy case and scoped names. Go keeps module path case and
-rejects a leading hyphen. No codec silently merges these occurrence identities.
-Invalid names produce `invalid_name` without echoing the rejected value.
-Repository hosts require lowercase DNS labels, with no empty labels or
-leading/trailing hyphens. These are syntax checks; source identity and scanner
-coverage require separate qualification.
+and Bun keep exact legacy case and scoped names. A scoped package may start
+with an underscore (`@scope/_pkg`) but cannot start with a period
+(`@scope/.pkg`). Go keeps module path case and rejects a leading hyphen. No
+codec silently merges these occurrence identities. Invalid names produce
+`invalid_name` without echoing the rejected value. Repository hosts require
+lowercase DNS labels, with no empty labels or leading/trailing hyphens. These
+are syntax checks; source identity and scanner coverage require separate
+qualification.
 
 ## Grant lifecycle
 

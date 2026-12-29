@@ -1,7 +1,7 @@
 # Implement strict policy document validation (1.2.1)
 
-Status is LOCALLY QUALIFIED for the minimal Go name-start review repair under
-the owner's standing execution authorization. The lead owns hosted
+Status is LOCALLY QUALIFIED for permanent diagnostic and boundary controls
+under the owner's standing execution authorization. The lead owns hosted
 qualification and PR lifecycle. Branch is `roadmap-1.2.1`. Roadmap task is
 1.2.1.
 
@@ -43,7 +43,7 @@ Every code file stays under 400 lines. Preserve independent dependency work.
 
 Compare against baseline with `git diff --numstat 560fa553` and classify Python
 source/tests as code, manifest/lock hunks as configuration, and prose as
-documentation. Count additions minus deletions separately. Limits are 1,950
+documentation. Count additions minus deletions separately. Limits are 2,075
 code lines, 150 configuration lines and 200 documentation lines, across 20
 non-plan files. ExecPlan files are excluded from all these limits. These
 budgets cover explicit validators, CLI, finite negative cases and BDD
@@ -103,6 +103,7 @@ negative mutations, so rejecting every document cannot satisfy acceptance.
 - [x] 2026-12-29 M2 red evidence, implementation, full gates and wheel evidence.
 - [x] 2026-12-29 qualify the hosted coverage repair with contractual tests.
 - [x] 2026-12-29 repair domain boundaries, names and hosts; qualify all guards.
+- [x] 2026-12-29 qualify permanent exact diagnostic and package/DNS controls.
 
 ## Surprises & discoveries
 
@@ -123,11 +124,11 @@ Task 1.2.1 implements strict structural validation, static safe diagnostics,
 cross-document qualified-ID uniqueness and the installed Cyclopts command.
 Temporal eligibility remains assigned to 1.2.2. Source validation is pure and
 the CLI performs filesystem reads at its adapter boundary. The review repair
-uses 1,950 net code lines, 150 configuration lines and 141 documentation lines
+uses 1,995 net code lines, 150 configuration lines and 141 documentation lines
 across 20 non-plan files against main 560fa553. Every Python file is under 400
 lines. Earlier receipts below retain their exact historical candidates. The
 original 900-line estimate and later 1,100-line ceiling were revised by the
-owner through 1,650 and 1,900 to 1,950 for the approved review repairs.
+owner through 1,650, 1,900 and 1,950 to 2,075 for the approved review repairs.
 
 Initial `qualified3` receipts show passing formatting, full lint, type
 checking, 80 tests, dependency audit, Markdown/spelling, Mermaid and release
@@ -630,3 +631,127 @@ is unchanged. Raw receipts are `/tmp/jobsworth-go-mutant/leading-dash.out` and
 is exactly 1,950 lines, configuration 150 lines and the non-plan file count 20.
 The larger precise-oracle preview is still unapplied pending its own budget;
 this repair does not claim those outstanding tests are complete.
+
+Revision 32 records owner approval to raise the code ceiling from 1,950 to
+2,075 net lines for permanent diagnostic, package and DNS boundary controls.
+The 20-file, 150-configuration-line and 200-prose-line ceilings remain. The
+current published base is 5ef975c, with exactly 1,950 code lines. Reconcile the
+preview against that base; retain the Go repair, its three controls and the
+concise supplied-set contract. No runtime, public API, typed representation or
+release-version change is included.
+
+Every fixture mutation must identify one field exactly and assert its static
+code and pointer, rather than merely some failure. Isolate owner and reviewer
+control characters. Retain all original mutations and add independent reviewer
+cases without increasing fixture lines. Commit native RecursionError and exact
+structural-diagnostic regression, npm-family leading/reserved-name controls, Go
+reserved extensions, and the 63/64-label and 253/254-host boundaries with valid
+witnesses. Independently disable each relevant guard and corrupt a static
+reason/pointer to prove those oracles fail. Run focused admission, sequential
+full gates, raw CodeScene/DF12, coverage and installed-wheel qualification. The
+earlier disposable replay is characterization, not permanent coverage.
+
+Revision 33 records permanent control qualification against 5ef975c. All
+runtime, manifest and lockfile bytes are unchanged. Reconciliation retains all
+Cargo and Go cases. Each of 28 fixture rows identifies exactly one field and
+asserts its exact diagnostic reason and pointer. Owner and reviewer
+control-character cases are independent. Keeping each mutation on its own row
+and compacting the literal opening and separator preserves 67 fixture lines.
+The focused suite passes 149 tests; the full suite passes 190.
+
+All sequential Make gates, including the fresh installed-wheel checks and
+release build, pass. CodeScene scores all ten checked files 10.00, staged delta
+reports no issues, and raw DF12 lint scores 10.00 with duplication passing.
+Gate logs follow
+`/tmp/ACTION-5037cf71-fb6c-475d-bd22-0e13fb571487-roadmap-1.2.1.out`. SlipCover
+XML `/tmp/jobsworth-coverage-rev60.xml` reports 1,484 of 1,539 lines, or
+96.426251 percent, above the 96.04 floor. The branch-hook warning remains
+visible. Tests retain six workers and a private mode-0700 test TMPDIR on
+`/dev/shm`; no build output is placed there and the temporary directory is
+removed. No deadline, coverage scope, baseline or required gate changes.
+
+Eight independent single mutations are killed by selected tests in disposable
+copies: npm leading characters, npm reserved names, DNS label length, DNS total
+length, Go reserved prefixes before extensions, parser recursion normalization,
+static diagnostic reason and static diagnostic pointer. Every replacement
+occurs once, copied import origins are verified, and primary source hashes stay
+unchanged. No collection error is credited as a kill. Matrix and raw failures
+are `/tmp/jobsworth-pr64-diagnostic-mutants/matrix.tsv` and adjacent logs. The
+reason and pointer failures demonstrate that an unrelated rejection can no
+longer satisfy the mutation oracle. All owned copies are removed after exit.
+
+Final accounting is 1,995 net code lines, 150 configuration lines, 141 prose
+lines and 20 non-plan files; all Python files stay below 400 lines. The wheel
+retains SHA-256
+`a47cfa5d865c5d4e2814133086c662674cc3df4298f11bd139a8d37a6c0b481c`, consistent
+with unchanged runtime bytes. The earlier permanent-test gaps are now addressed
+rather than represented only by disposable probes. Hosted qualification, review
+equilibrium and descendant integration remain with the lead. No release version
+or typed public API migration is introduced.
+
+## Revision 34. Scoped npm package starts
+
+The native offline oracle in npm 10.9.9 (`validate-npm-package-name` 6.0.2)
+rejects `@scope/.pkg` for both legacy and new packages. It accepts both
+`@scope/_pkg` and `@.scope/pkg`. Reproduce with
+`NODE_PATH=$(npm root -g)/npm/node_modules node` and evaluate
+`require("validate-npm-package-name")("@scope/.pkg")`. A leading period is
+forbidden at the package boundary even after a valid scope. Preserve the
+existing legacy alphabet and scope spelling.
+
+The three new negative rows for npm, pnpm and Bun failed before repair (48
+passed). After repair all 51 package identity cases pass, including the two
+positive witnesses. Each rejection checks the exact diagnostic and pointer. Run
+`uv run --locked pytest tests/test_policy_properties.py` with
+`-k test_package_name_identity` to replay. Revert this repair commit to restore
+the previous grammar if the native contract changes.
+
+The differential probe combined scopes `scope`, `.scope`, `_scope`, `Scope` and
+`-scope` with package components `pkg`, `.pkg`, `_pkg`, `pkg.name`, `pkg_`,
+`LegacyPkg`, `-pkg`, `.` and `..`. All 45 results agreed with the native
+`validForOldPackages` output (30 accepted, 15 rejected).
+
+All sequential Make gates passed with 195 tests including three installed CLI
+scenarios. SlipCover measured 1,488 of 1,543 lines (96.44%) with the same file
+set as revision 33. Branch instrumentation remains unverified. The staged
+CodeScene delta is clear and all ten Python files scored 10.00. The rebuilt
+wheel matches the eight runtime modules byte for byte. Its SHA-256 is
+`f27dddf3aa3e4eef49ad726c33ac8434f2586eee9b3f5c0104a4a25ec7ed4a44`. Raw logs use
+`/tmp/*-jobsworth-roadmap-1.2.1-npm.out` and
+`/tmp/jobsworth-coverage-npm64-omit.xml`. Totals are 1,998 net code lines, 150
+configuration lines and 143 documentation lines in 20 non-plan files.
+
+Coverage scope matters. The 17-file comparison above uses SlipCover 1.1.0 with
+`--branch --xml --omit '.venv/*'`. No tracked path is excluded. Without the
+virtual environment exclusion, installed dependencies contribute to the 41,883
+of 83,985 result (49.87%). The separate `--source jobsworth,scripts,tests`
+experiment counts the unexecuted vendored `scripts/uv_gate.py` too, yielding
+1,488 of 1,956 (76.07%). Only the first scope matches the preceding local
+receipt. Hosted checks remain separate.
+
+## Revision 35. Exact configuration rejection witnesses
+
+Each supplied configuration mutation must produce exactly one diagnostic at
+document zero, with the expected location and reason. A TOML literal keeps the
+backslash path distinct from a backspace escape. Both live and pinned
+authorities exercise each bad path and both repository whitespace boundaries.
+Version and source tests now require the exact rejection pair, including
+`empty_selector` for the empty version list.
+
+All 43 focused cases passed on the unchanged implementation. In disposable
+copies, removing the target path, profile, capability and input checks failed
+four, one, one and one cases respectively. Removing authority path validation
+failed four cases. Removing text padding validation failed four more. Replacing
+the versions pointer in its three validation paths and the source pointer in a
+separate run each failed all 28 ecosystem cases. The driver asserted the copied
+package origin before running pytest. All eight runs exited 1 with the expected
+failure counts. Revert this test commit to restore the previous test scope
+without changing the shipped wheel.
+
+All sequential Make gates passed with 210 tests. The rebuilt wheel retains the
+revision 34 digest. The same 17-file SlipCover scope measured 1,530 of 1,587
+lines (96.41%). Branch instrumentation remains unverified. All ten CodeScene
+scores were 10.00 with a clear staged delta. Logs use
+`/tmp/*-jobsworth-config64-rev35.out` and
+`/tmp/jobsworth-coverage-config64-rev35.xml`. Totals are 2,066 code lines, 150
+configuration lines and 143 documentation lines in 20 non-plan files.

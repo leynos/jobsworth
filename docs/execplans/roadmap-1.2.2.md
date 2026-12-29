@@ -488,3 +488,15 @@ plan-receipt updates change no source or tests. The merge commit retains both
 parents and all descendant ancestry. Accounting remains 468 net code lines
 across five files, zero configuration lines and 22 net documentation lines
 across three files, with the ExecPlan excluded.
+
+Revision note, 2026-12-30. The ordinary merge of schema parent b68673c into
+5471312 retained all nine lifecycle paths. Only the users' guide conflicted. It
+preserves the exact parent followed by the unchanged lifecycle section. The
+recovery bundle passed verification. Tree
+`5b0630e44c3ab028542a7fbd8bb42cb61b96a3ca` passed the eight Make gates,
+including DF12 and 246 tests with two workers and private memory-backed test
+inputs. The separate SlipCover run passed the same 246 tests and measured 1,767
+of 1,838 lines (96.14 percent). Branch coverage remains unverified. The exact
+parent CodeScene delta was clear. The leased evidence directory
+`lifecycle-receipts/merge-b68673c` contains the logs, XML and checksum
+manifest. This receipt changes only the plan. Hosted checks remain separate.

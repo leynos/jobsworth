@@ -11,7 +11,7 @@ import datetime as dt
 import hypothesis
 import hypothesis.strategies as st
 import pytest
-from test_policy_documents import PACKAGE
+from test_policy_documents import CONFIG, PACKAGE
 
 from jobsworth.policy import Ledger, PolicyViolationError, admit_ids
 from jobsworth.policy_values import InvalidDocumentError, path, repository, timestamp
@@ -141,12 +141,25 @@ def test_repositories(mutation: str, host: str, owner: str, name: str) -> None:
         ("python", "friendly-bard", True),
         ("pypi", "_name", False),
         ("npm", "@Scope/LegacyPkg", True),
+        ("npm", "@scope/.pkg", False),
+        ("npm", "@scope/_pkg", True),
+        ("npm", "@.scope/pkg", True),
+        ("pnpm", "@scope/.pkg", False),
+        ("bun", "@scope/.pkg", False),
         ("npm", "two/parts", False),
         ("npm", "space name", False),
         ("npm", "LegacyPkg", True),
         ("npm", "@scope/", False),
         ("pnpm", "@scope/pkg", True),
         ("bun", "@Scope/Pkg", True),
+        *(
+            (ecosystem, name, False)
+            for ecosystem in ("npm", "pnpm", "bun")
+            for name in (".hidden", "_hidden", "node_modules", "favicon.ico")
+        ),
+        ("go", "example/CON.txt", False),
+        ("go", "example/aux.go", False),
+        ("go", "example/console", True),
         ("go", "-example/pkg", False),
         *(("go", name, True) for name in ("example/pkg", "example/-pkg")),
         ("go", "github.com/Owner/Module/v2", True),
@@ -173,3 +186,23 @@ def test_package_name_identity(ecosystem: str, name: str, *, accepted: bool) -> 
         model = decode_document(document)
         assert isinstance(model, Ledger), "Expected a decoded ledger"
         assert model.grants[0].match.name == name, "Name spelling must remain exact"
+
+
+@pytest.mark.parametrize(
+    ("lengths", "accepted"),
+    [
+        ((63,), True),
+        ((64,), False),
+        ((63, 63, 63, 61), True),
+        ((63, 63, 63, 62), False),
+    ],
+)
+def test_repository_dns_bounds(lengths: tuple[int, ...], *, accepted: bool) -> None:
+    """DNS label and host bounds reject only the adjacent invalid boundary."""
+    host = ".".join("a" * length for length in lengths)
+    document = CONFIG.replace("github.com/example/project", host + "/owner/repo")
+    errors = check_documents([document])
+    expected = [] if accepted else [("invalid_repository", "/repository")]
+    assert [(error.code, error.location) for error in errors] == expected, (
+        "DNS boundary admission must retain exact diagnostics"
+    )

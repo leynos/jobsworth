@@ -126,13 +126,19 @@ def test_valid_document_witnesses(document: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("old", "new"),
+    ("old", "new", "code", "location"),
     LEDGER_DATA["mutations"],
 )
-def test_one_field_mutations_are_rejected(old: str, new: str) -> None:
+def test_one_field_mutations_are_rejected(
+    old: str, new: str, code: str, location: str
+) -> None:
     """Each mutation invalidates a known admissible witness."""
     assert not check_documents([LEDGER]), "Must admit witness"
-    assert check_documents([LEDGER.replace(old, new)]), "Must reject mutation"
+    assert LEDGER.count(old) == 1, "Mutation must identify exactly one field"
+    errors = check_documents([LEDGER.replace(old, new, 1)])
+    assert [(error.code, error.location) for error in errors] == [(code, location)], (
+        "Mutation must fail for its intended reason and location"
+    )
 
 
 def test_duplicate_qualified_identifiers_are_rejected() -> None:
@@ -169,14 +175,26 @@ def test_package_selectors_require_source_and_exact_versions(
     if ecosystem == "go":
         prerelease = "v" + prerelease
     assert not check_documents([document.replace("1.0.0", prerelease)]), "Prerelease"
-    assert check_documents([
+    (version_error,) = check_documents([
         document.replace('versions = ["1.0.0"]', f"versions = {versions}")
-    ]), "Must reject mutation"
-    assert check_documents([
+    ])
+    code = {"[]": "empty_selector", '["*"]': "invalid_field"}.get(
+        versions, "invalid_version"
+    )
+    subject = "/exceptions/0/match/subject"
+    assert (version_error.code, version_error.location) == (
+        code,
+        subject + "/versions",
+    ), "Wrong version diagnostic"
+    (source_error,) = check_documents([
         document.replace(
             'source = "registry+https://example.invalid/index"', 'source = ""'
         )
-    ]), "Must reject mutation"
+    ])
+    assert (source_error.code, source_error.location) == (
+        "expected_nonempty_text",
+        subject + "/source",
+    ), "Wrong source diagnostic"
 
 
 @bdd.scenario("features/policy_check.feature", "Policy structure determines admission")
@@ -334,3 +352,14 @@ def test_oversized_integer_is_invalid_policy() -> None:
     assert [error.code for error in errors] == ["invalid_toml"], (
         "Parser limits must reject policy"
     )
+
+
+def test_deep_toml_error_is_structural() -> None:
+    """Native parser recursion is policy rejection rather than internal failure."""
+    document = "x=" + "[" * 2000 + "0" + "]" * 2000
+    with pytest.raises(RecursionError):
+        tomllib.loads(document)
+    errors = check_documents([document])
+    assert [(error.document, error.location, error.code) for error in errors] == [
+        (0, "/", "invalid_toml")
+    ], "Parser recursion must retain the structural diagnostic"

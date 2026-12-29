@@ -130,3 +130,59 @@ def test_package_category_must_be_vulnerability() -> None:
         "invalid_field",
         "/exceptions/0/category",
     ), "Wrong category"
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "field", "code"),
+    [
+        *[
+            ('path = "."', f"path = '{path}'", "path", "invalid_path")
+            for path in ("../x", "/abs", "src//x", r"a\b")
+        ],
+        ('"cargo-locked-v1"', '""', "profile", "expected_nonempty_text"),
+        ('["Cargo.lock"]', "[]", "inputs", "empty_selector"),
+        (
+            '["dependency-vulnerabilities"]',
+            "[]",
+            "required_capabilities",
+            "empty_selector",
+        ),
+    ],
+)
+def test_invalid_target_field(before: str, after: str, field: str, code: str) -> None:
+    """One malformed field must identify the exact target and reason."""
+    assert CONFIG.count(before) == 1, "Mutation must isolate one field"
+    (error,) = check_documents([CONFIG.replace(before, after)])
+    assert (error.document, error.location, error.code) == (
+        0,
+        f"/targets/0/{field}",
+        code,
+    ), "Wrong target diagnostic"
+
+
+@pytest.mark.parametrize("mode", ["live", "pinned"])
+@pytest.mark.parametrize(
+    ("field", "value", "code"),
+    [
+        ("path", "../policy.toml", "invalid_path"),
+        ("path", "/policy.toml", "invalid_path"),
+        ("repository", " example/policy", "expected_nonempty_text"),
+        ("repository", "example/policy ", "expected_nonempty_text"),
+    ],
+)
+def test_invalid_authority_field(mode: str, field: str, value: str, code: str) -> None:
+    """A malformed central selector must identify the authority field."""
+    selectors = {
+        "mode": mode,
+        "repository": "example/policy",
+        "ref": "a" * 40 if mode == "pinned" else "main",
+        "path": "policy.toml",
+        field: value,
+    }
+    block = "\n".join(f'{key} = "{text}"' for key, text in selectors.items())
+    (error,) = check_documents([CONFIG.replace('mode = "local-only"', block)])
+    assert (error.document, error.location, error.code) == (
+        0,
+        f"/authority/{field}",
+        code,
+    ), "Wrong authority diagnostic"

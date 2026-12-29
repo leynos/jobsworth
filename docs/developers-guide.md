@@ -212,3 +212,16 @@ cannot supply regular expressions or commands.
 The existing field-table validator defaults to no optional fields and a root
 location. Required-only wire shapes reuse those defaults. Nested shapes supply
 their location and shapes with optional fields supply those fields explicitly.
+
+## Lifecycle domain boundary
+
+`jobsworth.lifecycle.LifecycleTimes` is an immutable value containing the
+stored state and three timezone-aware instants. Construction normalizes UTC and
+rejects unsupported states, naive instants and UTC overflow. Policy parsing
+owns timestamp syntax and the complete grant schema.
+`evaluate_lifecycle(times, now)` performs no I/O and returns a
+`LifecycleResult`. Its reasons follow state, creation ordering, review ordering
+and expiry. Empty reasons establish temporal eligibility only. Consumers must
+supply one evaluation instant for the complete evaluation. The integer-timeline
+property oracle and exact-boundary mutation witness exercise these contracts
+without introducing a second production evaluator.

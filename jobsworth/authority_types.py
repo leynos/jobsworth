@@ -1,0 +1,71 @@
+"""Define immutable policy evidence and the authority object port."""
+
+import dataclasses
+import hashlib
+import typing as typ
+
+from jobsworth import policy_values as fields
+
+OBJECT_LIMIT = 1024 * 1024
+TOTAL_LIMIT = 8 * OBJECT_LIMIT
+MAX_LEDGERS = 128
+MAX_PATH_BYTES = 4096
+
+
+class AuthorityError(ValueError):
+    """Report a stable authority diagnostic without disclosing policy bytes."""
+
+
+class AuthorityObjects(typ.Protocol):
+    """Supply immutable Git objects to the pure snapshot transaction."""
+
+    def resolve(self, ref: str) -> str:
+        """Resolve a reference exactly once to a full commit object ID."""
+        ...
+
+    def read_blob(self, commit: str, path: str, limit: int) -> bytes:
+        """Read a regular blob after enforcing its byte limit before capture."""
+        ...
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class PolicyDocument:
+    """Preserve one original policy document and its reproducible digest."""
+
+    path: str
+    content: bytes
+
+    @property
+    def digest(self) -> str:
+        """The SHA-256 identity of the complete original bytes.
+
+        Returns
+        -------
+        object
+            The validated result described above.
+        """
+        return "sha256:" + hashlib.sha256(self.content).hexdigest()
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class AuthoritySnapshot:
+    """Publish a complete validated policy transaction as one immutable value."""
+
+    commit: str
+    documents: tuple[PolicyDocument, ...]
+    groups: tuple[tuple[str, tuple[str, ...]], ...]
+
+
+def canonical_path(path: str) -> bool:
+    """Accept only canonical relative Git paths, for example ``policy/a.toml``.
+
+    Returns
+    -------
+    object
+        The validated result described above.
+    """
+    try:
+        fields.path(path, "/", is_file=True)
+        return len(path.encode("utf-8")) <= MAX_PATH_BYTES
+    except fields.InvalidDocumentError, UnicodeEncodeError:
+        return False

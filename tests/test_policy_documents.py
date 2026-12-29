@@ -126,13 +126,19 @@ def test_valid_document_witnesses(document: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("old", "new"),
+    ("old", "new", "code", "location"),
     LEDGER_DATA["mutations"],
 )
-def test_one_field_mutations_are_rejected(old: str, new: str) -> None:
+def test_one_field_mutations_are_rejected(
+    old: str, new: str, code: str, location: str
+) -> None:
     """Each mutation invalidates a known admissible witness."""
     assert not check_documents([LEDGER]), "Must admit witness"
-    assert check_documents([LEDGER.replace(old, new)]), "Must reject mutation"
+    assert LEDGER.count(old) == 1, "Mutation must identify exactly one field"
+    errors = check_documents([LEDGER.replace(old, new, 1)])
+    assert [(error.code, error.location) for error in errors] == [(code, location)], (
+        "Mutation must fail for its intended reason and location"
+    )
 
 
 def test_duplicate_qualified_identifiers_are_rejected() -> None:
@@ -334,3 +340,14 @@ def test_oversized_integer_is_invalid_policy() -> None:
     assert [error.code for error in errors] == ["invalid_toml"], (
         "Parser limits must reject policy"
     )
+
+
+def test_deep_toml_error_is_structural() -> None:
+    """Native parser recursion is policy rejection rather than internal failure."""
+    document = "x=" + "[" * 2000 + "0" + "]" * 2000
+    with pytest.raises(RecursionError):
+        tomllib.loads(document)
+    errors = check_documents([document])
+    assert [(error.document, error.location, error.code) for error in errors] == [
+        (0, "/", "invalid_toml")
+    ], "Parser recursion must retain the structural diagnostic"

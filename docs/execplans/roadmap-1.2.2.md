@@ -30,7 +30,7 @@ orchestration owns conversion and exact matching.
 The scaffold at `560fa553` was the historical starting point. The initial
 planning and replay notes below record that history. They do not describe the
 current implementation state. No previous lifecycle ExecPlan budget history was
-available when the initial limits were set. The implementation uses 441 net
+available when the initial limits were set. The implementation uses 468 net
 code lines in five files, zero configuration lines and 22 net documentation
 lines in three files, with the ExecPlan excluded.
 

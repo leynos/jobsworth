@@ -335,3 +335,6 @@ and all eleven negative outcomes. The branch uses 1,572 code and feature lines
 and 71 guide lines across ten non-plan files. Logs use /tmp/uv221-guards- and
 leased evidence uv221-guards. Hosted checks on this revision and audit
 integration remain pending.
+
+Revision 12 keeps the marker decision separate from the selection paragraph so
+dependent guide additions merge independently.

@@ -130,9 +130,16 @@ def test_optional_peer() -> None:
     first = _slot("a")
     first[2] = {"peerDependencies": {"c": "*"}, "optionalPeers": ["c"]}
     data = _lock() | {"packages": {"a": first, "b": _slot("b")}}
-    assert inventory(
-        "bun.lock", json.dumps(data).encode(), json.dumps(_ROOT).encode()
-    ).gaps == ("unknown-registry",), "optional omission counted as missing"
+    manifest = json.dumps(_ROOT).encode()
+    absent = inventory("bun.lock", json.dumps(data).encode(), manifest)
+    expected = ("uncertain-peer", "unknown-registry")
+    assert absent.gaps == expected, "lock-only optionality assumed"
+    assert absent.uncertain_peers == (("a", "c"),), "owner lost"
+    packages = {"a": first, "b": _slot("b"), "c": _slot("c")}
+    present = json.dumps(_lock() | {"packages": packages}).encode()
+    observed = inventory("bun.lock", present, manifest)
+    assert observed.gaps == ("unknown-registry",), "present peer marked missing"
+    assert observed.slots[2].runtime, "present peer not traversed"
     first[2] = {"peerDependencies": {"c": "*"}}
     assert (
         "missing-edge"
@@ -244,7 +251,16 @@ def test_replay_order() -> None:
     first = inventory("bun.lock", shared_input(), json.dumps(_ROOT).encode())
     second = inventory(
         "bun.lock",
-        json.dumps(_lock(), sort_keys=True).encode(),
+        json.dumps(
+            _lock()
+            | {
+                "packages": {
+                    "c": _slot("c"),
+                    "b": _slot("b", "c"),
+                    "a": _slot("a", "c"),
+                }
+            }
+        ).encode(),
         json.dumps(_ROOT, sort_keys=True).encode(),
     )
     assert first == second, "permutation affected inventory"
@@ -291,3 +307,15 @@ def test_invalid_record(field: int, value: object, reason: str) -> None:
     )
     assert result.gaps == (reason,), "incorrect tuple diagnostic"
     assert not result.slots, "incorrect tuple diagnostic"
+
+
+def test_unreferenced_patch() -> None:
+    """Reject undeclared supplied patch bytes atomically."""
+    result = inventory(
+        "bun.lock",
+        shared_input(),
+        json.dumps(_ROOT).encode(),
+        {"other.patch": b"extra"},
+    )
+    assert result.gaps == ("patch",), "undeclared patch ignored"
+    assert not result.slots, "partial patch inventory"

@@ -11,8 +11,13 @@ import pytest
 
 from jobsworth.bun_profile import Inventory, inventory
 
+_ROOT = {"name": "demo", "dependencies": {"a": "*"}}
+_PEER_ROOT = _ROOT | {"peerDependencies": {"b": "*"}}
 
-def _entry(name: str, *children: str) -> list[object]:
+
+def _entry(
+    name: str, *children: str, url: str = "https://registry.npmjs.org/"
+) -> list[object]:
     """Build a registry entry, e.g. a parent with two undeclared children.
 
     Returns
@@ -22,7 +27,7 @@ def _entry(name: str, *children: str) -> list[object]:
     digest = base64.b64encode(bytes(64)).decode()
     return [
         f"{name}@1.0.0",
-        "https://registry.npmjs.org/",
+        url,
         {"dependencies": dict.fromkeys(children, "*")},
         "sha512-" + digest,
     ]
@@ -77,7 +82,7 @@ def test_resolutions() -> None:
 
 def test_optional_root_peer() -> None:
     """Omission is permitted only with matching explicit peer metadata."""
-    root = {"name": "demo", "dependencies": {"a": "*"}, "peerDependencies": {"b": "*"}}
+    root = _PEER_ROOT
     locked = root | {"optionalPeers": ["b"]}
     manifest = root | {"peerDependenciesMeta": {"b": {"optional": True}}}
     packages = {"a": _entry("a")}
@@ -87,7 +92,11 @@ def test_optional_root_peer() -> None:
     )
     assert [s.path for s in result.slots] == ["a"], "unexpected peer slot"
     _assert_rejected(_observe(root, manifest, packages), "manifest")
-    _assert_rejected(_observe(locked, root, packages), "manifest")
+    unresolved = _observe(locked, root, packages)
+    assert unresolved.missing_edges == (("", "b"),), "unresolved peer suppressed"
+    assert unresolved.gaps == ("missing-edge", "unknown-registry"), (
+        "wrong required peer diagnostic"
+    )
     packages["b"] = _entry("b")
     assert _observe(locked, manifest, packages).slots[1].runtime, "present peer omitted"
 
@@ -111,7 +120,7 @@ def test_missing_edges() -> None:
 
 def test_scoped_parent_fallback() -> None:
     """Resolve a nested scoped owner to its nearest enclosing dependency."""
-    root = {"name": "demo", "dependencies": {"a": "*"}}
+    root = _ROOT
     packages = {
         "a": _entry("a", "@scope/b"),
         "a/@scope/b": _entry("@scope/b", "c"),
@@ -139,7 +148,7 @@ def test_invalid_peer_specification() -> None:
 
 def test_blank_before_final_comma() -> None:
     """Permit whitespace before a trailing comma without accepting empty keys."""
-    root = {"name": "demo", "dependencies": {"a": "*"}}
+    root = _ROOT
     packages = {"a": _entry("a")}
     doc = {
         "lockfileVersion": 1,
@@ -170,10 +179,7 @@ def test_blank_before_final_comma() -> None:
 )
 def test_source_url(url: str) -> None:
     """Preserve the exact raw package URL without inferring a registry."""
-    root = {"name": "demo", "dependencies": {"a": "*"}}
-    entry = _entry("a")
-    entry[1] = url
-    result = _observe(root, root, {"a": entry})
+    result = _observe(_ROOT, _ROOT, {"a": _entry("a", url=url)})
     assert result.gaps == ("unknown-registry",), "origin inferred from URL"
     (slot,) = result.slots
     assert slot.package_url == url, "raw package URL changed"
@@ -192,7 +198,7 @@ def test_source_url(url: str) -> None:
 )
 def test_bad_identity(path: str, identity: str, reason: str) -> None:
     """Require the final component of every slot to match the package."""
-    root = {"name": "demo", "dependencies": {"a": "*"}}
+    root = _ROOT
     result = _observe(root, root, {path: _entry(identity)})
     assert result.gaps == (reason,), "wrong slot identity diagnostic"
     assert not result.slots, "partial identity retained"
@@ -218,7 +224,7 @@ def _patched(path: str, blob: bytes, *, ambiguous: bool = False) -> Inventory:
     -------
     Inventory
     """
-    root = {"name": "demo", "dependencies": {"a": "*"}}
+    root = _ROOT
     patches = {"patchedDependencies": {"a@1.0.0": path}}
     packages = {"a": _entry("a", "a")} if ambiguous else {"a": _entry("a")}
     if ambiguous:
@@ -270,7 +276,7 @@ def _boundary(limit: int, kind: str) -> Inventory:
     -------
     Inventory
     """
-    root = {"name": "demo", "dependencies": {"a": "*"}}
+    root = _ROOT
     packages: dict[str, list[object]]
     match kind:
         case "slots":
@@ -306,3 +312,43 @@ def test_document_boundary(kind: str) -> None:
     result = inventory("bun.lock", larger, b"{}")
     assert result.gaps == ("limit",), "document limit ignored"
     assert not result.slots, "partial oversized document"
+
+
+@pytest.mark.parametrize("declared_optional", [True, False])
+def test_root_dependency(*, declared_optional: bool) -> None:
+    """Keep present optional dependencies and prioritize required declarations."""
+    deps = {"a": "*"} if declared_optional else {"a": "*", "b": "*"}
+    root = {"name": "demo", "dependencies": deps, "optionalDependencies": {"b": "*"}}
+    absent = _observe(root, root, {"a": _entry("a")})
+    expected = () if declared_optional else (("", "b"),)
+    assert absent.missing_edges == expected, "root edge classified incorrectly"
+    present = _observe(root, root, {"a": _entry("a"), "b": _entry("b")})
+    assert present.slots[1].runtime, "present optional root not reached"
+    assert not present.slots[1].development, "optional root classified as development"
+
+
+@pytest.mark.parametrize("required", [True, False])
+def test_package_dependency(*, required: bool) -> None:
+    """Omitted optional children are allowed unless also required."""
+    root = _ROOT
+    parent = _entry("a")
+    meta = {"optionalDependencies": {"b": "*"}}
+    if required:
+        meta["dependencies"] = {"b": "*"}
+    parent[2] = meta
+    absent = _observe(root, root, {"a": parent})
+    expected = (("a", "b"),) if required else ()
+    assert absent.missing_edges == expected, "package edge misclassified"
+    present = _observe(root, root, {"a": parent, "b": _entry("b")})
+    assert present.slots[1].runtime, "present optional child not reached"
+
+
+@pytest.mark.parametrize("unresolved", [True, False])
+def test_required_root_peer(*, unresolved: bool) -> None:
+    """An explicit false marker requires the peer even if Bun could not resolve it."""
+    root = _PEER_ROOT
+    manifest = root | {"peerDependenciesMeta": {"b": {"optional": False}}}
+    lock = root | {"optionalPeers": ["b"]} if unresolved else root
+    result = _observe(lock, manifest, {"a": _entry("a")})
+    assert result.missing_edges == (("", "b"),), "required root peer omitted"
+    assert result.slots[0].runtime, "known slot hidden"

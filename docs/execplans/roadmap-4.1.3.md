@@ -247,3 +247,33 @@ tests. Both Pylint passes scored 10.00. The staged CodeScene check is clear.
 SlipCover recorded 5,134 of 5,339 lines (96.16 percent). Its pytest hook
 warning leaves branch coverage unverified. Hosted review and 4.1.2 integration
 remain outstanding.
+
+## Revision note 9
+
+Assessment 8203460886 and the refreshed Testing check on 0113351 require
+distinguishing optional dependencies from uncertain package peers. Five
+regressions failed before repair. The root manifest takes precedence over lock
+markers. Explicit false means required. Absence of an optional-only dependency
+is permitted. Preserve present dependencies independently of optionality.
+Report unresolved lock-only peer markers as uncertain with owner-specific
+evidence. Reversed package order and undeclared patch inputs exercise replay
+and admission independently.
+
+This supersedes revision 3's interpretation of the pilot. The 23 absent
+lock-marked peer edges cannot be proved optional from these inputs. The
+independent path oracle now verifies every uncertain owner and name. The other
+two gaps and all 676 class assignments are unchanged.
+
+## Revision note 10
+
+The final two-worker sequence passed all Make gates with 516 tests, including
+67 focused Bun cases. Eleven isolated mutations failed their specific tests.
+They removed root or package optional dependency handling, changed omission or
+precedence, skipped a present optional peer, suppressed uncertainty, overrode
+explicit false, rejected unresolved required root peers, accepted undeclared
+patches or retained insertion order. Shared test declarations and the existing
+entry builder removed duplicate setup. Both Pylint passes scored 10.00 and the
+staged CodeScene delta is clear. SlipCover 1.1.0 recorded 5,205 of 5,412 lines
+(96.18 percent). Its pytest hook warning leaves branch coverage unverified. The
+change uses 1,334 code and feature lines across six files. Hosted checks and
+4.1.2 integration remain outstanding.

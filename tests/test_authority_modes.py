@@ -200,7 +200,7 @@ def test_mode_partitions_follow_independent_oracle(
     expected_loads = int(mode == "pinned" or (mode == "live" and available))
     assert source.resolutions == int(mode == "live"), "Live always resolves once"
     assert cache.loads == expected_loads, "Only eligible modes consult cache"
-    cold_success = expected == "success" and bool(expected_loads) and state == "cold"
+    cold_success = (expected, expected_loads, state) == ("success", 1, "cold")
     assert cache.stores == int(cold_success), "Only cold success publishes"
     failed_pin_read = expected == "authority-unavailable" and mode == "pinned"
     assert bool(source.reads) == (cold_success or failed_pin_read), (

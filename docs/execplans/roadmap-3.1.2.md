@@ -472,15 +472,15 @@ Fresh sequential `make fmt`, `make check-fmt`, `make lint`, `make typecheck`,
 `make test`, `make audit`, `make markdownlint` and `make nixie` pass. The full
 suite passes 375 tests. Lint includes DF12, duplication and workflows. Scoped
 CodeScene reports no issues. The fresh test log is
-`/tmp/test-jobsworth-cache-5037-roadmap-3.1.2-8.out`; other gate logs use the
+`/tmp/test-jobsworth-cache-5037-roadmap-3.1.2-25.out`; other gate logs use the
 same candidate prefix under `/tmp`.
 
 Default-scope SlipCover passes 375 tests and measures 3668/3795 executable
 lines (96.65%), above the unchanged 96.04% threshold, without exclusions. The
 reported branch value is 96.14%, but the pytest rewrite-hook warning prevents
 claiming full branch qualification. Receipts:
-`/tmp/jobsworth-cache-coverage-final.xml` and
-`/tmp/jobsworth-cache-coverage-final.out`.
+`/tmp/jobsworth-cache-coverage-oracle-final.xml` and
+`/tmp/jobsworth-cache-coverage-oracle-final.out`.
 
 The rebuilt wheel passes fresh Python 3.14 installation, CLI help and installed
 authority-mode checks outside the checkout; imports resolve to site-packages.
@@ -493,8 +493,26 @@ semantic-version 2.10.0+, all locked runtime dependencies. Receipts:
 
 Source and test bytes stayed unchanged across qualification. The nine-file
 source manifest SHA-256 is
-`c906f331f094c9d2b0ba09d5bcb9d0e976a8913a4e918001f88f6114de95b355`. The
+`f07b4d41102d4f242c973d69dd9659415b61156d5451a015f4d9b9bbfa32f780`. The
 canonical manifest is retained in the leased execution evidence area.
 Publication records final commit and remote readback separately to avoid
 self-referential commit identifiers here. No remote authority fetch, published
 package, consumer migration or release qualification is claimed.
+
+Committed delta review caught one test method at complexity 10 against its
+warning boundary of 9. Express the full successful/one-load/cold model state as
+one tuple equality. This preserves all 24 partitions and assertions while
+reducing the method's branching. Requalify the test and final committed delta
+before publication; the prior commit remains unpublished.
+
+The first simplification reached complexity 9, which still emitted a warning at
+the boundary. The full joint-state equality preserves the same three facts and
+targets complexity 8 without an extra helper or a dropped partition.
+
+The final joint-state predicate passes all 375 tests and CodeScene reports
+10.00 without warnings for the property test. Fresh full Make gates pass and
+the final default-scope coverage remains 3668/3795 (96.65%). The packaged
+modules are byte-identical to the installed-wheel qualification; the manifest
+records only the test file changing after that qualification. Wheel, native Git
+and disposable fault receipts therefore remain applicable. Final test repair
+publication still requires its exact committed delta to be clear.

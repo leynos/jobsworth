@@ -315,3 +315,42 @@ Logs use /tmp/*-jobsworth-3.2.2-qualified5.out and the coverage XML is
 retained in the renewed marathon composition-receipts sidecar. The gated
 milestone is ready for its implementation commit and lease-protected SSH
 publication.
+
+Revision note, 2026-12-29. Required history replay onto qualified scopes
+e8627a0 preserved every composition source and test byte. Recovery bundle
+ad7ce68 is verified. The sole conflict retained both complete user-guide append
+sections; range-diff identifies that context change and no executable change.
+Changed-base Make gates and 301 tests pass, but faithful line coverage is
+2728/2842 (95.99 percent), below 96.04. This is a failure, and no existing
+tests were removed. Missing boundary witnesses were explicit unknown authority
+caps and impossible calendar review instants admitted by lexical syntax. Added
+negative controls for both central/local None caps, with a positive control
+witness, and invalid calendar dates through the shared timestamp admission
+boundary. No production source, coverage settings, test scope or baseline
+changed. Requalify before publication with the explicit lease bound to ad7ce68.
+
+Revision note, 2026-12-29. The four added admission cases pass, and XML shows
+all three intended missing production lines covered. All Make gates and 305
+tests pass, but coverage is 2754/2868 (96.03 percent), still below 96.04. The
+new remaining misses are wrapped assertion-message lines rather than untested
+helpers; composition_support is fully exercised. Named the expected Guardrails
+value separately and kept short single-line assertion messages. The exact
+expected values, field-location predicate and all test cases remain unchanged.
+This avoids instrumentation artefacts from assertion rewriting; no filtering,
+baseline adjustment, denominator padding or skipped tests is used. Requalify
+this test-only presentation repair.
+
+Revision note, 2026-12-29. Changed-base repair now passes every Make gate and
+305 tests. SlipCover XML records 2755/2866 covered lines (96.13 percent), above
+96.04. All existing tests remain. The three newly witnessed production paths
+are exercised; remaining wrapped-message artefacts in the two new assertions
+were removed without changing values, predicates or scope. Test helpers are
+fully exercised. Branch metrics retain the known pytest hook limitation.
+CodeScene reports 10.00 on the changed test modules and no prior source delta
+issue. Runtime source is identical to ad7ce68 in the composition-owned files;
+only the inherited bounded Git collection changed. Code uses 898/1200 net lines
+in eight files, guides remain 39/180 lines, and configuration is unchanged. The
+final restack receipt commit follows narrow documentation checks and is
+published with the explicit lease bound to ad7ce68. Logs use
+/tmp/*-jobsworth-3.2.2-restack830c3.out and the coverage XML is
+/tmp/jobsworth-composition-coverage-restack830c3.xml.

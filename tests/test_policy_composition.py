@@ -10,6 +10,8 @@ import typing as typ
 import pytest
 
 from jobsworth import policy
+from jobsworth import policy_values as field_values
+from jobsworth.authority_index import decode_guardrails
 from jobsworth.authority_types import AuthorityError, AuthoritySnapshot, PolicyDocument
 from jobsworth.policy import Scope
 from jobsworth.policy_authority import snapshot_guardrails
@@ -276,3 +278,34 @@ max_local_exception_days = {limit}
         "Huge cap must compare exactly without overflow"
     )
     assert controls.max_exception_days == limit, "Do not clamp authority policy values"
+
+
+@pytest.mark.parametrize("field", ["max_exception_days", "max_local_exception_days"])
+def test_authority_caps_cannot_be_unknown(field: str) -> None:
+    """Unknown authority ceilings cannot inherit optional domain defaults."""
+    controls: dict[str, object] = {
+        "allow_local_exceptions": True,
+        "max_exception_days": 7,
+        "max_local_exception_days": 9,
+    }
+    admitted = decode_guardrails(controls)
+    expected = Guardrails(
+        allow_local_exceptions=True, max_exception_days=7, max_local_exception_days=9
+    )
+    assert admitted == expected, "Positive controls are admitted"
+    controls[field] = None
+    with pytest.raises(AuthorityError, match="guardrail-lifetime"):
+        decode_guardrails(controls)
+
+
+@pytest.mark.parametrize(
+    "reviewed_at", ["2026-02-30T00:00:00Z", "2026-13-01T00:00:00Z"]
+)
+def test_review_calendar_dates_require_admission(reviewed_at: str) -> None:
+    """A lexical timestamp cannot supply an impossible calendar review instant."""
+    field_values.timestamp("2026-02-28T00:00:00Z", "/reviewed_at")
+    with pytest.raises(
+        field_values.InvalidDocumentError, match="invalid_timestamp"
+    ) as error:
+        field_values.timestamp(reviewed_at, "/reviewed_at")
+    assert error.value.location == "/reviewed_at", "Calendar error retains location"

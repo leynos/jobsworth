@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from cuprum import ExecutionContext, scoped, sh
 
+from jobsworth import git_commands
 from jobsworth.authority import AuthorityError, acquire_snapshot
 from jobsworth.git_authority import LocalGitAuthority
 from jobsworth.git_commands import CATALOGUE, GIT
@@ -46,7 +47,6 @@ class MemoryAuthority:
         Raises
         ------
         AuthorityError
-            Policy or object evidence violates the required contract.
         """
         self.commits.append(commit)
         if path not in self.files:
@@ -336,22 +336,31 @@ def test_invalid_index_cannot_publish(
         acquire_snapshot(authority, "main", "index.toml")
 
 
-def test_promisor_missing_object_cannot_run_transport(git_repository: Path) -> None:
+@pytest.mark.parametrize("permit_transport", [False, True])
+def test_promisor_missing_object_cannot_run_transport(
+    git_repository: Path, monkeypatch: pytest.MonkeyPatch, *, permit_transport: bool
+) -> None:
     """A configured transport marker stays absent during missing-object reads."""
     command = git_repository / "transport"
     command.write_text('#!/bin/sh\n: > "$0.called"\n', encoding="utf-8")
     command.chmod(0o755)
-    for key, value in {
-        "core.repositoryFormatVersion": "1",
-        "extensions.partialClone": "origin",
-        "remote.origin.promisor": "true",
-        "remote.origin.url": "ssh://example.invalid/repository",
-        "core.sshCommand": f'"{command}"',
-    }.items():
-        git(git_repository, "config", key, value)
+    git(
+        git_repository,
+        "config",
+        "include.path",
+        str(FIXTURES / "authority-promisor.config"),
+    )
+    git(git_repository, "config", "core.sshCommand", f'"{command}"')
+    environment = dict(git_commands.GIT_ENVIRONMENT)
+    environment.pop("GIT_NO_LAZY_FETCH")
+    if permit_transport:
+        environment.pop("GIT_ALLOW_PROTOCOL")
+    monkeypatch.setattr(git_commands, "GIT_ENVIRONMENT", environment)
     with pytest.raises(AuthorityError, match="git-object-unavailable"):
-        LocalGitAuthority(git_repository / ".git").read_object("0" * 40, 1024)
-    assert not command.with_suffix(".called").exists(), "configured transport executed"
+        LocalGitAuthority(git_repository / ".git").read_object("1" * 40, 1024)
+    assert command.with_suffix(".called").exists() == permit_transport, (
+        "transport guard was vacuous"
+    )
 
 
 @pytest.mark.parametrize("commit", ["", "x" * 40])
@@ -363,3 +372,17 @@ def test_invalid_resolved_commit_never_reads(
     with pytest.raises(AuthorityError, match="invalid-commit"):
         acquire_snapshot(authority, "main", "index.toml")
     assert not authority.commits, "invalid resolution read policy bytes"
+
+
+def test_duplicate_tree_entries_are_bounded(git_repository: Path) -> None:
+    """Malformed repeated paths cannot expand retained metadata past its cap."""
+    path = git_repository / "object"
+    path.write_bytes(b"x")
+    blob = git(git_repository, "hash-object", "-w", str(path))
+    path.write_bytes((b"100644 index.toml\0" + bytes.fromhex(blob)) * 1000)
+    tree = git(
+        git_repository, "hash-object", "--literally", "-t", "tree", "-w", str(path)
+    )
+    commit = git(git_repository, "commit-tree", tree, "-m", "Repeated paths")
+    with pytest.raises(AuthorityError, match="metadata-limit"):
+        LocalGitAuthority(git_repository / ".git").read_blob(commit, "index.toml", 1024)

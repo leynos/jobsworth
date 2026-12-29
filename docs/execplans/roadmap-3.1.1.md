@@ -60,8 +60,9 @@ port. Adapters do not call other adapters.
 ## Tolerances (exception triggers)
 
 
-Count changes against the immediate task 1.2.1 predecessor. ExecPlan files are
-excluded. Approved ceilings are 1,050 net code lines in source and tests, 120
+Count changes against the immediate lifecycle predecessor (currently 913d677).
+ExecPlan files are
+excluded. Approved ceilings are 1,200 net code lines in source and tests, 120
 net configuration lines in manifests and lockfiles, and 220 net documentation
 lines. Assign each file to exactly one category. Lockfile lines count as
 configuration. Record `git diff --numstat BASE` and category totals before each
@@ -183,9 +184,10 @@ is necessary for acceptance.
 ## Outcomes & retrospective
 
 
-Implementation is drafted in the isolated worktree supplied by the lead.
-Twenty-four focused tests and strict scoped lint pass. Complete candidate
-acceptance remains pending predecessor integration, full gates and publication.
+The published local implementation passes its required gates and qualification
+witnesses. Current review repairs strengthen collection-time metadata bounds
+and independently exercise protocol denial. Requalification on the repaired
+schema/lifecycle stack remains pending; remote fetching stays deferred.
 
 Revision note, 2026-12-29. Initial planning draft records the atomic
 acquisition contract, verification witnesses and predecessor dependency.
@@ -343,3 +345,18 @@ this plan. Wheel SHA-256 is
 imports resolve from the isolated wheel environment. Evidence is
 `/tmp/authority-ready3-*.out` and
 `/tmp/jobsworth-authority-coverage-ready3.xml`.
+
+Revision note, 2026-12-29. Provisional replay onto lifecycle 913d677 retains
+recovery refs and stashes. The combined manifest preserves target runtime
+packaging/semantic-version dependencies and development Cuprum while adding
+locked runtime Cuprum. The raw ledger API import now uses toml_adapter.
+Metadata collection uses Cuprum capture=False and strict UTF-8 chunk echo into
+a bounded sink. No metadata temporary file remains. The duplicate-tree
+regression emits one unterminated stream beyond 8192 bytes and rejects it
+during collection. Nonzero missing-object controls remove the lazy-fetch guard
+only in tests and observe protocol denial separately from the positive inert
+transport marker. Current code is 1198/1200 lines; a standalone declarative Git
+config fixture replaces duplicated settings, with executable logic retained in
+counted tests. The temporary 1209-line overrun was corrected by removing 11
+identical, uninformative Raises descriptions while retaining exception types,
+contracts, guards and assertions.

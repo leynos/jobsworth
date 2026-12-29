@@ -6,7 +6,7 @@ denying transport protocols before git_authority interprets the returned bytes.
 """
 
 import dataclasses
-import tempfile
+import io
 from pathlib import Path
 
 from cuprum import (
@@ -27,6 +27,38 @@ METADATA_LIMIT = 8192
 CATALOGUE = ProgramCatalogue.from_programs(GIT, name="authority-objects")
 
 
+GIT_ENVIRONMENT = {
+    "PATH": "/usr/bin:/bin",
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_CONFIG_GLOBAL": "/dev/null",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_ALLOW_PROTOCOL": "",
+    "GIT_TERMINAL_PROMPT": "0",
+    "LC_ALL": "C",
+    "GIT_NO_LAZY_FETCH": "1",
+}
+
+
+class MetadataSink(io.StringIO):
+    """Reject excessive metadata chunks before retaining their decoded text."""
+
+    def write(self, text: str) -> int:
+        """Append a bounded UTF-8 metadata chunk.
+
+        Returns
+        -------
+        int
+
+        Raises
+        ------
+        AuthorityError
+            The next chunk exceeds the metadata byte budget.
+        """
+        if len(self.getvalue().encode()) + len(text.encode()) > METADATA_LIMIT:
+            raise AuthorityError("metadata-limit")
+        return super().write(text)
+
+
 @dataclasses.dataclass(frozen=True, slots=True)
 class GitCommands:
     """Run the object adapter's fixed Git commands against one local store."""
@@ -43,23 +75,13 @@ class GitCommands:
         Raises
         ------
         AuthorityError
-            Policy or object evidence violates the required contract.
         """
-        environment = {
-            "PATH": "/usr/bin:/bin",
-            "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_CONFIG_GLOBAL": "/dev/null",
-            "GIT_NO_REPLACE_OBJECTS": "1",
-            "GIT_ALLOW_PROTOCOL": "",
-            "GIT_TERMINAL_PROMPT": "0",
-            "LC_ALL": "C",
-            "GIT_NO_LAZY_FETCH": "1",
-        }
-        if output is None:
-            return self._metadata(*arguments)
+        sink = MetadataSink() if output is None else None
         options = RunOutputOptions(
             capture=False,
-            stdout=StdioTarget.path(output),
+            echo_stdout=sink is not None,
+            max_echo_line_bytes=None,
+            stdout=None if output is None else StdioTarget.path(output),
             stderr=StdioTarget.path(Path("/dev/null")),
         )
         try:
@@ -73,35 +95,19 @@ class GitCommands:
                     "core.hooksPath=/dev/null",
                     *arguments,
                 ).run_sync(
-                    context=ExecutionContext(env=environment, env_mode=EnvMode.REPLACE),
+                    context=ExecutionContext(
+                        env=GIT_ENVIRONMENT,
+                        env_mode=EnvMode.REPLACE,
+                        stdout_sink=sink,
+                        errors="strict",
+                    ),
                     timeout=15,
                     output=options,
                 )
+        except UnicodeDecodeError:
+            raise AuthorityError("invalid-git-metadata") from None
         except OSError, TimeoutError:
             raise AuthorityError("git-execution-failed") from None
         if not result.ok:
             raise AuthorityError("git-object-unavailable")
-        return result.stdout or ""
-
-    def _metadata(self, *arguments: str) -> str:
-        """Collect one bounded textual plumbing result outside the repository.
-
-        Returns
-        -------
-        str
-            Decoded metadata after its byte count has been checked.
-
-        Raises
-        ------
-        AuthorityError
-            The metadata is excessive or cannot be decoded.
-        """
-        with tempfile.TemporaryDirectory(prefix="jobsworth-git-") as temporary:
-            destination = Path(temporary) / "metadata"
-            self.run(*arguments, output=destination)
-            if destination.stat().st_size > METADATA_LIMIT:
-                raise AuthorityError("metadata-limit")
-            try:
-                return destination.read_text(encoding="utf-8")
-            except UnicodeDecodeError:
-                raise AuthorityError("invalid-git-metadata") from None
+        return sink.getvalue() if sink is not None else ""

@@ -91,7 +91,8 @@ def test_resolves_once_and_preserves_every_original_byte(
 
 
 @pytest.mark.parametrize(
-    "replacement", [b"invalid = true", b"schema_version = 'bad'", None]
+    "replacement",
+    [b"invalid = true", b"schema_version = 'bad'", b"x = [", b"\xff", None],
 )
 def test_invalid_last_document_never_publishes(
     authority: MemoryAuthority, replacement: bytes | None
@@ -269,15 +270,17 @@ def test_qualified_ids_unique_across_documents(authority: MemoryAuthority) -> No
         "ledger missing"
     )
     authority.files["second.toml"] = grant("FIRST")
-    with pytest.raises(AuthorityError, match="duplicate-qualified-id"):
+    with pytest.raises(AuthorityError, match="duplicate-qualified-id") as rejected:
         acquire_snapshot(authority, "main", "index.toml")
+    assert rejected.value.document == 2, "duplicate lost document ordinal"
 
 
 def test_unknown_group_cannot_publish(authority: MemoryAuthority) -> None:
     """A valid ledger referring to an undeclared group is rejected."""
     authority.files["second.toml"] = grant("FIRST", group="unknown")
-    with pytest.raises(AuthorityError, match="unknown-group"):
+    with pytest.raises(AuthorityError, match="unknown-group") as rejected:
         acquire_snapshot(authority, "main", "index.toml")
+    assert rejected.value.document == 2, "unknown group lost document ordinal"
 
 
 @pytest.mark.parametrize("is_gitlink", [False, True])

@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD012 -->
 # Resolve and validate one central authority snapshot
 
-Status IN PROGRESS; stream repair qualified, typed-boundary correction pending.
+Status M4 locally qualified; typed-boundary repair ready for hosted review.
 
 Branch `roadmap-3.1.1`. Roadmap task 3.1.1.
 
@@ -61,7 +61,7 @@ port. Adapters do not call other adapters.
 
 
 Count changes against the immediate lifecycle predecessor (currently 1202f407).
-ExecPlan files are excluded. Approved ceilings are 1,200 net code lines in
+ExecPlan files are excluded. Approved ceilings are 1,400 net code lines in
 source and tests, 120 net configuration lines in manifests and lockfiles, and
 220 net documentation lines. Assign each file to exactly one category. Lockfile
 lines count as configuration. Record `git diff --numstat BASE` and category
@@ -122,6 +122,17 @@ Invariant D says group declarations are deterministic exact repository sets.
 Property tests permute declaration and member ordering, compare normalized
 results and reject empty, duplicate or invalid declarations as specified by the
 shared schema. Scope references must resolve against the validated index.
+
+The typed repair preserves these invariants under two port assumptions: object
+reads enforce their pre-capture byte bounds, and the decoder admits immutable
+values corresponding to the supplied original bytes. After each loop step,
+staged documents are exactly the validated prefix, qualified IDs are unique,
+every group reference belongs to the index and remaining bytes equal the
+initial budget minus all acquired bytes. The next step either extends this
+prefix once or raises without publication. The terminal prefix therefore
+establishes complete, same-commit publication. The fake-port call-list witness
+proves one admission per document; real adapters establish the representation
+relation separately. Later replay is a distinct acquisition.
 
 Git's object-addressed retrieval, TOML decoding and SHA-256 implementations are
 external axioms. Tests exercise repository-owned orchestration against actual
@@ -464,3 +475,118 @@ installed collector rejects overflow at receipt validation. Exact code remains
 1198/1200. Logs are `/tmp/authority-finalcandidate-*.out` and
 `/tmp/jobsworth-authority-coverage-finalcandidate.xml`. The exact committed
 base/head delta will be checked before pushing, without rebasing descendants.
+
+Revision note, 2026-12-29. The owner approves 1325 net code lines for the
+remaining typed-boundary and exact-limit review repairs. The previous 1200
+ceiling and its corrected overruns remain historical evidence. This change
+repairs missed original architecture and non-vacuity obligations, without
+adding product scope, dependencies or policy defaults. Public snapshot
+construction and acquisition remain stable for cache/composition consumers. The
+typed decoder port will admit one frozen AuthorityIndex and policy.Ledger per
+original byte document. Domain transaction code will import no TOML/Git
+adapter. The current public authority module will own concrete composition.
+Distinct 128/129-ledger and exact-total-boundary witnesses will replace the
+vacuous duplicate-path limit control, while preserving all original cases and
+assertions. Constructor fields and guardrail projection are coordinated with
+the composition owner before publication.
+
+Revision note, 2026-12-29. The initial typed-boundary draft reached 1341 net
+code lines uncommitted, exceeding 1325. It was contracted immediately to 1316
+by replacing repeated empty return/error docstring sections with precise
+contracts. Guards, examples and assertions remain. Further edits are measured
+before application; no over-budget candidate is committed or published.
+
+Revision note, 2026-12-29. A separate formatted preview consolidates the
+concrete decoder as a module implementing the decoder port and replaces a
+custom test double with a spec-constrained standard-library mock. The core is a
+bound transaction so public methods satisfy the four-parameter limit. This
+preview preserves all original cases and adds distinct 128/129 paths with exact
+aggregate-boundary acceptance; it remains outside the worktree pending
+tolerance resolution. The working draft remains 1316/1325. Expected further
+work includes typed import conformance, independent review and complete gates.
+
+Revision note, 2026-12-29. Expert review identified adapter coordination in the
+preview: the index codec must not invoke the ledger codec. Corrected preview
+wiring keeps the index decoder separate and makes the public composition root
+connect both existing codecs through one concrete decoder. The frozen core and
+public snapshot API remain unchanged. This formatted Ruff-clean preview totals
+1351 net code lines, outside the worktree pending the requested 1400 ceiling.
+An isolated module-loaded preview replay passes 45 focused tests. Raising
+MAX_LEDGERS from 128 to 129 in memory makes the distinct 129-path test fail as
+expected. Logs are `/tmp/authority-preview-tests.out` and
+`/tmp/authority-preview-limit-mutation.out`. These are preview evidence only;
+final review, complete gates and publication remain pending. Context pack
+`pk_qimgezq6` revision 5 records the exact blocker and preserved interfaces.
+
+Revision note, 2026-12-29. The owner approves 1400 net code lines for the
+remaining typed-boundary repair and independent controls. The 1325 ceiling and
+initial corrected overrun remain historical evidence. The 1351-line formatted
+preview is now integrated without rebasing. Final negative cases, expert source
+review, complete gates and publication remain required.
+
+Revision note, 2026-12-29. Current exact accounting against 1202f407 is 1363
+Python lines plus five feature lines: 1368/1400 code lines, 47/120
+configuration lines and 81/220 documentation lines, excluding ExecPlans.
+Earlier preview counts omitted the five feature lines; the corrected working
+contraction was 1321, still within 1325. This accounting correction does not
+change the documented initial overrun. The source now uses typed index/ledger
+values with no repeated ledger parse or raw-dictionary traversal. The public
+composition root wires the separate codecs; the core receives only ports. All
+48 focused tests, Ruff and type checking pass. New controls cover
+malformed/invalid-UTF-8 last ledgers, typed decoder failure after a valid
+ledger, exact call count, duplicate/group error ordinals, distinct 128/129
+paths and exact aggregate acceptance. Final gates and independent source review
+remain pending; public acquisition/snapshot signatures remain stable.
+
+Revision note, 2026-12-29. Vulture rejected assignments to the standard mock
+configuration attributes as unused. Supplying the same return value and side
+effects through Mock constructor arguments removes the false positives without
+suppressions or changing assertions. Current code is 1373/1400, configuration
+47/120 and documentation 81/220. The initial typed draft's 1341 count was
+Python-only: including five feature lines, the actual initial overrun was
+1346. Its immediate contraction was 1321, within the then-approved 1325.
+These corrected totals supersede the earlier incomplete preview accounting.
+Independent frozen-source review found no transaction or architecture defect;
+the object port's pre-capture byte bound remains an explicit assumption backed
+by the real Git adapter tests. Full qualification restarted after the test
+setup-only repair.
+
+Revision note, 2026-12-29. All seven Make gates pass with 220 tests; SlipCover
+reports 2187/2275 lines (96.13%). Manual inspection contradicts the verifier's
+CodeScene summary: staged delta reports a new cc 10 method in _ledger_records,
+scoring 9.68. Exit status zero is not clearance. Separate ledger
+authority/namespace validation from per-record ID/group admission; the new pure
+helper reuses exactly the old guard. No equivalent pure helper exists in this
+transaction, and no new provider abstraction is introduced. Ruff, type checking
+and all 48 focused tests pass after extraction. Current code is 1384/1400.
+CodeScene now reports 10.00 and no staged issues. Independent source review
+confirms the extraction preserves its prior clearance. Fresh complete
+qualification and installed-wheel acceptance remain required.
+
+Revision note, 2026-12-29. The typed-boundary repair completes local M4
+acceptance. All seven fresh Make gates pass with 220 tests. All ten owned
+Python files score 10.00 across unchanged checks plus the repaired transaction
+check, and staged CodeScene delta reports no issues. SlipCover measures
+2189/2277 lines (96.14%), above 96.04%; the known pytest branch-hook warning
+remains, so branch coverage is not qualified. Logs are
+`/tmp/authority-typed-csrepair-*.out` and
+`/tmp/jobsworth-authority-typed-csrepair-coverage.xml`.
+
+The built wheel SHA-256 is
+`b8739956ce6e80044854ac36bae3832a4fbadc2d8b0240605fdd8b8d0c12989e`. It installs
+on CPython 3.14.7; `uv pip check` and installed CLI help pass. An
+installed-package smoke from outside the checkout acquires a real disposable
+Git snapshot, verifies three original documents and digests, frozen index
+controls and metadata overflow rejection. It imports from the installed
+site-packages directory, not the checkout. The receipt is
+`/tmp/authority-installed-acceptance.out`; independent replay passes in
+`/tmp/authority-installed-acceptance-independent.out`. The missing pip module
+is immaterial because the accepted checker is `uv pip check`, which passed.
+
+Current accounting is 1384/1400 code, 47/120 configuration and 81/220
+documentation lines excluding ExecPlans. Public snapshot/acquisition APIs are
+unchanged. Composition must project the typed `decode_index` result rather than
+read its old dictionary; its owner has the agreed fields. No rebase or PR
+mutation is performed. Final document gates, exact committed CodeScene delta
+and remote-head verification remain required before publication. Hosted checks
+and review equilibrium for the repair remain the lead's next boundary.

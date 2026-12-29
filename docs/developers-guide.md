@@ -237,6 +237,15 @@ names and exact repository members are sorted deterministically. Duplicate
 members fail validation. Explicit guardrail values are preserved as policy
 data, and the sample lifetime limits have not been ratified as defaults.
 
+The public acquisition function is the composition root. The pure transaction
+receives object and document-decoder ports; it imports neither Git execution
+nor TOML codecs. The concrete decoder admits each document once per acquisition
+into an immutable `AuthorityIndex` or policy `Ledger`. Cross-document checks
+use typed grant identifiers and group selectors. All three central guardrail
+fields are required explicitly. Original byte evidence remains unchanged in the
+snapshot. A later replay may decode that immutable evidence separately; this is
+distinct from repeated admission inside one acquisition.
+
 `jobsworth.git_authority.LocalGitAuthority` reads an existing local Git object
 store. It performs no remote fetch. Unqualified names resolve in `refs/heads`,
 while `HEAD`, explicit references and full commit IDs remain explicit. Blob

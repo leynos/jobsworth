@@ -212,3 +212,40 @@ of 5,870. The rebuilt wheel matched the recorded digest and all 30 modules. Its
 isolated installation again verified identity, unadmitted, changed and missing
 bytes, a skip and a parsing error. The new parameter brings the total to 580
 net code and fixture lines. Task 4.2.4 remains open for native qualification.
+
+## Revision note 4
+
+The property review at 88c7ea1 identified a finite example table where the PR
+summary implied generated ownership checks. Keep the table. Generate one to
+three declared files and rules, variable captures, report coordinates, pointer
+sharing and orderings. Independently count occurrences and prove the tests
+distinguish a shared pointer from two distinct ones. Vary nested segments and
+root boundaries with aligned declaration, capture and record.
+
+For future bounded verification, use CrossHair on a small integer
+representation of the reconciliation relation. Fix two admitted files, two
+selected rules, at most four records and four pointer labels. Check that
+completeness is equivalent to exactly one execution per pair and distinct
+pointers. Check that each ambiguous pointer prevents attribution, and that
+record permutation preserves both properties. Establish the correspondence to
+typed coordinates before transferring any result. This proof remains
+unverified. Generated tests provide samples, not a proof over arbitrary
+inventories or report schemas.
+
+The revision retains the eight fixed ownership cases and explicit shared
+pointer example. The two new Hypothesis properties exercise variable products
+and nested paths. Each product checks complete, missing, duplicate and shared
+pointer variants plus generated capture lists. Reverse the inputs, rules, files
+and records together and require identical results. Five isolated mutations
+each failed a new property. These replaced the product with zip, allowed shared
+pointers, tolerated duplicate captures, removed gap sorting and bypassed
+ownership. All 42 focused tests passed without these mutations.
+
+The new test subtree is `e9905db89787b160f981c2a241043e0f1e1967e2`. The runtime
+subtree and wheel digest remain unchanged. The nine Make gates and direct
+staged CodeScene check passed. The two-worker test and single-worker SlipCover
+replay each passed 645 tests. The dynamic report measured 5,729 of 5,935
+tracked lines (96.53 percent) including tests. It omitted the unexecuted
+vendored gate. Environment-inclusive totals were 47,440 of 90,017 lines. Branch
+coverage remains unverified. The revision totals 672 net code and fixture lines
+with the existing eight non-plan files.

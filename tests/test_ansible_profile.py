@@ -290,3 +290,95 @@ def test_unattributable_failure(failure: checks.CheckRecord) -> None:
     report = evaluate(records=(failure,))
     assert not report.complete, "unverified report accepted"
     assert report.findings == (profile.Finding(failure, None),), "ambiguous identity"
+
+
+def _check_identities(
+    report: profile.ProfileResult,
+    actual: list[tuple[str, str]],
+    pointers: list[str],
+    captures: list[str],
+) -> None:
+    """Require one coordinate, pointer and capture per attributable failure."""
+    assert len(report.findings) == len(actual), "Dropped failed observation"
+    for finding in report.findings:
+        row = finding.record
+        unique = (
+            actual.count((row.pair.path, row.pair.rule)) == 1
+            and pointers.count(row.pointer) == 1
+            and captures.count(row.pair.path) == 1
+        )
+        assert (finding.identity is not None) is unique, "Ambiguous failure identity"
+
+
+def _check_product(data: profile.ProfileInput) -> None:
+    """Compare execution and failure identity against independent counts."""
+    report = ansible_profile.reconcile_playbooks(data)
+    paths = data.target.inputs
+    expected = {(path, rule) for path in paths for rule in data.rules}
+    actual = [(row.pair.path, row.pair.rule) for row in data.records]
+    pointers = [row.pointer for row in data.records]
+    captures = [item.path for item in data.files]
+    complete = (
+        sorted(paths) == sorted(captures)
+        and sorted(expected) == sorted(actual)
+        and len(set(pointers)) == len(pointers)
+    )
+    assert report.complete is complete, "Inventory bijection mismatch"
+    _check_identities(report, actual, pointers, captures)
+    reverse = dataclasses.replace(
+        data,
+        target=dataclasses.replace(data.target, inputs=paths[::-1]),
+        rules=data.rules[::-1],
+        files=data.files[::-1],
+        records=data.records[::-1],
+    )
+    assert ansible_profile.reconcile_playbooks(reverse) == report, "Order mattered"
+
+
+@given(
+    inputs=st.lists(st.integers(0, 9), min_size=1, max_size=3, unique=True),
+    rules=st.lists(st.integers(0, 9), min_size=1, max_size=3, unique=True),
+    content=st.binary(max_size=32),
+    draw=st.data(),
+)
+def test_generated_product(
+    inputs: list[int], rules: list[int], content: bytes, draw: st.DataObject
+) -> None:
+    """Exercise exact, incomplete and ambiguous inventories on the same product."""
+    paths = tuple(f"plays/site{i}.yaml" for i in inputs)
+    target = dataclasses.replace(TARGET, path="plays", inputs=paths)
+    selected = tuple(f"checkov:CKV_A{i}" for i in rules)
+    files = tuple(supplied(path, content + path.encode()) for path in paths)
+    pairs = [checks.CheckPair(path, rule) for path in paths for rule in selected]
+    records = tuple(
+        checks.CheckRecord(pair, "failed", f"/failed/{index}")
+        for index, pair in enumerate(draw.draw(st.permutations(pairs)))
+    )
+    data = profile.ProfileInput(target, selected, files, records)
+    _check_product(data)
+    repeated = dataclasses.replace(records[-1], pointer=records[0].pointer)
+    _check_product(dataclasses.replace(data, records=(*records[:-1], repeated)))
+    _check_product(dataclasses.replace(data, records=records[:-1]))
+    _check_product(dataclasses.replace(data, records=(*records, records[0])))
+    captures = draw.draw(st.lists(st.sampled_from(files), max_size=4))
+    _check_product(dataclasses.replace(data, files=tuple(captures)))
+
+
+@given(
+    segments=st.lists(
+        st.from_regex("[a-z]{1,8}", fullmatch=True), min_size=1, max_size=4
+    )
+)
+def test_generated_ownership(segments: list[str]) -> None:
+    """Vary nested path segments while keeping all supplied paths aligned."""
+    root = "/".join(segments)
+    relative = "/".join(reversed(segments)) + "/site.yml"
+    for owner in (root, root + "-sibling"):
+        path = f"{owner}/{relative}"
+        target = dataclasses.replace(TARGET, path=root, inputs=(path,))
+        record = dataclasses.replace(FAIL, pair=checks.CheckPair(path, RULE))
+        result = evaluate(
+            target=target, files=(supplied(path, b""),), records=(record,)
+        )
+        assert result.complete is (root == owner), "Ownership boundary changed"
+        assert (result.findings[0].identity is not None) is (root == owner), "Bad owner"

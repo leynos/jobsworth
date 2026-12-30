@@ -14,7 +14,13 @@ import pytest
 from test_policy_documents import CONFIG, LEDGER, LEDGER_DATA, PACKAGE_SUBJECT
 
 from jobsworth.cli import app
-from jobsworth.policy import Authority, Configuration, PolicyViolationError, Target
+from jobsworth.policy import (
+    Authority,
+    Configuration,
+    Match,
+    PolicyViolationError,
+    Target,
+)
 from jobsworth.toml_adapter import check_documents
 
 
@@ -41,13 +47,7 @@ def test_authority_modes_admit_valid_witnesses(mode: str) -> None:
         assert (error.value.code, error.value.field) == ("missing_field", ()), (
             "Missing selectors"
         )
-    if mode == "pinned":
-        with pytest.raises(PolicyViolationError) as error:
-            Authority(mode, "example/policy", "main", "policy.toml")
-        assert (error.value.code, error.value.field) == ("invalid_commit", ("ref",)), (
-            "Mutable ref"
-        )
-    else:
+    if mode == "live":
         for field in selectors:
             with pytest.raises(PolicyViolationError) as error:
                 Authority("local-only", **{field: "x"})
@@ -317,3 +317,56 @@ def test_pinned_commit_width(length: int) -> None:
     errors = check_documents([CONFIG.replace('mode = "local-only"', authority)])
     expected = [] if length in {40, 64} else [("invalid_commit", "/authority/ref")]
     assert [(e.code, e.location) for e in errors] == expected, "Pinned ref width"
+
+
+def test_unknown_authority_mode() -> None:
+    """Complete remote selectors must not authorize a new trust mode."""
+    remote = (
+        'mode = "bogus"\nrepository = "example/policy"\n'
+        'ref = "main"\npath = "policy.toml"'
+    )
+    (error,) = check_documents([CONFIG.replace('mode = "local-only"', remote)])
+    assert (error.code, error.location) == ("unsupported_value", "/authority/mode"), (
+        "Reject the mode before interpreting its selectors"
+    )
+
+
+@pytest.mark.parametrize(
+    ("mode", "code", "field"),
+    [("bogus", "unsupported_value", "mode"), ("pinned", "invalid_commit", "ref")],
+)
+def test_invalid_remote_authority(mode: str, code: str, field: str) -> None:
+    """Only live mode may accept this complete branch-based authority."""
+    with pytest.raises(PolicyViolationError) as direct:
+        Authority(mode, "example/policy", "main", "policy.toml")
+    assert (direct.value.code, direct.value.field) == (code, (field,)), (
+        "Reject unknown modes and mutable pins at their respective fields"
+    )
+
+
+def test_unknown_match_subject() -> None:
+    """Reject unsupported subjects even outside the TOML adapter."""
+    with pytest.raises(PolicyViolationError) as direct:
+        Match("bogus", "CVE-1")
+    assert (direct.value.code, direct.value.field) == (
+        "unsupported_value",
+        ("subject_type",),
+    ), "Reject the subject discriminator"
+
+
+@pytest.mark.parametrize(
+    ("document", "header", "location"),
+    [
+        (CONFIG, "", "/"),
+        (LEDGER, "", "/"),
+        (CONFIG, "[[targets]]", "/targets/0"),
+        (LEDGER, "[[exceptions]]", "/exceptions/0"),
+    ],
+)
+def test_closed_policy_tables(document: str, header: str, location: str) -> None:
+    """Each root and record must reject extensions at its own boundary."""
+    changed = document.replace(header, f"{header}\nextra = true\n", 1)
+    (error,) = check_documents([changed])
+    assert (error.code, error.location) == ("unknown_field", location), (
+        "Report the containing table without reproducing untrusted field names"
+    )

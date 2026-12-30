@@ -145,9 +145,9 @@ schema-owned location and a static error code. Invalid or unreadable policy
 exits with status 3. Unexpected runtime failure exits with status 4 and
 publishes no policy value. Standard error names only the broad category
 (`ValueError`, `OSError` or `Exception`). The JSON on stdout is unchanged.
-Interruption exits with status 130. No arguments produces a missing-document
-diagnostic. Valid structure exits zero and does not authorize an exception or
-claim scanner coverage.
+Interruption exits with status 130. An invocation without arguments produces a
+missing-document diagnostic. Valid structure exits zero and does not authorize
+an exception or claim scanner coverage.
 
 Every supplied document rejects unknown fields, including nested fields. Ledger
 namespace and ID pairs must be unique across the invocation. All stored states

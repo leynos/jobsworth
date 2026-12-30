@@ -124,7 +124,7 @@ Task 1.2.1 implements strict structural validation, static safe diagnostics,
 cross-document qualified-ID uniqueness and the installed Cyclopts command.
 Temporal eligibility remains assigned to 1.2.2. Source validation is pure and
 the CLI performs filesystem reads at its adapter boundary. The review repair
-uses 2,405 net code lines, 150 configuration lines and 147 documentation lines
+uses 2,590 net code lines, 150 configuration lines and 147 documentation lines
 across 20 non-plan files against main 560fa553. No Python file exceeds 400
 lines. Earlier receipts below retain their exact historical candidates. The
 original 900-line estimate and later 1,100-line ceiling were revised by the
@@ -920,3 +920,35 @@ fixture or test helper. The final candidate passed all nine Make gates. Both
 the one-worker run and the serial instrumented replay passed 258 cases. The
 latter covered 1,631 of 1,684 tracked lines (96.85 percent). Branch coverage
 remains unverified. The rebuilt wheel digest matches revision 40.
+
+## Revision 42. Check closed tables and identity vocabularies
+
+Correct the missing-argument wording from review 5094211758. Exercise both
+document roots, target and exception entries with the shared valid documents.
+Inject one unknown field at a time and require the precise containing table.
+The first probe expected an empty root location. The existing diagnostic
+contract uses `/` at the root. All 70 boundary tests passed after correction.
+
+Keep the direct authority and match constructor checks independent of TOML
+admission. With the mode and subject vocabulary checks disabled in memory, all
+three new discriminator cases failed. Full selectors prevent a missing field
+from masking an unsupported mode. Reuse the established constructors and
+fixture data without changing any production parser or dependency.
+
+The property review requested durable coverage of name and version admission.
+Reuse the existing package decoder assertion and its known valid document. The
+fixed five-by-nine scoped-name matrix agrees with the 45 recorded npm results.
+Fourteen generated cases exercise all seven ecosystem labels against
+independent alphabets, path mutations and release spelling expectations. The
+focused property module passed 123 cases, up from 64. No runtime or test
+dependency was added.
+
+The duplication gate identified the same remote constructor setup in the
+mutable-pin and unsupported-mode controls. A single parameterized test now
+checks both failures with independent expected field and error pairs.
+
+Tree `ec696f61a290fc2e0fee35a9e4442069c3d22cae` passed the nine Make gates and
+staged CodeScene. The one-worker suite and serial replay each passed 325 tests.
+SlipCover measured 1,726 of 1,786 lines (96.64 percent) with a pytest rewrite
+warning. Branch coverage remains unverified. The wheel digest matches revision
+40. Only the plan receipt follows that tested tree.

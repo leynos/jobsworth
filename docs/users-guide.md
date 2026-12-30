@@ -272,6 +272,28 @@ of one grant and a local withdrawal naming that grant each leave other
 overlapping grants visible. Temporal eligibility and composition alone do not
 establish that a specific audit occurrence is accepted.
 
+## Audit outcome aggregation library
+
+This additive pre-release library needs no migration.
+`jobsworth.outcomes.summarize` aggregates required capability observations and
+diagnostics. Use `jobsworth.package_outcomes.summarize_packages` to include
+individual package decisions. Keep optional observations separate.
+
+Each required key needs exactly one observation. Empty inventories, blank keys,
+duplicates, missing keys and unexpected observations are incomplete. Only
+`Coverage.COMPLETE` confirms coverage. Both `Coverage.PARTIAL` and
+`Coverage.FAILED` leave gaps, even with accepted findings. Missing evidence,
+repeated coordinates within one capability and mixed evaluation instants also
+leave gaps.
+
+The first applicable `Exit` wins, in descending priority. Interruption
+(`INTERRUPTED`, 130) precedes internal error (`INTERNAL`, 4), invalid policy
+(`INVALID`, 3), incomplete coverage (`INCOMPLETE`, 2), blocking findings
+(`BLOCKING`, 1) and success (`CLEAR`, 0). All diagnostics remain available.
+
+The library does not authenticate evidence or implement the audit command. See
+[aggregating audit outcomes](developers-guide.md#aggregating-audit-outcomes).
+
 ## Package decision library
 
 A blank package selector produces a missing-evidence reason. Only a known value

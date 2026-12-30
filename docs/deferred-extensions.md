@@ -46,3 +46,34 @@ any resulting proposal separate from local configuration coverage.
 [profile]: https://github.com/leynos/jobsworth/blob/00e71fbf69fff5fe83db8859c4742a400caf0a87/docs/users-guide.md#local-workflow-definitions
 [reference]: https://github.com/leynos/jobsworth/blob/2ff0ff19bf5b87ca14749e23ed5fa90e4472e6a2/docs/actions-coverage.md
 [playbook]: https://github.com/leynos/jobsworth/blob/ee29ba6b33ae8e9eb4389ee9717fe14222cb5791/docs/execplans/roadmap-4.2.4.md
+
+## 6.2.1. Native ignore export
+
+**Keep enforcement export deferred.** The [Wildside comparison][wildside]
+preserves all six entries before the wrapper projects advisory identifiers.
+Four entries use an application label. It cannot establish the exact dependency
+source and version. The Bun candidate rejected the lock generation, so no
+occurrence comparison follows from the ledger replay.
+
+Consider two hypothetical records carrying the same advisory identifier. Change
+only the repository, target root, profile, source or version of the second
+occurrence. An exact grant for the first cannot accept the changed occurrence.
+Both still project to the same advisory identifier. This collision disproves
+equivalence for that projection alone. For file findings, changing one byte
+likewise invalidates the whole-file digest even when the rule and path stay
+fixed.
+
+Rows 4 and 5 still pass the Wildside date check at
+`2027-01-01T23:59:59.999999Z`. The next microsecond fails even without
+findings. Jobsworth stops authorizing at the exact expiry instant. Neither a
+review instant nor an authorization interval can be recovered from an advisory
+identifier. Keep the independent expired-ledger failure and application removal
+checks.
+
+Reopen for a specific format only after replay preserves every exact selector
+and record, raw report bytes and pointers, the review and expiry boundaries and
+independent coverage. With two overlapping grants, withdraw one and check the
+other remains visible. Withdraw both and require the finding to remain visible
+and unaccepted. A missing check must still fail coverage even with an active
+grant. Include the operating cost of replaying and revalidating the mapping
+after each format change.

@@ -41,11 +41,11 @@ changes. A collision rejects only the tested projection.
 ## Progress
 
 - [x] 2026-12-30 04:04 UTC. Review scope and predecessor.
-- [ ] Verify the pilot evidence and publish the recommendation.
+- [x] 2026-12-30 04:07 UTC. Verify inputs and record the recommendation.
 
 ## Surprises & discoveries
 
-Pending review.
+Advisory identity survives a change of source while exact eligibility does not.
 
 ## Decision log
 
@@ -53,4 +53,6 @@ Keep the evidence assessment separate from roadmap acceptance.
 
 ## Outcomes & retrospective
 
-Pending verification.
+Five hypothetical selector changes shared one identifier. Three date probes
+confirmed the inclusive date model. No native export was performed. Hosted
+checks remain separate.

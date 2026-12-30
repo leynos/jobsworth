@@ -335,3 +335,9 @@ def test_source_evidence_without_serialization() -> None:
     assert source(None) is None, "A missing address must remain unknown"
     with pytest.raises(InventoryError, match=r"^unsupported-feature$"):
         source("https://example.invalid/../web")
+
+
+def test_implicit_root() -> None:
+    """A root-only workspace needs no selector and rejects a literal dot."""
+    _assert_ownership({}, [], Inventory(errors=("empty",)))
+    _assert_ownership({}, ["."], Inventory(errors=("ownership",)))

@@ -45,9 +45,17 @@ def mapping(value: object) -> Document:
 def unique_pairs(items: list[tuple[str, object]]) -> Document:
     """Reject repeated keys, even when both associated values are equal.
 
+    For example, unique_pairs([("app", 1)]) returns {"app": 1}.
+
+    Parameters
+    ----------
+    items : list[tuple[str, object]]
+        Key and value pairs in document order.
+
     Returns
     -------
-    The resulting mapping without duplicate keys.
+    Document
+        The resulting mapping without duplicate keys.
     """
     result = dict(items)
     require(len(items) == len(result), "duplicate-key")

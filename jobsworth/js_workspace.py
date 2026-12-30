@@ -1,4 +1,11 @@
-"""Validate admitted ranges using the installed semantic version library."""
+"""Validate admitted ranges using the installed semantic version library.
+
+Use version to validate exact slot versions. Use satisfies to check a locked
+version against a wildcard (*), caret (^), tilde (~) or digit-led exact
+request. Validate the selector even when the slot is missing. Both lock
+adapters use js_values.text to bound inputs and js_graph.require to report
+rejections consistently.
+"""
 
 import semantic_version
 

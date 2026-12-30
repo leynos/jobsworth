@@ -1,4 +1,9 @@
-"""Public admission checks for workspace identity and incomplete pnpm edges."""
+"""Check pnpm admission failures through the public inventory adapter.
+
+Reuse the workspace and lock fixtures from tests/test_js_inventory.py.
+Reject invalid workspace names and paths even when the importer agrees.
+Keep missing importer targets visible as incomplete evidence.
+"""
 
 import pytest
 import test_js_inventory as fixtures

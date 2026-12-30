@@ -562,3 +562,28 @@ tests. The wheel SHA-256 was
 offline comparisons repeated on the installed candidate. Each matched the same
 four rows and the same sorted tuple digest as the previous replay. The raw pnpm
 output includes the temporary directory path and its digest varies between runs.
+
+## Review of de3016f
+
+The selector rule applies only to non-root owners. The root manifest remains
+mandatory and its selector is implicit. Correct the guide and reuse the
+cross-format ownership fixture to test both an empty selector set and a literal
+dot. Expand the four module descriptions identified in review and document the
+shared duplicate-key decoder. Keep typed return sections for private
+value-returning helpers as required by the pinned lint gate.
+
+The existing indexed wildcard, nested suffix, noncanonical slot and top-level
+ownership tests remain applicable after the split. Those checks and the new
+root case passed all 15 selected examples. All 114 JavaScript tests passed, as
+did focused Ruff, ty and DF12 checks. Against 31397e0 the revision uses 2,580
+code and feature lines and 93 prose lines across 21 non-plan files. No
+configuration, validation or graph traversal logic changed.
+
+Tree 5c9968d3 passed the sequential Make gates including release build and
+staged CodeScene. Both test runs passed 637 cases. SlipCover measured 6,310 of
+6,563 tracked lines, excluding the vendored gate, with a pytest rewrite
+warning. The wheel SHA-256 was
+`3b052345f60cdb9f390d6341eb529674110320ef2097763fc2e2514ed8968a29`. A fresh
+offline installation matched 35 Python modules and passed all 114 JavaScript
+checks. The native comparisons above belong to the previous revision. This
+repair changes documentation and adds a root regression.

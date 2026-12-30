@@ -37,6 +37,9 @@ root and profile pair. Ignore display IDs for scope.
 - [x] Observe red expiry scenario, then 25 focused passes.
 - [x] Integrate #78 and qualify the merged candidate.
 
+- [x] Revision 5 deferred flag checks and added the mixed expiry scenario.
+- [x] Revision 6 integrated the dispatcher and passed 610 local tests.
+
 ## Surprises & discoveries
 
 Composition already preserves independent disabling reasons and unmatched
@@ -211,3 +214,26 @@ Branch coverage remains unverified. The CPython 3.14.7 wheel
 identical local and pinned results. With O_NONBLOCK removed before import,
 installed policy check help returned zero and explanation returned two with no
 policy disclosure. This simulation does not qualify native Windows.
+
+## Revision 7. Preserve internal failure semantics
+
+Both injected projection failures originally returned input or evidence
+statuses. Keep projection outside those handlers. Catch only the typed
+composition error when validating admitted policy. Separate the typed review
+from version-one rendering and inject file and proof readers. Retain the
+existing clock, composition and lifecycle implementations. Add generated checks
+for decimal UTC precision, exact eligibility and byte boundaries. Share the BDD
+evaluation step across both scenarios. Use sparse files near the byte limit to
+avoid rewriting a full document per generated case.
+
+The two injected failures now give status 4 and sanitized diagnostics. The
+first generated file test hit the 200 ms deadline on shared disk. Sparse
+fixtures and private memory-backed test inputs retained the original deadline.
+All 44 focused cases and all nine Make gates passed, including 615 tests and
+two snapshots. SlipCover covered 6,089 of 6,325 lines (96.27%). Branch
+instrumentation remains unverified. CodeScene found no issues against 06915e7.
+The delta uses 1,106 implementation and test lines and 16 non-plan files. The
+installed CPython 3.14.7 wheel
+`046e6a5eaea84cb1978eff4842dc425d4ac7f37fc56df31db4cfcbf96dd072b9` preserved
+the previous local and pinned output digests and missing-platform behaviour.
+Native Windows and live authority refresh remain unqualified.

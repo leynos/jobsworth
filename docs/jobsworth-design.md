@@ -242,11 +242,10 @@ artefacts, and redact publication separately from original bytes.
 Interruption outranks internal error, invalid policy, incomplete coverage, and
 findings. Preserve all diagnostics even when only one exit code is returned.
 
-Proposed CLI: `jobsworth discover`, `jobsworth policy check`,
-`jobsworth policy explain`, `jobsworth audit`, and
-`jobsworth explain OCCURRENCE`. `jobsworth policy check` implements structural
-admission. The recorded explanation command verifies historical evidence. The
-other surfaces remain proposed.
+The CLI implements structural admission with `jobsworth policy check`.
+`jobsworth policy explain` supports local-only and pinned authority. It refuses
+live mode. The `jobsworth explain OCCURRENCE` command verifies historical
+evidence. Discovery and audit remain proposed on this branch.
 
 ## 8. Verification and migration
 

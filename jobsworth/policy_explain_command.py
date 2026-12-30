@@ -6,6 +6,7 @@ import json
 import pathlib
 import re
 import sys
+import typing as typ
 
 import cyclopts
 
@@ -15,9 +16,17 @@ from jobsworth.authority_types import AuthorityError, AuthoritySnapshot
 from jobsworth.cache_files import ProofCache
 from jobsworth.policy_authority import snapshot_guardrails
 from jobsworth.policy_cache import ProofError
-from jobsworth.policy_composition import CompositionContext, Guardrails
+from jobsworth.policy_composition import (
+    CompositionContext,
+    CompositionError,
+    Guardrails,
+)
 from jobsworth.policy_explanation import PolicyInputs, describe_policy
 from jobsworth.policy_files import read_policy_file
+from jobsworth.policy_review_json import render_review
+
+if typ.TYPE_CHECKING:
+    import collections.abc as cabc
 from jobsworth.policy_scopes import ScopeContext
 from jobsworth.toml_adapter import decode_document
 
@@ -57,7 +66,80 @@ def _ledger(text: str) -> policy.Ledger:
     return document
 
 
-def _pinned_snapshot(authority: policy.Authority, cache: str) -> AuthoritySnapshot:
+@dataclasses.dataclass(frozen=True, slots=True)
+class PolicyReader:
+    """Bind the concrete file and verified-proof readers for one invocation."""
+
+    read: cabc.Callable[[pathlib.Path, str], str]
+    cache_factory: cabc.Callable[[pathlib.Path], ProofCache]
+
+    def _inputs(
+        self,
+        config: pathlib.Path,
+        target: ScopeContext,
+        configuration: policy.Configuration,
+        cache: str | None,
+    ) -> PolicyInputs:
+        """Combine the configured ledger with exactly the requested authority.
+
+        Returns
+        -------
+        PolicyInputs
+            All admitted inputs, for example one local and two central ledgers.
+
+        """
+        authority = configuration.authority
+        _check_mode(authority.mode, cache)
+        local = _ledger(self.read(config.parent, configuration.local_exceptions))
+        if cache is None:
+            return PolicyInputs(
+                local,
+                (),
+                None,
+                CompositionContext(target, (), Guardrails.local_only()),
+            )
+        snapshot = _pinned_snapshot(self, authority, cache)
+        central = tuple(
+            _ledger(document.content.decode()) for document in snapshot.documents[1:]
+        )
+        context = CompositionContext(
+            target, snapshot.groups, snapshot_guardrails(snapshot)
+        )
+        return PolicyInputs(local, central, snapshot.commit, context)
+
+    def configured_policy(
+        self, config: pathlib.Path, root: str, profile: str, cache: str | None
+    ) -> PolicyInputs:
+        """Bind the literal root and profile without using display IDs.
+
+        Returns
+        -------
+        PolicyInputs
+            Policy for a unique target, for example the root Cargo workspace.
+
+        Raises
+        ------
+        InvalidRequestError
+            If no unique configured target matches.
+        """
+        configuration = decode_document(self.read(config.parent, config.name))
+        if not isinstance(configuration, policy.Configuration):
+            raise InvalidRequestError
+        pairs = [(target.path, target.profile) for target in configuration.targets]
+        if pairs.count((root, profile)) != 1:
+            raise InvalidRequestError
+        repository = configuration.repository
+        return self._inputs(
+            config,
+            ScopeContext(repository, root, profile, repository),
+            configuration,
+            cache,
+        )
+
+
+def _pinned_snapshot(
+    reader: PolicyReader, authority: policy.Authority, cache: str
+) -> AuthoritySnapshot:
     """Require the exact verified proof without attempting remote access.
 
     Returns
@@ -82,10 +164,16 @@ def _pinned_snapshot(authority: policy.Authority, cache: str) -> AuthoritySnapsh
             pass
         case _:
             raise InvalidRequestError
-    proof = ProofCache(pathlib.Path(cache)).load(repository, commit, index)
+    proof = reader.cache_factory(pathlib.Path(cache)).load(repository, commit, index)
     if proof is None:
         raise OSError
     return acquire_snapshot(proof, commit, index)
+
+
+class LiveAuthorityError(OSError):
+    """Report refusal to contact an authority during offline review."""
+
+    reason = "live_authority_unavailable"
 
 
 def _check_mode(mode: str, cache: str | None) -> None:
@@ -93,14 +181,14 @@ def _check_mode(mode: str, cache: str | None) -> None:
 
     Raises
     ------
-    OSError
+    LiveAuthorityError
         For live authority, which requires an online source.
     InvalidRequestError
         For incoherent mode arguments, for example an empty cache path.
     """
     match mode, cache:
         case "live", _:
-            raise OSError
+            raise LiveAuthorityError
         case "local-only", None:
             return
         case "pinned", str() if cache:
@@ -109,69 +197,7 @@ def _check_mode(mode: str, cache: str | None) -> None:
             raise InvalidRequestError
 
 
-def _inputs(
-    config: pathlib.Path,
-    target: ScopeContext,
-    configuration: policy.Configuration,
-    cache: str | None,
-) -> PolicyInputs:
-    """Combine the configured ledger with exactly the requested authority.
-
-    Returns
-    -------
-    PolicyInputs
-        All admitted inputs, for example one local and two central ledgers.
-
-    """
-    authority = configuration.authority
-    _check_mode(authority.mode, cache)
-    local = _ledger(read_policy_file(config.parent, configuration.local_exceptions))
-    if cache is None:
-        return PolicyInputs(
-            local,
-            (),
-            None,
-            CompositionContext(target, (), Guardrails(allow_local_exceptions=True)),
-        )
-    snapshot = _pinned_snapshot(authority, cache)
-    central = tuple(
-        _ledger(document.content.decode()) for document in snapshot.documents[1:]
-    )
-    context = CompositionContext(target, snapshot.groups, snapshot_guardrails(snapshot))
-    return PolicyInputs(local, central, snapshot.commit, context)
-
-
-def _configured_policy(
-    config: pathlib.Path, root: str, profile: str, cache: str | None
-) -> PolicyInputs:
-    """Bind the literal root and profile without using display IDs.
-
-    Returns
-    -------
-    PolicyInputs
-        Policy for a unique target, for example the root Cargo workspace.
-
-    Raises
-    ------
-    InvalidRequestError
-        If no unique configured target matches.
-    """
-    configuration = decode_document(read_policy_file(config.parent, config.name))
-    if not isinstance(configuration, policy.Configuration):
-        raise InvalidRequestError
-    pairs = [(target.path, target.profile) for target in configuration.targets]
-    if pairs.count((root, profile)) != 1:
-        raise InvalidRequestError
-    repository = configuration.repository
-    return _inputs(
-        config,
-        ScopeContext(repository, root, profile, repository),
-        configuration,
-        cache,
-    )
-
-
-def _instant(at: str) -> dt.datetime:
+def parse_instant(at: str) -> dt.datetime:
     """Parse an explicit calendar instant with no rounding.
 
     Returns
@@ -189,7 +215,10 @@ def _instant(at: str) -> dt.datetime:
         at,
     ):
         raise InvalidRequestError
-    return dt.datetime.fromisoformat(at)
+    try:
+        return dt.datetime.fromisoformat(at)
+    except ValueError as error:
+        raise InvalidRequestError from error
 
 
 def policy_explain(*, request: Request) -> None:
@@ -200,15 +229,21 @@ def policy_explain(*, request: Request) -> None:
     Live mode is unavailable offline. Protect output like the original ledger.
     """
     try:
-        instant = _instant(request.at)
-        inputs = _configured_policy(
+        instant = parse_instant(request.at)
+        reader = PolicyReader(read_policy_file, ProofCache)
+        inputs = reader.configured_policy(
             pathlib.Path(request.config), request.root, request.profile, request.cache
         )
-        result = describe_policy(inputs, instant)
     except OSError, AuthorityError, ProofError:
         print("incomplete_evidence", file=sys.stderr)
         sys.exit(2)
     except ValueError:
         print("invalid_request", file=sys.stderr)
         sys.exit(3)
+    try:
+        review = describe_policy(inputs, instant)
+    except CompositionError:
+        print("invalid_request", file=sys.stderr)
+        sys.exit(3)
+    result = render_review(review)
     print(json.dumps(result, sort_keys=True, separators=(",", ":")))

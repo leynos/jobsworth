@@ -130,6 +130,7 @@ def eligible(invoke: Invoke) -> str:
 
 
 @when("policy explain runs at its expiry", target_fixture="expired")
+@when("I review both grants at the first expiry", target_fixture="mixed")
 def at_expiry(invoke: Invoke) -> tuple[int, str, str]:
     """Evaluate the same policy at the exclusive bound.
 
@@ -299,12 +300,9 @@ def test_invalid_configuration(config: Path, invoke: Invoke, mutation: str) -> N
     _assert_invalid_policy(invoke)
 
 
-def test_read_boundary(
-    config: Path, invoke: Invoke, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Read the exact local ledger once and reject live before any cache access."""
+def test_read_boundary(config: Path, invoke: Invoke) -> None:
+    """Read the exact local ledger once and reject live before cache access."""
     reads: list[str] = []
-    read = policy_explain_command.read_policy_file
 
     def trace(parent: Path, relative: str) -> str:
         """Observe actual reads without replacing the filesystem.
@@ -315,22 +313,23 @@ def test_read_boundary(
             Decoded policy document.
         """
         reads.append(relative)
-        return read(parent, relative)
+        return policy_explain_command.read_policy_file(parent, relative)
 
-    monkeypatch.setattr(policy_explain_command, "read_policy_file", trace)
-    assert invoke()[0] == 0, "Local policy should explain without authority access"
+    def forbidden(_path: Path) -> ProofCache:
+        """Fail on any attempt to instantiate a cache."""
+        pytest.fail("Offline and live requests must not consult the cache")
+
+    reader = policy_explain_command.PolicyReader(trace, forbidden)
+    load = reader.configured_policy
+    load(config, ".", "cargo-locked-v1", None)
     assert reads == [config.name, "policy/local.toml"], "Read policy once"
     reads.clear()
     cache = _pin(config)
     config.write_text(config.read_text().replace("pinned", "live"))
-
-    def forbidden(*_args: object) -> None:
-        """Fail if live mode consults any available proofs."""
-        pytest.fail("Live mode must reject before reading a cache")
-
-    monkeypatch.setattr(ProofCache, "load", forbidden)
-    assert invoke("--cache", str(cache)) == _INCOMPLETE, "Live must never fall back"
+    with pytest.raises(policy_explain_command.LiveAuthorityError):
+        load(config, ".", "cargo-locked-v1", str(cache))
     assert reads == [config.name], "Live rejection must precede local policy access"
+    assert invoke("--cache", str(cache)) == _INCOMPLETE, "No live fallback"
 
 
 def test_metadata(invoke: Invoke, snapshot: SnapshotAssertion) -> None:
@@ -344,7 +343,13 @@ def test_metadata(invoke: Invoke, snapshot: SnapshotAssertion) -> None:
 
 
 @pytest.mark.parametrize(
-    ("error", "status"), [(KeyboardInterrupt(), 130), (RuntimeError("SECRET"), 4)]
+    ("error", "status"),
+    [
+        (KeyboardInterrupt(), 130),
+        (RuntimeError("SECRET"), 4),
+        (ValueError("SECRET"), 4),
+        (OSError("SECRET"), 4),
+    ],
 )
 def test_interrupted_or_failed(
     invoke: Invoke, monkeypatch: pytest.MonkeyPatch, error: BaseException, status: int
@@ -370,18 +375,6 @@ def later_grant(config: "Path") -> None:
     original = ledger.read_text()
     second = original[original.index("[[exceptions]]") :].replace("DRAFT", "LATER")
     ledger.write_text(original + second.replace(_EXPIRY, "2026-01-03T00:00:00Z"))
-
-
-@when("I review both grants at the first expiry", target_fixture="mixed")
-def mixed_review(invoke: Invoke) -> tuple[int, str, str]:
-    """Capture a single review containing both grants.
-
-    Returns
-    -------
-    tuple[int, str, str]
-        Status and both streams.
-    """
-    return at_expiry(invoke)
 
 
 @then("only the later grant is eligible")

@@ -459,16 +459,23 @@ trusts a sidecar to authorize an audit.
 
 ## Offline policy explanation
 
-The Cyclopts adapter delegates to `jobsworth.policy_files` for bounded
-configuration and ledger reads. The reader walks components using directory
-descriptors with link following disabled and reads only regular files. The
-operator supplies trusted parent directories. Pinned mode uses the existing
-`ProofCache.load` read boundary and reconstructs the snapshot from that
-verified in-memory proof. No source adapter or cache writer is available
-through this command.
+The `policy_explain` command in `jobsworth.policy_explain_command` binds a
+`PolicyReader` to the verified proof cache and `jobsworth.policy_files` for
+bounded configuration and ledger reads. The reader walks components using
+directory descriptors with link following disabled and reads only regular
+files. The operator supplies trusted parent directories. Pinned mode uses the
+existing `ProofCache.load` read boundary and reconstructs the snapshot from
+that verified in-memory proof. No source adapter or cache writer is available
+through this command. Safe opening requires O_NOFOLLOW, O_DIRECTORY, O_NONBLOCK
+and descriptor-relative open. If a capability is absent, policy reads fail with
+`incomplete_evidence` and exit 2 without a fallback. Native Windows execution
+remains unverified.
 
-`jobsworth.policy_explanation.describe_policy` projects admitted policy for one
+`jobsworth.policy_explanation.describe_policy` composes admitted policy for one
 scope context and UTC instant. It preserves composition order, qualifies IDs
-through `compose_policy` and shares `temporal_reasons` with package evaluation.
-An entry is eligible only when both reason lists are empty. Extend the explicit
-field list deliberately to avoid disclosing new selector fields.
+through `compose_policy`. The rendering adapter shares `temporal_reasons` with
+package evaluation. An entry is eligible only when both reason lists are empty.
+Extend the explicit field list in `jobsworth.policy_review_json.render_review`
+deliberately to avoid disclosing new selector fields. Only the adapter renders
+the private schema and serializes UTC timestamps. Unexpected projection
+failures return 4.

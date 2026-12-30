@@ -35,6 +35,17 @@ class Guardrails:
     max_exception_days: int | None = None
     max_local_exception_days: int | None = None
 
+    @classmethod
+    def local_only(cls) -> Guardrails:
+        """Permit local grants when the operator explicitly chooses local-only.
+
+        Returns
+        -------
+        Guardrails
+            No central lifetime limits or permission denial.
+        """
+        return cls(allow_local_exceptions=True)
+
     def __post_init__(self) -> None:
         """Reject malformed controls before composing policy.
 

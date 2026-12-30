@@ -5,13 +5,15 @@ import datetime as dt
 import json
 import typing as typ
 
+import hypothesis.strategies as st
+from hypothesis import given
 from hypothesis import given as generate
-from hypothesis import strategies as st
 from test_authority_modes import Source
 
 from jobsworth import policy
 from jobsworth.policy_composition import CompositionContext, Guardrails
 from jobsworth.policy_explanation import PolicyInputs, describe_policy
+from jobsworth.policy_review_json import render_review
 from jobsworth.policy_scopes import ScopeContext
 from jobsworth.toml_adapter import decode_document
 
@@ -20,7 +22,9 @@ if typ.TYPE_CHECKING:
 
 
 def _projection(
-    order: cabc.Sequence[str], target_path: str | None
+    order: cabc.Sequence[str],
+    target_path: str | None,
+    instant: dt.datetime | None = None,
 ) -> list[dict[str, object]]:
     """Review one order of active central grants.
 
@@ -48,7 +52,13 @@ def _projection(
         context,
     )
     result = json.loads(
-        json.dumps(describe_policy(inputs, dt.datetime(2026, 1, 1, tzinfo=dt.UTC)))
+        json.dumps(
+            render_review(
+                describe_policy(
+                    inputs, instant or dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
+                )
+            )
+        )
     )
     return result["grants"]
 
@@ -73,3 +83,16 @@ def test_unknown_scope() -> None:
         "Identify missing target knowledge"
     )
     assert not grant["eligible"], "Missing evidence must never enable a grant"
+
+
+@given(st.sampled_from([1, 2]), st.integers(min_value=-1000, max_value=1000))
+def test_eligibility_boundary(day: int, offset: int) -> None:
+    """Compare review-time eligibility to an independent half-open interval."""
+    start = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
+    expiry = start + dt.timedelta(days=1)
+    instant = start.replace(day=day) + dt.timedelta(microseconds=offset)
+    row = _projection(["A"], ".", instant)[0]
+    assert row["eligible"] is (start <= instant < expiry), "Require exact bounds"
+    assert row["eligible"] is not bool(
+        row["composition_reasons"] or row["timing_reasons"]
+    ), "Eligibility requires both reason lists to be empty"

@@ -14,7 +14,7 @@ from jobsworth.authority_modes import (
     PendingPublication,
     query_authority,
 )
-from jobsworth.authority_wiring import membership_services
+from jobsworth.authority_wiring import acquire_authority, membership_services
 from jobsworth.git_authority import LocalGitAuthority
 from jobsworth.policy_composition import CompositionError
 from jobsworth.selected_policy import compose_selection
@@ -114,3 +114,34 @@ def test_duplicate_local_grant_is_invalid_policy() -> None:
     selection = AuthoritySelection("local-only", None)
     with pytest.raises(CompositionError):
         compose_selection(selection, (local, local), support.CONTEXT)
+
+
+def test_both_indexed_ledgers_contribute_grants(tmp_path: Path) -> None:
+    """A second indexed file contributes an independent overlapping grant."""
+    fixture = support.authority_fixture(tmp_path)
+    index = support.INDEX_TEXT.replace(
+        '["grants.toml"]', '["grants.toml", "additional.toml"]'
+    )
+    first = support.HEADER + support.GRANT
+    second = first.replace('id = "FIRST"', 'id = "SECOND"')
+    documents = {
+        support.INDEX: index,
+        "grants.toml": first,
+        "additional.toml": second,
+    }
+    for path, content in documents.items():
+        (fixture.repository / path).write_text(content, encoding="utf-8")
+    support.git(fixture.repository, "add", "--", "additional.toml")
+    commit = fixture.publish()
+    request = AuthorityRequest("live", support.IDENTITY, "main", support.INDEX)
+    live = acquire_authority(request, fixture.source, fixture.cache)
+    assert live.snapshot is not None, "Both ledgers must pass admission"
+    assert live.commit == live.snapshot.commit == commit, "Bind both to one revision"
+    assert tuple((doc.path, doc.content) for doc in live.snapshot.documents) == tuple(
+        (path, content.encode("utf-8")) for path, content in documents.items()
+    ), "Retain the index and both ledger byte sequences in declared order"
+    instant = support.EXPIRY - dt.timedelta(microseconds=1)
+    assert support.decisions(live, (), instant) == {
+        "central:FIRST": ((), ()),
+        "central:SECOND": ((), ()),
+    }, "Compose both indexed grants"

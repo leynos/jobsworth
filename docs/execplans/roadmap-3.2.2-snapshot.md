@@ -88,3 +88,20 @@ process-local mutation returned the first revision's controls for the next
 revision in that installation. The test failed because the fixed local grant
 lost its required `local_disabled` reason. Dropping group membership also broke
 the positive witness. No external authority was contacted.
+
+## Two-ledger review witness
+
+The published 7e2b732 tree differs from 724bd2c only in this plan. Both contain
+production tree `53f82ae0b36fe658bb5ee7befbcee9922139a01c` and test tree
+`a298a6332c7296716627d4356beea804723ad0df`. Hosted checks passed for 7e2b732.
+The independent assessment identified a missing positive case for two indexed
+ledgers. Reuse the disposable authority and verify both qualified grants
+through the production selection path. All six selection tests passed. A
+process-local mutation omitting the second ledger failed the new assertion.
+This adds 31 net test lines without a new fixture module.
+
+Both full runs passed 653 tests. All six selection cases also passed against
+the retained wheel above. Production modules, manifest and lock match 7e2b732.
+All nine Make gates and staged CodeScene passed. SlipCover measured 5,949 of
+6,179 tracked lines including tests, excluding the unmeasured vendored script.
+Branch coverage remains unverified.

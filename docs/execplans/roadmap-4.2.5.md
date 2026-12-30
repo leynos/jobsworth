@@ -293,3 +293,17 @@ integrated87-88/88 has SHA-256
 `0ad31da07e246786710afcd48d4a8b5c962d3681a211b1984c4d080cec4482d0`. These
 checks establish supplied evidence behaviour only. Branch coverage and native
 qualification remain unverified.
+
+## Integrate the playbook oracle
+
+Merge predecessor 61c4225 into 59adee9 to retain the complete playbook
+qualification notes and its new bounded oracle. The previous branch point
+23ca840 predated the two design and wheel entries. Preserve those sections
+unchanged. Document the fixed workflow profile, capability and ownership
+boundary beside the shared reconciler. No production module changed. Task 4.2.5
+remains unchecked pending native qualification.
+
+Both runs passed 684 cases on the integrated candidate. All nine Make gates and
+staged CodeScene passed. SlipCover measured 5,980 of 6,191 tracked lines
+including tests, excluding the unmeasured vendored script. Branch coverage
+remains unverified. The playbook plan matches 61c4225 byte for byte.

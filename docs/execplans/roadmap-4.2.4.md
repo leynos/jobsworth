@@ -270,3 +270,80 @@ passed all nine Make gates and staged CodeScene. The suite and SlipCover replay
 each passed 653 tests. SlipCover measured 5,745 of 5,951 tracked lines
 including tests. It omitted the unexecuted vendored gate. Branch coverage
 remains unverified. Only this receipt changed after qualification.
+
+## Integrated wheel verification, 30 December 2026
+
+Build the archive of 23ca840 with uv build --offline --wheel. Install the
+unpublished wheel without dependency resolution into a fresh CPython 3.14.7
+environment with the offline, hash-checked development export. The wheel
+SHA-256 was `b38974ba7af85b8f0dab42d2677698795a88ba8286266b2fadcfff6d0953cc07`.
+The package check passed. All 30 installed Python modules matched the archive
+byte for byte. Run the archived coverage and playbook tests outside the
+checkout. Import the package from site-packages before adding the isolated test
+directory. All 87 tests passed, including attribution, missing bytes, stale
+digests and an unrelated finding retained when a file is missing.
+
+Rechecking the nine gate logs and staged CodeScene output confirmed both
+653-test runs. Only this plan differed between the qualified tree and 23ca840.
+The archived overlay matched the package and test blobs in e86d8ec, and its log
+recorded 101 passes. The verified manifest in the leased experiment
+integrated87-88/87 has SHA-256
+`0625eeb04f79b58bccaf0f7520dcbdbc2e01e69682b5972d5650725e90225ecf`. These
+checks establish supplied evidence behaviour only. Branch coverage and native
+qualification remain unverified.
+
+## Design review follow-up, 30 December 2026
+
+The review of 926a214 requested an architectural account of the shared
+configuration boundary. The design now explains how the fixed playbook adapter
+combines independent capture and check evidence, including the effect of a
+missing file on unrelated attribution. The calling convention remains in the
+developer guide. This revision changes documentation only.
+
+## Finite reconciliation argument, 30 December 2026
+
+Replace the proposed integer translation with exhaustive execution against the
+typed adapter. Fix the two admitted playbook captures in the existing fixture
+and two distinct qualified rules. These assumptions isolate record multiplicity
+from admission. Four pair labels map bijectively to the four literal file and
+rule coordinates. Four pointer labels map to distinct syntactically valid
+report locations. Treat all records as failures so every occurrence exercises
+attribution. The caller remains responsible for report provenance and
+resolution. A repeated pointer represents contradictory input.
+
+For lengths zero through four, every ordered sequence of the sixteen possible
+records has one sorted multiset. Enumerating all multisets and their distinct
+permutations therefore visits each sequence exactly once. There are 69,905
+sequences. Independent tuple counts require exactly one record per expected
+coordinate and exactly one use of each observed pointer. Both are necessary and
+sufficient for complete coverage under these assumptions. A failure's own two
+counts determine whether its exact file selector survives, even when another
+pair is missing. Compare all returned records and findings against these
+expectations. Compare the entire result of each ordering with that of its
+sorted representative. Equality through this representative establishes order
+independence within each multiset.
+
+A separate finite domain places one record at each pair with unique pointers
+and varies all five outcomes independently. Only passed and failed establish
+execution. Only failures produce findings. This does not exhaust combinations
+of pointer reuse and mixed outcomes, arbitrary paths or malformed records.
+
+The focused run passed 17 tests. Sixteen disjoint shards check the sequence
+count by subtracting words over the remaining smaller alphabet from words over
+the current alphabet. Only the first shard includes the empty word. The last
+test covers all 625 outcome assignments. The existing fixtures and typed
+adapter avoid a second policy or digest implementation. No additional
+dependency or tolerance increase was needed.
+
+Both initial integration runs passed 670 tests. SlipCover measured 5,812 of
+6,019 tracked lines. CodeScene returned zero but flagged nested conditions in
+the expected finding calculation. The repair filters failures before sorting
+and looks up digests by literal fixture path. Multiplicity counts still include
+every record, so a non-failure can invalidate attribution. The oracle remains
+independent of the reconciler and its diagnostics.
+
+The revised oracle passed all nine Make gates. Staged CodeScene reported no
+issues. Both runs passed 670 tests. SlipCover measured 5,811 of 6,018 tracked
+lines including tests, excluding the unmeasured vendored script. Branch
+coverage remains unverified. Only the finite domains above were exhausted. The
+adapter and installed wheel inputs are unchanged.

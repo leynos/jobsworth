@@ -34,11 +34,47 @@ class GitRunner(typ.Protocol):
     """Supply metadata and isolated capture for the selected local store."""
 
     def run(self, *arguments: str) -> str:
-        """Read metadata, for example a commit identifier."""
+        """Read metadata, for example a commit identifier.
+
+        Parameters
+        ----------
+        *arguments : str
+            Trusted plumbing command and its individual arguments.
+
+        Returns
+        -------
+        str
+            Bounded metadata text, for example a commit identifier.
+
+        Raises
+        ------
+        AuthorityError
+            The command failed or returned invalid or excessive metadata.
+        """
         ...
 
     def capture(self, kind: str, object_id: str, size: int) -> bytes:
-        """Capture preflighted bytes, for example a ledger blob."""
+        """Capture preflighted bytes, for example a ledger blob.
+
+        Parameters
+        ----------
+        kind : str
+            Git type verified before capture, for example blob.
+        object_id : str
+            Full identifier of the selected Git object.
+        size : int
+            Exact preflighted size in bytes.
+
+        Returns
+        -------
+        bytes
+            Unchanged bytes of the requested object.
+
+        Raises
+        ------
+        AuthorityError
+            Capture failed or the size disagrees with immutable metadata.
+        """
         ...
 
 
@@ -97,13 +133,20 @@ class LocalGitAuthority:
     def resolve(self, ref: str) -> str:
         """Resolve a verified commit via ``source.resolve('refs/heads/main')``.
 
+        Parameters
+        ----------
+        ref : str
+            Branch name, explicit ref, HEAD or full commit identifier.
+
         Returns
         -------
         str
+            Full identifier of the immutable commit.
 
         Raises
         ------
         AuthorityError
+            The ref is invalid, unavailable or does not resolve to a commit.
         """
         commit = self._commands.run(
             "rev-parse", "--verify", "--end-of-options", _reference(ref) + "^{commit}"
@@ -118,13 +161,24 @@ class LocalGitAuthority:
 
         ``source.read_blob(commit, "index.toml", 1024)`` rejects symlinks/gitlinks.
 
+        Parameters
+        ----------
+        commit : str
+            Full commit identifier fixed by the initial resolution.
+        path : str
+            Canonical repository-relative regular file name.
+        limit : int
+            Maximum byte count, inclusive. Zero permits only empty content.
+
         Returns
         -------
         bytes
+            Original bytes without newline conversion.
 
         Raises
         ------
         AuthorityError
+            The request is invalid or the bounded regular blob is unavailable.
         """
         _require_name(_OBJECT_ID, commit)
         if limit < 0 or not canonical_path(path):
@@ -140,6 +194,13 @@ class LocalGitAuthority:
 
     def read_object(self, object_id: str, limit: int) -> tuple[str, bytes]:
         """Read raw immutable Git proof bytes, for example a commit or tree.
+
+        Parameters
+        ----------
+        object_id : str
+            Full identifier of the selected Git object.
+        limit : int
+            Maximum byte count, inclusive. Zero permits only empty content.
 
         Returns
         -------

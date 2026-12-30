@@ -13,7 +13,7 @@ import pytest
 from jobsworth.authority_transaction import SnapshotTransaction
 from jobsworth.authority_types import AuthorityError, AuthorityIndex
 from jobsworth.policy import Ledger
-from tests.test_authority_transaction import prefix_oracle
+from tests.authority_support import prefix_oracle
 
 _COMMITS = ("a" * 40, "b" * 40)
 _LENGTHS = tuple(itertools.product((1, 2), repeat=3))

@@ -7,6 +7,9 @@ For example, ``path('.', '/')`` admits a target root.
 
 import collections
 import datetime as dt
+import re
+import string
+import urllib.parse
 
 import hypothesis
 import hypothesis.strategies as st
@@ -173,6 +176,11 @@ def test_repositories(mutation: str, host: str, owner: str, name: str) -> None:
 )
 def test_package_name_identity(ecosystem: str, name: str, *, accepted: bool) -> None:
     """Native identities remain exact and invalid names have static diagnostics."""
+    _check_name(ecosystem, name, accepted=accepted)
+
+
+def _check_name(ecosystem: str, name: str, *, accepted: bool) -> None:
+    """Compare document admission and exact spelling with the supplied oracle."""
     document = PACKAGE.replace('ecosystem = "cargo"', f'ecosystem = "{ecosystem}"')
     document = document.replace('name = "example"', f'name = "{name}"')
     errors = check_documents([document])
@@ -205,4 +213,128 @@ def test_repository_dns_bounds(lengths: tuple[int, ...], *, accepted: bool) -> N
     expected = [] if accepted else [("invalid_repository", "/repository")]
     assert [(error.code, error.location) for error in errors] == expected, (
         "DNS boundary admission must retain exact diagnostics"
+    )
+
+
+@pytest.mark.parametrize("scope", ["scope", ".scope", "_scope", "Scope", "-scope"])
+@pytest.mark.parametrize(
+    ("leaf", "accepted"),
+    [
+        ("pkg", True),
+        (".pkg", False),
+        ("_pkg", True),
+        ("pkg.name", True),
+        ("pkg_", True),
+        ("LegacyPkg", True),
+        ("-pkg", True),
+        (".", False),
+        ("..", False),
+    ],
+)
+def test_native_npm_scope_matrix(scope: str, leaf: str, *, accepted: bool) -> None:
+    """Replay validate-npm-package-name 6.0.2 validForOldPackages results."""
+    _check_name("npm", f"@{scope}/{leaf}", accepted=accepted)
+
+
+_NPM_CHARS = string.ascii_letters + string.digits + "-_.!~*'()"
+_LEAF = st.text(alphabet=_NPM_CHARS + "%:@é+", min_size=1, max_size=14)
+
+
+@pytest.mark.parametrize("ecosystem", ["npm", "pnpm", "bun"])
+@hypothesis.given(scope=st.none() | _LEAF, leaf=_LEAF)
+def test_npm_names(ecosystem: str, scope: str | None, leaf: str) -> None:
+    """Both components must survive URI component encoding unchanged."""
+    if scope is None:
+        name = leaf
+        valid = not leaf.startswith("_") and leaf.lower() not in {
+            "node_modules",
+            "favicon.ico",
+        }
+    else:
+        name = f"@{scope}/{leaf}"
+        valid = urllib.parse.quote(scope, safe="!*'()") == scope
+    accepted = (
+        valid
+        and not leaf.startswith(".")
+        and urllib.parse.quote(leaf, safe="!*'()") == leaf
+    )
+    _check_name(ecosystem, name, accepted=accepted)
+
+
+@pytest.mark.parametrize("ecosystem", ["python", "pypi"])
+@hypothesis.given(
+    name=st.text(string.ascii_letters + string.digits + "-_.é", min_size=1)
+)
+def test_python_names(ecosystem: str, name: str) -> None:
+    """Canonical distribution names comprise lowercase alphanumeric runs."""
+    accepted = all(
+        part.isascii() and part.isalnum() and part == part.lower()
+        for part in name.split("-")
+    )
+    _check_name(ecosystem, name, accepted=accepted)
+
+
+@hypothesis.given(
+    first=st.sampled_from(tuple("_aλ猫א9-\u0301\u200c\u200d")),
+    rest=st.text(alphabet="_aλ猫א9-\u0301\u200c\u200d+.🌵", max_size=16),
+)
+def test_cargo_names(first: str, rest: str) -> None:
+    """Separate Unicode starters from combining marks and join controls."""
+    accepted = first in "_aλ猫א" and set(rest) <= set("_aλ猫א9-\u0301\u200c\u200d")
+    _check_name("cargo", first + rest, accepted=accepted)
+
+
+_GO_SEGMENT = st.text(string.ascii_letters + string.digits + "-_", min_size=1)
+
+
+@hypothesis.given(
+    parts=st.lists(_GO_SEGMENT, min_size=1, max_size=5),
+    defect=st.sampled_from(("", ".hidden", "end.", "aux.txt", "a~13.go", "bad+name")),
+)
+def test_go_names(parts: list[str], defect: str) -> None:
+    """A malformed intermediate component invalidates an otherwise valid path."""
+    path = "/".join("lib" + part for part in parts)
+    _check_name("go", f"example.org/{path}/pkg", accepted=True)
+    _check_name("go", f"example.org/{path}/{defect}/pkg", accepted=False)
+
+
+@pytest.mark.parametrize(
+    "ecosystem", ["python", "pypi", "cargo", "go", "npm", "pnpm", "bun"]
+)
+@hypothesis.given(
+    numbers=st.lists(st.integers(min_value=0, max_value=9999), min_size=3, max_size=3),
+    suffix=st.sampled_from((
+        "",
+        "-rc.1",
+        "+build.2",
+        ".post1",
+        "-alpha.01",
+        "-beta..1",
+    )),
+    prefix=st.sampled_from(("", "v", "V", "vv")),
+)
+def test_exact_versions(
+    ecosystem: str, numbers: list[int], suffix: str, prefix: str
+) -> None:
+    """PEP 440 and SemVer admit different release and prefix spellings."""
+    core = ".".join(map(str, numbers))
+    version = prefix + core + suffix
+    if ecosystem in {"python", "pypi"}:
+        accepted = prefix != "vv" and suffix != "-beta..1"
+    else:
+        allowed = {"", "v"} if ecosystem == "go" else {""}
+        accepted = prefix in allowed and suffix in {"", "-rc.1", "+build.2"}
+    document = PACKAGE.replace('ecosystem = "cargo"', f'ecosystem = "{ecosystem}"')
+    document, count = re.subn(
+        r"versions = \[[^]]*\]", f'versions = ["{version}"]', document
+    )
+    assert count == 1, "Expected exactly one version list"
+    errors = check_documents([document])
+    expected = (
+        []
+        if accepted
+        else [("invalid_version", "/exceptions/0/match/subject/versions")]
+    )
+    assert [(error.code, error.location) for error in errors] == expected, (
+        "Wrong release admission"
     )

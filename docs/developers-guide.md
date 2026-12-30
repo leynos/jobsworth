@@ -183,6 +183,8 @@ a cold cache; an older uv needs that warm-up before the first `make` run.
 `jobsworth.policy` holds immutable configuration, ledger, grant and selector
 models. Constructors enforce scope, authority and inventory invariants.
 `admit_document` checks qualified-ID uniqueness across validated ledgers.
+`jobsworth.policy.admit_ids` updates the caller's seen set atomically and raises
+`PolicyViolationError` on duplicates within or across ledgers.
 `Ledger.qualified_ids` exposes their immutable namespace/ID view in record
 order. `jobsworth.toml_adapter.decode_document` converts TOML text to a typed
 `Configuration` or `Ledger`. `check_documents` in that adapter returns sorted
@@ -196,6 +198,11 @@ CLI reads files and serializes diagnostic records. Its private
 Only the CLI uses placeholders to align read errors with decoder output. Static
 codes and schema-owned locations exclude arbitrary keys and parser excerpts.
 Authority adapters retain the snapshot commit alongside the decoded ledger.
+
+The installed `jobsworth policy check` command enters through `main()` in
+`jobsworth/cli.py`. Status 0 means structurally valid policy, 3 means invalid
+or unreadable input, 4 means unexpected internal failure and 130 means
+interruption. Preserve the command's status when consuming the JSON output.
 
 `make build-release` uses the development-only `build` frontend to produce
 source and wheel distributions. Install the locked development group first. The
@@ -212,20 +219,29 @@ set. Installed CLI scenarios run outside the checkout. Qualified `@bdd.given`,
 decorator registrations cover these entry points without excluding their bodies
 or unrelated helpers.
 
-Policy field validators share `matching_text` for complete lexical grammars.
-Only implementation-owned expressions enter this helper. Policy documents
-cannot supply regular expressions or commands.
+`jobsworth.policy_values` holds the shared structural field validators.
+Failures raise `InvalidDocumentError` with a location and error code.
+
+- `table` checks required and permitted fields.
+- `nonempty_text` checks individual strings and `texts` checks selector arrays.
+- `choice` checks closed vocabularies and `identifier` checks ID components.
+- `hostname` checks DNS labels and lengths. `repository` checks repository
+  identity, including the host.
+- `path` checks canonical relative paths. `timestamp` checks offset instants.
+- `matching_text` matches a whole string against an implementation-owned
+  expression. Documents cannot supply regular expressions or commands.
 
 The existing field-table validator defaults to no optional fields and a root
 location. Required-only wire shapes reuse those defaults. Nested shapes supply
 their location and shapes with optional fields supply those fields explicitly.
 
-`jobsworth.policy_match` is the concrete finding-identity codec. It owns the
-ecosystem grammars and Packaging/semantic-version calls. `jobsworth.policy`
-imports only the standard library. Lexical field admission remains in the
-codecs, while model constructors protect cross-field policy constraints. Tests
-keep the shared ledger text and its mutation matrix in a declarative TOML
-fixture. Direct model tests require no serialized documents.
+`jobsworth.policy_match` applies ecosystem grammars and delegates version
+parsing to Packaging and semantic-version. Its `decode_match` builds an exact
+package or file selector and raises `InvalidDocumentError` for invalid fields
+or inconsistent selectors. The standard-library-only `jobsworth.policy`
+constructors protect cross-field policy constraints. Tests keep the shared
+ledger text and its mutation matrix in a declarative TOML fixture. Direct model
+tests require no serialized documents.
 
 ## Lifecycle domain boundary
 
@@ -253,17 +269,25 @@ data, and the sample lifetime limits have not been ratified as defaults.
 
 The public acquisition function is the composition root. The pure transaction
 receives object and document-decoder ports; it imports neither Git execution
-nor TOML codecs. The concrete decoder admits each document once per acquisition
+nor TOML codecs. The concrete decoder parses each document once per acquisition
 into an immutable `AuthorityIndex` or policy `Ledger`. Cross-document checks
 use typed grant identifiers and group selectors. All three central guardrail
 fields are required explicitly. Original byte evidence remains unchanged in the
-snapshot. A later replay may decode that immutable evidence separately; this is
-distinct from repeated admission inside one acquisition.
+snapshot.
 
-`jobsworth.authority_index` is the dedicated authority-index TOML adapter. It
-owns UTF-8/TOML parsing and the closed section-5 wire schema, returning a frozen
-`AuthorityIndex` from `decode_index`. The separate ledger wire shape is owned
-by `jobsworth.toml_adapter.decode_document`. The composition root connects both
+`jobsworth.authority_index` owns UTF-8/TOML parsing and the closed section-5
+wire schema. Its `decode_index` constructs
+`jobsworth.authority_types.AuthorityIndex`. Use this domain constructor for
+every decoder. It enforces distinct canonical ledger paths, the 128-ledger
+bound, positive lifetime limits, Boolean permission and exact group membership.
+The constructor and transaction both call `AuthorityIndex.validated_contents`.
+This method returns the namespace, declared paths and sorted groups as
+immutable values before any ledger read. This checks even a decoder that
+skipped initialization, without parsing the index bytes twice. Invalid values
+fail at document zero. Ledger declaration order is preserved.
+
+The separate ledger wire shape is owned by
+`jobsworth.toml_adapter.decode_document`. The composition root connects both
 codecs; the index adapter does not invoke the ledger adapter. Parsing and
 wire-field validation belong to these adapters; grant authorization and
 snapshot-wide relationships do not. This division does not require relocating
@@ -286,6 +310,23 @@ qualification and regular tree entry parsing are pure. The runner captures
 object bytes in private temporary storage outside the checkout and rejects a
 size mismatch before returning any bytes.
 
+Instrument `acquire_snapshot` at the calling application's boundary. Record the
+static `AuthorityError` code and document ordinal when present. Enable debug
+logging on `jobsworth.git_commands` to collect individual failures. The adapter
+supplies `operation`, `category`, `elapsed_s` and `timeout_s` without
+installing handlers. Operations are limited to `rev-parse`, `ls-tree`,
+`cat-file` and `other`. Exclude raw arguments, payloads, exception chains and
+unfiltered Cuprum events from public logs.
+
+- `git-timeout` signals a command timeout. `git-executable-missing` requires a
+  missing file error naming the configured executable.
+- `git-object-unavailable` means Git returned a non-zero status. This alone
+  cannot distinguish a corrupt object from a missing one.
+- `object-size-mismatch` means captured bytes disagree with the preflight
+  size. Other execution or capture I/O failures use `git-execution-failed`.
+- `metadata-limit` marks bounded output overflow. `invalid-git-metadata`
+  reports a decoding failure.
+
 A snapshot contains the commit, original document paths, bytes, digests and
 normalized group membership. The caller must bind the authority identity and
 requested index path alongside it. Persistent caching, remote transport and
@@ -295,6 +336,12 @@ local object-store tests establish no remote-live qualification claim.
 The package requires `cuprum==0.2.0b2` at runtime. `jobsworth/git_commands.py`
 uses it for controlled Git plumbing; the pin and its resolved dependency graph
 are recorded in `pyproject.toml` and `uv.lock`.
+
+GitCommands.run accepts metadata queries only. Use GitCommands.capture for
+preflighted object bytes. It owns the temporary file. The invocation helper
+shares failure translation and logging across both operations. Monotonic
+elapsed time serves diagnostics only. The output settings explicitly discard
+Git stderr in both modes.
 
 ## Exact scope evaluation
 

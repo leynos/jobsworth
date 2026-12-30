@@ -390,3 +390,45 @@ modules matched the installed files and final source. The offline CPython
 3.14.7 installation passed dependency checks and CLI help. The read-only graph,
 source twins and all six diagnostic and compatibility cases passed again. This
 verifies supplied observations only.
+
+### Domain separation, 30 December 2026
+
+The architecture review at `dfc857c` found that importing a graph record also
+loaded the capture decoder. Move the four existing records and graph invariants
+to `cargo_domain`. Preserve the original class objects through imports in
+`cargo_graph`. Keep digest, text, path and JSON validation at the adapter. The
+caller must enforce the byte limit before either query. No new decoder, record
+hierarchy or dependencies are needed.
+
+For a typed selection and unique decoded package IDs, compare the exact
+identities and adjacency keys, check workspace membership and reject any edge
+outside those keys. Snapshot the adapter dictionary before exposing a read-only
+view. A new test mutates that dictionary after construction and then checks
+rejection of an extra node with no expected identity.
+
+The focused suite passed 122 cases. In CPython 3.14 with `-I -S`, importing the
+domain alone loaded none of `cargo_graph`, `cargo_json`, `json`, `hashlib` or
+`pathlib`. The four original imports returned the very same classes. Two
+disposable downstream previews moved the existing ancestry alias into the
+domain in place of its graph declaration. Cargo and ancestry tests passed at
+`0a84d7a` (129) and `ffadc52` (223). Those previews do not qualify a merged
+downstream branch.
+
+Count this change against the integrated base `1cf1732`, which excludes the
+inherited policy and lifecycle work. The original task limits still apply.
+Reuse the existing selection checks for early diagnostics and final graph
+validation.
+
+CodeScene flagged the combined selection and graph check. Separate workspace
+admission from identity comparison. Keep the node inventory and destination
+closure check private to graph construction, with no second representation.
+
+All nine Make gates passed after extracting the inventory closure check. Staged
+CodeScene reported no issues. Both runs passed 504 cases. SlipCover measured
+2,625 of 2,729 tracked lines including tests, excluding the unmeasured vendored
+script. Branch coverage remains unverified.
+
+An offline CPython 3.14.7 installation from 362f97c matched all 12 modules. The
+unpublished wheel SHA-256 was
+`613d8ba0098e194634ba81c2ef1b8596707701014e447c0589963bded7d891dd`. All 122
+archived Cargo cases and the dependency compatibility check passed.

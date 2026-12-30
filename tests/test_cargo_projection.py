@@ -13,7 +13,8 @@ from fixtures.cargo_workspace import ROOT, SELECTION, receipt
 from hypothesis import given
 from hypothesis import strategies as st
 
-from jobsworth.cargo_graph import CargoPackage, CargoSelection, bind_metadata
+from jobsworth.cargo_domain import CargoPackage, CargoSelection, selected_graph
+from jobsworth.cargo_graph import bind_metadata
 
 _BAD_PATHS = ("work", "/work/../x", "/work/./Cargo.toml", "/work/")
 _NAMES = st.text(alphabet="abcd0123", min_size=1, max_size=8)
@@ -204,3 +205,13 @@ def test_bound_adjacency_is_read_only(cargo_metadata: bytes) -> None:
     with pytest.raises(TypeError):
         del edges[ROOT]
     assert graph.edges == before, "Failed writes changed the graph"
+
+
+def test_domain_graph_snapshot() -> None:
+    """Changing adapter-owned edges cannot change a validated graph."""
+    edges = {pkg.identifier: frozenset[str]() for pkg in SELECTION.packages}
+    graph = selected_graph(SELECTION, SELECTION.roots, SELECTION.packages, edges)
+    edges["unattested"] = frozenset()
+    assert "unattested" not in graph.edges, "The graph retained mutable caller state"
+    with pytest.raises(ValueError, match="inconsistent Cargo graph"):
+        selected_graph(SELECTION, SELECTION.roots, SELECTION.packages, edges)

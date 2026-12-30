@@ -1,0 +1,164 @@
+"""Cargo identity and graph invariants independent of capture and decoding."""
+
+import dataclasses as dc
+import typing as typ
+from types import MappingProxyType
+
+if typ.TYPE_CHECKING:
+    import collections.abc as cabc
+
+
+@dc.dataclass(frozen=True, slots=True)
+class CargoGraph:
+    """Selected roots and complete outgoing edges, including empty leaves.
+
+    Attributes
+    ----------
+    roots : frozenset[str]
+        Selected workspace package IDs from the trusted request.
+    edges : Mapping[str, frozenset[str]]
+        Read-only outgoing package IDs for every node, including leaves.
+    """
+
+    roots: frozenset[str]
+    edges: cabc.Mapping[str, frozenset[str]]
+
+
+@dc.dataclass(frozen=True, slots=True)
+class CargoPackage:
+    """An expected resolution identity with its activated node features.
+
+    Attributes
+    ----------
+    identifier : str
+        Opaque package ID local to this resolution.
+    name : str
+        Exact package name.
+    version : str
+        Resolved version.
+    source : str or None
+        Resolved Cargo source, or None for a local package.
+    manifest_path : str
+        Absolute POSIX manifest path identifying the package location.
+    features : frozenset[str]
+        Activated features on this node, including transitive activation.
+    """
+
+    identifier: str
+    name: str
+    version: str
+    source: str | None
+    manifest_path: str
+    features: frozenset[str]
+
+
+@dc.dataclass(frozen=True, slots=True)
+class CargoSelection:
+    """Caller-attested context including exact invocation feature flags.
+
+    Attributes
+    ----------
+    workspace_root : str
+        Absolute POSIX root of the audited workspace.
+    roots : frozenset[str]
+        Requested workspace package IDs.
+    platform : str
+        Target platform used for resolution.
+    features : frozenset[str]
+        Requested feature flags, distinct from each node's activated set.
+    lock_digest : str
+        Trusted digest of the selected lockfile bytes.
+    packages : frozenset[CargoPackage]
+        Independently expected identities and activated features.
+    kinds : str
+        Dependency kinds included in the resolution.
+    no_default_features : bool
+        Whether the invocation disabled default features.
+    all_features : bool
+        Whether the invocation requested every feature.
+    """
+
+    workspace_root: str
+    roots: frozenset[str]
+    platform: str
+    features: frozenset[str]
+    lock_digest: str
+    packages: frozenset[CargoPackage]
+    kinds: str = "all"
+    no_default_features: bool = False
+    all_features: bool = False
+
+
+@dc.dataclass(frozen=True, slots=True)
+class Capture:
+    """A trusted receipt binding an invocation to its raw metadata digest.
+
+    Attributes
+    ----------
+    selection : CargoSelection
+        Independently attested invocation settings and resolved packages.
+    digest : str
+        Lower-case hexadecimal SHA-256 of the original metadata bytes.
+    """
+
+    selection: CargoSelection
+    digest: str
+
+
+def admits_context(selection: CargoSelection) -> bool:
+    """Check graph scope, for example rejecting a runtime-only selection.
+
+    Returns
+    -------
+    bool
+        Whether roots and dependency kinds describe an explicit selection.
+    """
+    return (
+        bool(selection.roots)
+        and selection.kinds == "all"
+        and isinstance(selection.no_default_features, bool)
+        and isinstance(selection.all_features, bool)
+    )
+
+
+def _closed_inventory(
+    identities: frozenset[CargoPackage], edges: dict[str, frozenset[str]]
+) -> bool:
+    """Check graph coverage, including explicit leaves with no dependencies.
+
+    Returns
+    -------
+    bool
+        True if every identity has a node and every destination is a node.
+    """
+    nodes = edges.keys()
+    if {item.identifier for item in identities} != nodes:
+        return False
+    return all(targets <= nodes for targets in edges.values())
+
+
+def selected_graph(
+    selection: CargoSelection,
+    members: frozenset[str],
+    identities: frozenset[CargoPackage],
+    edges: dict[str, frozenset[str]],
+) -> CargoGraph:
+    """Require the selected workspace and a closed, exact package inventory.
+
+    Returns
+    -------
+    CargoGraph
+        A read-only graph including leaves with no dependencies.
+
+    Raises
+    ------
+    ValueError
+        If identities disagree or, for example, an edge leaves the graph.
+    """
+    if not admits_context(selection) or not selection.roots <= members <= edges.keys():
+        msg = "inconsistent Cargo workspace"
+        raise ValueError(msg)
+    if identities != selection.packages or not _closed_inventory(identities, edges):
+        msg = "inconsistent Cargo graph"
+        raise ValueError(msg)
+    return CargoGraph(selection.roots, MappingProxyType(edges.copy()))

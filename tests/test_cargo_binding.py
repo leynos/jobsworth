@@ -19,12 +19,8 @@ from hypothesis import given as generated
 from hypothesis import strategies as st
 from pytest_bdd import given, scenarios, then, when
 
-from jobsworth.cargo_graph import (
-    CargoGraph,
-    CargoSelection,
-    bind_metadata,
-    inspect_binding,
-)
+from jobsworth.cargo_domain import CargoGraph, CargoSelection
+from jobsworth.cargo_graph import bind_metadata, inspect_binding
 
 scenarios("features/cargo_binding.feature")
 

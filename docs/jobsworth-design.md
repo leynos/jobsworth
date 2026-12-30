@@ -406,3 +406,10 @@ the exact evaluation instant. The sidecar has no policy revision field. A
 trusted publisher must select the correct receipt even when two revisions share
 a report and evaluation instant. Changing that selection changes the index
 digest. Integrity checks cannot authenticate the publisher.
+
+The [package publisher](developers-guide.md#publish-a-package-evaluation)
+evaluates a normalized occurrence once and derives the sidecar from that
+decision. The caller still owns the mapping between the selected report object
+and the package facts. A different valid pointer identifies another occurrence,
+even if its contents are identical. Changing only supporting coverage changes
+the record digest while preserving the explanation.

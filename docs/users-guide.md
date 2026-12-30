@@ -281,3 +281,44 @@ A cached grant still expires at its exact recorded UTC instant. Central removal
 of one grant and a local withdrawal naming that grant each leave other
 overlapping grants visible. Temporal eligibility and composition alone do not
 establish that a specific audit occurrence is accepted.
+
+## Python inventory admission
+
+Use `jobsworth.python_profile.admit_python` with the raw bytes of
+`pyproject.toml`, the raw bytes of `uv.lock`, and an explicit
+`packaging.markers.Environment` containing all eleven target values. The
+optional fourth argument is a frozen set of group names. Runtime dependencies
+are always selected. For example, `frozenset({"dev"})` adds the development
+group. A package reached from both roots records both memberships. Inspect
+`direct_groups` for direct requirements and `extras` for the union of selected
+extra activations. The typed `source_identity` carries a registry URL or Git
+repository and immutable revision. The `source` accessor preserves the exact
+locked URL for comparison with the input.
+
+The supported input is a single static project with an editable root at `.`,
+lock version 1 revision 5, one record per canonical package name and matching
+Python constraints. Registry sources require HTTPS. Git sources require an
+HTTPS URL with the same full commit in the revision and fragment. Direct Git
+requirements must explicitly pin that commit. Other local sources, workspaces,
+dynamic declarations, root extras, multiple version candidates, source
+overrides and unknown groups are unsupported. Group entries must be individual
+requirement strings. Specify the target environment independently of the
+machine running Jobsworth. Every locked edge must use supported marker
+variables, even in excluded groups. The singular `extra` is supported. The
+set-valued `extras` and `dependency_groups` produce
+`unsupported_marker_variable` before selection. Comparisons unsupported by
+packaging return `invalid_input` even on excluded edges.
+
+A successful result contains sorted packages and both input SHA-256 digests. On
+failure, `error` contains a stable code and `packages` is empty. Treat this as
+incomplete coverage. An inventory alone cannot establish audit coverage,
+advisory applicability, artefact availability or lock regeneration parity. The
+library performs no installation, fetching or execution.
+
+Root lock metadata must include `requires-dist` and any `requires-dev`
+declarations. Direct bounds, markers, extras and Git pins must agree with the
+manifest. Git subdirectory fragments are unsupported. Each attempted edge and
+requested extra consumes one unit of the 65,536-unit traversal budget. Overflow
+returns `work_limit` without a partial inventory. Exclusion counts in the
+Ghillie pilot compare the inventory with the original lock. The library returns
+selected records only.

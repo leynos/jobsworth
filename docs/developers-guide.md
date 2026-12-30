@@ -425,3 +425,30 @@ authoritative Git adapter. Remote fetching and audit occurrence evaluation need
 their own qualification evidence. Explicit local-only selection reads no
 central ports and leaves the caller's supplied local ledgers available to
 composition.
+
+## Python profile boundary
+
+The `python_manifest` adapter binds direct requirements to unique
+source-qualified identities before selection. The `python_profile` entry point
+supplies the raw bytes, target facts and groups to this adapter. `python_lock`
+decodes TOML and validates nodes and edge targets before selection. It
+translates source URLs into immutable registry and Git values and binds marker
+predicates to explicit target facts. `python_inventory` traverses the resulting
+in-memory graph once per package, group and active extra. Preserve separate
+direct and transitive memberships when adding callers. Use the existing
+packaging dependency for PEP 508 markers, version constraints and normalized
+names.
+
+Keep lock syntax out of graph selection. The lock adapter owns parsed markers,
+their environment and decoding errors. Selection receives predicates and typed
+identities. The profile projects the selected packages into records with an
+exact source spelling and maps decoding and selection failures to stable
+admission codes. Reuse this projection for inventory comparisons.
+
+Both byte inputs have an 8 MiB limit. The supported profile bounds decoded
+nesting to 32 levels, records to 4,096 and dependency edges to 16,384.
+Traversal budgets 65,536 units. Each attempted edge costs one unit plus one per
+requested extra before marker evaluation. This also bounds unique states.
+Validate each direct declaration against root metadata, including unselected
+groups. Reject unsupported input atomically. A digest identifies the supplied
+bytes, without attesting to their origin.

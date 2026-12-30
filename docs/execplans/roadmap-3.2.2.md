@@ -2,7 +2,7 @@
 
 Status COMPLETE for the local pure-policy plateau. Hosted review and remaining
 roadmap integration are managed by the lead. Branch is roadmap-3.2.2, based on
-the scope implementation roadmap-3.2.1.
+main at `67179a1` after the scope implementation landed.
 
 ## Purpose and context
 
@@ -39,7 +39,7 @@ files below 400 lines. No scanner execution belongs to this task.
 
 ## Tolerances (exception triggers)
 
-Compare against the frozen 3.2.1 implementation. Allow 1,200 net code lines in
+Compare against the frozen 3.2.1 implementation. Allow 2,400 net code lines in
 eight code files, 180 net documentation lines in four files, and zero
 configuration lines. Classify source and tests as code, prose as documentation.
 ExecPlans are excluded. Use git diff --numstat PREDECESSOR and account for each
@@ -627,4 +627,39 @@ six-worker run and SlipCover replay each passed 649 cases. SlipCover measured
 4,151 of 4,317 tracked lines including tests and excluding scripts/uv_gate.py.
 Branch coverage remains unverified. All 19 installed modules matched on CPython
 3.14.7 and 267 installed cases passed. The wheel SHA-256 was
+`9a408722d9f20f3b17654ef1a5e9b75a5050503a7c0037c7b32727c92ff73d47`.
+
+## Integrate the landed scope matcher
+
+The authority and scope squashes changed the merge base. The landed scope tree
+at `67179a1` equals `f172c68`. The original common ancestor was `a8ae480`. The
+clean merge of the original heads produced tree
+`16f45028ef492fc24833e65c1cc6360b2b12dcd0`. The original and restacked patches
+matched apart from guide blob identifiers and line offsets. Both stable patch
+identifiers were `d44f669813f96c0a38c1263c7fa05ff8b56a44c0`.
+
+The first combined test run passed 677 tests and failed three. The new guide
+loader rejects unmarked fences, including the composition program. Two
+additional tests reproduced that failure and passed after marking the example.
+Exercise the actual program with both local permission settings.
+
+The prior candidate used 1,186 of 1,200 code lines. Under the owner's standing
+instruction double the allowance to 2,400. Retain the eight code files and
+reuse the marker reader, local grant and acquired snapshot. The standard
+library runs the published program unchanged. This avoids a second Markdown
+parser, a second fixture and a copied version of the example. Retain the
+existing guide checks and test their original failure paths.
+
+The initial guide runner failed under SlipCover. Load the temporary example
+with the standard import machinery and supply both inputs in its namespace.
+This also fixes the unused attribute reported by Vulture for the first
+module-based version.
+
+Tree `9f28ff68c881f6819f612bd7ae67e3046b11aa28` passed formatting, lint, type
+checking, audit, Markdown, spelling, Mermaid and release build checks.
+CodeScene found no issues. Both test runs passed 682 cases. SlipCover emitted a
+pytest rewrite warning and recorded 4,298 of 4,465 tracked lines in its report,
+excluding the unreported vendored gate. The CPython 3.14.7 wheel matched all 19
+modules. All 164 installed composition, scope and lifecycle tests passed,
+including both guide examples with different permissions. The wheel SHA-256 was
 `9a408722d9f20f3b17654ef1a5e9b75a5050503a7c0037c7b32727c92ff73d47`.

@@ -343,6 +343,18 @@ shares failure translation and logging across both operations. Monotonic
 elapsed time serves diagnostics only. The output settings explicitly discard
 Git stderr in both modes.
 
+### Executable guide examples
+
+Use `tests.guide_examples.example` to load a marked example by identifier in
+integration tests and behavioural steps. The development dependency
+`markdown-it-py` locates fences. Close with the same character at least as many
+times as it opens. Keep the marker immediately above the opening fence.
+Exercise commands with controlled arguments and disposable inputs. The workflow
+example dry-runs the repository test recipe with and without the opt-in. It
+checks the pytest environment assignment without launching a workflow. The
+refresh test supplies the published preview option to the real CLI with an
+offline archive.
+
 ## Exact scope evaluation
 
 Callers supply validated policy values implementing the read-only `Scope`

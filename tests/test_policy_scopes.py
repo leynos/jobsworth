@@ -166,19 +166,22 @@ _OTHER = "github.com/a/c"
 
 
 @pytest.mark.parametrize("kind", ["global", "repository", "local", "group"])
-def test_scope_context_product(kind: str) -> None:
+@pytest.mark.parametrize("root", [".", "service"])
+def test_scope_context_product(kind: str, root: str) -> None:
     """Compare every dimension and the ordered failure reasons independently."""
     scope = admitted_scope(
         kind=kind,
         repositories=(_REPOSITORY,),
         groups=("team",),
-        target_paths=(".",),
+        target_paths=(root,),
         profiles=("cargo",),
     )
-    selectors = (_REPOSITORY, ".", "cargo")
+    selectors = (_REPOSITORY, root, "cargo")
     names = ("repository", "target", "profile")
     for facts in itertools.product(
-        (_REPOSITORY, _OTHER, None), (".", "crate", None), ("cargo", "uv", None)
+        (_REPOSITORY, _OTHER, _REPOSITORY + "c", _REPOSITORY + "/sub", None),
+        (root, "crate", "service/sub", "service2", None),
+        ("cargo", "uv", None),
     ):
         result = match_scope(
             scope, ScopeContext(*facts, _REPOSITORY), (("team", (_REPOSITORY,)),)
@@ -255,3 +258,22 @@ def test_acquired_scope_order(
         acquired = match_scope(scope, context, snapshot.groups)
         assert direct == expected, "member order changed the matcher result"
         assert acquired == expected, "index order changed the acquired result"
+
+
+@pytest.mark.parametrize(
+    ("repository", "root", "reason"),
+    [
+        ("github.com/a/bc", "service", "repository:unmatched"),
+        ("github.com/a/b/sub", "service", "repository:unmatched"),
+        ("github.com/a/b", "service/sub", "target:unmatched"),
+        ("github.com/a/b", "service2", "target:unmatched"),
+    ],
+)
+def test_scope_prefix_siblings(repository: str, root: str, reason: str) -> None:
+    """A shared prefix or nested root never widens an exact selector."""
+    scope = admitted_scope(
+        "repository", repositories=("github.com/a/b",), target_paths=("service",)
+    )
+    result = match_scope(scope, ScopeContext(repository, root, "cargo"))
+    assert result.status == "unmatched", "Prefix accepted as an exact match"
+    assert result.reasons == (reason,), "Wrong dimension rejected"

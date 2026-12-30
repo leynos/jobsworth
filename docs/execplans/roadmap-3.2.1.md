@@ -1,7 +1,9 @@
 # Match exact policy scopes (3.2.1)
 
 Status LOCALLY QUALIFIED for the pure scope matcher. Branch `roadmap-3.2.1`
-integrates task 3.1.1 at af643e2. Hosted checks on the merge remain pending.
+integrates the authority squash on main at `22ef474`. The previous head
+`155e1a8` passed hosted implementation checks. Occurrence integration remains
+outstanding.
 
 ## Purpose and context
 
@@ -32,10 +34,11 @@ visible. Preserve concurrent work and keep each code file below 400 lines.
 
 Compare against the integrated predecessor using git diff --numstat. Allow 600
 net code lines in six files, zero configuration lines and 100 net prose lines
-in two documentation files. ExecPlans are excluded. Code includes tests. No
-comparable completed scope plan exists. The survey expects one pure module,
-unit and property tests, and a behavioural feature with steps. Limits include
-lint documentation. Escalate before exceeding a limit or altering ADRs.
+in four documentation files. The prefix follow-up records the increase from two
+files. ExecPlans are excluded. Code includes tests. No comparable completed
+scope plan exists. The survey expects one pure module, unit and property tests,
+and a behavioural feature with steps. Limits include lint documentation.
+Escalate before exceeding a limit or altering ADRs.
 
 ## Risks
 
@@ -90,6 +93,22 @@ after implementation. No machine checked proof is claimed.
 
 ## Progress
 
+- [x] 2026-12-30 Verified the scope patch after the authority squash. Tree
+  `20b748176f7f71cd8d5c45c3562641946b491ed1` passed 625 tests twice.
+
+- [x] 2026-12-30 Integrated `dadbcf9` into `a8ae480`. The parent added
+  `tests/features/guide.feature`, `tests/guide_examples.py` and
+  `tests/test_guide_examples.py` and changed `tests/test_authority.py`,
+  `tests/test_docs_refresh.py` and `tests/test_policy_entrypoint.py`. No scope
+  module or scope test changed.
+- [x] 2026-12-30 Qualified `d64948e` with 609 tests twice, 3,635 of 3,767
+  tracked lines, the release build and staged CodeScene. Branch coverage
+  remains unverified. Hosted lint-test, act-validation and CodeScene passed.
+  CodeRabbit and Sourcery skipped. Assessment 8218941557 confirmed the scope
+  implementation and requested this status correction.
+- [x] 2026-12-30 Integrated the additional authority controls through `7d9df75`.
+  Only the authority and policy entry point test files changed under tests.
+
 - [x] 2026-12-29 surveyed requirements and isolated branch.
 - [x] M1 reviewed plan checkpoint.
 - [x] M2 pure implementation and local qualification.
@@ -101,7 +120,10 @@ after implementation. No machine checked proof is claimed.
 - [x] 2026-12-30 Verified the two finite products, both negative controls,
   all nine Make gates, CodeScene and installed-wheel replay.
 - [x] Integrate af643e2 and verify the installed wheel in revision 6.
-- [ ] Task 2.1.3 occurrence integration and hosted review of the merge.
+- [x] 2026-12-30 Verified the hosted integration checks and reviewed assessment
+  8219247049 for `ff440ce`. The two follow-up items are recorded below.
+- [ ] Verify the new pre-merge checks and formal review on the repaired head.
+- [ ] Task 2.1.3 occurrence integration remains separate.
 
 ## Surprises & discoveries
 
@@ -279,10 +301,10 @@ prose lines across two guides and zero configuration lines.
 
 ## Revision 4 — acquired membership and ordering
 
-Assessment 8208590698 identified an untested hand-off. As the implementer of
-the authority transaction and the scope matcher, I reconciled their shared
-contract. The transaction supplies immutable group names paired with tuples of
-canonical repositories. The matcher consumes that value directly.
+Assessment 8208590698 identified an untested hand-off between the authority
+transaction and the scope matcher. The transaction supplies immutable group
+names paired with tuples of canonical repositories. The matcher consumes that
+value directly.
 
 - [x] Generate both orders for each of two targets, two profiles and two
   members. Pass the acquired snapshot's groups to the matcher. The independent
@@ -371,3 +393,61 @@ Branch coverage remains unverified. All 16 installed modules matched on CPython
 `d53a3f96340515589a6119514bc5faab3b3c198e460844c8d499d6bbb471c10a`. Applying
 the jobsworth and tests diff from 0c886c1 to e55ed74 in a separate index
 yielded tree 951675ca. Its 118 scope and composition cases passed.
+
+## Parent integration on 30 December 2026
+
+Merge authority revision `dadbcf9` into `a8ae480`. Preserve the parent guide in
+full before appending the existing scope section. The scope implementation and
+its tests remain unchanged. The new guide checks run alongside them.
+
+Tree `d0e2339ca4db1c32a6727f17a16e070defb03af0` integrates the nested Make
+environment fix from `7d9df75`. All local gates, release build and staged
+CodeScene passed. Both runs passed 611 tests. SlipCover measured 3,643 of 3,774
+tracked lines with the existing rewrite warning. The earlier preview on
+`7e5275b` also passed locally but failed the parent workflow check on GitHub.
+Only the corrected parent is used here.
+
+## Exact prefix witnesses and library guidance
+
+For `ff440ce` on `7d9df75`, hosted lint-test, act-validation and CodeScene
+passed. CodeRabbit and Sourcery skipped their checks. The
+[assessment](https://github.com/leynos/jobsworth/pull/67#issuecomment-8219247049)
+found no implementation gap within the pure matcher. The saved pre-merge
+report still requested stronger exactness controls and library guidance.
+
+A selector containing a complete identifier cannot authorize a sibling or
+descendant sharing its prefix. Keep the independent equality oracle. Across
+four scope kinds and two selected roots it now compares five repository values,
+five target values and three profiles, giving 600 combinations. The four
+explicit witnesses require the exact rejection reason. All 71 focused tests
+passed. In separate archives a repository prefix mutation failed four cases and
+a target prefix mutation failed six. Each mutation failed the two corresponding
+witnesses and the independent product. Focused Ruff and ty checks passed.
+Branch coverage remains unverified.
+
+Under the standing owner direction, double the documentation file ceiling from
+two to four while retaining the 100-line prose limit. The third file is the
+users' guide. Link to the existing developer contract instead of repeating
+field definitions or introducing an example harness. This additive pre-release
+library entry point changes no existing invocation or stored data. No next
+release migration note is required. Reuse the validated fixture and product
+oracle without adding dependencies or a new generator. Against `7d9df75` the
+change uses 580 code and feature lines across five files, 56 prose lines across
+three files and no configuration changes.
+
+Tree `e75af3ecc4aec5b7421c5098134aa7257f31eff0` passed the sequential local
+gates, release build and staged CodeScene. Both runs passed 619 tests.
+SlipCover measured 3,655 of 3,786 tracked lines with the existing rewrite
+warning. These results cover the exact matcher and its guide.
+
+## Integrate the authority squash
+
+The original merge base with the final authority branch was `7d9df75`. The
+landed tree at `22ef474` matches `6cbf0ff` exactly. Resolve the apparent
+duplicate additions by using the clean merge of `155e1a8` with that original
+parent. Before adding this receipt, the binary patch against main matched the
+original scope patch byte for byte. The sequential gates, release build and
+staged CodeScene passed. SlipCover measured 3,670 of 3,800 tracked lines with
+the existing rewrite warning. The wheel SHA-256 was
+`d53a3f96340515589a6119514bc5faab3b3c198e460844c8d499d6bbb471c10a`. The
+original child remains the first parent for recovery.

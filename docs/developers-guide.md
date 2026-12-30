@@ -395,12 +395,15 @@ composition to the occurrence's own repository, root and profile, then checks
 lifecycle and every literal selector. This prevents reuse of a composition
 built for a different target. No data is read from the filesystem or clock.
 
-The application converts admitted grant strings into existing lifecycle
-instants through `package_admission.grant_times`. Its `coordinates` function
-checks reference syntax once and supplies independent digest and pointer
-validity to the evaluator. Both helpers are specific to supplied package
-evidence. The public occurrence preserves the original strings for replay. A
-blank selector is missing evidence and carries no known mismatch reason.
+The public function is the application boundary. It normalizes the instant to
+UTC and constructs one frozen, private admission record. Its constructor uses
+`package_admission.coordinates` once for the supplied occurrence and pairs each
+composed entry with its own `package_admission.grant_times` result. Callers
+cannot inject independent validity flags, times or a composition for a
+different target. The private domain decision consumes the bound facts without
+parsing timestamps, digests or pointers. The original strings remain available
+for replay. A blank selector is missing evidence and carries no known mismatch
+reason.
 
 Each assessment retains the original entry and all rejection reasons. The
 decision also preserves unmatched withdrawals and evidence gaps independently.

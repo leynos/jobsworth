@@ -307,3 +307,36 @@ warning. Applying only the test patch to the trial merge with 8c2afd0 preserved
 all 178 focused package and explanation cases. The revision totals 794 net code
 and feature lines across eight non-plan files. The leased `eval75r` directory
 holds the logs and coverage XML.
+
+## Revision for typed admission
+
+The earlier adapter isolated parsing but the decision still called it. Keep the
+public three-argument function as the application boundary. Before evaluating
+any grant, bind the supplied occurrence to its reference validity, compose on
+that same target and translate each entry's own times. Keep all derived fields
+out of the initializer. This avoids separate caller-supplied flags and
+timestamp maps that could become detached from their evidence. The private
+domain decision consumes only the frozen record and UTC instant. No new parser,
+public type, policy or dependency is required.
+
+Generate instants from one day before expiry through a year after it, with
+fixed offsets strictly inside a day in either direction. The fixture has
+already been reviewed throughout that range. Acceptance therefore agrees with
+the sign of the time shift. Compare complete UTC and offset traces. Vary
+repository identity and grant order while keeping one expired grant alongside
+one active grant. Each must preserve its own lifecycle.
+
+The implicit post-initialization hook hid the composition call from Skylos. An
+explicit constructor makes the call visible without lint suppression. All 78
+focused cases passed. Replacing UTC conversion with relabelling, borrowing the
+first grant's lifetime and shifting evaluation one microsecond early each
+failed an independent replay. Applying only the Python delta to trial merge
+0dc0f4d against 0c0a3de passed 181 downstream cases.
+
+All nine Make gates passed with 527 tests and staged CodeScene was clear. The
+exported merge tree 42e7a70 against 1daeff6 with both changed Python files
+overlaid passed 699 cases. SlipCover measured 6,162 of 6,394 lines (96.37
+percent), including tests. Its pytest hook warning leaves branch coverage
+unverified. Leased evidence under `eval75r` includes the XML and mutation logs.
+The revision totals 879 net code and feature lines and nine non-plan files.
+Hosted verification remains pending.

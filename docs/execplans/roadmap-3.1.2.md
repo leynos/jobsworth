@@ -1,10 +1,11 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is PARTIAL. The M15 local Git candidate passed local qualification with
-downstream candidate `1daeff6`. Remote live transport is unqualified and the
-roadmap remains unchecked. Hosted assessment is separate. The branch is
-`roadmap-3.1.2`, based on `4f9b26e84525141326fe4c7cb2104236b3e0e970`. The
-tracked plan is `docs/execplans/roadmap-3.1.2.md`.
+Status is PARTIAL. The M15 local Git candidate passed local qualification. M16
+integrates the revised composition parent and replays the downstream
+interaction controls. Remote live transport is unqualified and the roadmap
+remains unchecked. Branch `roadmap-3.1.2` builds on
+`95751d5c8b693feb1f21fdc4ff5b3b7351fd861f`. The tracked plan is
+`docs/execplans/roadmap-3.1.2.md`.
 
 ## Purpose and big picture
 
@@ -1727,3 +1728,35 @@ SHA-256 `b43a92c07a703e04863d42a8e1c7890497198acaa8d29b24b5b0e65a888af691`.
 Draft revocation replay and 31 interaction cases using the seven archived files
 from `1daeff6` passed. Only this plan changed after qualification. Hosted
 checks remain separate.
+
+## M16. Integrate authority and composition checks
+
+Preserve both parents in a verified bundle. Merge `95751d5` into `c35b4cd`. Tree
+`fdc78da333afe93e2514829d75120ba6d7c21b92` matched the preview. Comparing the
+code and tests changed on each side with the corresponding parent showed no
+differences. Qualify the combined tree and replay the interaction files from
+`ab52251`. Recheck publication failures and installed revocation behaviour
+against the previous observations. Retain the live transport limitation.
+
+The users' guide now names the application function that returns cache
+outcomes. The existing policy check invocation and stored policy are unchanged.
+GitHub has no published release at this checkpoint. The scaffold version alone
+cannot establish a migration source or destination. Keep the operating guidance
+with the API until a release boundary exists.
+
+Tree `3daf1079891d9c21fcb378b45dbf7c3618b09ac9` passed the sequential Make
+gates, release build and staged CodeScene. Both runs passed 767 tests.
+SlipCover measured 5,618 of 5,826 tracked lines with the existing rewrite
+warning. All 28 modules matched the installed wheel with SHA-256
+`fefe38e5ad87b60717a9fbf58ed21940ce404a1626b053b9d80a255eefaa52f6`. The four
+stream-failure records matched M15 byte for byte. The installed revocation
+replay matched after excluding only the candidate label and temporary
+directory. The change uses 2,800 net code lines and 166 net documentation lines
+across 22 non-plan files.
+
+The archived child initially passed 29 cases and failed two. Its generic
+timeout expectation missed `git-timeout`. Its mock intercepted metadata queries
+but no longer intercepted object capture. Updating only those child tests in a
+disposable copy to use the specific diagnostic and the typed execution port
+passed all 31 against the same installation. Preserve both logs in `cache-m16`.
+Task 3.2.3 must integrate that change before claiming parity.

@@ -16,8 +16,14 @@ from jobsworth.authority_types import (
     AuthorityIndex,
 )
 from jobsworth.policy import Ledger
-from tests.test_authority import INDEX, LEDGER, MemoryAuthority
-from tests.test_authority import authority as authority
+from tests.authority_support import (
+    INDEX,
+    LEDGER,
+    OBJECT_CAP,
+    MemoryAuthority,
+    git,
+    prefix_oracle,
+)
 
 
 @pytest.mark.parametrize("is_last_invalid", [False, True])
@@ -115,6 +121,17 @@ def test_distinct_ledger_count_boundary(count: int) -> None:
             "guardrail-lifetime",
         ),
         (b"max_exception_days = 90", b"max_exception_days = 0", "guardrail-lifetime"),
+        (
+            b"max_local_exception_days = 30",
+            b"max_local_exception_days = true",
+            "guardrail-lifetime",
+        ),
+        (
+            b"max_local_exception_days = 30",
+            b"max_local_exception_days = 0",
+            "guardrail-lifetime",
+        ),
+        (b"max_local_exception_days = 30", b"", "invalid-index"),
     ],
 )
 def test_invalid_index_cannot_publish(
@@ -122,16 +139,17 @@ def test_invalid_index_cannot_publish(
 ) -> None:
     """Malformed and incoherent index facts never publish a partial snapshot."""
     authority.files["index.toml"] = INDEX.replace(old, new)
-    with pytest.raises(AuthorityError, match=code) as rejected:
+    with pytest.raises(AuthorityError, match=rf"^{code}$") as rejected:
         acquire_snapshot(authority, "main", "index.toml")
     assert rejected.value.document == 0, "index error lost document ordinal"
+    assert len(authority.commits) == 1, "read a ledger after rejecting the index"
 
 
 @pytest.mark.parametrize(
     ("error", "code"),
     [
         (PermissionError("private fixture"), "git-execution-failed"),
-        (TimeoutError("private fixture"), "git-execution-failed"),
+        (TimeoutError("private fixture"), "git-timeout"),
         (
             UnicodeDecodeError("utf-8", b"\xff", 0, 1, "private fixture"),
             "invalid-git-metadata",
@@ -151,40 +169,12 @@ def test_command_faults_have_static_diagnostics(error: Exception, code: str) -> 
 
 type Lengths = tuple[int, int, int]
 _PATHS = ("index.toml", "first.toml", "second.toml")
-_OBJECT_CAP = 1 << 20
-
-
-def prefix_oracle(
-    lengths: tuple[int, ...],
-    total: int,
-    missing: int | None,
-    rejected: int | None = None,
-) -> tuple[list[int], str | None]:
-    """Predict read limits and the first rejection using independent prefixes.
-
-    Returns
-    -------
-    The attempted limits and the first error code, if any.
-    """
-    limits = []
-    for position, length in enumerate(lengths):
-        available = total - sum(lengths[:position])
-        if available <= 0:
-            return limits, "snapshot-limit-or-cycle"
-        limits.append(min(_OBJECT_CAP, available))
-        if position == missing:
-            return limits, "missing-blob"
-        if length > limits[-1]:
-            return limits, "object-limit"
-        if position == rejected:
-            return limits, "decoder-rejection"
-    return limits, None
 
 
 @given(
     padding=st.tuples(*(st.integers(0, 128) for _ in _PATHS)),
     offset=st.one_of(
-        st.integers(-len(INDEX) - 2 * len(LEDGER) - 384, 128), st.just(_OBJECT_CAP)
+        st.integers(-len(INDEX) - 2 * len(LEDGER) - 384, 128), st.just(OBJECT_CAP)
     ),
     missing=st.one_of(st.none(), st.integers(0, 2)),
     commit=st.sampled_from(("a" * 40, "b" * 64)),
@@ -194,7 +184,7 @@ def prefix_oracle(
 @example(padding=(0, 0, 0), offset=-len(LEDGER), missing=2, commit="a" * 40)
 @example(padding=(1, 0, 0), offset=0, missing=0, commit="a" * 40)
 @example(padding=(0, 1, 0), offset=0, missing=1, commit="b" * 64)
-@example(padding=(1, 2, 3), offset=_OBJECT_CAP, missing=2, commit="b" * 64)
+@example(padding=(1, 2, 3), offset=OBJECT_CAP, missing=2, commit="b" * 64)
 def test_transaction_prefix(
     padding: Lengths, offset: int, missing: int | None, commit: str
 ) -> None:
@@ -260,20 +250,12 @@ def test_bound_runner_needs_no_repository(tmp_path: Path) -> None:
     assert not list(tmp_path.iterdir()), "No repository or temporary outputs"
 
 
-def test_query_preserves_repository(tmp_path: Path) -> None:
+def test_query_preserves_repository(committed_policy: Path) -> None:
     """A complete acquisition preserves refs, object inventory and worktree bytes."""
     from jobsworth.git_authority import LocalGitAuthority
-    from tests.test_authority import commit_changes, git
 
-    git(tmp_path, "init", "-q")
-    git(tmp_path, "config", "user.name", "Fixture")
-    git(tmp_path, "config", "user.email", "fixture@example.invalid")
-    (tmp_path / "index.toml").write_bytes(INDEX)
-    for name in ("first.toml", "second.toml"):
-        (tmp_path / name).write_bytes(LEDGER)
-    commit_changes(tmp_path, "Read-only fixture")
-    (tmp_path / "first.toml").write_bytes(b"uncommitted")
-    (tmp_path / "untracked").write_bytes(b"untracked")
+    (committed_policy / "first.toml").write_bytes(b"uncommitted")
+    (committed_policy / "untracked").write_bytes(b"untracked")
 
     def state() -> tuple[str, str, str, dict[str, bytes]]:
         """Record repository state independently of the object adapter.
@@ -283,47 +265,31 @@ def test_query_preserves_repository(tmp_path: Path) -> None:
         tuple[str, str, str, dict[str, bytes]]
         """
         return (
-            git(tmp_path, "show-ref"),
-            git(tmp_path, "count-objects", "-v"),
-            git(tmp_path, "status", "--porcelain"),
+            git(committed_policy, "show-ref"),
+            git(committed_policy, "count-objects", "-v"),
+            git(committed_policy, "status", "--porcelain"),
             {
                 path.name: path.read_bytes()
-                for path in tmp_path.iterdir()
+                for path in committed_policy.iterdir()
                 if path.is_file()
             },
         )
 
-    original = git(tmp_path, "rev-parse", "HEAD:first.toml")
-    substitute = git(tmp_path, "rev-parse", "HEAD:index.toml")
-    git(tmp_path, "replace", original, substitute)
-    assert git(tmp_path, "cat-file", "blob", original) == INDEX.decode().strip(), (
+    original = git(committed_policy, "rev-parse", "HEAD:first.toml")
+    substitute = git(committed_policy, "rev-parse", "HEAD:index.toml")
+    git(committed_policy, "replace", original, substitute)
+    observed = git(
+        committed_policy, "cat-file", "blob", original, should_use_replacements=True
+    )
+    assert observed == INDEX.decode().strip(), (
         "ordinary Git did not apply the replacement"
     )
     before = state()
-    source = LocalGitAuthority(tmp_path / ".git")
+    source = LocalGitAuthority(committed_policy / ".git")
     result = acquire_snapshot(source, "HEAD", "index.toml")
     assert len(result.documents) == 3, "The query must actually read both ledgers"
     assert result.documents[1].content == LEDGER, "published replacement bytes"
     assert state() == before, "Acquisition changed the repository"
-
-
-def test_capture_rejects_mismatched_output(tmp_path: Path) -> None:
-    """A short capture cannot publish even when Git reports success."""
-
-    def short_capture(invocation: git_commands.GitInvocation) -> bool:
-        """Simulate a successful subprocess with incomplete bytes.
-
-        Returns
-        -------
-        bool
-        """
-        assert invocation.output is not None, "Use a private destination"
-        invocation.output.write_bytes(b"x")
-        return True
-
-    runner = git_commands.GitCommands(tmp_path, execute=short_capture)
-    with pytest.raises(AuthorityError, match="object-size-mismatch"):
-        runner.capture("blob", "a" * 40, 2)
 
 
 def test_nested_index_acquisition() -> None:
@@ -395,4 +361,23 @@ def test_object_guards_bound_runner_calls(tmp_path: Path) -> None:
         source.read_object(oid, 1)
     assert runner.mock_calls == [mock.call.run("cat-file", "-t", oid)], (
         "requested size or content for an unsupported object"
+    )
+
+
+def test_resolved_object_must_be_a_commit(tmp_path: Path) -> None:
+    """Reject an inconsistent peeled ref before attempting any document reads."""
+    from jobsworth.git_authority import LocalGitAuthority
+
+    runner = mock.Mock(spec=git_commands.GitCommands)
+    oid = "a" * 40
+    runner.configure_mock(**{"run.side_effect": [oid, "tag"]})
+    source = LocalGitAuthority(tmp_path, runner=runner)
+    with pytest.raises(AuthorityError, match=r"^commit-required$"):
+        source.resolve("main")
+    resolve_ref = mock.call.run(
+        "rev-parse", "--verify", "--end-of-options", "refs/heads/main^{commit}"
+    )
+    verify_type = mock.call.run("cat-file", "-t", oid)
+    assert runner.mock_calls == [resolve_ref, verify_type], (
+        "did not verify the object returned by ref resolution"
     )

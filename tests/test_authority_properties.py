@@ -13,11 +13,12 @@ from jobsworth.authority_types import (
     AuthoritySnapshot,
     canonical_path,
 )
-from jobsworth.git_authority import LocalGitAuthority
-from tests.test_authority import INDEX, LEDGER, MemoryAuthority, git
+from tests.authority_support import INDEX, LEDGER, MemoryAuthority, git
 
 if typ.TYPE_CHECKING:
     from pathlib import Path
+
+    from jobsworth.git_authority import LocalGitAuthority
 
 
 def snapshot_for_index(content: bytes) -> AuthoritySnapshot:
@@ -63,6 +64,22 @@ def test_path_identity_rejects_noncanonical_mutations(segment: str) -> None:
     assert not canonical_path(segment[0] * 4097), "byte limit bypassed"
 
 
+@pytest.mark.parametrize(
+    ("path", "size"),
+    [
+        pytest.param("é" * 2048, 4096, id="two-byte-limit"),
+        pytest.param("é" * 2049, 4098, id="two-byte-overflow"),
+        pytest.param("é" * 2047 + "/a", 4096, id="mixed-limit"),
+        pytest.param("é" * 2047 + "/ab", 4097, id="mixed-one-byte-over"),
+    ],
+)
+def test_multibyte_path_limit(path: str, size: int) -> None:
+    """Distinguish the wire byte limit from a Unicode character count."""
+    assert len(path) < 4096, "fixture exceeds the character limit"
+    assert len(path.encode("utf-8")) == size, "incorrect fixture byte length"
+    assert canonical_path(path) is (size <= 4096), "wrong UTF-8 path admission"
+
+
 @given(
     st.lists(
         st.from_regex("g[a-z]{1,6}", fullmatch=True),
@@ -86,7 +103,9 @@ def test_group_declarations_have_canonical_order(names: list[str]) -> None:
 
 
 @pytest.fixture
-def empty_object(tmp_path: Path) -> tuple[LocalGitAuthority, str]:
+def empty_object(
+    git_repository: Path, git_source: LocalGitAuthority
+) -> tuple[LocalGitAuthority, str]:
     """Store one immutable empty blob for generated read-limit admission.
 
     Returns
@@ -94,12 +113,9 @@ def empty_object(tmp_path: Path) -> tuple[LocalGitAuthority, str]:
     tuple[LocalGitAuthority, str]
         A local object store and the identity of its zero-byte blob.
     """
-    git(tmp_path, "init", "-q")
-    path = tmp_path / "empty"
+    path = git_repository / "empty"
     path.write_bytes(b"")
-    return LocalGitAuthority(tmp_path / ".git"), git(
-        tmp_path, "hash-object", "-w", str(path)
-    )
+    return git_source, git(git_repository, "hash-object", "-w", str(path))
 
 
 # Generated calls only read the immutable object; Git process latency varies.

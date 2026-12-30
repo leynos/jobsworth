@@ -22,7 +22,7 @@ if typ.TYPE_CHECKING:
     [
         (UnicodeDecodeError("utf8", b"\xff", 0, 1, "fixture"), "invalid-git-metadata"),
         (OSError("fixture"), "git-execution-failed"),
-        (TimeoutError("fixture"), "git-execution-failed"),
+        (TimeoutError("fixture"), "git-timeout"),
     ],
 )
 def test_command_failure_rejects_live_authority(
@@ -84,38 +84,37 @@ def test_policy_tree_entry_cannot_hide_a_non_blob(tmp_path: Path) -> None:
         source.read_blob("1" * 40, "grants.toml", 1024)
 
 
-def wrong_size_output(*arguments: str, output: Path | None = None) -> str:
-    """Inject a payload longer than the object metadata's admitted size.
-
-    Returns
-    -------
-    str
-        Blob kind, declared one-byte size, or empty payload-command metadata.
-    """
-    if output is not None:
-        output.write_bytes(b"xx")
-        return ""
-    return "blob" if "-t" in arguments else "1"
-
-
 @pytest.mark.parametrize(
-    ("command", "diagnostic"),
-    [
-        (mock.Mock(return_value="tag"), "unsupported-object-kind"),
-        (mock.Mock(side_effect=wrong_size_output), "object-size-mismatch"),
-    ],
+    ("kind", "diagnostic"),
+    [("tag", "unsupported-object-kind"), ("blob", "object-size-mismatch")],
     ids=["unsupported-kind", "captured-size"],
 )
 def test_object_capture_requires_consistent_metadata(
-    tmp_path: Path, command: mock.Mock, diagnostic: str
+    tmp_path: Path, kind: str, diagnostic: str
 ) -> None:
-    """Reject unsupported object kinds and captured bytes contradicting metadata."""
-    source = git_authority.LocalGitAuthority(tmp_path / "absent")
-    with (
-        mock.patch.object(git_commands.GitCommands, "run", command),
-        pytest.raises(AuthorityError, match=diagnostic),
-    ):
+    """Reject unsupported kinds and excess bytes through the real capture path."""
+    captured: list[bytes] = []
+
+    def execute(invocation: git_commands.GitInvocation) -> bool:
+        """Supply metadata or write two bytes for an admitted one-byte object.
+
+        Returns
+        -------
+        bool
+            True to isolate validation from command failure.
+        """
+        if invocation.output is None:
+            invocation.sink.write(kind if "-t" in invocation.arguments else "1")
+        else:
+            captured.append(b"xx")
+            invocation.output.write_bytes(captured[-1])
+        return True
+
+    runner = git_commands.GitCommands(tmp_path, execute=execute)
+    source = git_authority.LocalGitAuthority(tmp_path, runner=runner)
+    with pytest.raises(AuthorityError, match=diagnostic):
         source.read_object("1" * 40, 1024)
+    assert captured == ([b"xx"] if kind == "blob" else []), "Unexpected capture"
 
 
 def test_malformed_new_ledger_cannot_reuse_old_live_grants(tmp_path: Path) -> None:

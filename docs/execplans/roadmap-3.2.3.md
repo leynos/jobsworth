@@ -1,10 +1,9 @@
 # Verify policy authority and lifecycle interactions (3.2.3)
 
-Local Git policy interaction qualification is complete through M11. The tested
-M11 tree is `64c9bb442311870e335d8a0f2d3cfe9b9f7bbfd2`, formed by integrating
-cache predecessor `c35b4cd` into `1daeff6`. M10 history is recorded below.
-Hosted checks passed for the published candidate. Remote authority and consumer
-qualification remain open.
+M12 integrates `d7518d0` and extends the generated properties. The tested M11
+tree is `64c9bb442311870e335d8a0f2d3cfe9b9f7bbfd2`, formed by integrating cache
+predecessor `c35b4cd` into `1daeff6`. M10 history is recorded below. Hosted
+checks passed for M11. Remote authority and consumer qualification remain open.
 
 ## Purpose and context
 
@@ -43,8 +42,8 @@ policy-stage eligibility only.
 
 ## Tolerances (exception triggers)
 
-Compared with the frozen 3.2.2 implementation, allow 1,125 net code lines in
-seven files, 180 net documentation lines in four files and zero configuration
+Compared with the integrated cache predecessor, allow 2,250 net code lines in
+14 files, 180 net documentation lines in four files and zero configuration
 lines. Count additions minus deletions with git diff --numstat PREDECESSOR.
 Source, executable fixtures and tests count as code. Guides count as prose.
 ExecPlans are excluded. The code allowance covers real Git fixtures, oracle
@@ -572,15 +571,9 @@ commit. The observer uses the existing fixture catalogue outside the traced
 ports. No additional cache calls occur. Compare exact composition and lifecycle
 reason tuples for both grants before branch movement and after pinned replay.
 
-The property review recommends generated lifetime and withdrawal inputs. Keep
-these as domain-level checks. This integration test uses immutable, already
-reviewed fixture bytes. The last representable instant before expiry and the
-exact boundary distinguish the two sides of the transition without changing the
-pin. The exact qualified name and each single-field mismatch test whether the
-namespace and ID are each required. This table covers the named transitions
-only. It cannot establish arbitrary lifetime arithmetic or composition
-permutation invariance. Generate those combinations against the pure functions
-rather than committing a repository for every example.
+The named transitions retain immutable fixture bytes and the original pin. The
+generated domain checks below cover lifetime arithmetic, qualified withdrawal
+and exact expiry without a Git fixture.
 
 The ordinary merge matched the predicted tree before the test edits. A verified
 bundle and logs are in leased e2e-draft/cache-m6. A disposable probe first
@@ -635,3 +628,60 @@ archived evidence bundle is in the leased marathon evidence area under
 remote authority, or consumer qualification is established by these local
 interaction tests. Keep the roadmap item unchecked pending those dependent
 tasks.
+
+## Generated domain witnesses on 30 December 2026
+
+Keep all named interactions. The existing lifecycle properties generate
+eligible instants and check expiry equality. They do not generate withdrawal
+pairs or lifetime caps. In `tests/test_policy_interaction_properties.py` the
+following tests examine the boundaries independently of acquisition.
+
+- `test_exact_withdrawal_pair` generates admitted namespace and ID components
+  and tests all four combinations of unchanged and suffix-extended values.
+  Tuple equality predicts the sole withdrawal.
+- `test_lifetime_ceiling_in_microseconds` varies an explicit cap from one to
+  two million days. From the review time plus that cap, only a positive offset
+  may exceed the cap. Test offsets of minus one, zero and one microsecond plus
+  a generated offset strictly inside one day in either direction.
+- `test_expiry_transition_without_authority` varies the UTC expiry and tests
+  the same three adjacent instants plus a generated instant within a second.
+  Review precedes every evaluation. Only a negative offset remains eligible.
+  The pure evaluator receives immutable times and an instant, with no source or
+  cache argument. The existing offline pin witness checks actual reads.
+
+Each property passed 100 generated examples at seed 42. Focused Ruff and ty
+checks passed. Five isolated mutations each failed the corresponding property.
+They ignored namespace, ignored ID, excluded equality at the lifetime ceiling,
+discarded the microsecond component or allowed equality at expiry.
+
+Under the standing owner direction, double the 1,125-line and seven-file
+ceilings to 2,250 lines and 14 files. The existing tests used 1,116 lines. A
+separate pure module avoids adding Git and cache setup to generated cases.
+Reuse the composition fixture, validated ledgers, public evaluators and
+Hypothesis. Signed offsets avoid a second duration implementation. Against
+`c35b4cd` the new module adds 65 lines, bringing the totals to 1,181 code and
+feature lines across eight files, 31 guide lines and no configuration changes.
+
+### Integrate the revised Git command boundary
+
+The M16 cache wheel exposed two failures in the 31 cases from `ab52251`. The
+timeout diagnostic is now `git-timeout`. The metadata mock no longer intercepts
+object capture. Inject the typed execution port instead and write two bytes
+after declaring one. Require the exact size failure and check that an
+unsupported object kind never reaches the destination. All 31 cases then passed
+using the same installed wheel. The leased `cache-m16` directory retains both
+runs.
+
+Merge `d7518d0` into `ab52251`, retaining the parent's full guide and the
+child's freshness section. The revised failure fixture saves one line. The
+resulting change uses 1,180 code and feature lines across eight files, 31 guide
+lines and no configuration changes.
+
+M12 tree `2745ed96d2f8d3a642e330a268f3747eeb120b0e` passed the sequential Make
+gates, release build and staged CodeScene. The six-worker suite and
+single-worker SlipCover run each passed 801 tests. SlipCover measured 6,248 of
+6,499 tracked lines. The rewrite warning leaves branch coverage unverified.
+Only plan formatting differs from the initial staged tree `d3e2d9a`. The
+runtime, manifest and lockfile match `d7518d0`. All 34 interaction and property
+tests passed against its installed wheel, including the two repaired failure
+controls. These results cover local Git and disposable test policy.

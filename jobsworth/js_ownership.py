@@ -1,4 +1,10 @@
-"""Reconcile workspace paths and names independently of lock encoding."""
+"""Reconcile workspace paths and names independently of lock encoding.
+
+Require one manifest per lock owner. Treat the root (.) as implicit. Cover
+each other owner exactly once with literal paths or one-level /* patterns.
+Reject empty matches, overlaps and repeated non-null names. The js_manifest
+adapter supplies these identities to reconcile for both npm and pnpm.
+"""
 
 from pathlib import PurePosixPath
 

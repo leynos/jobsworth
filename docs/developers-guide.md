@@ -424,10 +424,11 @@ is independent of policy grants, native findings and CLI status selection.
 
 The shared `js_manifest` adapter translates manifest fields for both locks.
 Workspace reconciliation indexes each supplied owner by its immediate parent
-once. Literal selectors and one-level wildcards must still cover every owner
-exactly once. The npm adapter partitions the raw lock keys before binding
-slots. Preserve empty path components until validation so repeated separators
-cannot silently change the installation path.
+once. Literal selectors and one-level wildcards must cover each non-root owner
+exactly once. The root owner is implicit. Do not select it with a literal `.`.
+The npm adapter partitions the raw lock keys before binding slots. Preserve
+empty path components until validation so repeated separators cannot silently
+change the installation path.
 
 The npm adapter checks the raw slot spelling before using `PurePosixPath`. Only
 named parents contribute wildcard buckets. Treat `Graph.inventory()` as a

@@ -560,3 +560,10 @@ default separators produced SHA-256
 bytes and `a0e29643b58c8166382141c77fe272a03c1956e20ee7b7b80460113c0501ea59`
 without them. Only the patch gap changed. Root name, uncertain peer and unknown
 registry gaps still prevent complete coverage.
+
+## Parent integration on 30 December 2026
+
+Merge JavaScript admission revision `a6a2e20` into `8195de0`. Preserve the
+shared decoder's parameter and return documentation and the Bun note about
+duplicate keys. The only decoder difference from the parent is that note. Weave
+checked 21 files against the merge stages.

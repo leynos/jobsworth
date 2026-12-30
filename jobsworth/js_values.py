@@ -1,4 +1,15 @@
-"""Validate package identities independently of the lock serialization."""
+"""Validate package identities independently of the lock serialization.
+
+Keep the workspace path and name in Owner. Pair each Dependency name and
+requested range with a runtime or development Category. Use text to bound
+nonempty strings to MAX_TEXT characters. Check relative paths with directory
+and names with package. Preserve absent registry evidence in source and
+integrity while rejecting invalid declarations.
+
+The js_manifest, js_npm and js_pnpm adapters use these records and checks.
+The lock adapters pass validated slots and category values into js_graph.
+The js_workspace range checks share the same bounded text rule.
+"""
 
 import dataclasses
 import enum

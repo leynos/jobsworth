@@ -47,9 +47,15 @@ def unique_pairs(items: list[tuple[str, object]]) -> Document:
 
     For example, unique_pairs([("app", 1)]) returns {"app": 1}.
 
+    Parameters
+    ----------
+    items : list[tuple[str, object]]
+        Key and value pairs in document order.
+
     Returns
     -------
-    The resulting mapping without duplicate keys.
+    Document
+        The resulting mapping without duplicate keys.
 
     Notes
     -----

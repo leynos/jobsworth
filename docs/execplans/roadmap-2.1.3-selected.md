@@ -28,9 +28,9 @@ summary. Do not copy raw input into diagnostic codes.
 ## Milestones
 
 - [x] Reconcile the two parents and record the reviewed plan.
-- [ ] Merge #70 and demonstrate the missing batch interface.
-- [ ] Implement and test empty, withheld, invalid and evaluated batches.
-- [ ] Document and qualify the candidate, including installed replay.
+- [x] Merge #70 and demonstrate the missing batch interface.
+- [x] Implement and test empty, withheld, invalid and evaluated batches.
+- [x] Document and qualify the candidate, including installed replay.
 
 ## Acceptance and recovery
 
@@ -46,3 +46,35 @@ draft. Revert the integration to recover the independent interfaces.
 Allow 650 net code lines in eight files and 120 guide lines in three files
 beyond the two parents. Reuse existing validation, evaluation and diagnostics
 without new dependencies. Record any expansion and alternatives here.
+
+## Progress
+
+The clean merge matched preview 7065c6b apart from this plan. The initial test
+failed because PackageBatch was missing. A central grant in a local fixture
+correctly failed admission. The corrected local scope exercises real
+authorization before expiry. All nine focused checks passed. CodeScene flagged
+nested checks and complexity. Separate the shared coordinate pass, empty
+composition and withheld evidence processing to keep each path small.
+
+## Local qualification
+
+Vulture required the behavioural step to consume its time fixture. Using
+qualified Hypothesis decorators in the inherited outcome test avoided duplicate
+imports without suppressing checks or changing its assertions. The integration
+adds 307 net code and feature lines in five files and 28 guide lines. It shares
+the existing evidence, policy and status logic.
+
+Tree `73647b5a140c57eeee30628d7bb1d53dade72d79` passed the sequential Make
+gates and staged CodeScene. The normal and SlipCover runs each passed 1,146
+tests with two snapshots. SlipCover measured 10,536 of 10,910 tracked lines
+including tests and excluding the unmeasured vendored gate. Its pytest rewrite
+warning remains. Independent Coverage.py 7.18.1 measured 23 of 24 branches in
+package_outcomes across 372 focused cases. Removing the empty batch check broke
+three controls for failed, pending and invalid policy.
+
+The wheel built at c28b0806 had SHA-256
+`4825f6478e42014e13c2f56ad8b29f7710116032199dc18139904acf88f630dd`. Only test
+imports and decorator spelling changed afterwards. All 49 installed modules
+matched, and 604 installed checks passed again on CPython 3.14.7. The later PR
+103 repair at ff3e299 changes tests and the plan only. The draft uses the
+original 3d36997 parent. Check the combined tree in hosted CI.

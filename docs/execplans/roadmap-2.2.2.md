@@ -449,3 +449,46 @@ A fresh offline CPython 3.14.7 installation of wheel SHA-256
 recorded decision and rejected the offset instant with status 2 and only
 `incomplete_evidence` on standard error. Only this plan changed after
 qualification. Hosted and native producer verification remain outstanding.
+
+## Revision 19. Integrate the current parent and isolate replay boundaries
+
+Record recovery at 8c2afd0 and merge parent 99d17e6. Its two new evaluator
+tests were absent from 8bebe5b. Preserve the parent file byte for byte and
+extend the existing explanation test to cover missing scope coordinates. The
+previous qualified tree differs from 8c2afd0 only in this plan.
+
+Use the owner's doubling rule for the 17-file ceiling, now 34. Splitting the
+adapter into codec, pointer, schema and recorded grant operations requires
+three further modules. Move the implementations in place, keeping one copy of
+the JSON, pointer and grant rules. Use the existing Cyclopts parser and its
+unparsed Python parameters for reader injection. Avoid a second command
+registry, framework or reader protocol. Run exact-bound replay and negative
+controls, then the existing six-worker qualification.
+
+The focused run passed 243 cases and one snapshot. Omitting scope gap codes
+failed all three parent cases and all three new replay cases. Omitting selector
+mismatches failed all ten padded selector cases. The original source gap case
+still passed under the scope-only change. The project Ruff rule rejects Raises
+sections for indirectly propagated exceptions, so the four operations document
+those failures in Notes without suppressions. The revised FIFO test now
+observes the descriptor reader's EvidenceError directly before checking command
+status through an injected reader. No operating-system function is patched.
+
+Use the standard type statement for the injected reader. CodeScene identified
+complexity in dispatch, so isolate usage diagnostics and check that a public
+policy command with an option named `--explain` retains public diagnostics. The
+gate specialist ran all nine Make gates in revision 18 order on tree
+`8856ef4ad97e51a07439671f80e2460e94353328`. All passed, including 612 tests and
+one snapshot on six workers in 6.70 seconds. All nine logs verified against
+`78-r19c/gates.sha256` with SHA-256
+`8cceb009130bec9f083ab8465c18ff3265f04f984f65c9aa0f37a8c15f7b8430`. Both staged
+CodeScene checks passed. The separate SlipCover run passed the same suite in
+17.51 seconds, measuring 5,614 of 5,820 lines (96.46%). Branch coverage remains
+unverified because of the pytest hook warning.
+
+A fresh offline CPython 3.14.7 installation of wheel SHA-256
+`3dac7839c91571cc76bedf260b2af13b04c9e5f3f76bc251cbf648f29e2d4418` verified the
+recorded decision, rejected the Python-only reader option with exit 3 and
+rejected a nonzero offset with exit 2. Against 99d17e6 the change uses 1,530
+net code lines including the feature and snapshot and 20 non-plan files. Only
+this plan changed after qualification. Hosted checks remain outstanding.

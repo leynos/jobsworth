@@ -84,22 +84,21 @@ def test_surrogate_sidecar_key() -> None:
 
 @pytest.mark.parametrize(("code", "expected"), [(None, 0), ("private-error", 4)])
 def test_exit_status(
-    capsys: pytest.CaptureFixture[str], code: str | None, expected: int
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], code: str | None, expected: int
 ) -> None:
     """A non-numeric exit must never become success or expose private prose."""
-    with (
-        mock.patch.object(
-            explain_command, "explain_record", side_effect=SystemExit(code)
-        ),
-        mock.patch.object(explain_command, "_read", return_value=b""),
+    path = tmp_path / "input"
+    path.write_bytes(b"")
+    with mock.patch.object(
+        explain_command, "explain_record", side_effect=SystemExit(code)
     ):
         status = cli.run([
             "explain",
             "id",
             "--sidecar",
-            "decision",
+            str(path),
             "--report",
-            "report",
+            str(path),
         ])
     assert status == expected, "Map process exit consistently"
     expected_error = "internal_error\n" if expected else ""
@@ -150,3 +149,38 @@ def test_configured_limits(
         assert status == 0, "Both inclusive limits must pass"
         assert not output.err, "Successful replay must be quiet"
         assert json.loads(output.out)["occurrence"] == identifier, "Verify both inputs"
+
+
+def test_replay_is_read_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Replaying the supplied bytes leaves the working directory untouched."""
+    monkeypatch.chdir(tmp_path)
+    raw = recorded_decision()
+    identifier = json.loads(raw)["occurrence"]
+    assert explain_record(identifier, raw, REPORT), "Expected a rendered record"
+    assert not list(tmp_path.iterdir()), "Replay persisted data"
+
+
+def test_supplied_reader(capsys: pytest.CaptureFixture[str]) -> None:
+    """The command requests the decision before the exact original bytes."""
+    raw = recorded_decision()
+    identifier = json.loads(raw)["occurrence"]
+    reader = mock.Mock(side_effect=[raw, REPORT])
+    explain_command.explain(
+        identifier, sidecar="decision", report="report", reader=reader
+    )
+    assert reader.call_args_list == [
+        mock.call("decision", 1048576),
+        mock.call("report", 33554432),
+    ], "Wrong read order or bound"
+    assert json.loads(capsys.readouterr().out)["occurrence"] == identifier, (
+        "Wrong record"
+    )
+
+
+def test_public_option_diagnostic(capsys: pytest.CaptureFixture[str]) -> None:
+    """An option named like a command must retain the selected public policy."""
+    status = cli.run(["policy", "check", "--explain"])
+    output = capsys.readouterr()
+    assert status == 1, "Public option errors retain the parser exit"
+    assert "--explain" in output.err, "Public command lost its option diagnostic"
+    assert not output.out, "Invalid syntax produced a decision"

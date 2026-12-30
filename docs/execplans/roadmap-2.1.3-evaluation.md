@@ -266,3 +266,20 @@ Focused downstream overlays passed 119 cases against b92ab0a and 159 against
 lacked the snapshot fixture. The leased evidence under `eval75r` includes the
 rejection controls and coverage XML. This revision uses 740 net code and
 feature lines and eight non-plan files. Hosted verification is pending.
+
+## Revision for exact padded selectors
+
+The testing review of 8bebe5b identified a surviving mutation. Trimming before
+comparison survived all 56 previous evaluator tests. Each known selector must
+retain leading and trailing spaces. Derive both witnesses from each accepted
+fixture field and require exactly one mismatch and no evidence gap. Retain the
+existing blank controls and check exact gap codes for absent, empty and
+whitespace-only scope values. The ten padded cases failed against the isolated
+mutation. All thirteen new cases passed on the unchanged evaluator. This adds
+29 test lines for 769 net code and feature lines, with no new files.
+
+All nine Make gates passed, including 519 tests. Staged CodeScene was clear.
+The exported merge tree 47a825a against 672699c with the updated test module
+passed 535 cases. SlipCover measured 5,348 of 5,556 lines (96.26 percent).
+Branch coverage remains unverified because of the pytest hook warning. The
+leased `eval75r` directory retains the padding logs and XML.

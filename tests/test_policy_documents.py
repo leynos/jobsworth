@@ -290,7 +290,7 @@ def test_internal_failure_is_sanitized(
 ) -> None:
     """Unexpected command failures preserve the exit taxonomy without values."""
     monkeypatch.setattr(
-        cli, "app", mock.Mock(wraps=cli.app, side_effect=failure("private_error"))
+        type(cli.app), "parse_args", mock.Mock(side_effect=failure("private_error"))
     )
     assert_exit_status(status)
     output = capsys.readouterr().out

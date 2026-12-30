@@ -340,3 +340,32 @@ def test_blank_scope() -> None:
         "target:unknown",
         "profile:unmatched",
     ), "Keep the known difference"
+
+
+@pytest.mark.parametrize(
+    "field", ["advisory", "ecosystem", "name", "source", "version"]
+)
+@pytest.mark.parametrize("template", [" {}", "{} "])
+def test_padded_selector(field: str, template: str) -> None:
+    """Padding changes identity without removing evidence."""
+    padded = template.format(getattr(FACTS, field))
+    facts = dataclasses.replace(FACTS, **{field: padded})
+    decision = evaluation.evaluate_package(facts, POLICY, NOW)
+    assert not decision.is_accepted, "Padding must prevent acceptance"
+    assert decision.assessments[0].reasons == (field + "_mismatch",), "Exact reason"
+    assert not decision.evidence_gaps, "A padded selector is still known"
+
+
+@pytest.mark.parametrize("value", [None, "", " "])
+def test_scope_gap_codes(value: str | None) -> None:
+    """Absent scope facts must retain separate evidence diagnostics."""
+    facts = dataclasses.replace(
+        FACTS, repository=value, target_path=value, profile=value
+    )
+    decision = evaluation.evaluate_package(facts, POLICY, NOW)
+    assert decision.evidence_gaps == (
+        "missing_repository",
+        "missing_target_path",
+        "missing_profile",
+        "scope_unknown",
+    ), "All scope evidence gaps must survive"

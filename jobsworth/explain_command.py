@@ -5,15 +5,20 @@ to enforce a 1 MiB sidecar and 32 MiB report limit. Pass the original bytes to
 explanation.explain_record and render only verified results or fixed errors.
 """
 
+import collections.abc as cabc
 import os
 import pathlib
 import stat
 import sys
+import typing as typ
+
+import cyclopts
 
 from jobsworth.explanation import explain_record
 from jobsworth.explanation_json import require
 
 _MIB = 1024 * 1024
+type _Reader = cabc.Callable[[str, int], bytes]
 
 
 def _read(path: str, limit: int) -> bytes:
@@ -43,6 +48,7 @@ def explain(
     *,
     sidecar: str = "",
     report: str = "",
+    reader: typ.Annotated[_Reader, cyclopts.Parameter(parse=False)] = _read,
 ) -> None:
     """Explain one private historical decision using trusted records.
 
@@ -60,7 +66,7 @@ def explain(
         raise SystemExit(3)
     try:
         result = explain_record(
-            occurrence, _read(sidecar, _MIB), _read(report, 32 * _MIB)
+            occurrence, reader(sidecar, _MIB), reader(report, 32 * _MIB)
         )
     except OSError, ValueError, RecursionError, OverflowError:
         print("incomplete_evidence", file=sys.stderr)

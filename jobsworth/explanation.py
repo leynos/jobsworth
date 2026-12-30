@@ -2,7 +2,7 @@
 
 Project package_evaluation assessments into a closed historical envelope.
 The explain command calls explain_record to verify that envelope through
-explanation_json and derive both status fields with the evaluator predicates.
+explanation_schema and derive both status fields with the evaluator predicates.
 """
 
 import typing as typ
@@ -12,8 +12,8 @@ from jobsworth.explanation_json import (
     EvidenceError,
     canonical,
     occurrence_id,
-    verify_record,
 )
+from jobsworth.explanation_schema import verify_record
 
 if typ.TYPE_CHECKING:
     from jobsworth.package_evaluation import GrantAssessment, PackageDecision
@@ -73,6 +73,12 @@ def explain_record(occurrence: str, sidecar: bytes, report: bytes) -> bytes:
     -------
     bytes
         Canonical private JSON. For example, no grants gives accepted false.
+
+    Notes
+    -----
+    Validation propagates EvidenceError for invalid evidence, UnicodeError
+    for invalid encoding, ValueError for malformed data and RecursionError
+    for excessive nesting.
     """
     verified = verify_record(occurrence, sidecar, report)
     return canonical({

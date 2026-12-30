@@ -250,14 +250,15 @@ def test_missing_coordinates() -> None:
         encode_decision(evaluate_package(missing, POLICY, NOW))
 
 
-def test_missing_source() -> None:
+@pytest.mark.parametrize("field", ["source", "repository", "target_path", "profile"])
+def test_missing_identity(field: str) -> None:
     """Incomplete historical decisions remain visible and ineligible."""
-    missing = dataclasses.replace(OCCURRENCE, source=None)
+    missing = dataclasses.replace(OCCURRENCE, **{field: None})
     sidecar = encode_decision(evaluate_package(missing, POLICY, NOW))
     output = json.loads(explain_record(IDENTIFIER, sidecar, REPORT))
-    assert output["complete"] is False, "Missing source appears complete"
-    assert output["accepted"] is False, "Missing source accepted"
-    assert "missing_source" in output["evidence_gaps"], "Missing source gap lost"
+    assert output["complete"] is False, "Missing identity appears complete"
+    assert output["accepted"] is False, "Missing identity accepted"
+    assert "missing_" + field in output["evidence_gaps"], "Missing identity gap lost"
 
 
 @pytest.mark.parametrize("change", ["duplicate", "expiry", "shape", "reason"])

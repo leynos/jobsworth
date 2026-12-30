@@ -1,9 +1,9 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is PARTIAL. The M15 local Git candidate passed local qualification. M16
-integrates the revised composition parent and replays the downstream
-interaction controls. Remote live transport is unqualified and the roadmap
-remains unchecked. Branch `roadmap-3.1.2` builds on
+Status is PARTIAL. M16 integrated the composition parent. M17 clarified module
+responsibilities. M18 qualified observation of completed acquisitions and M19
+checks a failed cold collection. Remote live transport is unqualified and the
+roadmap remains unchecked. Branch `roadmap-3.1.2` builds on
 `95751d5c8b693feb1f21fdc4ff5b3b7351fd861f`. The tracked plan is
 `docs/execplans/roadmap-3.1.2.md`.
 
@@ -79,7 +79,7 @@ Before implementation, survey predecessor callers, tests, configuration and
 guides through CodeGraph. Count source and tests as code, manifest/lock hunks
 as configuration and guides as documentation against the immediate predecessor.
 Approved ceilings are 4,700 net code lines, 100 net configuration lines and 220
-net documentation lines across 24 non-plan files. ExecPlan files are excluded.
+net documentation lines across 48 non-plan files. ExecPlan files are excluded.
 Confirm these budgets after the API and cache representation survey. A new
 trust assumption, unsupported transport, unbounded object transfer or changed
 accepted ADR requires escalation with alternatives. Owner standing execution
@@ -193,6 +193,10 @@ not implied implementation permission to weaken verification.
 - [x] M13 discriminate pin rejections and isolate Linux cache storage.
 - [x] M14 isolate request admission and replay current C4 stream faults.
 - [x] M15 integrate typed composition admission and its usage example.
+- [x] M16 integrate the revised composition parent and replay revocation.
+- [x] M17 document module responsibilities and replay downstream tests.
+- [x] M18 observe completed acquisitions and verify logging isolation.
+- [x] M19 verify a failed cold collection and align counter guidance.
 - [ ] Qualify bounded remote live transport.
 
 ## Surprises & discoveries
@@ -1823,3 +1827,16 @@ The owner selected direct retrieval by Jobsworth from a named HTTPS Git host
 with enforced transfer and storage limits. The local Git store remains a
 fixture for this milestone. Live transport qualification still requires
 evidence that both limits apply during retrieval and before publication.
+
+## M19. Complete the acquisition event matrix
+
+Assessment 8220290777 requested a failed cold collection witness and consistent
+counter labels. Reuse the final event table with an unavailable pinned source
+and empty cache. Require one warning with the selected commit fingerprint,
+`miss` and no private data. The focused case passed. The transport decision
+remains separate. No runtime, packaging or policy changes are required.
+
+Tree `0e55d0ff06dc3a0b23d05a3fc81cc48288b301c2` passed the sequential gates and
+staged CodeScene. Both runs passed 778 tests. SlipCover measured 5,734 of 5,942
+tracked lines with the existing rewrite warning. The release build produced a
+byte-identical M18 wheel, so its installation evidence still applies.

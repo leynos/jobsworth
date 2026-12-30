@@ -23,6 +23,7 @@ _LOGGER = "jobsworth.authority_wiring"
     [
         ("live", "cold", "published"),
         ("pinned", "warm", "hit"),
+        ("pinned", "cold", "miss"),
         ("live", "invalid", "rejected"),
         ("local-only", "cold", "bypassed"),
         ("SECRET", "cold", "bypassed"),
@@ -32,7 +33,7 @@ def test_one_final_event(
     caplog: pytest.LogCaptureFixture, mode: str, state: str, outcome: str
 ) -> None:
     """Count the completed selection once without exposing the request or proof."""
-    source = Source()
+    source = Source(available=outcome != "miss")
     cache = TracedCache(state, source.proof)
     request = AuthorityRequest(
         mode, "github.com/example/policy", source.proof.commit, "index.toml"

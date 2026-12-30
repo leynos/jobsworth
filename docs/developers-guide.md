@@ -487,11 +487,14 @@ command directly from `jobsworth.authority_wiring`. The default
 `git_membership` adapter in `jobsworth/git_membership.py` alone requires raw
 Git object reads.
 
-Hosts can count one event per acquisition using the bounded
-[cache outcomes](users-guide.md#cache-outcomes). Count `published`,
-`publication-failed` and `miss` as cold reads. Use only known mode and
-diagnostic labels, mapping others to unknown. Never attach paths, identities,
-commits or raw errors to counters.
+Observe `jobsworth.authority.selection` at the `acquire_authority` boundary,
+after publication when needed. The read-only query emits no selection event.
+Use only `mode` and `cache` as counter labels. Count `published`,
+`publication-failed` and `miss` as cold reads. Keep `operation`, `diagnostic`,
+`elapsed_s`, `revocation_unchecked` and `commit` (a short fingerprint) in
+restricted logs. Unknown modes and diagnostics become `other`. See
+[monitor acquisitions](users-guide.md#monitor-acquisitions) for the handler
+contract and [cache outcomes](users-guide.md#cache-outcomes) for definitions.
 
 The policy port in `jobsworth/policy_cache.py` supplies `ProofObjects` and the
 single `ProofError` shared by the codecs, storage boundary and mode service.

@@ -98,3 +98,37 @@ other remains visible. Withdraw both and require the finding to remain visible
 and unaccepted. A missing check must still fail coverage even with an active
 grant. Include the operating cost of replaying and revalidating the mapping
 after each format change.
+
+## 6.2.2. Portfolio integrations
+
+**Keep both integrations deferred.** The
+[design](jobsworth-design.md#9-prior-art-and-decisions) identifies a service
+option and a shared resolution option. The evidence index measures local
+inputs. It records no cross-repository operating requirement, authorized
+service owner or measured cost for either option. Unknown costs cannot be
+entered as zero.
+
+### Dependency-Track
+
+Reopen if a named portfolio owner identifies an existing reporting function to
+retire and the repositories that need it. Measure the cost of operating the
+service, ingesting and retaining evidence, controlling access and recovering
+from outages. Specify what can leave each repository and who can read it.
+Compare end-to-end delay and staff time with the reporting function it would
+replace. Podbot's 508 rows establish no such saving.
+
+### ORT
+
+Reopen if an owner identifies duplicate resolution maintenance that a shared
+resolution process could retire. Measure migration, review, synchronization and
+ongoing reconciliation effort against that baseline. Demonstrate which
+authority owns each resolution, how withdrawal propagates and how evidence
+remains available under retention restrictions. Specify which people and
+service accounts can read, propose or approve shared resolutions and which can
+read or export the underlying evidence. Define repository boundaries, access
+revocation and deletion deadlines for each class of data. Replay the exact
+scope and expiry controls above before proposing any enforcement change.
+
+Neither comparison justifies retiring Axinite's separate graph and health
+controls or Wildside's expiry and removal tests. Local command timings cannot
+stand in for portfolio costs.

@@ -1,4 +1,8 @@
-"""Exercise guide structure independently of the example languages."""
+"""Exercise tests.guide_examples against docs/users-guide.md.
+
+These tests check marker uniqueness, fence placement and valid extraction of
+executable examples.
+"""
 
 import pytest
 

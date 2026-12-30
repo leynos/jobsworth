@@ -1,4 +1,9 @@
-"""Load executable examples from the published users' guide."""
+"""Read executable examples from docs/users-guide.md.
+
+Require unique markers immediately above fences with matching delimiters.
+The guide checks in test_guide_examples exercise malformed boundaries.
+test_docs_refresh and test_policy_entrypoint run the selected examples.
+"""
 
 import re
 from pathlib import Path

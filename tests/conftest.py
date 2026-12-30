@@ -1,4 +1,11 @@
-"""Share the in-memory authority across acquisition and transaction tests."""
+"""Share isolated policy sources across authority acquisition tests.
+
+The in-memory authority fixture records reads for test_authority,
+test_authority_index and test_authority_transaction. The git_repository and
+git_source fixtures supply a disposable object store and local reader for
+test_authority and test_authority_properties. The committed_policy fixture
+seeds a revision for test_authority and test_policy_entrypoint.
+"""
 
 import typing as typ
 

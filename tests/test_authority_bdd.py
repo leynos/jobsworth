@@ -1,4 +1,8 @@
-"""Exercise atomic authority publication through a behavioural witness."""
+"""Exercise jobsworth.authority through features/authority_snapshot.feature.
+
+The behavioural test confirms that an invalid final ledger prevents
+publication of a partial snapshot.
+"""
 
 import dataclasses
 

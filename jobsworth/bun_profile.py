@@ -45,6 +45,7 @@ class Inventory:
     slots: tuple[Slot, ...]
     gaps: tuple[str, ...]
     missing_edges: tuple[tuple[str, str], ...] = ()
+    uncertain_peers: tuple[tuple[str, str], ...] = ()
 
 
 def _expected_peers(root: Document, manifest: Document) -> set[str]:
@@ -68,10 +69,19 @@ def _expected_peers(root: Document, manifest: Document) -> set[str]:
     return expected
 
 
-def _optional_peers(root: Document, manifest: Document) -> None:
-    """Compare optional root peer names with explicit manifest metadata."""
+def _optional_peers(root: Document, manifest: Document, lock: Document) -> list[str]:
+    """Use manifest optionality, allowing Bun to list unresolved required peers.
+
+    Returns
+    -------
+    list[str]
+    """
     expected = _expected_peers(root, manifest)
-    require(optional_peers(root, "manifest") == expected, "manifest")
+    locked = optional_peers(root, "manifest")
+    peers = strings(root.get("peerDependencies", {}))
+    missing = peers.keys() - mapping(lock.get("packages")).keys()
+    require(expected <= locked <= expected | missing, "manifest")
+    return sorted(expected)
 
 
 def _options(lock: Document, manifest: Document) -> None:
@@ -110,8 +120,7 @@ def _root(lock: Document, manifest: Document) -> Document:
     for key in _CLASSES:
         require(root.get(key) == manifest.get(key), "manifest")
     _options(lock, manifest)
-    _optional_peers(root, manifest)
-    return root
+    return root | {"optionalPeers": _optional_peers(root, manifest, lock)}
 
 
 def _patches(
@@ -147,6 +156,8 @@ def _requests(root: Document, key: str, slots: dict[str, Record]) -> dict[str, s
     dict[str,str]
     """
     names = strings(root.get(key, {}))
+    if key == "optionalDependencies":
+        return {name: spec for name, spec in names.items() if name in slots}
     if key != "peerDependencies":
         return names
     omitted = optional_peers(root, "manifest") - slots.keys()
@@ -167,12 +178,12 @@ def _versions(
 
 def _classes(
     root: Document, slots: dict[str, Record], overrides: dict[str, str], gaps: set[str]
-) -> tuple[set[str], set[str], MissingEdges]:
+) -> tuple[set[str], set[str], MissingEdges, MissingEdges]:
     """Check direct specifications before independent graph traversal.
 
     Returns
     -------
-    tuple[set[str], set[str],MissingEdges]
+    tuple[set[str], set[str],MissingEdges, MissingEdges]
     """
     runtime: set[str] = set()
     development: set[str] = set()
@@ -214,7 +225,9 @@ def _admit(lock: Document, manifest: Document, patches: dict[str, bytes]) -> Inv
     overrides = strings(lock.get("overrides", {}))
     _check_sources(slots, overrides, gaps)
     digests = _patches(lock, patches, slots, gaps)
-    runtime, development, missing = _classes(root, slots, overrides, gaps)
+    runtime, development, missing, uncertain = _classes(root, slots, overrides, gaps)
+    if uncertain:
+        gaps.add("uncertain-peer")
     if missing:
         gaps.add("missing-edge")
     if slots.keys() - runtime - development:
@@ -228,7 +241,9 @@ def _admit(lock: Document, manifest: Document, patches: dict[str, bytes]) -> Inv
         )
         for path in sorted(slots)
     )
-    return Inventory(items, tuple(sorted(gaps)), tuple(sorted(missing)))
+    return Inventory(
+        items, tuple(sorted(gaps)), tuple(sorted(missing)), tuple(sorted(uncertain))
+    )
 
 
 def inventory(

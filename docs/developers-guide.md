@@ -400,8 +400,8 @@ print(len(result.slots), result.gaps)
 
 The observation includes all locked platform variants. Resolution follows full
 nested slots, then successive enclosing scopes and finally root slots. A
-missing optional peer is permissible. A missing required edge is a gap. The
-adapter checks direct version requests and exact overrides. It does not
+missing optional dependency is permissible. A missing required edge is a gap.
+The adapter checks direct version requests and exact overrides. It does not
 replicate Bun's transitive version solver. Unknown sources, mismatched names
 and unclassified slots prevent treating this as a verified installation.
 
@@ -415,6 +415,13 @@ The second registry tuple item is an opaque package URL. Preserve its exact
 text in `Slot.package_url` and leave `Slot.registry` empty. Neither an HTTPS
 origin nor a tarball path establishes an independently verified registry. Keep
 URLs out of public artefacts because they may carry sensitive data.
+
+Bun can list unresolved required peers in optionalPeers. The root manifest
+settles optionality. For other packages, each unresolved peer marked this way
+appears in `Inventory.uncertain_peers` with its exact owner and dependency
+name. Such entries add the uncertain-peer gap. In the edge tuple, true means
+optional, false means required and None means unknown peer optionality. A
+required dependency takes priority over an optional declaration.
 
 ## Discovery boundary
 

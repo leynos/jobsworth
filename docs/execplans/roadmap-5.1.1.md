@@ -246,3 +246,23 @@ returned zero twice. Adding a Bun lock returned two. Injecting a private
 runtime exception at the installed traversal boundary returned four and only
 the unverified inventory envelope. The leased inputs511 directory retains
 replay-boundaries.sh and wheel-boundaries.py.
+
+## Revision note 7
+
+The ordinary merge of Bun parent `f5ddcf2` into `a23df70` preserved both
+branches' changed source and test files byte for byte. Each of the three
+conflicting guides contains the updated parent followed by the unchanged
+discovery addition. The qualified tree before this receipt was
+`cb88a06a662757b2bbe4124d32de0b61f60c2e8d`.
+
+All nine Make gates passed including 554 tests and the release build. The
+staged CodeScene delta passed. The project environment lacked SlipCover, so an
+offline uv overlay with SlipCover 1.1.0 repeated all 554 tests and measured
+5,701 of 5,935 lines (96.06 percent). Branch coverage remains unverified.
+
+The fresh hash-checked installation of wheel
+`abbad1268b3b1916e8403da8e59ffffe0bf46c7754c250a2a90485f9aa941975` repeated the
+discovery controls. Exact inventories were byte-stable, mixed locks returned
+two, invalid options returned three and an internal failure returned four.
+Coverage remained unverified in every response. The leased inputs511 directory
+holds the peer receipts.

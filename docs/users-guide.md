@@ -293,12 +293,18 @@ Membership records declared reachability across all platforms. It cannot
 establish applicability to a selected operating system or processor.
 
 Flat manifest resolutions must agree with lock overrides. Declaring both
-resolutions and overrides in the manifest is unsupported. Root optional peers
-may be absent only when both documents agree on optionality. A present peer
+resolutions and overrides in the manifest is unsupported. A missing optional
+dependency is permitted unless another declaration requires it. A present peer
 still participates in runtime classification. All package URLs retain the
 unknown-registry gap. For each missing required dependency, inspect
 `result.missing_edges` for the owning slot and dependency name. The empty owner
 denotes the root workspace.
+
+The root manifest determines whether an absent peer is required. A lock marker
+alone cannot excuse its absence. For package peers without a supplied manifest,
+inspect `result.uncertain_peers` for unresolved optionality. Each pair
+identifies the owning slot and peer name. Present peers still contribute to the
+observed classes.
 
 ## Compare a local file inventory
 

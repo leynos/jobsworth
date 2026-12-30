@@ -25,16 +25,16 @@ class Record:
     version: str
     registry: str
     integrity: str
-    edges: tuple[tuple[str, bool], ...]
+    edges: tuple[tuple[str, bool | None], ...]
     package_url: str = dataclasses.field(default="", kw_only=True, repr=False)
 
 
-def _edges(value: object) -> tuple[tuple[str, bool], ...]:
+def _edges(value: object) -> tuple[tuple[str, bool | None], ...]:
     """Include optional and peer declarations for conservative inventory.
 
     Returns
     -------
-    tuple[tuple[str,bool], ...]
+    tuple[tuple[str,bool | None], ...]
     """
     meta = mapping(value)
     require(
@@ -50,15 +50,18 @@ def _edges(value: object) -> tuple[tuple[str, bool], ...]:
         },
         "metadata",
     )
-    names = set()
-    for key in ("dependencies", "optionalDependencies", "peerDependencies"):
-        names.update(strings(meta.get(key, {})))
-    require(all(re.fullmatch(_NAME, n, re.ASCII) for n in names), "name")
-    optional = optional_peers(meta, "metadata")
+    required = strings(meta.get("dependencies", {}))
+    optional = strings(meta.get("optionalDependencies", {}))
     peers = strings(meta.get("peerDependencies", {}))
-    require(optional <= peers.keys(), "metadata")
-    absent = optional - strings(meta.get("dependencies", {})).keys()
-    return tuple((name, name in absent) for name in sorted(names))
+    unresolved = optional_peers(meta, "metadata")
+    require(unresolved <= peers.keys(), "metadata")
+    # An unresolved peer may have been required by its original manifest.
+    status: dict[str, bool | None] = dict.fromkeys(optional, True)
+    status.update(dict.fromkeys(peers, False))
+    status.update(dict.fromkeys(unresolved, None))
+    status.update(dict.fromkeys(required, False))
+    require(all(re.fullmatch(_NAME, n, re.ASCII) for n in status), "name")
+    return tuple(sorted(status.items()))
 
 
 def _version(version: str) -> None:
@@ -169,9 +172,12 @@ type MissingEdges = set[tuple[str, str]]
 
 
 def _children(
-    record: Record, slots: dict[str, Record], missing: MissingEdges
+    record: Record,
+    slots: dict[str, Record],
+    missing: MissingEdges,
+    uncertain: MissingEdges,
 ) -> set[str]:
-    """Record unresolved children, except omitted optional peers.
+    """Distinguish required absences from unresolved peer optionality.
 
     Returns
     -------
@@ -182,6 +188,8 @@ def _children(
         target = _resolve(record.path, name, slots)
         if target in slots:
             children.add(target)
+        elif optional is None:
+            uncertain.add((record.path, name))
         elif not optional:
             missing.add((record.path, name))
     return children
@@ -205,16 +213,20 @@ def _walk(roots: set[str], graph: dict[str, set[str]]) -> set[str]:
 
 def reachable(
     runtime: set[str], development: set[str], slots: dict[str, Record]
-) -> tuple[set[str], set[str], MissingEdges]:
+) -> tuple[set[str], set[str], MissingEdges, MissingEdges]:
     """Resolve edges once, including missing edges on unclassified slots.
 
     Returns
     -------
-    tuple[set[str],set[str],MissingEdges]
+    tuple[set[str],set[str],MissingEdges,MissingEdges]
     """
     missing = {("", name) for name in (runtime | development) - slots.keys()}
-    graph = {key: _children(record, slots, missing) for key, record in slots.items()}
-    return _walk(runtime, graph), _walk(development, graph), missing
+    uncertain: MissingEdges = set()
+    graph = {
+        key: _children(record, slots, missing, uncertain)
+        for key, record in slots.items()
+    }
+    return _walk(runtime, graph), _walk(development, graph), missing, uncertain
 
 
 def satisfies(version: str, request: str) -> bool:

@@ -352,6 +352,11 @@ not establish the registry that resolved the package. Keep the exact URL
 private and carry the unknown-registry gap independently of the URL, patch
 digest and class membership.
 
+Root peer optionality comes from explicit manifest metadata. The lock may also
+mark a missing required peer as optional. Without a package manifest, that
+marker is ambiguous. Preserve missing optionality evidence independently from a
+definite required-edge failure. Traverse every present optional edge.
+
 ### Local inventory milestone
 
 The local `jobsworth discover ROOT --config FILE` command reconciles accepted

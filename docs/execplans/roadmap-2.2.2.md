@@ -396,3 +396,17 @@ logs verified against the leased evidence manifest
 `78-06915e7-qualification/gates.sha256`, whose SHA-256 is
 `47de256da7020f1cf04b10720973bd7e325bc1ac02cae025aab5b42ac7bc2284`. This
 receipt changes only the plan. Branch coverage remains unverified.
+
+## Revision 17. Distinguish file admission from content rejection
+
+The review identified that the symlink pointed to unrelated bytes and that a
+nonblocking FIFO could yield empty bytes. Both could fail content validation
+even with the file admission guards removed. Use the existing valid report as
+the link target. For a FIFO presented first, require rejection before opening a
+stream. Reuse the existing command and stream mock facilities. Check each guard
+independently in a disposable replay, then repeat the six-worker gates.
+
+Eight focused cases passed. In a separate process, setting `O_NOFOLLOW` to zero
+let the linked report verify. Forcing `S_ISREG` to return true caused one
+stream open despite the unchanged incomplete-evidence result. Each witness
+failed independently as expected. Production code is unchanged.

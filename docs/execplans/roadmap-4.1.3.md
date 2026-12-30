@@ -277,3 +277,37 @@ staged CodeScene delta is clear. SlipCover 1.1.0 recorded 5,205 of 5,412 lines
 (96.18 percent). Its pytest hook warning leaves branch coverage unverified. The
 change uses 1,334 code and feature lines across six files. Hosted checks and
 4.1.2 integration remain outstanding.
+
+## Revision note 11
+
+Assessment 8207487801 on f5ddcf2 identified an empty-map comparison and two
+zero-resolution paths. All three failed before repair. Compare missing groups
+as empty maps, validate declarations before considering the filtered root sets,
+and allow the existing graph walk to emit missing edges on empty slot maps.
+Reuse its diagnostic collection even when optional omissions leave only
+unclassified slots. The positive controls retain a required missing root and an
+unrelated slot with its own missing edge. Malformed declarations still fail.
+Generated JSON documents exercise key permutations, quoted punctuation, nested
+scoped lookup and invalid slot spellings. The user guide includes the public
+byte adapter.
+
+## Revision note 12
+
+The two-worker Make sequence passed all eight gates, including 521 tests.
+Staged CodeScene was clear. Six isolated changes failed the intended tests,
+including removal of the invalid slot insertion. The pinned Simulacat replay
+retained 113 runtime-only, 524 development-only and 39 shared slots, plus 23
+unresolved peers with uncertain optionality. This revision uses 1,467 net code
+and feature lines across seven files and ten non-plan files in all.
+
+An initial instrumented run exceeded the inherited document refresh deadline.
+Worker-based instrumentation yielded empty XML and was discarded. Two serial
+attempts also exceeded the 200 ms deadline under contention. One example took
+267 ms and then 76 ms on replay. The isolated property passed with its saved
+examples. The final serial SlipCover 1.1.0 replay placed document refresh first
+with private temporary storage and unchanged deadlines. Sorted collection
+identifiers matched the default order's multiset of 521 tests. All 521 passed,
+covering 5,294 of 5,504 lines (96.18 percent), excluding only the virtual
+environment. Branch coverage remains unverified. Receipts are under
+`bun-profile/empty` in the leased evidence directory. Hosted review and full
+ecosystem integration remain outstanding.

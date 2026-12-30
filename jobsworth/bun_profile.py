@@ -118,7 +118,7 @@ def _root(lock: Document, manifest: Document) -> Document:
     require(root.keys() <= set(_FIELDS), "ownership")
     require(isinstance(root.get("name"), str) and bool(root["name"]), "manifest")
     for key in _CLASSES:
-        require(root.get(key) == manifest.get(key), "manifest")
+        require(root.get(key, {}) == manifest.get(key, {}), "manifest")
     _options(lock, manifest)
     return root | {"optionalPeers": _optional_peers(root, manifest, lock)}
 
@@ -191,7 +191,7 @@ def _classes(
         names = _requests(root, key, slots)
         _versions(names, slots, overrides, gaps)
         (development if key == "devDependencies" else runtime).update(names)
-    require(bool(runtime or development), "empty")
+    require(any(root.get(key) for key in _CLASSES), "empty")
     return reachable(runtime, development, slots)
 
 

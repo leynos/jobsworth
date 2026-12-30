@@ -274,6 +274,23 @@ establish that a specific audit occurrence is accepted.
 
 ## Bun text inventory preview
 
+Call `jobsworth.bun_profile.inventory` with the original file bytes.
+
+```python
+from pathlib import Path
+
+from jobsworth.bun_profile import inventory
+
+lock = Path("bun.lock")
+result = inventory(lock.name, lock.read_bytes(), Path("package.json").read_bytes())
+print(len(result.slots), result.gaps, result.missing_edges)
+```
+
+Omitted declaration maps and empty maps are equivalent. A missing required root
+appears in `missing_edges` even when no package resolved. A root with only
+omitted optional dependencies can have zero slots. Empty declarations produce
+the `empty` gap. None of these inventories proves scan coverage.
+
 The Python library accepts one root package.json paired with bun.lock
 (lockfileVersion and configVersion both 1). It rejects bun.lockb and additional
 workspaces. Matching direct declarations and overrides are required. Slots

@@ -20,7 +20,7 @@ packaging. No runtime dependency changes.
 
 ## Tolerances (exception triggers)
 
-Allow 1,900 net code lines including tests, 16 files excluding this plan, and
+Allow 3,800 net code lines including tests, 16 files excluding this plan, and
 200 guide lines. Escalate a new dependency, incompatible design change, or
 projected overrun before implementation of that change.
 
@@ -59,9 +59,9 @@ variables during decoding before any group selection.
 
 Revisions 4–9 bind root metadata, bound traversal work, separate typed sources
 and marker predicates, and reject unsupported marker variables. Ghillie replay
-and seven original mutation controls remained unchanged. The adapter follow-up
-passed 111 focused cases. SlipCover passed all 560 tests and measured 5,321 of
-5,523 lines (96.34 percent). Branch coverage remains unverified.
+and seven original mutation controls remained unchanged. Revision 19 passed 126
+focused cases. SlipCover passed all 575 tests and measured 5,467 of 5,671 lines
+(96.40 percent). Branch coverage remains unverified.
 
 ## Context and orientation
 
@@ -430,3 +430,34 @@ inventory projections and seventeen negative controls matched the earlier
 receipts byte for byte. Evidence lives in the leased `uv221-review17`
 directory. Totals are 1,882 net code and feature lines and 84 guide lines
 across thirteen non-plan files. No ceiling increase was needed.
+
+## Revision 19. Reserved names and explicit environments
+
+Review of 28b182c identified two untested requirements. Reject a reserved
+runtime group even when unselected, and require every supplied environment
+value to be unpadded text. Test the neighbouring exact key-set constraint too.
+The previous head had 18 lines left. Under the owner's standing instruction,
+the new cases triggered a ceiling increase from 1,900 to 3,800 lines. Keep the
+existing file and guide ceilings. Reuse the valid manifest, lock, environment
+builder and profile API. Add parameter rows to the existing input-limit suite
+rather than another fixture module, independent parser or copied project. Check
+diagnostic codes and empty results together. Replay each removed guard in an
+isolated copy before and after the additions.
+
+At 28b182c all 119 existing cases passed after each independent guard change.
+The first runtime fixture omitted the no-space spelling of the metadata key.
+Correcting both spellings made the mutant admit the shadow group instead of
+hitting an unrelated metadata check. The final removals caused two, four and
+one failures respectively. The unchanged implementation passed all 126 profile
+tests. The complete suite and SlipCover each passed 575 tests. All Make gates
+and staged CodeScene passed. Leased evidence is in `uv221-review19`. The two
+parameter tables use 33 additional lines in an existing file. Totals are 1,915
+net code and feature lines and 84 guide lines in thirteen non-plan files. The
+unchanged runtime retains the earlier Ghillie qualification.
+
+The generated closure oracle already relaxes every edge once per vertex. After
+each pass it contains every vertex reachable within that many steps. A shortest
+path is simple, so the vertex count suffices. The reported chain from core
+through e and a reached b on pass three. A separate depth-first traversal
+agreed with the existing property on all 4,096 loop-free directed graphs over
+these four vertices. See leased evidence `uv221-oracle`.

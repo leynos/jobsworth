@@ -4,10 +4,15 @@ The same small valid inventory witnesses each boundary. No dependency is
 installed or resolved by these tests.
 """
 
+import typing as typ
+
 import pytest
 from test_python_profile import _LOCK, _MANIFEST, _environment
 
 from jobsworth.python_profile import admit_python
+
+if typ.TYPE_CHECKING:
+    from packaging.markers import Environment
 
 _MIB = 1024**2
 
@@ -49,3 +54,31 @@ def test_package_mode(*, enabled: bool) -> None:
     else:
         assert result.error == "unsupported_uv", "Non-package mode admitted"
         assert not result.packages, "Partial inventory escaped"
+
+
+@pytest.mark.parametrize("groups", [frozenset(), frozenset({"runtime"})])
+def test_reserved_runtime(groups: frozenset[str]) -> None:
+    """A declared group must never shadow the built-in runtime partition."""
+    manifest = _MANIFEST.replace(b"dev =", b"runtime =")
+    lock = _LOCK.replace(b"dev =", b"runtime =").replace(b"dev=", b"runtime=")
+    result = admit_python(manifest, lock, _environment(), groups)
+    assert result.error == "unknown_group", "Runtime shadow was not rejected"
+    assert not result.packages, "Partial inventory escaped"
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        ({"sys_platform": 1}, "invalid_text"),
+        ({"sys_platform": " linux"}, "invalid_text"),
+        ({"platform_release": "1 "}, "invalid_text"),
+        ({"platform_version": ""}, "invalid_text"),
+        ({"extra": "db"}, "incomplete_environment"),
+    ],
+)
+def test_invalid_environment(change: dict[str, object], code: str) -> None:
+    """Validate all facts, including keys unused by the selected graph."""
+    environment = typ.cast("Environment", {**_environment(), **change})
+    result = admit_python(_MANIFEST, _LOCK, environment)
+    assert result.error == code, "Invalid marker facts accepted"
+    assert not result.packages, "Partial inventory escaped"

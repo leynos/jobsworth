@@ -369,6 +369,7 @@ dependencies = [
     { name = "cuprum" },
     { name = "cyclopts" },
     { name = "packaging" },
+    { name = "pyyaml" },
     { name = "semantic-version" },
 ]
 
@@ -385,7 +386,6 @@ dev = [
     { name = "pytest-bdd" },
     { name = "pytest-timeout" },
     { name = "pytest-xdist" },
-    { name = "pyyaml" },
     { name = "ruff" },
     { name = "ty" },
     { name = "types-pyyaml" },
@@ -396,6 +396,7 @@ requires-dist = [
     { name = "cuprum", specifier = "==0.2.0b2" },
     { name = "cyclopts", specifier = "==4.25.2" },
     { name = "packaging", specifier = ">=26.3" },
+    { name = "pyyaml", specifier = "==6.0.3" },
     { name = "semantic-version", specifier = ">=2.10.0" },
 ]
 
@@ -412,7 +413,6 @@ dev = [
     { name = "pytest-bdd" },
     { name = "pytest-timeout" },
     { name = "pytest-xdist" },
-    { name = "pyyaml", specifier = "==6.0.3" },
     { name = "ruff", specifier = "==0.17.8" },
     { name = "ty", specifier = "==0.0.56" },
     { name = "types-pyyaml" },

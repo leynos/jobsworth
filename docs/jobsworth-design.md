@@ -337,6 +337,27 @@ resolution and version-to-module binding belong to profile qualification.
 Repository identities reject empty DNS labels and invalid label boundaries.
 These checks validate selectors without claiming scanner or source coverage.
 
+## Python inventory selection (task 2.2.1)
+
+An independent admission function accepts supplied manifest and lock bytes, a
+complete marker environment and explicit groups. The TOML adapter binds direct
+requirements to unique source-qualified identities before selection. The pure
+selector tracks visited package, group and extra combinations. This preserves
+overlap and terminates on cycles. Only a complete traversal can publish an
+inventory. Permission to accept a finding never derives from inventory
+membership. Scanner reconciliation remains pending.
+
+### Supplied JavaScript workspace data
+
+The inventory boundary accepts explicitly supplied npm generation 3 or pnpm
+generation 9 documents. Retain installed location separately from package
+identity to distinguish nested copies. Ownership is checked against the
+complete manifest map before traversal. Missing evidence remains a diagnostic
+even when known packages are reachable. The adapters share category traversal
+and immutable output only after format-specific binding. PyYAML 6.0.3 moves
+from the development group into the runtime lock for bounded pnpm node parsing.
+This library introduces no new policy authority or native report capability.
+
 ## Bun inventory boundary
 
 The independent 4.1.3 library accepts a bounded subset of generation 1 Bun text
@@ -345,9 +366,9 @@ trailing commas in lock documents only. The bun_records adapter binds tuples to
 records and checks version requests. The bun_graph module preserves distinct
 full slot paths and computes two independent closures. The bun_profile module
 reconciles manifest declarations before returning immutable slot observations
-and sorted diagnostic codes. This contract is specific to Bun. The npm and pnpm
-integration remains pending. Inventory membership alone cannot authorize an
-exception.
+and sorted diagnostic codes. The npm and pnpm adapters share this package, but
+Bun retains its own slot and peer semantics. Inventory membership alone cannot
+authorize an exception.
 
 The second Bun tuple string records a package URL when present. Its host does
 not establish the registry that resolved the package. Keep the exact URL

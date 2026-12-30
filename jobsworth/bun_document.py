@@ -9,6 +9,9 @@ import json
 import re
 import typing as typ
 
+from jobsworth.js_graph import InventoryError
+from jobsworth.js_wire import unique_pairs
+
 MAX_BYTES = 8 * 1024 * 1024
 _MAX_VALUES = 200_000
 _MAX_DEPTH = 48
@@ -30,18 +33,6 @@ def require(condition: object, reason: str) -> None:
     """
     if not condition:
         raise InvalidBunError(reason)
-
-
-def _unique(items: list[tuple[str, object]]) -> Document:
-    """Reject duplicate keys even if both values are identical.
-
-    Returns
-    -------
-    Document
-    """
-    result = dict(items)
-    require(len(items) == len(result), "duplicate")
-    return result
 
 
 def mapping(value: object) -> Document:
@@ -146,8 +137,10 @@ def decode(raw: bytes, *, lock: bool = False) -> Document:
     try:
         text = raw.decode()
         value = json.loads(
-            _normalize(text) if lock else text, object_pairs_hook=_unique
+            _normalize(text) if lock else text, object_pairs_hook=unique_pairs
         )
+    except InventoryError as error:
+        raise InvalidBunError("duplicate") from error
     except InvalidBunError:
         raise
     except (ValueError, RecursionError) as error:

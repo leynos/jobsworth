@@ -1,8 +1,8 @@
 # Exercise protected-base discovery in a reusable shadow (5.1.2)
 
 The branch is `roadmap-5.1.2`, integrating #82 at
-`0dbada0579db7d93951f0e09958d343c37d5b904`. The shadow tool is pinned to
-`0dbada0579db7d93951f0e09958d343c37d5b904`.
+`d8f94cf98ccac5edc7a561697307e4b5cced5335`. The shadow tool is pinned to
+`d8f94cf98ccac5edc7a561697307e4b5cced5335`.
 
 ## Purpose / big picture
 
@@ -325,3 +325,33 @@ follows qualification. The runtime tree is
 `b9e0a175a825ad4dae490aa54b36129793d4ecad`, the tests tree is
 `96b50294ea3037b8e2d4d885348415de5bcd50ff` and the workflow blob is
 `baeef7c366645cac6f03ad539f4fe71d47c72d8d`.
+
+## Revision 7. Integrate the descriptor operations
+
+Merge d8f94cf with the parent developer guide intact, followed by the shadow
+section. Verify the public revision before moving the independent pin. CI run
+52705369814, Act Validation run 52705369919 and CodeScene passed at the
+selected revision. Update the checkout contract first and observe its failure.
+Changing only the tool revision in the workflow made it pass. Both shell blocks
+matched the previously exercised blocks byte for byte and passed standalone
+ShellCheck.
+
+Fresh frozen installations on CPython 3.14.7 with uv 0.13.2 matched all 39 and
+40 Python modules respectively at 0dbada0 and d8f94cf. Both locks passed
+offline validation. The development group gained Syrupy. Installed runtime
+dependencies matched. Both installations passed the authority precedence,
+missing, linked and substituted document controls and eight generated examples
+each. The mode-zero directory and FIFO produced status 2 with empty streams
+while private replay retained the readable Cargo pair and unexpected uv.lock.
+Coverage remained unverified.
+
+Using the installed descriptor adapter, inject open, metadata and listing
+failures independently with the denied sibling first and last. All six cases
+retained those three observations and the independent unreadable, unsafe-entry
+and unexpected-input diagnostics. The leased evidence is in
+`ci512/pin-d8f94cf`. No permission, caller or enforcement change is included.
+
+Both integrated runs passed 796 tests and the snapshot. All nine Make gates and
+staged CodeScene passed. SlipCover measured 8,123 of 8,448 tracked lines
+including tests, excluding the unmeasured vendored script. Branch coverage and
+execution by a hosted consumer remain unverified.

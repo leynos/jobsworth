@@ -23,7 +23,7 @@ _INSTALL = "uv sync --frozen --no-dev --no-editable --no-cache"
 _UV = "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951"
 _PYTHON = "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"
 _CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
-_TOOL = "0dbada0579db7d93951f0e09958d343c37d5b904"
+_TOOL = "d8f94cf98ccac5edc7a561697307e4b5cced5335"
 _CONFIG = """schema_version = 1
 repository = "github.com/example/product"
 local_exceptions = "jobsworth.exceptions.toml"

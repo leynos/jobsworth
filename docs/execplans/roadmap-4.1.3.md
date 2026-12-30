@@ -19,7 +19,9 @@ changes. Do not mark the roadmap complete.
 
 ## Tolerances (exception triggers)
 
-Escalate beyond 1,900 net code lines, 16 non-plan files or new dependencies.
+Allow 1,900 net code lines and 32 non-plan files under the standing owner
+direction. Revision 20 records the development dependency and file limit
+change. Escalate any further dependency change.
 
 ## Risks
 
@@ -460,3 +462,76 @@ With the permanent matrix, all nine Make gates passed. The ordinary and
 instrumented runs each passed 697 tests. SlipCover 1.1.0 recorded 7,038 of
 7,321 lines including tests. Branch coverage remains unverified. The change
 uses 1,732 net code and feature lines and 14 non-plan files against d1cc2b0.
+
+## Revision note 19
+
+Retain the decoder matrix, including the pnpm YAML lock reader. Exercise JSON
+package manifests independently through inventory, admit_npm and admit_pnpm.
+Reuse the existing lock builders and include a valid sibling dependency in each
+control. Prepend an equal or conflicting declaration so that a decoder silently
+keeping the last value would still see a valid manifest. Require the exact
+profile diagnostic and no partial rows or slots. Both the original twelve
+controls and the six new paired cases passed in the focused run.
+
+Removing the duplicate key guard in an isolated archive failed all six public
+entry cases. Restoring it passed all six. On formatted tree
+`784b13f262ac84648f26b4fc67f8c394ba330e09`, all nine Make gates and CodeScene
+passed. Both ordinary and instrumented runs passed 703 tests. SlipCover
+measured 7,080 of 7,367 lines across 79 tracked files including tests. Branch
+coverage remains unverified. The change uses 1,790 net code and feature lines
+and 14 non-plan files against d1cc2b0.
+
+## Revision note 20
+
+The owner requested focused Syrupy contracts. The independent Bun parent lacks
+the version used in pull request 78. Reuse its development requirement and lock
+Syrupy 8.0.2. The manifest, lock and snapshot bring the change to 17 non-plan
+files, exceeding 16. Apply the standing direction to double the file allowance
+to 32. Keep the 1,900 line ceiling. Reuse the shared package scenario, semantic
+assertions and pytest fixture. No new test module, helper, serializer or
+runtime dependency is needed. The projection uses slot paths and records both
+classes, edges and gap evidence. Omit URLs, versions, registries, integrity
+strings and patch digests.
+
+Install wheel
+`79e37c1f498dbed2422cce25f57dab8b43e3f55bb6c5614d1ade2f35d346c011` with the
+locked development group in a fresh offline CPython 3.14.7 environment. All 36
+installed modules matched. The wheel metadata excludes Syrupy. All 101 selected
+tests passed outside the source tree, including the new snapshot. Seven
+separate duplicate probes confirmed empty results and exact diagnostics across
+manifests, locks and the pnpm workspace file. No release endpoints or migration
+claims follow from these checks.
+
+The formatted candidate at `d14e99e88cc33c6a89d8efec200ace82d40a1cd1` passed
+all nine Make gates and CodeScene. Both runs passed 703 tests and one snapshot.
+SlipCover measured 7,091 of 7,378 tracked lines including tests and excluding
+the vendored scripts/uv_gate.py. Branch coverage remains unverified. Replaying
+all 101 installed cases on the formatted candidate passed. Omitting edges from
+the projection alone failed the snapshot in isolation. Restoring the projection
+passed. The full change uses 1,856 net lines including code, features, snapshot
+and configuration.
+
+## Revision note 21
+
+All 41 original reconciliation tests passed in three separate archives after
+removing one guard at a time. Exercise patch declarations present on only one
+side, a present peer marked optional only by the lock and a manifest that
+declares workspaces against the otherwise valid root. Reuse the lock builder
+for patch fixtures and the atomic rejection assertion for malformed identity
+and peer metadata. Check that uncertain peers cannot escape rejection either.
+
+On the revised tests, removing patch equality failed both one-sided cases.
+Removing the upper bound on optional peers failed the present peer case.
+Removing the manifest workspace check failed the root declaration case. Each
+remaining reconciliation case passed under the corresponding mutation. The
+unmodified adapter passed all 90 Bun tests and the snapshot. No limit increase
+or runtime change was needed.
+
+The type checker rejected string-valued options flowing into the patch byte
+argument. Making that argument positional-only and supplying the declared patch
+bytes removed the ambiguity. The revised 90 cases and snapshot passed against
+the installed wheel. The three guard removals produced two, one and one
+failures respectively across that suite. All nine Make gates and staged
+CodeScene passed. Both runs passed 705 tests and the snapshot. SlipCover
+measured 7,091 of 7,378 tracked lines including tests, excluding the unmeasured
+vendored script. Branch coverage remains unverified.

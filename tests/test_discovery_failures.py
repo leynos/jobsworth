@@ -19,11 +19,9 @@ def test_configuration_changed_size(tmp_path: pathlib.Path) -> None:
     path.write_text("before", encoding="utf-8")
     initial = path.stat()
     path.write_bytes(b"x")
-    with (
-        mock.patch.object(fs, "os", wraps=os, fstat=mock.Mock(return_value=initial)),
-        pytest.raises(ValueError, match=r"^$"),
-    ):
-        fs.read_configuration(path)
+    access = fs.FileAccess(fstat=lambda _: initial)
+    with pytest.raises(ValueError, match=r"^$"):
+        fs.read_configuration(path, access=access)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -107,14 +105,14 @@ def test_failed_sibling(
     config = pathlib.Path(__file__).parent / "fixtures" / "discovery-cargo.toml"
 
     fault = _DeniedSibling(failure, blocked_first)
-    with mock.patch.object(
-        fs, "os", wraps=os, scandir=fault.entries, stat=fault.inspect
-    ):
-        result, status = command.discover(
-            str(tmp_path),
-            config=str(config),
-            source=lambda path: fs.enumerate_inputs(path, opener=fault.opener),
-        )
+    access = fs.FileAccess(
+        opener=fault.opener, scandir=fault.entries, stat=fault.inspect
+    )
+    result, status = command.discover(
+        str(tmp_path),
+        config=str(config),
+        source=lambda path: fs.enumerate_inputs(path, access=access),
+    )
     assert status == 2, "Traversal failure passed"
     assert result.observed == ("Cargo.lock", "Cargo.toml", "uv.lock"), "Lost sibling"
     expected = (
@@ -132,6 +130,46 @@ def test_interrupted_listing(tmp_path: pathlib.Path) -> None:
         item = next(directory)
     iterator = iter(mock.Mock(side_effect=[item, OSError()]), None)
     listing = mock.Mock(return_value=contextlib.nullcontext(iterator))
-    with mock.patch.object(fs, "os", wraps=os, scandir=listing):
-        observed = fs.enumerate_inputs(tmp_path)
+    observed = fs.enumerate_inputs(tmp_path, access=fs.FileAccess(scandir=listing))
     assert observed == (("uv.lock",), (d.Gap("unreadable"),)), "Root evidence lost"
+
+
+def test_configuration_reasons(tmp_path: pathlib.Path) -> None:
+    """Distinguish admission failures without changing the private envelope."""
+    config = tmp_path / "jobsworth.toml"
+    wrong = """schema_version = 1
+document_type = "local-exceptions"
+namespace = "local"
+exceptions = []
+"""
+    for text, reason in ((None, "io"), ("not toml", "parse"), (wrong, "wrong_kind")):
+        if text is not None:
+            config.write_text(text, encoding="utf-8")
+        observed = command.admit_configuration(str(config), fs.read_configuration)
+        assert observed == reason, "Configuration rejection lost its cause"
+        inventory, status = command.discover(str(tmp_path), config=str(config))
+        assert status == 3, "Private error status changed"
+        expected = (d.Gap("invalid_configuration"),)
+        assert inventory.diagnostics == expected, "Leaked configuration details"
+
+
+def test_probe_metadata_denied(tmp_path: pathlib.Path) -> None:
+    """Preserve the filename when probing an open descriptor fails."""
+    (tmp_path / "uv.lock").touch()
+    access = fs.FileAccess(fstat=mock.Mock(side_effect=PermissionError))
+    observed = fs.enumerate_inputs(tmp_path, access=access)
+    expected = (("uv.lock",), (d.Gap("unreadable", "uv.lock"),))
+    assert observed == expected, "Failed metadata probe lost the file"
+    clean = fs.enumerate_inputs(tmp_path)
+    assert clean == (("uv.lock",), ()), "A query changed the next query"
+
+
+def test_supplied_probe(tmp_path: pathlib.Path) -> None:
+    """Preserve the legacy probe and opener arguments with injected access."""
+    (tmp_path / "uv.lock").touch()
+    opener = mock.Mock(wraps=os.open)
+    probe = mock.Mock(return_value=False)
+    access = fs.FileAccess(opener=mock.Mock(side_effect=AssertionError))
+    result = fs.enumerate_inputs(tmp_path, opener=opener, probe=probe, access=access)
+    probe.assert_called_once_with(mock.ANY, "uv.lock", opener)
+    assert result[1] == (d.Gap("unreadable", "uv.lock"),), "Probe denial lost"

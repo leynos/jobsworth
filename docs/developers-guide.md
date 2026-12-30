@@ -492,6 +492,16 @@ version and private package URL. Graph records distinguish three edge states
 through `Optionality` and use None for an unknown registry. Only the profile
 adapter converts these to the public edge and registry values.
 
+### Review the Bun inventory snapshot
+
+The development group installs Syrupy 8.0.2. Snapshots live under
+`tests/__snapshots__/`. The Bun graph projection is recorded in
+`tests/__snapshots__/test_bun_profile.ambr`. For an intentional change, run
+`uv run --locked pytest tests/test_bun_profile.py --snapshot-update`. Inspect
+the snapshot diff before committing. Check each changed edge and classification
+against the independent assertions, then run the test again without the update
+flag.
+
 ## Discovery boundary
 
 `discovery_files` walks Linux directory descriptors without following links. A
@@ -524,6 +534,18 @@ command accepts a configuration reader and an inventory source. The file
 adapter accepts a descriptor opener and a readability probe. These seams let
 tests observe read-only operations without replacing process-wide functions.
 Only the command edge renders the inventory envelope and selects exit status.
+
+Use `discovery_io.FileAccess` to supply descriptor opening, directory listing,
+entry metadata and descriptor metadata for a single query. Pass it as `access`
+to `enumerate_inputs` or `read_configuration`. A separate `opener` argument
+takes precedence for compatibility. A custom readability probe still receives
+the selected opener. The traversal module re-exports the bounded configuration
+reader. It checks encoding and size without admitting TOML.
+
+The `discover_command.admit_configuration` query returns a configuration or the
+reason `io`, `parse` or `wrong_kind`. Check the result type before use. The
+command maps every rejection to the same `invalid_configuration` gap and status
+3. Do not expose details of the private authority document.
 
 ## Verify discovery shadow isolation
 

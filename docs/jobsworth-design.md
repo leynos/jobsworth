@@ -387,3 +387,9 @@ paths with observed candidate names. Linux traversal is descriptor-relative and
 bounded. The adapter reports coverage as unverified, including on an exact
 inventory match. Actual input generation, workspace graph admission and
 protected-base execution remain separate qualification obligations.
+
+The discovery file adapter shares no-follow descriptor operations with the
+bounded configuration reader through `discovery_io`. A query can replace the
+operations for that invocation alone. The admission query distinguishes
+unreadable files, invalid documents and ledgers supplied as configuration. Only
+the command boundary collapses those reasons into one private failure.

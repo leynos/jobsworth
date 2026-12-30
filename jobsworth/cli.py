@@ -1,4 +1,4 @@
-"""Installed policy validation command.
+"""Register the installed policy validation and discovery commands.
 
 For example, ``jobsworth policy check policy.toml`` prints a JSON result.
 """
@@ -10,6 +10,8 @@ import sys
 
 import cyclopts
 
+from jobsworth.discover_command import emit_failure
+from jobsworth.discover_command import run_discovery as discover
 from jobsworth.policy_diagnostics import Diagnostic
 from jobsworth.toml_adapter import check_documents
 
@@ -56,7 +58,32 @@ def check(*files: str) -> None:
         sys.exit(3)
 
 
-def main() -> None:
+app.command(discover, name="discover")
+
+
+def _dispatch(argv: list[str]) -> None:
+    """Keep unknown discovery options out of parser-generated diagnostics."""
+    if argv[:1] == ["discover"]:
+        app(argv, print_error=False, exit_on_error=False)
+    else:
+        app(argv)
+
+
+def _internal_error(command: str) -> None:
+    """Emit the selected command's envelope without including exception values."""
+    if command == "discover":
+        emit_failure("internal_error")
+        return
+    print(
+        json.dumps({
+            "schema_version": 1,
+            "valid": False,
+            "diagnostics": [dataclasses.asdict(Diagnostic(0, "/", "internal_error"))],
+        })
+    )
+
+
+def main(argv: list[str] | None = None) -> None:
     """Run the installed command with a sanitized final error boundary.
 
     For example, an unexpected runtime failure returns status four without
@@ -67,18 +94,20 @@ def main() -> None:
     SystemExit
         With status four for an unexpected execution failure.
     """
+    arguments = sys.argv[1:] if argv is None else argv
+    # Cyclopts can reject options before a command runs. Only this outer
+    # boundary can select the right private envelope for those failures.
+    command = arguments[0] if arguments else ""
     try:
-        app()
+        _dispatch(arguments)
+    except cyclopts.CycloptsError:
+        if command == "discover":
+            emit_failure("invalid_request")
+        else:
+            print("invalid_request", file=sys.stderr)
+        sys.exit(3)
     except KeyboardInterrupt:
         sys.exit(130)
     except Exception as error:
-        print(
-            json.dumps({
-                "schema_version": 1,
-                "valid": False,
-                "diagnostics": [
-                    dataclasses.asdict(Diagnostic(0, "/", "internal_error"))
-                ],
-            })
-        )
+        _internal_error(command)
         raise SystemExit(4) from error

@@ -242,10 +242,11 @@ artefacts, and redact publication separately from original bytes.
 Interruption outranks internal error, invalid policy, incomplete coverage, and
 findings. Preserve all diagnostics even when only one exit code is returned.
 
-Proposed CLI: `jobsworth discover`, `jobsworth policy check`,
-`jobsworth policy explain`, `jobsworth audit`, and
-`jobsworth explain OCCURRENCE`. `jobsworth policy check` implements structural
-admission. The other surfaces remain proposed.
+`jobsworth policy check FILE...` validates document structure.
+`jobsworth discover ROOT --config FILE` implements the
+[local inventory milestone](#local-inventory-milestone).
+`jobsworth policy explain`, `jobsworth audit` and
+`jobsworth explain OCCURRENCE` remain proposed.
 
 ## 8. Verification and migration
 
@@ -378,3 +379,18 @@ Root peer optionality comes from explicit manifest metadata. The lock may also
 mark a missing required peer as optional. Without a package manifest, that
 marker is ambiguous. Preserve missing optionality evidence independently from a
 definite required-edge failure. Traverse every present optional edge.
+
+### Local inventory milestone
+
+The local `jobsworth discover ROOT --config FILE` command reconciles accepted
+paths with observed candidate names. Linux traversal is descriptor-relative and
+bounded. The adapter reports coverage as unverified, including on an exact
+inventory match. Actual input generation, workspace graph admission and
+protected-base execution remain separate qualification obligations.
+
+The discovery file adapter shares no-follow descriptor operations with the
+bounded configuration reader through `discovery_io`. A query can replace the
+operations for that invocation alone. The admission query distinguishes access
+failures, non-regular files, oversized files, changed lengths, invalid
+documents and ledgers supplied as configuration. Only the command boundary
+collapses those reasons into one private failure.

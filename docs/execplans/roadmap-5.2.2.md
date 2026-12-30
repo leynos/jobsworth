@@ -292,3 +292,16 @@ name their expected decision or result before asserting it. A new 1,500-package
 cycle exercises a complete witness beyond Python's usual recursion depth, an
 interior cut and an additional root at the target. All eight focused ancestry
 cases passed. No coverage exclusions changed.
+
+## Integrated qualification, 30 December 2026
+
+The final combined tree `a7f41128d7a0c736efe6fefffb2f5635b0d72de9` is the tree
+of commit `e9f5491af1cd010b37d1aceec3d6c0b6dc73b3dc`. All nine Make gates and
+staged CodeScene passed. Both runs passed 475 tests. The 1,500-node cycle
+covers the cut and an additional root. SlipCover measured 2,527 of 2,626 lines
+in tracked measured files including tests. The vendored gate was absent. This
+clears the 96.04 per cent floor. Branch coverage remains unverified. The lead
+checked the leased ledger against the test logs and the measured paths. Hosted
+lint and test, Actions validation and CodeScene also passed. The initial draft
+is now open for formal review. Neither the finite oracle nor the proof sketch
+establishes the completeness of a producer's graph.

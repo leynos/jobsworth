@@ -1,6 +1,6 @@
 # Retain original report bytes for replay (2.1.1)
 
-Status: Approved for implementation under the roadmap mandate.
+Status: Locally qualified. Hosted review and native collection remain open.
 
 ## Purpose / big picture
 
@@ -43,9 +43,10 @@ callers to retain the receipt digest separately in trusted storage.
 ## Progress
 
 - [x] 2026-12-30 04:29 UTC. Compare explanation, cache and file contracts.
-- [ ] Challenge and gate this checkpoint.
-- [ ] Demonstrate the missing store, implement it and replay an explanation.
-- [ ] Qualify the installed wheel and publish the evidence.
+- [x] 2026-12-30 04:32 UTC. Challenge and gate checkpoint 30f088d.
+- [x] 2026-12-30 04:39 UTC. Implement storage and replay an explanation.
+- [x] 2026-12-30 04:54 UTC. Qualify the installed wheel.
+- [ ] Verify publication and hosted review.
 
 ## Surprises & discoveries
 
@@ -97,7 +98,7 @@ overwrite a damaged entry or silently repair a missing receipt.
 
 ## Outcomes & retrospective
 
-Qualification pending. This change cannot establish native or consumer parity.
+Local receipts follow. Native and consumer parity remain unverified.
 
 ## Revision note
 
@@ -116,3 +117,62 @@ preservation. Test a digest bypass or replacement mutation. Reject duplicate
 input names before sorting. Vary each provenance fact alone and require a
 distinct receipt. The trusted record must bind that receipt digest alongside
 the sidecar, coverage and diagnostics.
+
+## Revision 3. Preserve independent failure controls
+
+The filesystem adapter and its controls use 447 lines. The replay scenario adds
+98. With the application and receipt tests, current projections exceed 950
+lines. Apply the owner's standing rule to double that ceiling to 1,900 before
+the remaining boundary tests. Keep the ten-file limit. Reuse the explanation
+digest, strict decoder, canonical encoder and coordinate validator, and
+existing CLI witnesses. Prefer the standard library's unnamed temporary file
+and exclusive link primitives to a second cache implementation. Exercise digest
+substitution through a small memory port so filesystem checks cannot mask an
+application error. Keep distinct filesystem tests for durability, race handling
+and inode preservation.
+
+## Revision 4. Qualify replay and shared verification
+
+Initial imports failed before implementation. The 38 focused cases include a
+real CLI replay. Disabling either report or receipt digest verification in a
+separate process failed exactly its substitution case. A first mutation
+experiment shared imported functions between runs and was discarded.
+
+The first candidate passed 701 tests and two snapshots. Its instrumented replay
+hit an inherited 200 ms deadline with 891.87 ms followed by 14.53 ms on the
+same example. A fresh private temporary directory on tmpfs passed all 701 at
+the unchanged deadline. The initial installed replay rejected an inherited
+set-group-ID bit. Explicitly setting mode 0700 on the newly created directory
+resolved it. Keep the validation strict and show this in the guide.
+
+Address the complexity finding by sharing object verification between the
+application and file adapter. Keep canonical input ordering in the record
+constructor and isolate receipt decoding from provenance projection. The replay
+uses the public dispatcher and an independent hash calculation instead of
+another CLI wrapper or duplicate digest helper. Requalify the result before
+publication.
+
+## Revision 5. Record the qualified storage candidate
+
+The dead-code gate missed an input helper called only by a frozen data class
+constructor. Keep canonical ordering in that constructor and compare a positive
+distinct name count with the original input count. No suppression or new
+dependency was needed. Against 0966f05, the implementation adds 1,095 Python
+and feature lines and 91 prose lines across nine non-plan files.
+
+Tree `ca288f19f89866a77629255e15e1fb8b949991e1` passed the nine ordered Make
+gates and staged CodeScene. The single-worker run and serial replay each passed
+701 tests and two snapshots. SlipCover 1.1.0 measured 6,970 of 7,212 lines
+including tests. Its pytest rewrite warning leaves branch coverage unverified.
+Removing receipt or report verification independently failed only the
+corresponding substitution control. Only this plan differs from that tested
+tree.
+
+The wheel SHA-256 was
+`b23a2500dd7af405cfbd0aafaf9d9d92b96d0123bbe78f37f34c849dbf14bce8`. An offline
+CPython 3.14.7 environment installed the hash-checked locked runtime
+dependencies and wheel. All 38 installed module bytes matched. The guide
+example passed outside the checkout. The installed command replayed the
+original explanation. Appending a space to valid JSON caused recovery to reject
+it and the command to return two with empty standard output. See leased
+`experiments/report211` and `evidence/marathon-5037` for receipts.

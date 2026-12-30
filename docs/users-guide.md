@@ -353,3 +353,26 @@ explanation succeeded, even when every grant expired. Missing or unsafe files,
 unavailable proof and live mode return two with `incomplete_evidence`. Invalid
 arguments or policy return three with `invalid_request`. Unexpected errors
 return four and interruption returns 130.
+
+## Private report storage
+
+The [Python retention interface](developers-guide.md#retain-a-supplied-report)
+stores supplied bytes for later explanation. It adds no command or mandatory
+migration. A stored report may be empty, malformed or incomplete. Retaining it
+cannot satisfy a coverage requirement. Protect original evidence separately
+from any redacted copy.
+
+Use an existing, owner-only directory with mode 0700 outside the source tree.
+The Linux filesystem must support unnamed temporary files (`O_TMPFILE`), hard
+links and directory synchronization. Mount procfs at `/proc`. Keep both
+directories and their ancestors stable, including during replay. Check the
+exact mode after creation because a parent may pass on its set-group-ID bit.
+Avoid bind mount aliases. The store cannot protect against another writer with
+the same account. Use trusted storage for the receipt digest, decision and
+original diagnostics.
+
+A report may contain at most 32 MiB. A receipt may contain at most 1 MiB. After
+a failed publication, retry the same capture. A private object may remain even
+when the caller received no success confirmation. A corrupt object requires
+operator investigation. The library never overwrites it. Operators control
+access and retention independently of grant expiry.

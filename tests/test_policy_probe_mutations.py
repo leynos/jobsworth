@@ -13,6 +13,8 @@ import pytest
 import test_policy_interaction_support as support
 import test_policy_interactions as probes
 
+from jobsworth import selected_policy
+
 if typ.TYPE_CHECKING:
     import collections.abc as cabc
     from pathlib import Path
@@ -30,7 +32,7 @@ if typ.TYPE_CHECKING:
         ),
         (
             probes.test_warm_cache_cannot_hide_live_resolution_outage,
-            "acquire_authority",
+            "traced_acquisition",
             AssertionError,
             "Live outage must remain incomplete",
             {},
@@ -59,10 +61,10 @@ def test_stale_live_result_is_detected(
 
 def test_lost_central_denial_is_detected(tmp_path: Path) -> None:
     """Reject an adapter that replaces a selected deny-local control with permission."""
-    actual_controls = support.snapshot_guardrails
+    actual_controls = selected_policy.snapshot_guardrails
     with (
         mock.patch.object(
-            support,
+            selected_policy,
             "snapshot_guardrails",
             side_effect=lambda snapshot: dataclasses.replace(
                 actual_controls(snapshot), allow_local_exceptions=True
@@ -90,4 +92,25 @@ def test_inclusive_expiry_is_detected(tmp_path: Path) -> None:
     ):
         probes.test_cached_expiry_is_exact_and_independent_of_freshness(
             pin, 0, ("expired",)
+        )
+
+
+def test_lost_group_membership_is_detected(tmp_path: Path) -> None:
+    """Dropping the selected groups must break the positive revision witness."""
+    case = (
+        ('kind = "global"', 'kind = "group"\ngroups = ["products"]'),
+        ("github.com/example/product", "github.com/example/other"),
+        "scope_unmatched",
+    )
+    context = selected_policy.CompositionContext
+    with (
+        mock.patch.object(
+            selected_policy,
+            "CompositionContext",
+            side_effect=lambda scope, _groups, controls: context(scope, (), controls),
+        ),
+        pytest.raises(AssertionError, match="Original permission must exist"),
+    ):
+        probes.test_central_control_changes_revoke_only_their_own_permission(
+            tmp_path, case
         )

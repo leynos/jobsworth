@@ -24,17 +24,18 @@ def check(*files: str) -> None:
 
     For example, ``jobsworth policy check jobsworth.toml`` returns zero for
     structurally valid policy and three for invalid or unreadable documents.
+
+    Parameters
+    ----------
+    *files : str
+        Policy paths in diagnostic document order.
+
+    Raises
+    ------
+    SystemExit
+        With status 3 for missing, unreadable or invalid documents.
     """
-    documents = []
-    errors = []
-    for index, path in enumerate(files):
-        try:
-            documents.append(pathlib.Path(path).read_text(encoding="utf-8"))
-        except OSError, UnicodeError:
-            documents.append("")
-            errors.append(Diagnostic(index, "/", "unreadable_document"))
-    if not files:
-        errors.append(Diagnostic(0, "/", "missing_document"))
+    documents, errors = _read_documents(files)
     unreadable = {error.document for error in errors}
     errors.extend(
         error
@@ -53,14 +54,37 @@ def check(*files: str) -> None:
         )
     )
     if errors:
-        sys.exit(3)
+        raise SystemExit(3)
+
+
+def _read_documents(files: tuple[str, ...]) -> tuple[list[str], list[Diagnostic]]:
+    """Preserve input positions even when a document cannot be read.
+
+    Returns
+    -------
+    tuple[list[str], list[Diagnostic]]
+        Texts with placeholders and diagnostics for missing or unreadable inputs.
+    """
+    documents = []
+    errors = []
+    for index, path in enumerate(files):
+        try:
+            documents.append(pathlib.Path(path).read_text(encoding="utf-8"))
+        except OSError, UnicodeError:
+            documents.append("")
+            errors.append(Diagnostic(index, "/", "unreadable_document"))
+    if not files:
+        errors.append(Diagnostic(0, "/", "missing_document"))
+    return documents, errors
 
 
 def main() -> None:
     """Run the installed command with a sanitized final error boundary.
 
     For example, an unexpected runtime failure returns status four without
-    publishing an exception value. Interruption returns status 130.
+    publishing an exception value. Standard value and I/O errors emit
+    ValueError and OSError respectively on stderr. Other failures emit
+    Exception. Interruption returns status 130 without a category.
 
     Raises
     ------
@@ -81,4 +105,9 @@ def main() -> None:
                 ],
             })
         )
+        # Exception subclasses may carry private data even in their names.
+        category = next(
+            kind for kind in (ValueError, OSError, Exception) if isinstance(error, kind)
+        )
+        print(category.__qualname__, file=sys.stderr)
         raise SystemExit(4) from error

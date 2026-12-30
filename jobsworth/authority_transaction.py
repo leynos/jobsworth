@@ -1,4 +1,10 @@
-"""Stage typed policy via ports before publishing original byte evidence."""
+"""Stage a complete central policy snapshot from one resolved commit.
+
+jobsworth.authority.acquire_snapshot calls SnapshotTransaction with the
+AuthorityObjects and AuthorityDocumentDecoder ports. The pure staging logic
+checks byte budgets and decodes each ledger once. It publishes original bytes
+in an AuthoritySnapshot only after all cross-ledger checks succeed.
+"""
 
 import dataclasses
 import re

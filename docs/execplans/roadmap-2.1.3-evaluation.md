@@ -340,3 +340,20 @@ percent), including tests. Its pytest hook warning leaves branch coverage
 unverified. Leased evidence under `eval75r` includes the XML and mutation logs.
 The revision totals 879 net code and feature lines and nine non-plan files.
 Hosted verification remains pending.
+
+## Integrate the selection boundary
+
+Merge d112ee2 from #101 into a1e963a, retaining both developer guide sections.
+The selection section belongs beneath policy interaction verification. Keep the
+supplied package evaluation section separately. Target #101 for review so the
+diff contains only this evaluator. Preserve the normalized occurrence contract,
+the explicit instant and the private admission boundary. This integration
+establishes compatibility. A follow-up will bind composition to the occurrence
+using one selection and will handle incomplete acquisition.
+
+Both runs passed 734 tests. All nine Make gates and staged CodeScene passed.
+SlipCover measured 6,529 of 6,777 tracked lines including tests, excluding the
+unmeasured vendored script. Branch coverage remains unverified. The CPython
+3.14.7 wheel from 99f7882 matched all 31 modules. SHA-256 was
+`bd29953d9ee9a51371062b10f3494ad98757dc8584ac9179bdbde0f2b7f76005`. All 87
+installed selection and package cases and dependency checks passed.

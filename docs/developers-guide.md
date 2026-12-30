@@ -191,9 +191,11 @@ source-pointer rendering live in `jobsworth.policy_diagnostics`. Domain
 `PolicyViolationError` errors contain logical field coordinates. The adapter
 maps them to schema-owned pointers without adding document locations to models.
 These operations perform no filesystem, scanner, Git or clock operations. The
-CLI reads files and serializes diagnostic records. Static codes and
-schema-owned locations exclude arbitrary keys and parser excerpts. Authority
-adapters retain the snapshot commit alongside the decoded ledger.
+CLI reads files and serializes diagnostic records. Its private
+`_read_documents` helper preserves argument positions for unreadable files.
+Only the CLI uses placeholders to align read errors with decoder output. Static
+codes and schema-owned locations exclude arbitrary keys and parser excerpts.
+Authority adapters retain the snapshot commit alongside the decoded ledger.
 
 `make build-release` uses the development-only `build` frontend to produce
 source and wheel distributions. Install the locked development group first. The
@@ -277,6 +279,13 @@ Callers may lower the aggregate byte limit. Git replacement objects, lazy
 fetching, system/global configuration and hooks are disabled. Each plumbing
 command has a 15-second deadline. Git failures expose stable diagnostics.
 
+The local authority binds one `GitRunner` per object store. The Cuprum
+implementation uses immutable `GitSettings` supplied by trusted application
+wiring. Neither settings nor invocation callbacks come from policy. Reference
+qualification and regular tree entry parsing are pure. The runner captures
+object bytes in private temporary storage outside the checkout and rejects a
+size mismatch before returning any bytes.
+
 A snapshot contains the commit, original document paths, bytes, digests and
 normalized group membership. The caller must bind the authority identity and
 requested index path alongside it. The
@@ -289,6 +298,22 @@ uses it for controlled Git plumbing; the pin and its resolved dependency graph
 are recorded in `pyproject.toml` and `uv.lock`.
 
 ## Exact scope evaluation
+
+Callers supply validated policy values implementing the read-only `Scope`
+protocol. Its members are `kind`, `repositories`, `groups`, `target_paths` and
+`profiles`. Supply canonical facts in `ScopeContext` through `repository`,
+`target_path`, `profile` and `local_repository`. A value of `None` means the
+fact is missing. Bind `local_repository` to the trusted repository identity for
+the local ledger, independently of the proposed source.
+
+A `global` scope allows any known repository. A `repository` scope lists exact
+repositories. A `local` scope requires equality with `local_repository`. A
+missing local binding yields unknown membership. For a `group` scope, pass
+`AuthoritySnapshot.groups` as the `groups` argument. Its type is
+`tuple[tuple[str, tuple[str, ...]], ...]`, pairing each group name with its
+member repositories. An undefined referenced group leaves membership unknown
+unless another referenced group establishes membership. A matched `ScopeResult`
+has an empty `reasons` tuple.
 
 `jobsworth.policy_scopes.match_scope` consumes immutable, validated scope
 values, canonical repository and target context, and central group facts. Its
@@ -306,6 +331,19 @@ metadata. Output sorts by namespace-qualified identity and retains all
 independent disabling reasons. A named withdrawal affects its central grant
 only. Unmatched withdrawal names remain visible. Repeating a withdrawal name
 has no additional effect. Duplicate qualified grants invalidate composition.
+
+Composition checks each withdrawal component against the same identifier
+grammar as document admission. A malformed component raises `CompositionError`
+without a document coordinate. The public façade prepares each grant using
+`policy_values.timestamp`, the shared timestamp codec. Invalid direct grant
+intervals raise `CompositionError` even without a lifetime cap. The original
+strings remain intact for replay.
+
+The internal `composition_core.PreparedGrant` binds the original grant and
+origin to an exact duration. Only the admission façade constructs these values
+for evaluation. The core compares typed intervals without decoding documents or
+timestamps. Keep external callers on `compose_policy` so they cannot omit
+admission.
 
 Central guardrails require explicit local permission. Optional lifetime limits
 compare expiry minus review exactly, including microseconds. An absent limit
@@ -355,19 +393,78 @@ checksums alone cannot establish this membership. Encoded envelopes are capped
 at 32 MiB, decoded proof bytes at 16 MiB, each object at 1 MiB and the object
 count at 512. The policy snapshot retains its independent 8 MiB limit.
 
-The cache adapter uses Linux directory descriptors and `/proc/self/fd` for
-staging. Other platform support is unqualified. The cache port raises an
-explicit failure for corrupt evidence; `acquire_authority` converts expected
-failures to incomplete selections. It never silently changes authority mode.
+The Linux adapter checks ownership with `os.getuid()` and stages entries
+through directory descriptors under `/proc/self/fd`. Each `ProofCache` binds
+its own `FileOperations` so failure tests exercise real descriptors without
+changing process-wide functions. Other platform support is unqualified. The
+cache port raises an explicit failure for corrupt evidence; `acquire_authority`
+converts expected failures to incomplete selections. It never silently changes
+authority mode.
 
 `AuthoritySelection.status` is `complete` or `incomplete`. Incomplete results
 carry no snapshot, a stable `diagnostic`, a document ordinal when available and
 the resolved `commit` when known. Filesystem failures use
-`authority-filesystem-error` without leaking paths. Interruption and
-programming failures propagate. For example,
+`source-filesystem-error`, `cache-load-failed` or `cache-publish-failed`.
+Interruption and programming failures propagate. For example,
 `AuthorityRequest("live", "github.com/example/policy", "main", "index.toml")`
 explicitly selects live local authority. Pass it with `LocalGitAuthority` and
 `ProofCache` to `acquire_authority`; inspect `status` before using its snapshot.
+
+### Cache commands and measurements
+
+In `jobsworth/authority_modes.py`, `query_authority` never writes. A cold read
+returns a pending proof. Only `publish_proof` replays that proof and stores it
+against the original request. The application command `acquire_authority`
+orchestrates these steps. Pass the same trusted admission callable at both
+steps and to the `ProofCache` facade. The default uses the TOML adapter.
+Pending data is internal to the trusted process. Never deserialize pending
+records from a client or treat them as authority selections.
+
+The `VerifiedCache` facade in `jobsworth/verified_cache.py` validates before
+publication and after retrieval. The injected `EnvelopeStorage` handles opaque
+bytes. `ProofCache` in `jobsworth/authority_wiring.py` binds admission to
+`file_storage` in `jobsworth/cache_storage.py`. The earlier
+`jobsworth.cache_files` import path remains available to consumers. The storage
+adapter does not select policy. The `jobsworth/cache_codec.py` codec owns both
+directions and binds the same format version to the key and envelope.
+Membership and Git object validation belong to `jobsworth/git_membership.py` and
+`jobsworth/git_proof_codec.py`.
+
+Pass explicit `services=membership_services()` to both the mode query and
+publication. The application edge in `jobsworth/authority_wiring.py` supplies
+the admission and collection pair and the filesystem error boundary. Supply
+`admit=services` to `acquire_authority` to customize both steps. Import the
+command directly from `jobsworth.authority_wiring`. The default
+`git_membership` adapter in `jobsworth/git_membership.py` alone requires raw
+Git object reads.
+
+Hosts can count one event per acquisition using the bounded
+[cache outcomes](users-guide.md#cache-outcomes). Count `published`,
+`publication-failed` and `miss` as cold reads. Use only known mode and
+diagnostic labels, mapping others to unknown. Never attach paths, identities,
+commits or raw errors to counters.
+
+The policy port in `jobsworth/policy_cache.py` supplies `ProofObjects` and the
+single `ProofError` shared by the codecs, storage boundary and mode service.
+The Git adapter defines `GitProof` values. Verified storage uses the cache
+codec's `cache_key`, `encode_envelope` and `decode_envelope` functions. Import
+`acquire_authority` from `jobsworth.authority_wiring` when migrating callers of
+the earlier draft re-export.
+
+Inject `FileOperations` per cache to exercise directory creation, relative
+opens, metadata and owner checks, stream construction, publication and cleanup.
+Both metadata checks compare the expected user ID before accepting the
+descriptor. On Linux, `FileOperations.stage` directs the temporary file factory
+to the pinned directory through `/proc/self/fd`. This preserves the directory
+binding if its path moves during staging.
+
+The private cache adapter owns each directory and entry descriptor in
+`_owned_descriptor` before reading metadata or wrapping a stream. The stream
+borrows its descriptor with `closefd=False`. Never retry a failed close on a
+descriptor number that the kernel can reuse. Unlinking a failed staging file is
+best effort. A cleanup error must preserve the initial publication error or
+interruption. If the filesystem refuses cleanup, a private staging file can
+remain. It is never read as the keyed generation.
 
 ## Policy interaction verification
 
@@ -384,6 +481,32 @@ authoritative Git adapter. Remote fetching and audit occurrence evaluation need
 their own qualification evidence. Explicit local-only selection reads no
 central ports and leaves the caller's supplied local ledgers available to
 composition.
+
+### Compose a selected policy
+
+Call `jobsworth.selected_policy.compose_selection(selection, local, scope)`
+after acquisition. Supply admitted local ledgers and the trusted scope for the
+repository. The function takes the central ledgers, group membership and limits
+from the same selected snapshot. Keep the returned selection with the result so
+an explanation can distinguish a current revision from a pin with unchecked
+revocation.
+
+Check the diagnostic before using the composition. An incomplete selection
+provides no policy, even when a local ledger contains an otherwise eligible
+grant. Finish any pending cache publication through the acquisition path. Never
+substitute a local-only request after a failed live selection. Explicit
+local-only mode uses no central ledgers or groups.
+
+The function consumes trusted acquisition results. It cannot authenticate a
+selection constructed from arbitrary data. It does not evaluate expiry. Use the
+same explicit UTC instant for every lifecycle decision after scanning.
+
+See [composition semantics](users-guide.md#composition-semantics) for the
+public call. The adapter reuses `jobsworth.authority.decode_ledger` to admit
+each central document. `SelectedPolicy.diagnostic` preserves an acquisition
+diagnostic, reports `publication-pending` for unfinished publication or
+`invalid-selection` for inconsistent provenance, and is `None` on success.
+`CompositionError` and `AuthorityError` propagate to the caller.
 
 ## Supplied package evaluation
 

@@ -160,3 +160,25 @@ def file_state(directory: Path) -> dict[Path, tuple[int, int, bytes]]:
         data = path.read_bytes() if path.is_file() else b""
         state[path] = (info.st_ino, info.st_mtime_ns, data)
     return state
+
+
+def test_startup_without_uid(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """Missing owner checks must not prevent unrelated command dispatch."""
+    import importlib
+    from unittest import mock
+
+    with mock.patch.dict(sys.modules):
+        for name in tuple(sys.modules):
+            if name == "jobsworth" or name.startswith("jobsworth."):
+                del sys.modules[name]
+        monkeypatch.delattr(os, "getuid", raising=False)
+        command = importlib.import_module("jobsworth.cli")
+        assert command.run(["--help"]) == 0, "Help must remain available"
+        assert "Usage:" in capsys.readouterr().out, "Expected command help"
+        assert command.run(["policy", "check"]) == 3, "Missing document"
+        assert "missing_document" in capsys.readouterr().out, "Expected policy error"
+        adapter = importlib.import_module("jobsworth.policy_explain_command")
+        with pytest.raises(OSError, match=r"^$"):
+            adapter.open_proof_cache(tmp_path)

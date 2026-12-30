@@ -1,6 +1,7 @@
 """Exercise Git membership proofs independently of policy decisions."""
 
 import base64
+import errno
 import hashlib
 import json
 import typing as typ
@@ -10,8 +11,9 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from jobsworth.cache_files import ProofCache
-from jobsworth.git_proof_codec import GIT_SHA1_NAME, ProofError
-from jobsworth.policy_cache import GitProof
+from jobsworth.git_membership import GitProof
+from jobsworth.git_proof_codec import GIT_SHA1_NAME
+from jobsworth.policy_cache import ProofError
 
 if typ.TYPE_CHECKING:
     from pathlib import Path
@@ -177,14 +179,17 @@ def test_cache_round_trip_and_mutation(tmp_path: Path) -> None:
 
 def test_cache_rejects_symlink_entry(tmp_path: Path) -> None:
     """Cache lookup never follows a linked entry."""
-    from jobsworth.cache_files import _key
+    from jobsworth.cache_codec import cache_key
 
     cache = make_cache(tmp_path)
     target = tmp_path / "target"
     target.write_text("{}")
-    (tmp_path / "cache" / _key("authority", "a" * 40, "index.toml")).symlink_to(target)
-    with pytest.raises(OSError, match="Too many levels of symbolic links"):
+    (tmp_path / "cache" / cache_key("authority", "a" * 40, "index.toml")).symlink_to(
+        target
+    )
+    with pytest.raises(OSError, match=rf"\[Errno {errno.ELOOP}\]") as caught:
         cache.load("authority", "a" * 40, "index.toml")
+    assert caught.value.errno == errno.ELOOP, "Reject the link before reading"
 
 
 def test_concurrent_cache_writers_publish_complete_entries(tmp_path: Path) -> None:
@@ -216,3 +221,134 @@ def test_exact_tree_membership_preserves_generated_blob(
     proof.objects[blob_id] = ("blob", content + b"changed")
     with pytest.raises(ProofError, match="object-digest"):
         proof.read_blob(commit_id, "policy.toml", 1048576)
+
+
+@pytest.mark.parametrize("width", [20, 32])
+@given(
+    names=st.lists(
+        st.from_regex(rb"[a-z][a-z0-9]{0,8}", fullmatch=True),
+        min_size=1,
+        max_size=6,
+        unique=True,
+    ),
+    raw=st.binary(min_size=32, max_size=32),
+)
+def test_generated_tree_frames(width: int, names: list[bytes], raw: bytes) -> None:
+    """Exact framing preserves every entry and rejects even one missing byte."""
+    from jobsworth.git_proof_codec import _entries
+
+    ids = {name: bytes([index]) + raw[1:width] for index, name in enumerate(names)}
+    data = b"".join(b"100644 " + name + b"\0" + oid for name, oid in ids.items())
+    expected = {name: (b"100644", oid.hex()) for name, oid in ids.items()}
+    assert _entries(data, width) == expected, "Preserve exact name and object width"
+    for broken in (data[:-1], data + b"100644 extra", data + data):
+        with pytest.raises(ProofError, match="invalid-tree"):
+            _entries(broken, width)
+
+
+def test_mode_service_accepts_document_only_membership() -> None:
+    """Injected membership can collect admitted documents without raw Git reads."""
+    from jobsworth.authority import acquire_snapshot
+    from jobsworth.authority_modes import (
+        AuthorityRequest,
+        PendingPublication,
+        _Resolved,
+        query_authority,
+    )
+    from jobsworth.verified_cache import EnvelopeStorage, VerifiedCache
+
+    proof = make_central_authority_proof()
+    source = _Resolved(proof, proof.commit)
+    request = AuthorityRequest(
+        "pinned", "github.com/example/policy", proof.commit, "index.toml"
+    )
+    data: dict[str, bytes] = {}
+    cache = VerifiedCache(EnvelopeStorage(data.get, data.__setitem__), acquire_snapshot)
+    import dataclasses
+
+    from jobsworth.authority_wiring import acquire_authority, membership_services
+
+    services = membership_services()
+    missing = query_authority(request, source, cache, services=services)
+    assert not isinstance(missing, PendingPublication), "Raw Git is unavailable"
+    assert missing.diagnostic == "missing-membership-source", "No implicit evidence"
+    services = dataclasses.replace(
+        services, collect=lambda documents, _snapshot: documents
+    )
+    selected = query_authority(request, source, cache, services=services)
+    assert isinstance(selected, PendingPublication), "Injected adapter selected"
+    assert selected.proof is source, "Opaque document source"
+    with pytest.raises(ProofError, match="unsupported-membership"):
+        cache.store(request.authority, request.index, source)
+    assert not data, "Git storage rejects an unsupported witness"
+    injected = dataclasses.replace(
+        services, collect=lambda _documents, _snapshot: proof
+    )
+    published = acquire_authority(request, source, cache, admit=injected)
+    assert published.cache == "published", "Orchestrator uses injected collector"
+    assert published.snapshot is not None, "Successful replay exposes the snapshot"
+    assert len(data) == 1, "Exactly one generation was published"
+
+
+def test_opaque_storage_roundtrip() -> None:
+    """A byte-only adapter can round-trip verified evidence without files."""
+    from jobsworth.authority import acquire_snapshot
+    from jobsworth.verified_cache import EnvelopeStorage, VerifiedCache
+
+    data: dict[str, bytes] = {}
+    storage = EnvelopeStorage(data.get, data.__setitem__)
+    cache = VerifiedCache(storage, acquire_snapshot)
+    proof = make_central_authority_proof()
+    authority = "github.com/example/policy"
+    cache.store(authority, "index.toml", proof)
+    assert len(data) == 1, "Exactly one envelope"
+    assert cache.load(authority, proof.commit, "index.toml") == proof, "Replayed proof"
+
+
+def test_pure_query_imports_without_concrete_adapters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An injected query needs no filesystem, Git or TOML adapter at import time."""
+    import importlib
+    import sys
+    from contextlib import nullcontext
+    from unittest import mock
+
+    from test_authority_modes import Source, TracedCache
+
+    import jobsworth
+
+    source = Source()
+    cache = TracedCache("warm", source.proof)
+    for name in (
+        "authority_modes",
+        "authority_wiring",
+        "authority",
+        "git_authority",
+        "git_membership",
+        "git_proof_codec",
+        "cache_files",
+        "cache_storage",
+    ):
+        monkeypatch.delattr(jobsworth, name, raising=False)
+        module = f"jobsworth.{name}"
+        if name == "authority_modes":
+            monkeypatch.delitem(sys.modules, module, raising=False)
+        else:
+            monkeypatch.setitem(sys.modules, module, None)
+    modes = importlib.import_module("jobsworth.authority_modes")
+    request = modes.AuthorityRequest(
+        "pinned", "github.com/example/policy", source.proof.commit, "index.toml"
+    )
+
+    reject = mock.Mock(side_effect=ProofError("injected"))
+    services = modes.MembershipServices(
+        reject, lambda *_: source.proof, lambda _: nullcontext()
+    )
+    result = modes.query_authority(request, source, cache, services=services)
+    reject.assert_called_once()
+    assert isinstance(result, modes.AuthoritySelection), "Rejection cannot publish"
+    assert result.diagnostic == "injected", (
+        "An injected policy decision must reach the caller"
+    )
+    assert cache.loads == 1, "The fake port must actually serve a warm proof"

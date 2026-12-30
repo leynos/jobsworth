@@ -8,7 +8,8 @@ if typ.TYPE_CHECKING:
 from cuprum import ExecutionContext, scoped, sh
 from test_authority_modes import Source
 
-from jobsworth.authority_modes import AuthorityRequest, acquire_authority
+from jobsworth.authority_modes import AuthorityRequest
+from jobsworth.authority_wiring import acquire_authority
 from jobsworth.cache_files import ProofCache
 from jobsworth.git_authority import LocalGitAuthority
 from jobsworth.git_commands import CATALOGUE, GIT

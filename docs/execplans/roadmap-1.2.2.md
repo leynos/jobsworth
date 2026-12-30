@@ -1,11 +1,15 @@
 # Implement pure lifecycle and UTC evaluation (1.2.2)
 
-Status is COMPLETE for local M1 implementation and verification. Hosted
-acceptance, formal review and merge remain with the lead and are pending.
-Branch is `roadmap-1.2.2`. The frozen reviewed merge tree is
-`b48ad4b2c0b8663e27a91d7dcaa2923f5071a637`, with first parent
-`f8ae9b126f5133908f7aa3f9a63c7f7e3a5a16c2` and typed-schema parent
-`62c74b2b21285dfd4136c38b52335a6328bfd1ad`. This plan is
+The current candidate integrates schema parent
+`409123af29ab2dc26498104d0ef62a56c402a96b` into
+`38e2a73e657c58722290e5ffa23d7c22bec9adde` on `roadmap-1.2.2`. Local
+qualification passed. Hosted checks and formal review of this integration
+remain separate.
+
+The earlier independent review covered merge tree
+`14544996f4625ce4e201c372fc1979761b8229f7`, with first parent
+`b677e20521a0b343f60509d6d581e74f2b7ce43b` and typed-schema parent
+`5ef975c65f9c09cbc5b9509ed471c6b10990ba00`. This plan is
 `docs/execplans/roadmap-1.2.2.md`.
 
 ## Purpose and context
@@ -21,10 +25,11 @@ immutable `LifecycleTimes`, immutable `LifecycleResult` and
 `evaluate_lifecycle`. Unit boundaries, Gregorian integer-oracle properties, and
 BDD scenarios live in `tests/test_lifecycle.py`,
 `tests/test_lifecycle_properties.py`, `tests/test_lifecycle_behaviour.py` and
-`tests/features/policy_lifecycle.feature`. Local gates pass with 194 tests and
-96.24 percent line coverage. The frozen predecessor provides the real typed
-schema through `jobsworth.toml_adapter.decode_document` and `check_documents`,
-with immutable models in `jobsworth.policy`. Grants retain validated timestamp
+`tests/features/policy_lifecycle.feature`. The current integration passed 278
+tests. SlipCover measured 1,843 of 1,909 lines (96.54 percent). Branch coverage
+remains unverified. The frozen predecessor provides the real typed schema
+through `jobsworth.toml_adapter.decode_document` and `check_documents`, with
+immutable models in `jobsworth.policy`. Grants retain validated timestamp
 strings. The lifecycle operation takes explicit aware datetimes. Later audit
 orchestration owns conversion and exact matching.
 
@@ -40,11 +45,13 @@ lines in three files, with the ExecPlan excluded.
 The basis is roadmap task 1.2.2 in `docs/roadmap.md`, design section 4 in
 `docs/jobsworth-design.md`, G1 and G3 in `docs/terms-of-reference.md`, and
 accepted ADR 0001 in `docs/adrs/adr-0001-scanner-and-policy-boundary.md`. The
-frozen conformance base is `62c74b2b21285dfd4136c38b52335a6328bfd1ad`, and the
-reviewed merge tree is `b48ad4b2c0b8663e27a91d7dcaa2923f5071a637`. G3 and
+current conformance base is `409123af29ab2dc26498104d0ef62a56c402a96b`. G3 and
 design section 4 map to milestone M1 and tests of the exact exclusive expiry
-boundary. G1 maps to preservation of identity and ownership through the
-evaluator input rather than any invented grant.
+boundary. G1 requires the caller to retain the original validated grant,
+including its identity and owner, alongside the lifecycle result.
+`LifecycleTimes` carries only state and timestamps. The evaluator checks
+temporal eligibility. The caller must separately verify identity, ownership and
+scope before authorizing an occurrence.
 
 ## Constraints
 
@@ -450,3 +457,109 @@ draws. No local M1 gap remains. Hosted acceptance remains separate. These final
 plan-receipt updates change no source or tests. The merge commit retains both
 parents and all descendant ancestry, and will be published by an ordinary
 fast-forward push after narrow documentation gates pass.
+
+Revision note, 2026-12-29. A live check initially found 601e175 as the latest
+parent. Its user-guide conflict was resolved and preserved in the leased
+sidecar, then the uncommitted preview was aborted with the lead's approval
+while the schema owner completed a small Go-name repair. A new live check
+confirmed published 5ef975c as the latest parent. It is now integrated once by
+ordinary merge into b677e20, preserving ancestry. All parent guide paragraphs
+and both full child lifecycle sections are retained. The existing verified
+b677e20 recovery bundle remains valid. No stash operation was used. Lifecycle
+source and tests are unchanged. Fresh frozen review and full six-worker tmpfs
+qualification precede the ordinary gated merge push.
+
+Revision note, 2026-12-29. Latest-parent normal-merge qualification retained
+exact staged tree 14544996 before and after the full run. All seven Make gates
+passed, including raw DF12 linting. Tests passed 204 cases with six workers and
+tmpfs test data. Default-scope coverage also used six workers and reports
+1695/1760 covered lines (96.31 percent), above the 96.04 percent floor.
+CodeScene staged analysis reports no issues. The branch-instrumentation and
+local ShellCheck limitations remain explicit. Ten raw log/XML receipts and a
+SHA-256 manifest are retained under `lifecycle-receipts/merge-5ef` in the
+leased marathon evidence area. Manifest SHA-256 is
+`407aea42f8a39e295d8fc5920e44a55fea657e1ea6f33caf0ace2abf8d11a5ed`.
+
+Fresh independent expert review through context pack `pk_uvgi6twn`, revision 4,
+returned **clear for full local M1 acceptance** on exact merge tree
+`14544996f4625ce4e201c372fc1979761b8229f7`, reviewed plan blob
+`2ad32b44282143e4edd3a0acd3d0ec3a1f862229`, first parent b677e20 and schema
+parent 5ef975c. Exact source blobs were checked against the unchanged source
+exports in `pk_ajanleiy`, revision 4. The expert verified all lifecycle
+obligations, typed-policy integration, full guide preservation, unchanged tree
+through qualification, all gate receipts and coverage. Prior constructive
+ineligible evidence remains applicable because the lifecycle and its tests are
+unchanged: each of the five strata has 100 passing examples and zero invalid
+draws. No local M1 gap remains. Hosted acceptance remains separate. These final
+plan-receipt updates change no source or tests. The merge commit retains both
+parents and all descendant ancestry. Accounting remains 468 net code lines
+across five files, zero configuration lines and 22 net documentation lines
+across three files, with the ExecPlan excluded.
+
+Revision note, 2026-12-30. The ordinary merge of schema parent b68673c into
+5471312 retained all nine lifecycle paths. Only the users' guide conflicted. It
+preserves the exact parent followed by the unchanged lifecycle section. The
+recovery bundle passed verification. Tree
+`5b0630e44c3ab028542a7fbd8bb42cb61b96a3ca` passed the eight Make gates,
+including DF12 and 246 tests with two workers and private memory-backed test
+inputs. The separate SlipCover run passed the same 246 tests and measured 1,767
+of 1,838 lines (96.14 percent). Branch coverage remains unverified. The exact
+parent CodeScene delta was clear. The leased evidence directory
+`lifecycle-receipts/merge-b68673c` contains the logs, XML and checksum
+manifest. This receipt changes only the plan. Hosted checks remain separate.
+
+## Schema integration at 38e2a73
+
+The ordinary merge applied only the schema plan and two policy test files. All
+nine lifecycle paths initially matched the first parent byte for byte. Both
+parent recovery references were bundled and verified. Git merge-tree predicted
+tree `2121050c9db0cf681c480cd714ef7bcd555eb662`. The staged tree matched it
+before and after the eight sequential Make gates. This receipt subsequently
+changes only the lifecycle plan.
+
+The test run passed 278 cases with two workers and private memory-backed test
+inputs. Both Pylint passes scored 10.00. Staged CodeScene was clear. The
+separate SlipCover 1.1.0 run passed all 278 cases, measuring 1,840 of 1,906
+lines (96.54 percent) across 21 measured files. Only the virtual environment
+was excluded with `--omit '.venv/*'`. Branch instrumentation remains
+unverified. The leased evidence directory `lifecycle-receipts/merge-ab5ce93`
+retains the bundle, tree prediction, index entries, logs, XML and checksum
+manifest. Accounting remains 468 code lines, zero configuration lines and 22
+guide lines.
+
+## Verification of the preceding integration
+
+Independent review of `38e2a73e657c58722290e5ffa23d7c22bec9adde` returned a
+conditional pass pending clarification of G1 and the distinction between the
+predicted and committed trees. The review covered tree
+`a0ff9bb9dc0b8d90db10ac29e8709cbccefb97bd` and plan blob
+`8e55ecc292755f4d4c716bb121a0d23840333b7d`. Replaying the merge of its two
+parents reproduced the predicted tree `2121050c`. Only the plan changed between
+that prediction and the committed tree. The prediction therefore identifies the
+tested implementation before the receipt update.
+
+All 20 entries in the original checksum manifest and the recovery bundle
+verified. Both test logs record 278 passing cases. SlipCover measured 1,840 of
+1,906 lines. Branch coverage remains unverified. The
+[hosted run](https://github.com/leynos/jobsworth/actions/runs/52663112528) and
+the
+[assessment](https://github.com/leynos/jobsworth/pull/65#issuecomment-8207525878)
+cover that earlier head. Historical receipts remain unchanged.
+
+## Schema integration on 409123a
+
+The ordinary merge reproduced the predicted tree
+`237a9e41ea36f8e958aa0d6f0ad0f746bcefccdb`. Clarifying G1 and recording the
+previous review changed only this plan. The eight sequential Make gates passed
+on the resulting implementation. Formatting the plan produced tree
+`31518eb69846dac345243ce26aa0b28eaddfb015`. The current receipt again changes
+only this plan. All five lifecycle source and test paths still match 38e2a73
+byte for byte.
+
+One worker with private memory-backed test inputs passed 278 cases. A separate
+SlipCover run passed the same 278 tests and measured 1,843 of 1,909 lines
+(96.54 percent). Branch coverage remains unverified. The staged CodeScene check
+was clear. The leased evidence directory `lifecycle-receipts/refresh-38e`
+records the recovery bundle, predicted and qualified trees, gate logs and
+coverage XML. Record the independent verdict against the exact final tree and
+plan blob there before publication. This avoids changing the plan after review.

@@ -191,9 +191,11 @@ source-pointer rendering live in `jobsworth.policy_diagnostics`. Domain
 `PolicyViolationError` errors contain logical field coordinates. The adapter
 maps them to schema-owned pointers without adding document locations to models.
 These operations perform no filesystem, scanner, Git or clock operations. The
-CLI reads files and serializes diagnostic records. Static codes and
-schema-owned locations exclude arbitrary keys and parser excerpts. Authority
-adapters retain the snapshot commit alongside the decoded ledger.
+CLI reads files and serializes diagnostic records. Its private
+`_read_documents` helper preserves argument positions for unreadable files.
+Only the CLI uses placeholders to align read errors with decoder output. Static
+codes and schema-owned locations exclude arbitrary keys and parser excerpts.
+Authority adapters retain the snapshot commit alongside the decoded ledger.
 
 `make build-release` uses the development-only `build` frontend to produce
 source and wheel distributions. Install the locked development group first. The
@@ -276,6 +278,13 @@ Limits are 1 MiB per object, 8 MiB per snapshot and 128 referenced ledgers.
 Callers may lower the aggregate byte limit. Git replacement objects, lazy
 fetching, system/global configuration and hooks are disabled. Each plumbing
 command has a 15-second deadline. Git failures expose stable diagnostics.
+
+The local authority binds one `GitRunner` per object store. The Cuprum
+implementation uses immutable `GitSettings` supplied by trusted application
+wiring. Neither settings nor invocation callbacks come from policy. Reference
+qualification and regular tree entry parsing are pure. The runner captures
+object bytes in private temporary storage outside the checkout and rejects a
+size mismatch before returning any bytes.
 
 A snapshot contains the commit, original document paths, bytes, digests and
 normalized group membership. The caller must bind the authority identity and

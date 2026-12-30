@@ -18,7 +18,15 @@ if typ.TYPE_CHECKING:
 
 @dc.dataclass(frozen=True, slots=True)
 class CargoGraph:
-    """Selected roots and complete outgoing edges, including empty leaves."""
+    """Selected roots and complete outgoing edges, including empty leaves.
+
+    Attributes
+    ----------
+    roots : frozenset[str]
+        Selected workspace package IDs from the trusted request.
+    edges : Mapping[str, frozenset[str]]
+        Read-only outgoing package IDs for every node, including leaves.
+    """
 
     roots: frozenset[str]
     edges: cabc.Mapping[str, frozenset[str]]
@@ -26,7 +34,23 @@ class CargoGraph:
 
 @dc.dataclass(frozen=True, slots=True)
 class CargoPackage:
-    """An expected resolution identity with its activated node features."""
+    """An expected resolution identity with its activated node features.
+
+    Attributes
+    ----------
+    identifier : str
+        Opaque package ID local to this resolution.
+    name : str
+        Exact package name.
+    version : str
+        Resolved version.
+    source : str or None
+        Resolved Cargo source, or None for a local package.
+    manifest_path : str
+        Absolute POSIX manifest path identifying the package location.
+    features : frozenset[str]
+        Activated features on this node, including transitive activation.
+    """
 
     identifier: str
     name: str
@@ -38,7 +62,29 @@ class CargoPackage:
 
 @dc.dataclass(frozen=True, slots=True)
 class CargoSelection:
-    """Caller-attested context including exact invocation feature flags."""
+    """Caller-attested context including exact invocation feature flags.
+
+    Attributes
+    ----------
+    workspace_root : str
+        Absolute POSIX root of the audited workspace.
+    roots : frozenset[str]
+        Requested workspace package IDs.
+    platform : str
+        Target platform used for resolution.
+    features : frozenset[str]
+        Requested feature flags, distinct from each node's activated set.
+    lock_digest : str
+        Trusted digest of the selected lockfile bytes.
+    packages : frozenset[CargoPackage]
+        Independently expected identities and activated features.
+    kinds : str
+        Dependency kinds included in the resolution.
+    no_default_features : bool
+        Whether the invocation disabled default features.
+    all_features : bool
+        Whether the invocation requested every feature.
+    """
 
     workspace_root: str
     roots: frozenset[str]
@@ -53,7 +99,15 @@ class CargoSelection:
 
 @dc.dataclass(frozen=True, slots=True)
 class Capture:
-    """A trusted receipt binding an invocation to its raw metadata digest."""
+    """A trusted receipt binding an invocation to its raw metadata digest.
+
+    Attributes
+    ----------
+    selection : CargoSelection
+        Independently attested invocation settings and resolved packages.
+    digest : str
+        Lower-case hexadecimal SHA-256 of the original metadata bytes.
+    """
 
     selection: CargoSelection
     digest: str
@@ -295,8 +349,18 @@ def bind_metadata(
     """Return unknown for missing, incompatible or malformed evidence.
 
     For example, `bind_metadata(b"{}", expected, None)` returns `None`.
-    The caller must bound the bytes and supply a trusted receipt independently
-    of the document. An explicit empty feature set is a valid selection.
+    An explicit empty feature set is a valid selection.
+
+    Parameters
+    ----------
+    raw : bytes
+        Untrusted format 1 metadata. The caller must enforce a byte limit
+        before passing the complete document to this function.
+    expected : CargoSelection
+        Independently trusted request and expected package inventory.
+    capture : Capture or None
+        Trusted invocation receipt obtained independently of the document.
+        Missing evidence yields an unknown result.
 
     Returns
     -------

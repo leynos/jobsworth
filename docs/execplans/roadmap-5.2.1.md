@@ -273,3 +273,42 @@ pass without changing dependencies. The wheel SHA-256 was
 installed modules in a fresh CPython 3.14.7 environment matched the archive and
 source bytes. Only this plan changes after qualification. Hosted checks and
 review remain separate.
+
+## Formal review of 56be865
+
+Review 5094743846 requests the trust and size contracts on each public record
+and the binding function. Preserve the adapter signatures. For 5094743854 move
+the shared workspace into test fixtures and inject the immutable bytes through
+pytest. Separate ordinary binding helpers from the behaviour steps. For
+5094743863 use PurePosixPath for generated paths and keep the parent segment in
+the rejection witness. CodeGraph found the two other collected test modules
+importing the step module. Reuse the existing workspace and receipt instead of
+duplicating builders. The three Cargo modules passed 115 cases before editing.
+Repeat those checks, verify the downstream merge trees and run the full gates.
+Recover from 56be865.
+
+The immutable module-scoped fixture now supplies the original document. The
+first edit shadowed the receipt builder with a local variable. Renaming that
+variable restored all 115 focused cases. Vulture then identified an unused step
+function. Registering it explicitly with pytest-bdd retained the fixture and
+restored the gate without a suppression. The staged diff against 560fa553 uses
+1,150 code and feature lines and 48 guide lines.
+
+Tree `2caa7ac822463197a6af8635f4bc98e83ecca64d` passed staged CodeScene and all
+nine Make gates with 146 tests. Wheel SHA-256
+`0e8e1662ba12f6d2bcb2c45161d086bf94fa6da8d424bcf5202d708f2b8fd3e3` matched all
+three installed modules on fresh CPython 3.14.7. Enumerating evaluated
+annotations hit the existing type-only Mapping import. Checking the dataclass
+fields instead verified the structured attribute documentation and the binder's
+parameters.
+
+The downstream graph alias and appended ancestry case need manual integration
+in #68. Disposable overlays kept the alias, adopted the fixture and imported
+the public source identity. The focused Cargo and ancestry suites passed 123
+cases on d195988 and 213 on cd87a6a. Neither downstream branch changed.
+
+Earlier instrumentation attempts used incorrect options or the wrong
+interpreter. The corrected CPython 3.14.7 serial run passed 146 tests.
+SlipCover 1.1.0 recorded 993 of 1,028 lines in 13 tracked files including
+tests. The pytest branch hook warning leaves branch coverage unverified. Only
+this receipt changes after the tested tree.

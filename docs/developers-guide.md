@@ -347,8 +347,9 @@ Git stderr in both modes.
 
 Use `tests.guide_examples.example` to load a marked example by identifier in
 integration tests and behavioural steps. The development dependency
-`markdown-it-py` locates fences. Use matching opening and closing delimiters.
-Keep the marker immediately above the opening fence. Exercise commands with
-controlled arguments and disposable inputs. The workflow example checks Make
-argument propagation without launching a workflow. The refresh test supplies
-the published preview option to the real CLI with an offline archive.
+`markdown-it-py` locates fences. Close with the same character at least as many
+times as it opens. Keep the marker immediately above the opening fence.
+Exercise commands with controlled arguments and disposable inputs. The workflow
+example checks Make argument propagation without launching a workflow. The
+refresh test supplies the published preview option to the real CLI with an
+offline archive.

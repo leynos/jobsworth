@@ -64,7 +64,9 @@ def _checked_identifier(lines: list[str], start: int, end: int, markup: str) -> 
     if not marker:
         msg = f"Missing example identifier at line {start + 1}"
         raise ValueError(msg)
-    if end <= start + 1 or lines[end - 1].strip() != markup:
+    # MarkdownIt also emits a fence token when the document ends inside it.
+    closing = rf" {{0,3}}{re.escape(markup)}{re.escape(markup[0])}*[ \t]*"
+    if end <= start + 1 or not re.fullmatch(closing, lines[end - 1]):
         msg = f"Missing matching closing fence: {marker[1]}"
         raise ValueError(msg)
     return marker[1]

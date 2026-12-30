@@ -1464,3 +1464,19 @@ CodeScene and 539 tests twice. SlipCover recorded 3,337 of 3,463 tracked lines
 with the existing rewrite warning and missing vendored gate. Against 1cf17324
 the totals are 2,977 code and fixture lines, six configuration lines and 156
 guide and design lines. Hosted qualification and renewed review remain open.
+
+## Closing fence correction
+
+Review 5097062354 identified valid longer closers rejected by exact equality.
+The red run also exposed a false close on an indented code line. Retain the
+parser's token boundaries. Check the last line for up to three leading spaces,
+the complete opening delimiter, optional repetitions of its character and
+optional horizontal whitespace. Two longer examples and the indented
+counterexample failed before this change. Preserve rejection of mismatched
+characters, short closers and missing terminators.
+
+All eleven focused loader cases passed. Tree a698f621 passed the sequential
+Make gates including release build, staged CodeScene and 544 tests twice.
+SlipCover measured 3,345 of 3,471 tracked lines with the existing rewrite
+warning and unmeasured vendored gate. Against 1cf17324 the totals are 2,989
+code and fixture lines, six configuration lines and 157 documentation lines.

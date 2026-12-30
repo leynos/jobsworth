@@ -20,7 +20,7 @@ Report failed checks, unresolved conflicts and unknowns.
 ## Progress
 
 - [x] Pin PR 65 at 64d0d8b, #85 at ea7599c and #82 at 5348f3b.
-- [ ] Qualify the combined wheel and measure process costs.
+- [x] Qualify the combined wheel and measure process costs.
 - [ ] Record evidence, check links and publish the reviewed note.
 
 ## Verification and proof sketch
@@ -56,7 +56,7 @@ in the disposable tree only. No supported release is inferred.
 
 ## Outcomes and retrospective
 
-Pending replay.
+Local replay complete.
 
 ## Expert challenge and revision
 
@@ -75,3 +75,11 @@ stream and status assertions before measuring. Check every sample. Use one
 warmup, compare python -I -c pass and time process launch through exit
 including output capture. Report CPU, load and filesystem warming limits. Audit
 absence fails release readiness.
+
+## Local receipt
+
+The [preview](../wheel-preview.md) records both clean replay and installed
+results. All 148 targeted tests passed. Four installed command paths and help
+produced stable results. Three injected private exception types returned
+sanitized categories. Audit remained absent. The preview is unpublished and the
+roadmap remains open.

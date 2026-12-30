@@ -4,6 +4,8 @@ The js_npm and js_pnpm adapters share ownership, range and name checks
 so a lock format cannot change the meaning of a workspace declaration.
 """
 
+from pathlib import PurePosixPath
+
 import semantic_version
 
 from jobsworth import js_wire
@@ -118,7 +120,9 @@ def reconcile(
         raise InventoryError("ownership")
     children: dict[str, set[str]] = {}
     for owner in owners:
-        children.setdefault(owner.rpartition("/")[0], set()).add(owner)
+        parent = PurePosixPath(owner).parent
+        if parent.parts:
+            children.setdefault(parent.as_posix(), set()).add(owner)
     expected = {"."}
     for pattern in patterns:
         matches = _members(js_wire.text(pattern), children)

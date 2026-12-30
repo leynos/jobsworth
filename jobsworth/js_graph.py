@@ -110,7 +110,7 @@ class Graph:
     gaps : set[str]
         Evidence gaps recorded during traversal.
     count : int
-        Attempted edges, including unresolved references.
+        Accepted edges, including unresolved references.
     """
 
     packages: dict[str, Package] = dataclasses.field(default_factory=dict)
@@ -128,9 +128,15 @@ class Graph:
             Installed slot or workspace and category pair.
         slot : str | None
             Resolved target or None for a missing edge.
+
+        Raises
+        ------
+        InventoryError
+            With code `limit` before an edge would exceed the graph budget.
         """
+        if self.count >= MAX_EDGES:
+            raise InventoryError("limit")
         self.count += 1
-        require(self.count <= MAX_EDGES, "limit")
         if slot is None:
             self.gaps.add("missing-edge")
         elif isinstance(parent, str):
@@ -138,18 +144,19 @@ class Graph:
         else:
             self.seeds.setdefault(parent, set()).add(slot)
 
-    def _walk(self, seeds: set[str], remaining: int) -> set[str]:
+    def _walk(self, seeds: set[str], remaining: int) -> set[str] | None:
         """Compute reachable slots, for example a self-loop adds one slot.
 
         Returns
         -------
-        set[str]
-            The reachable slot identifiers.
+        set[str] | None
+            Reachable slots or None when the traversal exceeds its budget.
         """
         seen = seeds.copy()
         pending = list(seeds)
         while pending:
-            require(len(seen) <= remaining, "limit")
+            if len(seen) > remaining:
+                return None
             unseen = self.edges.get(pending.pop(), set()) - seen
             seen.update(unseen)
             pending.extend(unseen)
@@ -162,20 +169,28 @@ class Graph:
         -------
         Inventory
             Sorted occurrences and all evidence gaps.
+
+        Raises
+        ------
+        InventoryError
+            With code `limit` if reachable states exceed the query budget.
         """
+        gaps = self.gaps.copy()
         rows: list[Occurrence] = []
         used: set[str] = set()
         for (owner, category), seeds in sorted(self.seeds.items()):
             slots = self._walk(seeds, MAX_STATES - len(rows))
+            if slots is None:
+                raise InventoryError("limit")
             used.update(slots)
             rows.extend(
                 Occurrence(owner, category, self.packages[key]) for key in sorted(slots)
             )
         if self.packages.keys() - used:
-            self.gaps.add("orphan-slot")
+            gaps.add("orphan-slot")
         if not rows:
-            self.gaps.add("empty")
-        return Inventory(tuple(rows), tuple(sorted(self.gaps)))
+            gaps.add("empty")
+        return Inventory(tuple(rows), tuple(sorted(gaps)))
 
     def register(self, item: Package) -> None:
         """Retain known identities even when a registry URL is missing.

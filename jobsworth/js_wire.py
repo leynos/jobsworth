@@ -8,6 +8,7 @@ individual strings before the adapters build their package graphs.
 import json
 import re
 import typing as typ
+from pathlib import PurePosixPath
 
 import yaml
 
@@ -205,7 +206,7 @@ def directory(path: str) -> str:
         ),
         "ownership",
     )
-    require("node_modules" not in path.split("/"), "ownership")
+    require("node_modules" not in PurePosixPath(path).parts, "ownership")
     return path
 
 

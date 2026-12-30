@@ -289,6 +289,11 @@ def test_pnpm_generation(version: str) -> None:
     "slot",
     [
         "/node_modules/app",
+        "./node_modules/app",
+        "node_modules/./app",
+        "node_modules/../app",
+        "node_modules/app/.",
+        "node_modules/app/..",
         "apps//node_modules/app",
         "node_modules//app",
         "node_modules/app/",
@@ -300,3 +305,11 @@ def test_noncanonical_slot(slot: str) -> None:
     """Raw segments must not collapse into an admitted installation."""
     result = admit_npm({".": b"{}"}, _npm({"": {}, slot: {"version": "1.0.0"}}))
     assert result == Inventory(errors=("ownership",)), "noncanonical slot admitted"
+
+
+def test_top_level_owner() -> None:
+    """A literal top-level owner must not be its own wildcard child."""
+    members: dict[str, dict[str, object]] = {"app": {"name": "app"}}
+    _assert_ownership(members, ["app"], Inventory(errors=("empty",)))
+    _assert_ownership(members, ["app/*"], Inventory(errors=("ownership",)))
+    _assert_ownership(members, ["./*"], Inventory(errors=("ownership",)))

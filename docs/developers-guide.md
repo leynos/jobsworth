@@ -429,6 +429,12 @@ exactly once. The npm adapter partitions the raw lock keys before binding
 slots. Preserve empty path components until validation so repeated separators
 cannot silently change the installation path.
 
+The npm adapter checks the raw slot spelling before using `PurePosixPath`. Only
+named parents contribute wildcard buckets. Treat `Graph.inventory()` as a
+query. It derives empty and orphan diagnostics without modifying the evidence
+gaps retained by the builder. Both edge insertion and inventory projection raise
+`InventoryError` with code `limit` on budget exhaustion.
+
 Registry syntax and integrity declarations belong to the wire adapter. The
 graph receives opaque identifiers and supplies the rejection contract without
 importing the decoders. In pnpm documents, reject peer-qualified snapshot keys

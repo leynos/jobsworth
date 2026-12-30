@@ -472,3 +472,42 @@ unverified. The CPython 3.14.7 wheel from 0c35891 matched all 32 modules. Its
 SHA-256 was `d5a033bcd4a536cf48a369acca68407835e6ab664dbe1c76f9ab593e4a25bbac`.
 All 93 archived JavaScript tests passed. A separate integrated preview with the
 Bun branch passed 199 cases and one snapshot.
+
+## Revision note 8
+
+On 89f0ef2, four malformed slot cases returned the wrong rejection, querying
+the graph polluted its gap set and an over-budget edge incremented the count.
+Record those six failures before changing the implementation.
+
+Check the raw lock spelling for empty, current and parent components before
+using `PurePosixPath` for component identity, basename and ancestor traversal.
+The npm root retains its empty key. A top-level directory has no named parent,
+so only a literal selector may match it. Both adapters exercise that boundary.
+Iterate ancestors lazily to avoid constructing unused parents.
+
+Copy the evidence gaps when projecting an inventory. Derive empty and orphan
+gaps locally so an initial query cannot poison later results. Keep the existing
+traversal and budgets. Check edge capacity before incrementing and raise the
+documented limit error at the public query boundary if a walk exhausts the
+state budget. Repeated queries preserve both rows and evidence.
+
+The five existing JavaScript test modules passed all 101 cases. Focused Ruff
+and ty checks passed. The private routine summaries remain one line with the
+additional return sections required by Ruff as recorded in revision 7.
+
+Ten additional cases exercise package names, rejected workspace directories and
+a missing pnpm importer target. Isolated removal of either syntax check, the
+reserved directory component check or target membership failed a witness. The
+target mutation raised a key error instead of returning a missing edge. The
+combined change uses 2,448 net non-documentation lines and 18 non-plan files.
+The new test module uses the existing admission API and fixtures.
+
+Use the two expected development names to construct the ordered projection
+independently. This resolves the large inline assertion lint without dropping
+owner, category or slot checks. All nine Make gates and staged CodeScene
+passed. Both runs passed 634 tests. SlipCover measured 6,243 of 6,496 tracked
+lines including tests, excluding the unmeasured vendored script. Branch
+coverage remains unverified. All 32 installed modules matched the CPython
+3.14.7 wheel from 634ccb7. SHA-256 was
+`6409493fb5536a3cdf6c863c79b10eae649f3bb948ca1ec991e80c434c3fb923`. All 111
+installed JavaScript cases passed with compatible dependencies.

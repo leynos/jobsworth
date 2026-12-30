@@ -288,3 +288,32 @@ def test_nearest_ancestor(installed: list[bool]) -> None:
     assert slots == [expected], (
         "nearest ancestor was skipped or fallback crossed a sibling"
     )
+
+
+def test_inventory_does_not_change_graph_gaps() -> None:
+    """An earlier query must not poison the result after adding a root."""
+    graph = Graph()
+    graph.register(Package("slot", "app", "1.0.0", None, None))
+    gaps = graph.gaps.copy()
+    initial = graph.inventory()
+    assert initial.errors == (
+        "empty",
+        "missing-integrity",
+        "missing-source",
+        "orphan-slot",
+    ), "missing evidence or reachability gap lost"
+    assert graph.gaps == gaps, "query wrote derived gaps to the graph"
+    graph.add((".", "runtime"), "slot")
+    populated = graph.inventory()
+    assert populated.rows, "registered slot not reached"
+    assert set(populated.errors) == gaps, "stale gaps retained"
+    assert graph.inventory() == populated, "repeated query changed the result"
+    assert graph.gaps == gaps, "populated query changed source evidence"
+
+
+def test_rejected_edge_preserves_count() -> None:
+    """An over-budget attempt must not alter the accepted edge count."""
+    graph = Graph(count=MAX_EDGES)
+    with pytest.raises(InventoryError, match=r"^limit$"):
+        graph.add("parent", "child")
+    assert graph == Graph(count=MAX_EDGES), "rejected edge changed graph state"

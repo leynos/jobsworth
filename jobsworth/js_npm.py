@@ -6,6 +6,8 @@ js_wire and js_workspace before passing edges to js_graph.
 """
 
 import dataclasses
+import itertools
+from pathlib import PurePosixPath
 
 from jobsworth.js_graph import Graph, Inventory, Package, require
 from jobsworth.js_wire import (
@@ -37,6 +39,22 @@ class _Installed(Graph):
     links: set[str] = dataclasses.field(default_factory=set)
 
 
+def _installed_path(path: str) -> bool:
+    """Distinguish installation markers from workspace name suffixes.
+
+    Returns
+    -------
+    bool
+        Whether a complete component marks an installed slot.
+    """
+    if not path:
+        return False
+    # Reject aliases before pathlib can discard empty or current segments.
+    bounded = f"/{path}/"
+    require(all(token not in bounded for token in ("//", "/./", "/../")), "ownership")
+    return "node_modules" in PurePosixPath(path).parts
+
+
 def _slot(path: str, owners: set[str]) -> str:
     """Check all ancestors of a nested installed path and return its name.
 
@@ -45,9 +63,7 @@ def _slot(path: str, owners: set[str]) -> str:
     str
         The canonical leaf package name.
     """
-    # Raw components preserve empty segments that path normalization would hide.
-    components = path.split("/")
-    require(all(components), "ownership")
+    components = PurePosixPath(path).parts
     first = components.index("node_modules")
     if first:
         require(directory("/".join(components[:first])) in owners, "ownership")
@@ -67,17 +83,15 @@ def _find(parent: str, name: str, graph: _Installed) -> str | None:
     str | None
         The nearest installed slot or None.
     """
-    current = parent
-    while True:
-        key = f"{current}/node_modules/{name}" if current else f"node_modules/{name}"
+    location = PurePosixPath(parent)
+    for current in itertools.chain((location,), location.parents):
+        if current.name == "node_modules":
+            continue
+        key = (current / "node_modules" / name).as_posix()
         require(key not in graph.links, "unsupported-feature")
         if key in graph.packages:
             return key
-        if not current:
-            return None
-        current = current.rpartition("/")[0]
-        if current.endswith("/node_modules"):
-            current = current.rpartition("/")[0]
+    return None
 
 
 def _edges(graph: _Installed, parent: str, row: Document, field: str) -> None:
@@ -96,7 +110,7 @@ def _edges(graph: _Installed, parent: str, row: Document, field: str) -> None:
 def _owner(path: str, manifest: Document, row: Document) -> None:
     """Reject stale ownership and missing or extra direct declarations."""
     supported(row)
-    fallback = path.rpartition("/")[2] if path else None
+    fallback = PurePosixPath(path).name if path else None
     require(manifest.get("name") == row.get("name", fallback), "ownership")
     require(manifest.get("version") == row.get("version"), "ownership")
     if path:
@@ -168,9 +182,7 @@ def npm_inventory(manifests: dict[str, Document], lock: Document) -> Inventory:
         The inventory for this npm workspace.
     """
     records = _packages(lock)
-    installed = {
-        key: value for key, value in records.items() if "node_modules" in key.split("/")
-    }
+    installed = {key: value for key, value in records.items() if _installed_path(key)}
     owners = {key or "." for key in records if key not in installed}
     _check_members(manifests, records, owners)
     graph = _Installed()

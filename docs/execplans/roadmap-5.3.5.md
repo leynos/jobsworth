@@ -141,3 +141,11 @@ snapshots. Adding the #102 selection changes and the #70 and #83 outcome tests
 passed 693 cases and one snapshot each from source and an installed wheel. The
 check compares all installed Python modules against the staged archive. There
 is no claim of discovery coverage in this third wheel.
+
+The third preview failed full command qualification because installed help
+lacked audit and discovery. Check the wheel member hashes, the installed module
+hashes either side of a monitored test replay and the semantics of the
+automatic merge independently. The first statement comparison retained two
+obsolete imports. Accounting for deletions as well as additions produced an
+exact match. The evidence note records the selection and observed process
+launches. This wheel predates the subsequent portability repair on #85.

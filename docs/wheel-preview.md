@@ -331,3 +331,37 @@ Python with the archived tests, 693 cases and one snapshot passed in each run.
 Selection included the selected policy, package, report, retained record,
 outcome, explanation and policy interaction suites. These are targeted tests.
 No hosted matrix, release or scanner result follows from this preview.
+
+### Independent checks of the third preview
+
+The installed help listed only explain and policy. Missing audit and discovery
+mean this preview fails complete command qualification. The policy selection
+tests and the publication tests do not establish publication directly from a
+selected decision.
+
+For the exact selection, run the following in Bash from the archive and from
+the isolated test directory with the corresponding Python interpreter. In the
+installed run use isolated mode, import jobsworth before adding the test
+directory to sys.path, and call pytest.main with these same arguments.
+
+```bash
+python -m pytest -q tests/test_{selected,package,policy_explain}*.py \
+  tests/test_policy_{projection,file_boundary}.py tests/test_{report,retained,outcome}*.py \
+  tests/test_{record_publication,explain,explanation_boundaries,policy_documents}.py \
+  tests/test_policy_{interactions,interaction_behaviour,evidence_failures,probe_mutations}.py
+```
+
+All 49 Python member hashes inside the retained wheel matched the source
+archive. Repeating the 693 installed cases with a Python audit hook for process
+launch recorded 1,182 Git invocations and no other launches. Installed module
+hashes matched before and after the replay. The recorded events cover Python
+subprocess, spawn, exec and system calls in the test interpreter.
+
+The automatic merge relocated definitions in package_evaluation.py. Direct
+patch hashes therefore differ. Compare parsed top-level statements by name,
+using the syntax tree itself as the key for unnamed statements. Reject
+duplicate keys. From 7224d5b apply both sets of additions, changes and
+deletions from c4fe996 and 650f6fa, rejecting incompatible changes. All 27
+resulting statements matched the preview syntax trees without location
+attributes. This check is insensitive to ordering. Import and behavioural
+checks cover the resulting order separately.

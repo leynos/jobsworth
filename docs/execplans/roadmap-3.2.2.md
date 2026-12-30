@@ -425,3 +425,24 @@ cannot establish branch coverage. Logs use /tmp/j72r2-*.out. An isolated
 overlay of the repaired modules on the merged scopes and cache trees passed 85
 cache and mode tests at downstream 3d0b1b7. This checks compatibility without
 modifying the downstream branch. Hosted results remain separate.
+
+## PR 72 assessment 8208929812
+
+The independent oracle now checks exact reasons for three central grants and
+six local grants across two local namespaces. Reverse ledger, grant and
+withdrawal ordering while varying permission. A separate witness changes only a
+withdrawal namespace and retains an unrelated local package. Interchange six
+and eight day caps around the same seven day grants. These limits are synthetic
+and establish no production policy.
+
+The two composition test modules passed 50 tests before and 52 after.
+Coverage.py 7.18.1 in an isolated uv environment with branch measurement
+enabled recorded 39 of 42 branches and 107 of 110 statements across
+policy_composition, policy_authority and composition_admission. All three
+misses are imports under TYPE_CHECKING. No exclusions or dependencies were
+added. The updated task uses 1038 net code lines in eight files.
+
+Integrate the scope test update b80156ee by verified ordinary merge. CodeScene
+measured complexity ten in the first oracle. Enumerate the six local identities
+independently with dict.fromkeys to remove two loops and avoid sharing the
+fixture generation algorithm.

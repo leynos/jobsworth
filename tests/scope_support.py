@@ -1,4 +1,8 @@
-"""Build immutable scope inputs from admitted predecessor ledger bytes."""
+"""Supply admitted scopes for unit and behavioural tests.
+
+The admitted_scope helper decodes validated TOML through jobsworth.toml_adapter
+and extracts immutable selectors from a jobsworth.policy.Ledger.
+"""
 
 import json
 import typing as typ

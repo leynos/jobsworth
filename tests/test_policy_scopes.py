@@ -12,6 +12,7 @@ import pytest
 from hypothesis import strategies as st
 
 from jobsworth.policy_scopes import ScopeContext, combine_statuses, match_scope
+from tests import test_authority, test_authority_properties
 from tests.scope_support import admitted_scope
 
 
@@ -209,3 +210,30 @@ def test_referenced_membership_product(names: tuple[str, ...]) -> None:
         assert result.status == expected, "unreferenced or undefined group mishandled"
         reasons = () if expected == "matched" else ("repository:" + expected,)
         assert result.reasons == reasons, "incorrect repository diagnostic"
+
+
+@pytest.mark.parametrize("targets", list(itertools.permutations((".", "crate"))))
+@pytest.mark.parametrize("profiles", list(itertools.permutations(("cargo", "uv"))))
+@pytest.mark.parametrize("members", list(itertools.permutations((_REPOSITORY, _OTHER))))
+def test_acquired_scope_order(
+    targets: tuple[str, ...], profiles: tuple[str, ...], members: tuple[str, ...]
+) -> None:
+    """Compare every ordering with a fixed set of eligible identity triples."""
+    literal = ", ".join(f'"{member}"' for member in members).encode()
+    snapshot = test_authority_properties.snapshot_for_index(
+        test_authority.INDEX.replace(b'"github.com/example/product"', literal)
+    )
+    scope = admitted_scope(
+        "group", groups=("products",), target_paths=targets, profiles=profiles
+    )
+    eligible = set(
+        itertools.product((_REPOSITORY, _OTHER), (".", "crate"), ("cargo", "uv"))
+    )
+    for facts in itertools.product(
+        (*members, "github.com/example/outside"),
+        (*targets, "elsewhere"),
+        (*profiles, "bun"),
+    ):
+        result = match_scope(scope, ScopeContext(*facts), snapshot.groups)
+        expected = "matched" if facts in eligible else "unmatched"
+        assert result.status == expected, "ordering changed exact scope membership"

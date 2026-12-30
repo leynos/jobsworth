@@ -356,3 +356,35 @@ def test_withdrawal_failure_is_domain_only(name: str) -> None:
     ledger = dataclasses.replace(fixtures.LOCAL_LEDGER, withdrawals=(name,))
     with pytest.raises(CompositionError, match="invalid qualified withdrawal"):
         compose_policy((), (ledger,), fixtures.composition_context())
+
+
+def test_namespace_change_only_withdraws_exact_grant() -> None:
+    """An unrelated local subject survives both reference spellings."""
+    central = fixtures.make_ledger((fixtures.GRANT,))
+    unrelated = dataclasses.replace(
+        fixtures.LOCAL_LEDGER.grants[0],
+        match=dataclasses.replace(fixtures.GRANT.match, name="unrelated"),
+    )
+    for name, reasons in (("centrals:FIX", ()), ("central:FIX", ("withdrawn",))):
+        local = dataclasses.replace(
+            fixtures.LOCAL_LEDGER, grants=(unrelated,), withdrawals=(name,)
+        )
+        result = compose_policy((central,), (local,), fixtures.composition_context())
+        assert tuple(entry.reasons for entry in result.entries) == (reasons, ()), (
+            "Only the exact central namespace can withdraw the central grant"
+        )
+        assert result.entries[1].grant == unrelated, "Local subject remains intact"
+
+
+def test_distinct_caps_follow_each_origin() -> None:
+    """Seven days falls strictly between both synthetic limits."""
+    exceeded = ("lifetime_exceeded",)
+    central = fixtures.make_ledger((fixtures.GRANT,))
+    for shared, local, expected in ((6, 8, (exceeded, ())), (8, 6, ((), exceeded))):
+        context = fixtures.composition_context(
+            max_exception_days=shared, max_local_exception_days=local
+        )
+        result = compose_policy((central,), (fixtures.LOCAL_LEDGER,), context)
+        assert tuple(entry.reasons for entry in result.entries) == expected, (
+            "Each origin uses only its own configured limit"
+        )

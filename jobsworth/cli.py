@@ -30,6 +30,27 @@ def check(*files: str) -> None:
     For example, ``jobsworth policy check jobsworth.toml`` returns zero for
     structurally valid policy and three for invalid or unreadable documents.
     """
+    documents, errors = _read_documents(files)
+    unreadable = {error.document for error in errors}
+    errors.extend(
+        error
+        for error in check_documents(documents)
+        if error.document not in unreadable
+    )
+    errors.sort()
+    _report_policy(errors, sort_keys=True)
+    if errors:
+        sys.exit(3)
+
+
+def _read_documents(files: tuple[str, ...]) -> tuple[list[str], list[Diagnostic]]:
+    """Read policy inputs in positional order.
+
+    Returns
+    -------
+    tuple[list[str], list[Diagnostic]]
+        Documents and read failures. An unreadable path keeps its index.
+    """
     documents = []
     errors = []
     for index, path in enumerate(files):
@@ -40,13 +61,11 @@ def check(*files: str) -> None:
             errors.append(Diagnostic(index, "/", "unreadable_document"))
     if not files:
         errors.append(Diagnostic(0, "/", "missing_document"))
-    unreadable = {error.document for error in errors}
-    errors.extend(
-        error
-        for error in check_documents(documents)
-        if error.document not in unreadable
-    )
-    errors.sort()
+    return documents, errors
+
+
+def _report_policy(errors: list[Diagnostic], *, sort_keys: bool) -> None:
+    """Emit the existing policy envelope, preserving each caller's key order."""
     print(
         json.dumps(
             {
@@ -54,11 +73,9 @@ def check(*files: str) -> None:
                 "valid": not errors,
                 "diagnostics": [dataclasses.asdict(error) for error in errors],
             },
-            sort_keys=True,
+            sort_keys=sort_keys,
         )
     )
-    if errors:
-        sys.exit(3)
 
 
 _PRIVATE_COMMANDS = (app.command(explain),)
@@ -69,13 +86,7 @@ def _internal_error(*, private: bool) -> None:
     if private:
         print("internal_error", file=sys.stderr)
         return
-    print(
-        json.dumps({
-            "schema_version": 1,
-            "valid": False,
-            "diagnostics": [dataclasses.asdict(Diagnostic(0, "/", "internal_error"))],
-        })
-    )
+    _report_policy([Diagnostic(0, "/", "internal_error")], sort_keys=False)
 
 
 def _usage_error(error: cyclopts.CycloptsError, *, private: bool) -> None:
@@ -94,6 +105,25 @@ def _usage_error(error: cyclopts.CycloptsError, *, private: bool) -> None:
     raise SystemExit(1) from error
 
 
+def _private_prefix(argv: list[str]) -> bool:
+    """Identify a registered private command before the parser can fail.
+
+    Returns
+    -------
+    bool
+        True for a private command followed by any arguments. Stop at
+        the first unregistered token so file names cannot select privacy.
+    """
+    node = app
+    for token in argv:
+        if token not in node:
+            break
+        node = node[token]
+        if node.default_command is not None:
+            return node.default_command in _PRIVATE_COMMANDS
+    return False
+
+
 def _dispatch(argv: list[str]) -> None:
     """Apply the diagnostic policy of the command selected by Cyclopts.
 
@@ -104,6 +134,7 @@ def _dispatch(argv: list[str]) -> None:
     """
     private = False
     try:
+        private = _private_prefix(argv)
         command, bound, _ = app.parse_args(argv, print_error=False, exit_on_error=False)
         private = command in _PRIVATE_COMMANDS
         command(*bound.args, **bound.kwargs)

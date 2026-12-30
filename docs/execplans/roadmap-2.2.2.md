@@ -492,3 +492,44 @@ recorded decision, rejected the Python-only reader option with exit 3 and
 rejected a nonzero offset with exit 2. Against 99d17e6 the change uses 1,530
 net code lines including the feature and snapshot and 20 non-plan files. Only
 this plan changed after qualification. Hosted checks remain outstanding.
+
+## Revision 20. Preserve privacy if parsing fails
+
+Merge evaluator parent a0dcb6f without changing its test file. The previous
+Testing claim concerned missing scope diagnostics and padded selectors. The
+parent carries both tests. Revision 19 records the failure of every affected
+case when the corresponding diagnostics were removed, including the three
+replay checks. Exercise unexpected pre-selection failures before editing the
+dispatcher. Keep a single Cyclopts parse and preserve the public policy
+envelope. Strengthen blank-list, array resolution and read-only replay controls.
+
+Two new tests reproduced policy JSON on stdout for unexpected parser errors and
+string exits. The dispatcher now looks up only the registered prefix before
+parsing once. Both controls passed in a focused run of 260 cases. A public
+policy filename can still be `explain`. Removing blank rejection from the
+scalar check failed all eight new list cases. The replay witness compares
+canonical output bytes and verifies an existing file's contents and
+modification time. The array property compares the resolved child at every
+generated valid index.
+
+CodeScene flagged CLI complexity and lint identified repeated stream checks.
+Extract policy document loading and share one policy envelope renderer while
+preserving both existing key orders. Share the private error assertion. An
+overlay of 0966f05 with the new dispatcher preserved both private parser
+failure streams and the public policy envelope in three single-parse probes.
+
+The gate specialist ran all nine Make gates in revision 18 order on tree
+`ff58d449c1f30d9796101e4e9daecda2da5f3790`. All passed, including 629 tests and
+one snapshot on six workers in 9.18 seconds. The nine verified logs have leased
+manifest `78-r20b/gates.sha256` with SHA-256
+`95d88a6348228f36a13cd678a24a035991d317c4ef722680f919dfc4aa639b42`. Both staged
+CodeScene checks passed. Separate SlipCover replay passed in 15.41 seconds with
+5,682 of 5,889 lines (96.48%). The pytest branch hook warning persists and
+branch coverage remains unverified.
+
+An offline CPython 3.14.7 installation of wheel SHA-256
+`9743f33f9d25b2c86d5fd8d07e7363735621db862e1504dddefa766f1c850047` verified the
+recorded decision, rejected the Python-only reader option with exit 3 and
+rejected a nonzero offset with exit 2. Against a0dcb6f the change uses 1,628
+net code lines including the feature and snapshot and 20 non-plan files. Only
+this plan changed after qualification. Hosted checks remain outstanding.

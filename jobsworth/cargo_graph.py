@@ -47,6 +47,8 @@ class CargoSelection:
     lock_digest: str
     packages: frozenset[CargoPackage]
     kinds: str = "all"
+    no_default_features: bool = False
+    all_features: bool = False
 
 
 @dc.dataclass(frozen=True, slots=True)
@@ -279,6 +281,8 @@ def _validate_context(selection: CargoSelection) -> None:
     """Admit only explicit all-kind selections, for example a workspace build."""
     _require(condition=bool(selection.roots))
     _require(condition=selection.kinds == "all")
+    _require(condition=isinstance(selection.no_default_features, bool))
+    _require(condition=isinstance(selection.all_features, bool))
     _text(selection.platform)
     _require(condition=re.fullmatch(r"[0-9a-f]{64}", selection.lock_digest) is not None)
     for feature in selection.features:
@@ -304,7 +308,9 @@ def bind_metadata(
     if hashlib.sha256(raw).hexdigest() != capture.digest:
         return None
     try:
+        # Equality alone admits integer flags because 0 == False and 1 == True.
         _validate_context(expected)
+        _validate_context(capture.selection)
         document = json.loads(
             raw.decode("utf-8"),
             object_pairs_hook=_record,

@@ -187,13 +187,22 @@ invocation context. Construct the expected `CargoSelection` from trusted target
 and inventory evidence. Copying these facts out of the same unchecked document
 defeats the comparison.
 
-Supply the workspace path, selected member IDs, platform, feature flags
-(including default-feature choices), lockfile digest and complete package
-inventory. Each package includes its opaque Cargo ID, name, version, source,
-absolute manifest path and activated features. A null source requires an
-independently matched local manifest path. Use only a complete resolution
-filtered to the requested platform with all dependency kinds. Runtime-only
-graphs are unsupported. Paths currently require absolute POSIX spelling.
+Supply the workspace path, selected member IDs, platform, feature flags,
+lockfile digest and complete package inventory. In `CargoSelection`, put only
+explicitly requested feature names in `features`. An empty set gives no
+explicit names. Record `--no-default-features` and `--all-features`
+independently as `no_default_features` and `all_features`. Each boolean
+defaults to false when its switch was absent. Preserve both when both were
+supplied. A literal feature named `all-features` never sets a switch. A
+producer that cannot establish the switches must provide no capture. Package
+features describe the observed resolution, independently of these invocation
+facts.
+
+Each package includes its opaque Cargo ID, name, version, source, absolute
+manifest path and activated features. A null source requires an independently
+matched local manifest path. Use only a complete resolution filtered to the
+requested platform with all dependency kinds. Runtime-only graphs are
+unsupported. Paths currently require absolute POSIX spelling.
 
 The adapter checks the graph projection of format 1. Each expanded edge needs a
 nonblank name and destination ID and at least one dependency kind. Cargo

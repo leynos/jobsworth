@@ -110,3 +110,39 @@ def test_alias_and_multiple_kinds() -> None:
     assert graph.edges[_ROOT] == _LEAVES, "Alias changed adjacency"
     del kinds[1]["target"]
     assert selected_graph(json.dumps(doc).encode()) is None, "Later kind unchecked"
+
+
+_MODES = [(False, False), (False, True), (True, False), (True, True)]
+
+
+@pytest.mark.parametrize("requested", _MODES)
+@pytest.mark.parametrize("recorded", _MODES)
+def test_feature_receipts(
+    requested: tuple[bool, bool], recorded: tuple[bool, bool]
+) -> None:
+    """Identical bytes and literal feature names cannot erase invocation flags."""
+    raw = workspace_bytes()
+    literal = dc.replace(
+        _SELECTION,
+        features=frozenset({"default", "all-features", "no-default-features"}),
+    )
+    expected = dc.replace(
+        literal, no_default_features=requested[0], all_features=requested[1]
+    )
+    captured = dc.replace(
+        literal, no_default_features=recorded[0], all_features=recorded[1]
+    )
+    result = bind_metadata(raw, expected, _receipt(raw, captured))
+    assert (result is not None) == (requested == recorded), "Feature mode conflated"
+
+
+@pytest.mark.parametrize("field", ["no_default_features", "all_features"])
+def test_integer_flags(field: str) -> None:
+    """Python compares zero equal to False, but neither side may coerce it."""
+    raw = workspace_bytes()
+    malformed = dc.replace(_SELECTION)
+    object.__setattr__(malformed, field, 0)
+    assert bind_metadata(raw, malformed, _receipt(raw)) is None, "Bad request accepted"
+    assert bind_metadata(raw, _SELECTION, _receipt(raw, malformed)) is None, (
+        "Bad receipt accepted"
+    )

@@ -114,14 +114,25 @@ def test_unbound_row(facts: PackageOccurrence) -> None:
 
 
 @pytest.mark.parametrize("has_row", [False, True])
-@pytest.mark.parametrize("capabilities", [(), ("workflow-configuration",)])
+@pytest.mark.parametrize(
+    ("profile", "capabilities"),
+    [
+        (_TARGET.profile, ()),
+        (_TARGET.profile, ("workflow-configuration",)),
+        ("yarn-locked-v1", (_CAP,)),
+    ],
+)
 def test_unsupported_capability(
-    capabilities: tuple[str, ...], *, has_row: bool
+    profile: str, capabilities: tuple[str, ...], *, has_row: bool
 ) -> None:
     """Isolate capability gaps on empty reports and withhold unrelated rows."""
-    target = dc.replace(_TARGET, required_capabilities=capabilities)
+    target = dc.replace(_TARGET, profile=profile, required_capabilities=capabilities)
     config = dc.replace(_CONFIG, targets=(target,))
-    key = coverage_key(cases.REPOSITORY, target, "workflow-configuration")
+    key = coverage_key(
+        cases.REPOSITORY,
+        target,
+        capabilities[0] if capabilities else "workflow-configuration",
+    )
     observations = (
         (Observation(key, Coverage.COMPLETE),) if capabilities or has_row else ()
     )

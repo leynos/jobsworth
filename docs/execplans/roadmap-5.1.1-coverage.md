@@ -262,3 +262,22 @@ installation matched all 56 module digests, passed 726 selected tests and one
 snapshot, and imported inventory binding without the explanation codec. The
 wheel SHA-256 was
 `02e37811ff2e791fbc84f0cfe76f5c84b1c234c71bea746e66e4c9e23758d1ef`.
+
+## Unknown profile control on 30 December 2026
+
+The refreshed testing check on `a45944c` distinguished a missing profile
+mapping from an unsupported capability. Extend the existing matrix with
+`yarn-locked-v1` and the supported package capability. Generate the observation
+key for that exact pair. With and without a row, require the keyed
+`unsupported_capability` diagnostic, incomplete status and no decisions.
+
+All six cases passed. In an isolated archive removing the profile guard raised
+a key error in both new cases. A second mutation used an empty ecosystem
+fallback to avoid that error. Both cases still failed on the missing
+diagnostic. The other four cases passed in both experiments.
+
+Tree `74f98d674394774d0080e6bb417dd1cd0e57798e` passed the local gates, release
+build and staged CodeScene. Both runs passed 1,281 tests and two snapshots.
+SlipCover measured 12,005 of 12,442 tracked lines with the existing rewrite
+warning. All 56 module digests still match the prior wheel. Its installation
+passed all 40 current inventory outcome and key cases.

@@ -446,3 +446,53 @@ Integrate the scope test update b80156ee by verified ordinary merge. CodeScene
 measured complexity ten in the first oracle. Enumerate the six local identities
 independently with dict.fromkeys to remove two loops and avoid sharing the
 fixture generation algorithm.
+
+## PR 72 assessment 8209495475
+
+Extend the namespace witness in place to cover two central grants with
+identical subjects and distinct IDs alongside a local grant for an unrelated
+package. Vary only the withdrawal namespace. Compare the full ordered triples
+of qualified ID, original grant and reasons. Both survivors must retain their
+subjects and have empty reasons in both runs. Preserve the existing related
+local and duplicate withdrawal controls. Prove the witness fails without the
+second central grant before completing the fixture.
+
+The original two modules passed 52 tests. With the original single central
+grant, the new assertion failed at the missing second central entry. Adding the
+overlapping grant restored all 52 tests. Reusing the existing fixture and
+namespace loop added four net lines. This task uses 1,042 net code lines in
+eight files against `b80156ee`.
+
+Tree `3ce3b06a72d0bf4a057b9ce70422693ed31567fe` passed staged CodeScene, all
+nine Make gates and 482 tests. SlipCover replayed 482 tests and measured 3,668
+of 3,808 lines (96.32%) including tests. It reported no branch data. The
+separate focused Coverage.py run measured 107 of 110 statements and 39 of 42
+branches across the same three composition modules. This receipt changes only
+the plan. Hosted checks remain separate.
+
+## Integrate scope parent 0c886c1
+
+Preserve `986524a6cf31e93dbe517c4dcb5779512b3fc5b9` in a verified recovery
+bundle and merge `0c886c17c84d23989049b0c970b971b5691de3c2` without rewriting
+history. The staged merge matched trial
+`ac569832569660e1a370c003a2de631230fcad6e`. Replaying the composition patch from
+`b80156ee` with one line of context in an independent Git index produced the
+identical tree.
+
+The automatic merge in `policy_values.py` retained the parent's identifier
+validation notes and the composition branch's shared `IDENTIFIER_PATTERN`. All
+three composition modules, the support module, both test modules and the
+feature retained their exact bytes. Only this plan changes after qualification.
+
+Formatting, lint, type checking, audit, Markdown, Mermaid, staged CodeScene and
+release build passed. All 495 tests passed, including 52 composition tests.
+Local SlipCover replay passed 495 tests and measured 3,720 of 3,861 project
+lines across `jobsworth`, `tests` and `scripts`. The unfiltered XML also
+included 464 virtual environment files. A pytest branch hook warning prevents a
+branch coverage claim for this replay.
+
+The candidate wheel SHA-256 was
+`2bfe70f5024bab871072d7edaf92d32b10249afcc750f3d133d9056070a611ef`. A fresh
+CPython 3.14.7 installation with locked runtime dependencies passed dependency
+checks and CLI help. All 19 installed modules matched the archive and source
+bytes. Hosted checks on the merge and review remain separate.

@@ -11,7 +11,12 @@ import hypothesis
 import pytest
 from hypothesis import strategies as st
 
-from jobsworth.policy_scopes import ScopeContext, combine_statuses, match_scope
+from jobsworth.policy_scopes import (
+    ScopeContext,
+    ScopeResult,
+    combine_statuses,
+    match_scope,
+)
 from tests import test_authority, test_authority_properties
 from tests.scope_support import admitted_scope
 
@@ -234,6 +239,19 @@ def test_acquired_scope_order(
         (*targets, "elsewhere"),
         (*profiles, "bun"),
     ):
-        result = match_scope(scope, ScopeContext(*facts), snapshot.groups)
-        expected = "matched" if facts in eligible else "unmatched"
-        assert result.status == expected, "ordering changed exact scope membership"
+        context = ScopeContext(*facts)
+        reasons = tuple(
+            reason
+            for excluded, reason in (
+                (facts[0] == "github.com/example/outside", "repository:unmatched"),
+                (facts[1] == "elsewhere", "target:unmatched"),
+                (facts[2] == "bun", "profile:unmatched"),
+            )
+            if excluded
+        )
+        expected = ScopeResult("matched" if facts in eligible else "unmatched", reasons)
+        # Acquisition sorts members. Also pass each permutation unchanged.
+        direct = match_scope(scope, context, (("products", members),))
+        acquired = match_scope(scope, context, snapshot.groups)
+        assert direct == expected, "member order changed the matcher result"
+        assert acquired == expected, "index order changed the acquired result"

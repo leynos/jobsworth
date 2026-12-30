@@ -359,8 +359,9 @@ def test_withdrawal_failure_is_domain_only(name: str) -> None:
 
 
 def test_namespace_change_only_withdraws_exact_grant() -> None:
-    """An unrelated local subject survives both reference spellings."""
-    central = fixtures.make_ledger((fixtures.GRANT,))
+    """Keep the other central grant and an unrelated local grant available."""
+    other = dataclasses.replace(fixtures.GRANT, identifier="OTHER")
+    central = fixtures.make_ledger((fixtures.GRANT, other))
     unrelated = dataclasses.replace(
         fixtures.LOCAL_LEDGER.grants[0],
         match=dataclasses.replace(fixtures.GRANT.match, name="unrelated"),
@@ -370,10 +371,13 @@ def test_namespace_change_only_withdraws_exact_grant() -> None:
             fixtures.LOCAL_LEDGER, grants=(unrelated,), withdrawals=(name,)
         )
         result = compose_policy((central,), (local,), fixtures.composition_context())
-        assert tuple(entry.reasons for entry in result.entries) == (reasons, ()), (
-            "Only the exact central namespace can withdraw the central grant"
-        )
-        assert result.entries[1].grant == unrelated, "Local subject remains intact"
+        assert tuple(
+            (entry.qualified_id, entry.grant, entry.reasons) for entry in result.entries
+        ) == (
+            ("central:FIX", fixtures.GRANT, reasons),
+            ("central:OTHER", other, ()),
+            ("local:FIX", unrelated, ()),
+        ), "Only the named grant may be withdrawn"
 
 
 def test_distinct_caps_follow_each_origin() -> None:

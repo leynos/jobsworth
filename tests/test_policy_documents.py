@@ -299,7 +299,8 @@ def test_largest_offset_hours_are_admitted() -> None:
 
 
 @pytest.mark.parametrize(
-    ("failure", "status"), [(ValueError, 4), (KeyboardInterrupt, 130)]
+    ("failure", "status"),
+    [(ValueError, 4), (LookupError, 4), (OSError, 4), (KeyboardInterrupt, 130)],
 )
 def test_internal_failure_is_sanitized(
     monkeypatch: pytest.MonkeyPatch,
@@ -312,7 +313,9 @@ def test_internal_failure_is_sanitized(
     with pytest.raises(SystemExit) as error:
         cli.main()
     assert error.value.code == status, "Failures must preserve exit priority"
-    output = capsys.readouterr().out
+    output, diagnostic = capsys.readouterr()
+    category = "Exception" if failure is LookupError else failure.__name__
+    assert diagnostic == ("" if status == 130 else f"{category}\n"), "Unsafe category"
     if status == 130:
         assert not output, "Unexpected interruption output"
     else:

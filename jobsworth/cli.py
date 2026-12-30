@@ -82,7 +82,9 @@ def main() -> None:
     """Run the installed command with a sanitized final error boundary.
 
     For example, an unexpected runtime failure returns status four without
-    publishing an exception value. Interruption returns status 130.
+    publishing an exception value. Standard value and I/O errors emit
+    ValueError and OSError respectively on stderr. Other failures emit
+    Exception. Interruption returns status 130 without a category.
 
     Raises
     ------
@@ -103,4 +105,9 @@ def main() -> None:
                 ],
             })
         )
+        # Exception subclasses may carry private data even in their names.
+        category = next(
+            kind for kind in (ValueError, OSError, Exception) if isinstance(error, kind)
+        )
+        print(category.__qualname__, file=sys.stderr)
         raise SystemExit(4) from error

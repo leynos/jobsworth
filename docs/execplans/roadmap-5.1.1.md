@@ -38,6 +38,8 @@ paths only and never include file contents or exception values.
 - [x] 2026-12-29. Challenge and publish the checkpoint.
 - [x] 2026-12-29. Implement and qualify the inventory.
 - [x] 2026-12-30. Verify hosted qualification of `3fdc93e` on `f5ddcf2`.
+- [x] 2026-12-30. Verify hosted qualification of `c08ef45` on `90bb34d` and
+  reconcile the CLI design with the installed command help.
 
 ## Surprises & discoveries
 
@@ -471,3 +473,37 @@ Installed wheel
 returned 2 with exactly the Cargo pair and uv.lock observed, an unexpected
 lock, an unreadable child and an unsafe FIFO. Coverage remained unverified.
 Leased logs are under `inputs511/review-8210559286`.
+
+## Revision note 14
+
+At `c08ef45`, lint and test run 52685610962, workflow validation 52685610498
+and CodeScene delta 9118197 passed. The installed wheel from revision 13 lists
+discovery and policy checking. The design now links to the local inventory
+milestone and keeps the remaining commands proposed. The roadmap status for
+3.1.1 came from predecessor `863699d`. This clarification leaves the roadmap
+and runtime unchanged.
+
+## Revision note 15
+
+Merge the integrated Bun parent c896f69 from pull request 77 into e5a9449. The
+merged tree 6925d54 preserves the discovery changes and adds the upstream
+Python, npm and pnpm readers. Keep their admission rules separate from file
+enumeration. The offline CPython 3.14.7 installation used a hash-locked export
+and wheel `e97dc8c05b37ce36c6864765713b0a0f08d2a7a2881065875fe0a0aa38695360`.
+All 39 modules matched. The installed discovery, Python, Bun and JavaScript
+modules imported together. Inventory replay retained the missing Cargo lock,
+unexpected Bun lock and invalid request diagnostics. Repeated matching
+inventories produced identical bytes and still reported unverified coverage.
+
+Project the downstream workflow from pull request 86 at 6ceef64 over this tree.
+All 81 discovery cases passed on the initial 60424cb tree and again on 314685a,
+projected from the formatted candidate using the actual common ancestor
+c08ef45. Only the inherited documents differed. This preview leaves the
+workflow pin and consumer checks untouched. The saved documentation check on
+e5a9449 still flags three unchanged modules. Reassess that check against the
+new head before merging.
+
+At formatted tree `e3afdd0bbdd32a9260557c3492e2480cf5551b88`, all nine Make
+gates passed. Both ordinary and instrumented runs passed 776 tests. SlipCover
+recorded 7,850 of 8,167 measured lines including tests. Branch coverage remains
+unverified. Only this receipt changed after qualification.

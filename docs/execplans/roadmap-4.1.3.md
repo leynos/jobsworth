@@ -1,6 +1,7 @@
 # Admit a bounded Bun text inventory (4.1.3)
 
-Status: Independent inventory qualified locally. Integration pending.
+Status: Integrated with the JavaScript profiles. Integrated baseline qualified
+locally.
 
 ## Purpose / big picture
 
@@ -10,10 +11,11 @@ versions and source evidence. Report unknown evidence separately.
 
 ## Constraints
 
-Follow ADR 0001, design sections 2 to 4, and G4 to G6. Base cb6e745 (#74). Task
-4.1.2 and scanner comparison remain outstanding. No scanner, CLI, installation,
-remote expansion, consumer edits, ignore translation or grants. No runtime
-dependency changes. Do not mark the roadmap complete.
+Follow ADR 0001, design sections 2 to 4, and G4 to G6. Base d1cc2b0
+([task 4.1.2](https://github.com/leynos/jobsworth/pull/80)). Scanner
+comparison remains outstanding. No scanner, CLI, installation, remote
+expansion, consumer edits, ignore translation or grants. No runtime dependency
+changes. Do not mark the roadmap complete.
 
 ## Tolerances (exception triggers)
 
@@ -414,3 +416,47 @@ still execute and assert the printed diagnostics. All six cases passed under
 the same coverage command with one automatic worker. No instrumentation,
 discovery or coverage exclusion changed. SlipCover warns that the pytest branch
 hook cannot be activated. Branch coverage remains unverified.
+
+## Revision note 17
+
+On 30 December 2026 merge the task 4.1.2 parent into 90bb34d. Keep each adapter
+and its own guide sections. The shared package now includes Python, npm, pnpm
+and Bun. Reuse the locked dependencies from the parent. Bun still requires a
+single root and retains its own optional peer diagnostics.
+
+Verify all three archived Simulacat Core input digests before replay. Compare
+sorted JSON serializations of both complete inventory records against 90bb34d.
+All 676 slots matched with and without the supplied patch. The SHA-256 digests
+began with 89556e170b0a and a0e29643b58c respectively. Only the missing patch
+diagnostic changed between the cases. Root name, uncertain peer and registry
+gaps remain. No consumer code ran and no exception changed.
+
+The first integrated lint run detected duplicate key handling in the two
+JavaScript decoders. Promote the existing pair hook in js_wire and translate
+its error to the Bun diagnostic. This removes the second implementation without
+a suppression or a new dependency. Retain the distinct byte limits, trailing
+comma rules and graph semantics.
+
+## Revision note 18
+
+The integrated tree at 47000ca, unchanged by the CI trigger 08262fa, passed
+formatting, format checks, lint, type checking, tests, audit, spelling,
+Markdown lint and Nixie. CodeScene found no issues. Both the standard and
+SlipCover runs passed 685 cases. SlipCover reported 7,012 of 7,292 lines
+including tests. Branch coverage remains unverified.
+
+Preserve the six nested duplicate cases and six distinct key controls in
+`tests/test_js_document_keys.py`. One matrix supplies the same dependency map
+to the three public readers, changing only the second key and version. Both
+equal and conflicting versions must reject a repeated name. Distinct names must
+retain both values. All twelve focused cases passed. The earlier gate counts
+describe the integrated baseline before these new tests.
+
+Removing only the pair count check in an isolated archive failed all six
+repeated key cases and passed all six distinct key controls. Restoring the
+shared reader passed all twelve cases.
+
+With the permanent matrix, all nine Make gates passed. The ordinary and
+instrumented runs each passed 697 tests. SlipCover 1.1.0 recorded 7,038 of
+7,321 lines including tests. Branch coverage remains unverified. The change
+uses 1,732 net code and feature lines and 14 non-plan files against d1cc2b0.

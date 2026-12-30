@@ -1,8 +1,8 @@
 # Exercise protected-base discovery in a reusable shadow (5.1.2)
 
 The branch is `roadmap-5.1.2`, integrating #82 at
-`c08ef455ee411c155886698800537391de76e869`. The shadow tool stays pinned to
-`6228836bdb7365fa7b7ca4e7abbebd02107cb35d`.
+`0dbada0579db7d93951f0e09958d343c37d5b904`. The shadow tool is pinned to
+`0dbada0579db7d93951f0e09958d343c37d5b904`.
 
 ## Purpose / big picture
 
@@ -288,3 +288,40 @@ Only this receipt changed after qualification of
 `4f2a3db3ce4553d021cced86123a046094dc756a` and
 `678a0fd3c005a602c580023f4f0f7cb60d9aad54`. The workflow and test delta is 298
 lines. Leased evidence is under `ci512/merge-c08ef45`.
+
+## Revision 6. Pin the verified traversal repair
+
+The GitHub repository was public and the API returned the exact full commit at
+the head of #82. Its two hosted validation jobs and CodeScene check passed.
+Before changing the shadow, archive 6228836 and 0dbada0 separately, check each
+lock offline and run the exact frozen installation with uv 0.13.2 and CPython
+3.14.7. Both installations passed package consistency checks. All 29 and 39
+installed modules respectively matched the archive and Git blobs. Both manifest
+pairs matched. The new parent moves PyYAML 6.0.3 from the development group
+into the runtime. No dependency is added by the shadow.
+
+The literal checking step passed the base and head precedence controls, missing
+and linked authority documents, malformed configuration and the proposed
+configuration substitution control. Each installed revision passed eight
+generated examples. Both returned 2 with empty streams on a denied directory, a
+FIFO, the expected Cargo pair and an unclaimed uv.lock. Direct private replay
+on 6228836 omitted all observations. The replacement retained all three
+readable files, reported the denied directory, unsafe FIFO and unexpected lock,
+and still reported unverified coverage.
+
+The checkout contract failed with only the expected revision changed and passed
+after updating the workflow. Only the tool commit changed in the workflow.
+Permissions, actions, event, checking commands, required gates and callers
+remain unchanged. The leased receipts are in `ci512/pin-0dbada0`. No hosted
+caller or consumer adoption is established.
+
+Qualification tree `250a67a34b2728fa37dcbd152ca8a980d6770262` passed all nine
+Make gates and staged CodeScene. Standalone ShellCheck 0.10.0 checked both
+literal Bash steps separately with no findings. The ordinary and SlipCover runs
+each passed 783 tests. The dedicated coverage interpreter was absent. The
+locked uv invocation measured 7,991 of 8,310 lines in 87 tracked files. The
+pytest hook warning leaves branch coverage unverified. Only this receipt
+follows qualification. The runtime tree is
+`b9e0a175a825ad4dae490aa54b36129793d4ecad`, the tests tree is
+`96b50294ea3037b8e2d4d885348415de5bcd50ff` and the workflow blob is
+`baeef7c366645cac6f03ad539f4fe71d47c72d8d`.

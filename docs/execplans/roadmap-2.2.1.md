@@ -1,0 +1,236 @@
+# Admit a selected Python lock inventory (2.2.1)
+
+Status: Inventory implementation locally qualified. Integration pending.
+
+## Purpose / big picture
+
+A caller supplying a Python manifest, lock, explicit environment and selected
+groups needs the exact packages reachable under that selection. Distinguish an
+excluded development dependency from missing source evidence. A failed
+admission must never become a valid empty inventory.
+
+## Constraints and traceability
+
+Follow roadmap task 2.2.1 to deliver G4 and G5 of the terms of reference. Apply
+sections 2–4 of the design and ADR 0001. Build on #74 at `cb6e745`. Task 2.1.3
+remains open. Deliver the independent inventory only and leave 2.2.1 unchecked
+pending integration. Do not execute consumer code, fetch dependencies, resolve
+live inputs, run scanners or change policy. Use Python 3.14 and existing
+packaging. No runtime dependency changes.
+
+## Tolerances (exception triggers)
+
+Allow 1,900 net code lines including tests, 16 files excluding this plan, and
+200 guide lines. Escalate a new dependency, incompatible design change, or
+projected overrun before implementation of that change.
+
+## Risks
+
+Implicit host markers, duplicate names, local paths and partial selection can
+all create false certainty. Fail closed on unsupported input. Treat raw bytes
+as untrusted and return bounded diagnostic codes without raw source values.
+
+## Progress
+
+- [x] 2026-12-29. Reconcile design, dependencies and Ghillie input shapes.
+- [x] Review and publish this checkpoint.
+- [x] Implement and qualify admission, traversal and failure controls.
+- [x] Replay Ghillie and record local evidence.
+- [ ] Qualify hosted checks and integration.
+
+## Surprises & discoveries
+
+Ghillie at `c5ef8f02139440b57bda5f9dcd87271016dcc667` has 58 lock records
+including the editable root, 55 registry records and two Git records. Its dev
+group selects an extra on py-pglite. Merely enumerating package records would
+include edges whose markers are false.
+
+## Decision log
+
+Support a single root, uv format 1 revision 5, exact registry or pinned HTTPS
+Git identity and explicit marker values. Reject unsupported workspace shapes,
+multiple candidates for one canonical name, unbound local dependencies and
+unknown groups. Separate decoding supplied bytes from pure graph selection.
+Record input digests independently of group selection. Do not claim wheel
+availability or lock regeneration equivalence.
+
+## Outcomes & retrospective
+
+Ghillie replay and 61 focused cases passed. See the final receipts below.
+
+## Context and orientation
+
+The package has structural exception validation but no uv inventory reader. Add
+focused Python profile modules under jobsworth and tests under tests. Keep
+package records separate from grants. The caller supplies both byte strings,
+never paths. Read the user and developer guides before updating them.
+
+## Plan of work
+
+First add red tests for the public entry point and explicit failure outcomes.
+Decode bounded TOML and validate the root and group declarations against the
+locked direct requirements. Use packaging for names, versions, requirements and
+markers. Select runtime and requested groups independently, carrying group
+provenance and extra activation through the closure. Sort output
+deterministically. Add property tests, behaviour scenarios and negative
+controls. Document the admitted subset and retained limitations.
+
+Require a complete explicit PEP 508 environment and compatible manifest and
+lock Python constraints. Require matching root name and version, group and
+marker partitions, extras, direct version bounds and unique candidates. Bind
+Git URLs and immutable revisions from both inputs. Reject empty runtime or
+requested group closures. Retain all group memberships and distinguish direct
+from transitive and extra activation. Verify representative direct and
+transitive packages independently on Ghillie.
+
+Cap each input at 8 MiB, decoded nesting at 32 levels, package count at 4096
+and total edges at 16384. Require exact HTTPS Git host, path and full commit.
+Exercise Linux and Windows marker differences, propagated extras and runtime
+and dev identities. Report unsupported and excluded records, and challenge
+reachability with generated graphs of up to six vertices.
+
+## Proof sketch
+
+Assume a validated finite index and complete marker environment. Each queued
+state identifies a reachable package, selected group and optional extra. Seed
+only the root's applicable direct edges. Each expansion follows exactly the
+active edges of a reachable state. Induction on path length proves
+completeness, and induction on expansion proves soundness. A visited set bounds
+expansion by distinct states, including cycles. Reject missing targets before
+publishing. Compare generated small closures with an independent fixed-point
+oracle. Change individual marker, group, version, revision, source, ambiguity
+and extra facts to test sensitivity.
+
+## Milestones and plateaus
+
+Publish this plan as a checkpoint. Publish one implementation milestone after
+the full local gates and pilot replay. The lead maintains the draft stack.
+
+## Concrete steps
+
+From the roadmap-2.2.1 worktree run focused pytest selections before and after
+implementation. Run make fmt, make check-fmt, make lint, make typecheck, make
+test PYTEST_XDIST_WORKERS=6, make audit, make markdownlint and make nixie
+sequentially with logs. Inspect DF12, CodeScene and line coverage. Use private
+memory-backed test data only. Compare the pinned Ghillie pyproject.toml and
+uv.lock under runtime and dev selections at Python 3.14 on Linux. Record
+hashes, counts, Git identities and limitations.
+
+## Validation and acceptance
+
+Require non-empty runtime selection, extra activation, group exclusion,
+platform variation, cycles and precise failures. Invalid data yields no partial
+inventory. Replay identical inputs twice. Independent checks must verify source
+and selected membership, beyond comparing counts.
+
+## Idempotence and recovery
+
+All selection is in memory. Repeat from immutable input bytes. Revert the
+feature commit to recover the prior public surface. Preserve failed receipts in
+leased scratch and leave consumer files untouched.
+
+## Artefacts and notes
+
+Keep raw pilot inputs in leased cache pilot-inputs-5037 only. Store sanitized
+receipts in leased evidence marathon-5037.
+
+## Interfaces and dependencies
+
+Expose an immutable selection and an admission result from the Python profile.
+The TOML adapter consumes bytes. Pure selection performs no I/O.
+
+## Revision note
+
+Revision 2 incorporates binding and bounds review and records the independent
+inventory boundary and early Ghillie probe.
+
+## Real input witness
+
+Ghillie commit `c5ef8f02139440b57bda5f9dcd87271016dcc667` supplied the
+following exact SHA-256 digests.
+
+- pyproject.toml
+  `03e0326b30b6fd2be0a01cf4724ab8554eda0cb2de742a94dbfeac1360e16467`
+- uv.lock
+  `c3cfc465d903f7b59053ccaedf31267dbe088c0ba613be5cd2dee291330aec46`
+
+Run admit_python twice per selection with CPython 3.14.0 on x86_64. Set
+platform release and version to 1. Linux uses posix and linux. Windows uses nt
+and win32. Compare each package against the locked name, version and source.
+Independently seed each root edge set and add transitive names until stable,
+including greenlet on both platforms and the two Windows-only dependencies only
+on Windows. The dev extra asyncpg also has a direct dev edge. Synthetic tests
+separately require a unique extra dependency.
+
+| Target  | Groups          | Selected | Excluded |
+| ------- | --------------- | -------: | -------: |
+| Linux   | Runtime         | 26       | 31       |
+| Linux   | Runtime and dev | 55       | 2        |
+| Windows | Runtime         | 27       | 30       |
+| Windows | Runtime and dev | 57       | 0        |
+
+All four inventories agreed on direct and transitive memberships with zero
+unsupported records. The editable root is outside these totals. Runtime Git
+identity femtologging used `691a73962df8f99308a82348d99c4f707c245e63`.
+Development Git identity hecate used
+`46f8c8798e7a80a3a1ab5a13c2a000a4423ffc12`. Changing one manifest Git revision,
+lock fragment agreement, generation, registry to local path or direct version
+constraint each yielded the expected error and no packages. Leased evidence
+contains uv-pilot.py and uv-controls.py. These checks cover inventory only. No
+package was installed from either input.
+
+## Local qualification
+
+Revision 3, 2026-12-29. The entry point initially failed to import. Focused
+controls then exposed a missing extra marker context on ordinary dependencies
+and a malformed registry host. Both regressions now pass. The complete
+candidate passed make fmt, check-fmt, lint, typecheck, test, audit,
+markdownlint and nixie. Staged CodeScene delta is clear. Two workers with
+private memory-backed test data passed 510 tests after earlier inherited
+Hypothesis deadline failures on shared resources. No deadline changed.
+SlipCover 1.1.0 reported 96.23 percent line coverage. Its pytest hook warning
+leaves branch instrumentation unverified. Local actionlint omits ShellCheck
+integration. Hosted checks remain pending.
+
+The implementation adds 1,089 code and feature lines and 52 guide lines across
+nine non-plan files. No runtime dependency changed. Qualification logs have
+prefix /tmp/uv221-fifth-. The scanner and audit prerequisites remain
+outstanding. A selected package alone cannot determine a grant.
+
+## Revision 4. Review corrections
+
+Review 8202675101 identified two gaps. Compare every static direct requirement
+against editable-root metadata, including bounds even when the chosen version
+satisfies both sets. Reject missing, duplicate and unsupported metadata.
+Require Git metadata to match the exact pinned URL without subdirectories.
+Charge work for every attempted edge and activated extra before expanding it,
+including repeated, ignored and cyclic edges. Reject the entire inventory on
+exhaustion. Exercise the exact boundary and a fan-out graph.
+
+The excluded-record counts are pilot comparison evidence. The inventory API
+returns only selected records. A failed admission publishes none, so callers
+cannot confuse a rejected input with an excluded dependency. Retain the pinned
+pilot and all existing controls, then repeat full qualification.
+
+## Revision 5. Review qualification
+
+Red controls reproduced a stale jointly satisfiable bound, Git subdirectory
+metadata and excessive repeated work. The corrected profile passes 74 focused
+cases. The fan-out test spends 256 root units and traverses 255 ordinary edges
+in each of 256 contexts. This admits exactly 65,536 units and rejects 256
+outgoing edges with no partial result. Every reachable state requires at least
+one charged unit, so this also bounds the visited set.
+
+Replay of both original Ghillie inputs preserved all four inventories. Relaxing
+aiosqlite from 0.22.1 to 0.22.0 or packaging from 25.0 to 24.0 while retaining
+the original lock failed with `metadata_bounds`, including when dev was
+unselected. The other five pilot mutations still fail as expected. A Git
+subdirectory in manifest, lock source or root metadata fails closed. No new
+input generation was admitted.
+
+The full candidate passed 523 tests on two workers and repeated all 523 under
+SlipCover. Line coverage is 5,122 of 5,324 (96.21 percent). Branch coverage
+remains unverified due to the hook warning. Staged CodeScene delta is clear.
+The revised branch has 1,253 code and feature lines and 63 guide lines across
+nine non-plan files. Logs use /tmp/uv221-review- and leased evidence
+uv221-review.

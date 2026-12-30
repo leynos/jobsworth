@@ -5,6 +5,7 @@ workflow. Process tests use the installed CLI and no network or credentials.
 """
 
 import os
+import shlex
 import sys
 import tempfile
 import typing as typ
@@ -122,7 +123,8 @@ def _workspace(tmp_path: Path) -> Path:
     for filename in ("Cargo.toml", "Cargo.lock"):
         (proposed / filename).touch()
     decoy = proposed / "jobsworth"
-    decoy.write_text("#!/bin/sh\ntouch ../executed\nexit 99\n", encoding="utf-8")
+    marker = shlex.quote(str(tmp_path / "executed"))
+    decoy.write_text(f"#!/bin/sh\ntouch {marker}\nexit 99\n", encoding="utf-8")
     decoy.chmod(0o700)
     tool = tmp_path / "tool/.venv"
     tool.parent.mkdir()
@@ -213,3 +215,20 @@ def test_authority_precedence(
         )
         (root / "base" / invalid).write_bytes(b"\x00" + suffix)
         assert _status(root) == 3, "Malformed base TOML must take precedence"
+
+
+def test_masked_proposed_execution(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The marker must catch execution even if a shell discards its status."""
+    root = tmp_path / "caller's workspace"
+    root.mkdir()
+    _workspace(root)
+    assert _status(root) == 0, "The original workflow must pass"
+    definition = _definition()
+    step = definition["jobs"]["inventory"]["steps"][-1]
+    step["run"] = "proposed/jobsworth --version || true\n" + step["run"]
+    monkeypatch.setattr(sys.modules[__name__], "_definition", lambda: definition)
+    with pytest.raises(AssertionError, match="The proposed executable must never run"):
+        _status(root)
+    assert (root / "executed").is_file(), "Missing independent execution marker"

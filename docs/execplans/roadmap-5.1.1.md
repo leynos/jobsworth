@@ -420,3 +420,54 @@ wheel `dd4cf2922203e4a4870de7edb496c1bce9f77a61f57365904bcf24a4a2ca68c6`
 matched all 30 modules. Its installed command changed status from 0 to 2 on
 adding the FIFO with only the expected diagnostic. Both traversal mutants still
 failed independently. See leased logs in `inputs511/merge-90bb34d`.
+
+## Revision note 13
+
+Review 8210559286 assessed `c903cf0` on `90bb34d`. Verified lint and test run
+52679695713, action validation 52679695743 and CodeScene delta 9117669 passed
+at that head. Its only difference from qualification tree `49006f4` was the
+plan receipt. The current review also requests stronger classification and
+size-change controls. No release endpoint has been established since revision
+note 11.
+
+A denied sibling directory discarded the Cargo pair and an unclaimed uv.lock.
+The command returned 2 but falsely listed the pair as missing. Six regression
+cases failed before the repair, covering metadata, directory open and listing
+failures both before and after the readable entries. A seventh failed when a
+root listing stopped after yielding one lock.
+
+Retain the existing walker and sorted result. Charge failed metadata checks
+like any other entry. A failed descent contributes a path-specific diagnostic
+and iteration continues at its parent. A failed root stream cannot resume, so
+retain its known observations and mark the root incomplete. For any fixed set
+of yielded entries the union of observations and gaps is independent of sibling
+order. Entry or byte overflow still invalidates the entire prefix.
+
+The active testing check requested explicit unsupported names, upper-case YAML
+suffixes and a changed configuration size. The first removal of the pnpm
+workspace marker survived because ordinary YAML was already unsupported.
+Placing that marker in the workflow directory exposed the difference. Separate
+removals of all eight markers, either suffix normalization and the size guard
+now fail their respective tests.
+
+Final tests reproduced all seven failures on the archived parent. The repaired
+tree passed 614 tests both ordinarily and under SlipCover. Raw XML included the
+virtual environment (50,475 of 96,030 lines). Repository coverage was 6,216 of
+6,461 lines. The pytest branch hook warning persists. All Make gates and staged
+CodeScene passed. The test adapter confines injected failures to the filesystem
+module. Separate reduced-budget probes confirmed that failed metadata checks
+still exhaust both traversal limits.
+
+Compare the committed runtime and tests with qualification tree
+`f665b0a94b98c5efda843e33fdd201ec2ad4a0ac` via the subtree IDs
+`4f2a3db3ce4553d021cced86123a046094dc756a` and
+`60db4fc677b2b76c220135ca97d804648925794d` respectively. Only the plan receipt
+changed after qualification. Net code and fixture size is 1,528 lines in a
+change spanning 14 non-plan files.
+
+Installed wheel
+`8c9f3346a952e754f5a46ff458de75e9dcd0a46656fa119e9ec767e131e8eb57` matched all
+30 modules. With a real mode-zero child directory and a FIFO, the command
+returned 2 with exactly the Cargo pair and uv.lock observed, an unexpected
+lock, an unreadable child and an unsafe FIFO. Coverage remained unverified.
+Leased logs are under `inputs511/review-8210559286`.

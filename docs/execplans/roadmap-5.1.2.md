@@ -1,7 +1,7 @@
 # Exercise protected-base discovery in a reusable shadow (5.1.2)
 
 The branch is `roadmap-5.1.2`, integrating #82 at
-`c903cf0274bba679885ee8aeaa64e81a735ac250`. The shadow tool stays pinned to
+`c08ef455ee411c155886698800537391de76e869`. The shadow tool stays pinned to
 `6228836bdb7365fa7b7ca4e7abbebd02107cb35d`.
 
 ## Purpose / big picture
@@ -248,3 +248,43 @@ merge commit only in this plan. Verify the runtime and test subtrees with
 `60efc8d5eef472fec3d6d075883c0c43cff8abe5` and
 `5e6633f65abbe0098cfb70b70d615c3802666194`. The leased receipts under
 `ci512/merge-c903cf0` include both installation logs and the replay results.
+
+## Revision 5. Integrate the traversal repair without moving the pin
+
+Assessment 8210653673 covered `779c801` on `c903cf0`. Lint and test run
+52680659832, workflow validation 52680659916 and CodeScene delta 9117755 passed
+on that head. Its only difference from qualification tree `82658dde` was this
+plan. The recovery bundle verified. Resolve the guide conflict by retaining the
+complete new parent followed by the shadow section. Both guide unions matched
+byte for byte before adding the pin limitation.
+
+The current testing check exposed a weakness in the test fixture. A relative
+marker landed in the workspace's parent. A regression that deliberately ran the
+fixture decoy and masked its status failed to detect execution. Use
+`shlex.quote` on the absolute marker path and check both the original step and
+the mutation in a workspace containing a space and an apostrophe. Require the
+specific assertion and the independently observed marker. Preserve the workflow
+blob, tool pin, read-only permissions and output controls.
+
+Repeat the two frozen archive installations. With a mode-zero directory, a
+FIFO, the Cargo pair and an unclaimed uv.lock, both checking steps returned 2
+with private streams. On separate direct replay the pinned tool discarded the
+observations and reported the pair missing. The updated parent retained the
+pair and uv.lock, reported the unclaimed input, unreadable directory and unsafe
+FIFO, and left coverage unverified. These results rule out claiming equal
+diagnostics. No hosted caller or trusted gate is established.
+
+All seven focused tests passed after the fixture repair. Both frozen
+installations matched their Git revisions and passed the earlier fixed
+controls. The pinned installation passed eight generated examples. All nine
+Make gates and staged CodeScene passed. Ordinary and SlipCover runs passed 621
+tests each. Raw XML included the virtual environment (50,702 of 96,173 lines).
+Counting only jobsworth, scripts and tests gave 6,357 of 6,604 lines. The
+branch hook warning persists. No branch coverage claim is made.
+
+Only this receipt changed after qualification of
+`fae64eb6d19ccda441144dd267c1c446fa330603`. At the merge commit,
+`git rev-parse HEAD:jobsworth HEAD:tests` yields
+`4f2a3db3ce4553d021cced86123a046094dc756a` and
+`678a0fd3c005a602c580023f4f0f7cb60d9aad54`. The workflow and test delta is 298
+lines. Leased evidence is under `ci512/merge-c08ef45`.

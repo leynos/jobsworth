@@ -366,6 +366,7 @@ name = "jobsworth"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "cuprum" },
     { name = "cyclopts" },
     { name = "packaging" },
     { name = "semantic-version" },
@@ -378,6 +379,7 @@ dev = [
     { name = "cyclopts" },
     { name = "hypothesis" },
     { name = "interrogate" },
+    { name = "markdown-it-py" },
     { name = "pip-audit" },
     { name = "pyright" },
     { name = "pytest" },
@@ -392,6 +394,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cuprum", specifier = "==0.2.0b2" },
     { name = "cyclopts", specifier = "==4.25.2" },
     { name = "packaging", specifier = ">=26.3,<27" },
     { name = "semantic-version", specifier = ">=2.10.0,<3" },
@@ -404,6 +407,7 @@ dev = [
     { name = "cyclopts", specifier = "==4.25.2" },
     { name = "hypothesis" },
     { name = "interrogate" },
+    { name = "markdown-it-py", specifier = "==4.2.0" },
     { name = "pip-audit" },
     { name = "pyright" },
     { name = "pytest" },

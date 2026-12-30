@@ -173,6 +173,20 @@ Withdrawing one grant does not withdraw another overlapping grant. Deleting a
 central grant is not a subject prohibition; central guardrails can disable
 local grants. Subject bans and general local overrides are deferred.
 
+The domain-owned `AuthorityObjects` port supplies immutable objects to the
+acquisition transaction. `LocalGitAuthority` in `jobsworth/git_authority.py`
+implements the port against an existing local object store without remote
+fetching. The index follows the example above without a `document_type`
+discriminator. Collection is bounded to 1 MiB per object, 8 MiB per snapshot
+and 128 referenced ledgers. Remote transport and cache modes remain separate
+from this locally qualified adapter.
+
+The immutable `AuthorityIndex` constructor owns path, count, group and
+guardrail invariants. The TOML adapter translates wire values. Before
+requesting ledger bytes, the transaction calls `validated_contents` to enforce
+the same invariants independently of decoder behaviour. This does not attest
+that an arbitrary decoder represented the original bytes faithfully.
+
 ## 6. Cargo ancestry
 
 Where Axinite-style exceptions need it, obtain complete source-qualified Cargo

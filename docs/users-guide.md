@@ -104,6 +104,7 @@ The generated Makefile supports optional local workflow validation using
 [`act`](https://github.com/nektos/act). When `act` is installed and Docker is
 available, pass `WITH_ACT=1` to the `test` target:
 
+<!-- tested-example: local-workflow -->
 ```bash
 make test WITH_ACT=1
 ```
@@ -117,6 +118,7 @@ suite runs unchanged.
 
 Preview updates to existing reference documents with:
 
+<!-- tested-example: refresh-preview -->
 ```bash
 uv run --script scripts/docs_refresh.py --dry-run
 ```
@@ -199,3 +201,46 @@ exact expiry instant it becomes ineligible. Draft and withdrawn records never
 become eligible. Lifecycle evaluation retains every failed condition in
 deterministic order. Eligibility still requires complete evidence and exact
 occurrence matching in the audit evaluator.
+
+## Local authority library
+
+`jobsworth.authority.acquire_snapshot` reads an existing local Git object store
+through `jobsworth.git_authority.LocalGitAuthority`. It resolves the supplied
+reference once and validates the index and every referenced ledger before
+returning a snapshot. It does not fetch remote objects or invoke a scanner.
+
+Run this example from the policy repository root with an index at `index.toml`
+on its `main` branch.
+
+<!-- tested-example: local-authority -->
+```python
+from pathlib import Path
+
+from jobsworth.authority import acquire_snapshot
+from jobsworth.git_authority import LocalGitAuthority
+
+source = LocalGitAuthority(Path(".git"))
+snapshot = acquire_snapshot(source, "refs/heads/main", "index.toml")
+print(snapshot.commit)
+```
+
+The snapshot contains the resolved commit, original document paths and bytes,
+SHA-256 digests and normalized groups. Bind the authority repository identity
+and index path alongside it. Collection allows at most 1 MiB per object, 8 MiB
+per snapshot and 128 referenced ledgers. Stable `AuthorityError` codes identify
+failures without including policy contents. Its optional `document` ordinal is
+zero for the index and starts at one for referenced ledgers. Failed collection
+never returns a partial snapshot.
+
+Live authority resolution, pinned/cache modes and their orchestration remain
+separate task 3.1.2 work. They are not provided by this local-store API. The
+package uses the locked `cuprum==0.2.0b2` runtime dependency for controlled Git
+commands. This is additive pre-release library functionality; it changes no
+existing CLI invocation and requires no migration of stored policy. No next
+release version or publication is implied by these instructions.
+
+The local object adapter has been qualified with Git 2.52.0. Transport denial
+was also exercised directly with native Git 2.45.2 using the same fixed argv
+and isolated environment, with positive and denied inert-marker controls. That
+older transport witness does not establish a minimum Git version or full
+installed-wheel qualification on the older image.

@@ -1,0 +1,77 @@
+"""Share isolated policy sources across authority acquisition tests.
+
+The in-memory authority fixture records reads for test_authority,
+test_authority_index and test_authority_transaction. The git_repository and
+git_source fixtures supply a disposable object store and local reader for
+test_authority and test_authority_properties. The committed_policy fixture
+seeds a revision for test_authority and test_policy_entrypoint.
+"""
+
+import typing as typ
+
+import pytest
+
+from jobsworth.git_authority import LocalGitAuthority
+from tests import authority_support as support
+
+if typ.TYPE_CHECKING:
+    from pathlib import Path
+
+
+@pytest.fixture
+def authority() -> support.MemoryAuthority:
+    """Supply a valid authority with two independently retrieved ledgers.
+
+    Returns
+    -------
+    support.MemoryAuthority
+    """
+    return support.MemoryAuthority({
+        "index.toml": support.INDEX,
+        "first.toml": support.LEDGER,
+        "second.toml": support.LEDGER,
+    })
+
+
+@pytest.fixture
+def git_repository(tmp_path: Path) -> Path:
+    """Initialize an isolated Git repository with an inert commit identity.
+
+    Returns
+    -------
+    Path
+        An empty repository ready for fixture commits.
+    """
+    support.git(tmp_path, "init", "-q")
+    support.git(tmp_path, "config", "user.name", "Fixture")
+    support.git(tmp_path, "config", "user.email", "fixture@example.invalid")
+    return tmp_path
+
+
+@pytest.fixture
+def git_source(git_repository: Path) -> LocalGitAuthority:
+    """Bind the real adapter to the isolated repository.
+
+    Returns
+    -------
+    LocalGitAuthority
+        A reader sharing the fixture object store, including later commits.
+    """
+    return LocalGitAuthority(git_repository / ".git")
+
+
+@pytest.fixture
+def committed_policy(git_repository: Path, authority: support.MemoryAuthority) -> Path:
+    """Commit a complete policy and a nested path for direct blob reads.
+
+    Returns
+    -------
+    Path
+        Repository containing the same policy files as the in-memory witness.
+    """
+    for name, content in authority.files.items():
+        (git_repository / name).write_bytes(content)
+    (git_repository / "nested").mkdir()
+    (git_repository / "nested/ledger.toml").write_bytes(support.LEDGER)
+    support.commit_changes(git_repository, "Initial policy")
+    return git_repository

@@ -66,7 +66,7 @@ or general policy language.
 
 ### 3.1. Authority and freshness
 
-- [ ] 3.1.1. Resolve one Git ref to a commit and validate the index and
+- [x] 3.1.1. Resolve one Git ref to a commit and validate the index and
       every ledger. Requires 1.2.1. **Success:** mixed revisions, invalid
       groups, duplicate paths, and partial fetches fail atomically.
 - [ ] 3.1.2. Implement verified snapshot caching and live/pinned/local-only

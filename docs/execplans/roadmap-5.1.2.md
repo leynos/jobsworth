@@ -178,3 +178,31 @@ including 571 tests with one worker. Staged CodeScene and ShellCheck on the
 extracted step passed. SlipCover passed all 571 tests and measured 5,971 of
 6,209 lines (96.17 percent). The pytest plug-in warning leaves branch coverage
 unverified. This remains a local replay without hosted trust enforcement.
+
+## Revision 3. Prove configuration failure precedence
+
+The four original workflow tests passed but lacked a malformed base
+configuration paired with a real inventory mismatch. Reuse the literal workflow
+step and its empty-stream and sentinel assertions. Adding a proposed Go module
+first returned 2. Changing only the base configuration to malformed text then
+returned 3. Switching the configuration to the proposed copy in an isolated
+replay restored 2, detecting the authority substitution.
+
+The installed replay matched 31 runtime and manifest files at 6228836. This
+revision keeps that pin and changes no workflow or runtime behaviour.
+
+The property check uses at most eight generated examples, each with a fresh
+workspace and two literal replays. Generate subsets of three recognized inputs,
+two independent proposed documents of up to 64 bytes, and either base document
+with a NUL prefix and up to 64 arbitrary trailing bytes. The first status
+depends only on inventory equality. The second must be 3. Each invocation keeps
+the existing 30-second timeout, so the new example deadline is 65 seconds. Keep
+fixed missing-file, link and mismatch witnesses.
+
+All six focused tests and all nine Make gates passed. The full suite passed 573
+tests with one worker. The first SlipCover run hit the documentation refresh
+deadline. An unchanged replay with private memory-backed test inputs passed all
+573 tests and measured 6,001 of 6,241 lines (96.15%). Branch coverage remains
+unverified. Staged CodeScene was clear. The developer guide records the example
+bounds. The delta uses 279 workflow and test lines across two files. No hosted
+caller or trusted enforcement is claimed.

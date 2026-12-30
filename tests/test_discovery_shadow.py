@@ -6,13 +6,16 @@ workflow. Process tests use the installed CLI and no network or credentials.
 
 import os
 import sys
+import tempfile
 import typing as typ
 from pathlib import Path
 
+import hypothesis.strategies as st
 import pytest
 import yaml
 from cuprum import ExecutionContext, Program, ProgramCatalogue, scoped, sh
 from cuprum.context import EnvMode
+from hypothesis import given, settings
 
 _WORKFLOW = Path(__file__).parents[1] / ".github/workflows/discovery-shadow.yml"
 _INSTALL = "uv sync --frozen --no-dev --no-editable --no-cache"
@@ -94,6 +97,16 @@ def test_checkout_contract() -> None:
 
 @pytest.fixture
 def checkout(tmp_path: Path) -> Path:
+    """Provide one fresh workspace for each fixed scenario.
+
+    Returns
+    -------
+        Separate tool, base and proposed directories.
+    """
+    return _workspace(tmp_path)
+
+
+def _workspace(tmp_path: Path) -> Path:
     """Construct independent trees and a proposed command sentinel.
 
     Returns
@@ -164,3 +177,39 @@ def test_missing_or_linked_authority(checkout: Path, filename: str) -> None:
     assert _status(checkout) == 3, "Missing base authority must fail"
     document.symlink_to(checkout / "proposed" / filename)
     assert _status(checkout) == 3, "Linked base authority must fail"
+
+
+def test_malformed_base_config_precedes_inventory_mismatch(checkout: Path) -> None:
+    """An invalid base configuration must outrank new proposed inputs."""
+    (checkout / "proposed/go.mod").touch()
+    assert _status(checkout) == 2, "Prove the inventory mismatch independently"
+    (checkout / "base/jobsworth.toml").write_text("private!", encoding="utf-8")
+    assert _status(checkout) == 3, "Reject malformed configuration before discovery"
+
+
+@settings(max_examples=8, deadline=65_000)
+@given(
+    inputs=st.frozensets(st.sampled_from(("Cargo.toml", "Cargo.lock", "go.mod"))),
+    documents=st.tuples(st.binary(max_size=64), st.binary(max_size=64)),
+    invalid=st.sampled_from(("jobsworth.toml", "jobsworth.exceptions.toml")),
+    suffix=st.binary(max_size=64),
+)
+def test_authority_precedence(
+    inputs: frozenset[str], documents: tuple[bytes, bytes], invalid: str, suffix: bytes
+) -> None:
+    """Use a fresh tree per example and the workflow replay's 30-second timeout."""
+    with tempfile.TemporaryDirectory() as directory:
+        root = _workspace(Path(directory))
+        proposed = root / "proposed"
+        expected = {"Cargo.toml", "Cargo.lock"}
+        for name in expected - inputs:
+            (proposed / name).unlink()
+        for name in inputs - expected:
+            (proposed / name).touch()
+        (proposed / "jobsworth.toml").write_bytes(documents[0])
+        (proposed / "jobsworth.exceptions.toml").write_bytes(documents[1])
+        assert _status(root) == (0 if inputs == expected else 2), (
+            "Only recognized inventory differences matter"
+        )
+        (root / "base" / invalid).write_bytes(b"\x00" + suffix)
+        assert _status(root) == 3, "Malformed base TOML must take precedence"

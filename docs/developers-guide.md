@@ -471,3 +471,11 @@ tests exercise the literal checking step with an installed command and confirm
 that a proposed configuration would mask a new input if substituted for the
 base. They cannot establish GitHub event provenance, protected branch
 enforcement, evidence access or actual hosted invocation.
+
+The authority property samples eight examples per run. Each uses a fresh
+workspace, a subset of Cargo manifests, lockfiles and Go module declarations,
+and independent proposed document bytes up to 64 bytes each. A leading NUL
+makes the selected base document invalid regardless of its generated suffix.
+Two literal replays per example retain their individual 30-second timeouts. The
+example deadline allows 65 seconds for both calls and setup. This bounds the
+exercise without claiming exhaustive coverage of every input ecosystem.

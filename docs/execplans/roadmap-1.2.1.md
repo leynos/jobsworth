@@ -124,7 +124,7 @@ Task 1.2.1 implements strict structural validation, static safe diagnostics,
 cross-document qualified-ID uniqueness and the installed Cyclopts command.
 Temporal eligibility remains assigned to 1.2.2. Source validation is pure and
 the CLI performs filesystem reads at its adapter boundary. The review repair
-uses 2,352 net code lines, 150 configuration lines and 145 documentation lines
+uses 2,365 net code lines, 150 configuration lines and 145 documentation lines
 across 20 non-plan files against main 560fa553. Every Python file is under 400
 lines. Earlier receipts below retain their exact historical candidates. The
 original 900-line estimate and later 1,100-line ceiling were revised by the
@@ -847,3 +847,59 @@ preserved the deadline and all 242 tests passed. SlipCover measured 1,606 of
 `103c2179e66311d5d4c8d85c30b6c2f78cc67c07a198512c9b11d318797ba2b3` matched all
 module bytes. Its metadata admits the locked versions and excludes the next
 major versions. Hosted review remains separate.
+
+## Revision 39, propagated diagnostics
+
+Formal follow-up on 409123a identified two public validators whose delegated
+failure contracts were implicit, a missing pointer parameter description, and a
+verbose private text-validator docstring. Document delegated failures in NumPy
+Notes so they remain distinct from direct raises. Keep the helper summary
+concise subject to the enforced documentation rules. Verify the executable
+syntax trees are unchanged and run the complete local gates.
+
+CodeGraph confirmed that both validators delegate their rejection paths. The
+exact reviewed source and this revision have identical executable syntax trees
+after removing docstrings. The one-line private helper alone failed Ruff's
+required return and exception documentation checks. Its single summary now
+carries only the minimum required Returns and Raises sections. No dependencies,
+runtime statements or diagnostic fields changed. Against 560fa553 the totals
+are 2,365 net code and feature lines, 150 configuration lines and 145 guide
+lines across 20 non-plan files.
+
+All local Make gates and staged CodeScene passed. Both one-worker runs passed
+242 tests. SlipCover measured 1,606 of 1,658 lines (96.86 percent). Branch
+coverage remains unverified. The rebuilt wheel matched the source module bytes
+and retained dependency bounds. Its SHA-256 is
+`880894d61ca01485221116159810693215170dab9a94fa05217e69d72f9c199c`. Hosted
+verification remains separate.
+
+## Revision 40. Scope boundaries and failure categories
+
+The formal review of dbd47ee requested path and pin boundary witnesses and a
+bounded operational diagnostic. Reuse the valid ledger and configuration
+fixtures, the installed command matrix and the existing exception test. Check
+both adjacent lengths for each accepted object identifier width. Reject four
+noncanonical scope paths at the exact selector pointer. Admit a valid document
+only with an empty diagnostic list and check the usage heading.
+
+The stderr assertion failed on the unchanged CLI. Emit only the name of a fixed
+built-in category, since an arbitrary subclass name can contain private text.
+Keep the existing JSON and exit status unchanged. Verify interruption remains
+silent. The first 16 focused cases passed after repair. Add the I/O category
+witness and run all gates before publication.
+
+All nine Make gates and staged CodeScene passed. The one-worker Make run passed
+254 tests. Two supplemental instrumented runs hit the unchanged 200 ms
+documentation refresh deadline. The first enumerated all sources including the
+vendored gate (1,628 of 2,127 lines). The final serial replay passed all 254
+tests with the same deadline, covering 1,628 of 1,681 lines in 17 tracked
+files. Branch coverage remains unverified. Disabling path validation failed all
+four new scope cases. The wheel matched all eight modules. Three private
+exception subclasses produced the exact JSON, fixed categories and exit four.
+Wheel SHA-256 is
+`702046c2253bfa8f954a2f54f0e3d6e4f460424b30851c40bb801d4986ff64ec`.
+
+Totals against 560fa553 are 2,402 code and feature lines, 150 configuration
+lines and 147 documentation lines in 20 non-plan files. This change covers
+document admission. Direct construction of a scope alone does not establish
+lexical path validity.

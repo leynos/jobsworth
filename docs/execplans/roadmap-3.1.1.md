@@ -1,9 +1,9 @@
 <!-- markdownlint-disable MD012 -->
 # Resolve and validate one central authority snapshot
 
-Local acquisition and the permanent transaction model passed local and hosted
-checks on 69fbc88. Review equilibrium remains pending. Remote live transport is
-outside this local acquisition task.
+Local acquisition passed hosted checks on 187d464 and local qualification after
+integration of 64d0d8b. Hosted checks on the merge and review equilibrium
+remain pending. Remote transport is outside this task.
 
 Branch `roadmap-3.1.1`. Roadmap task 3.1.1.
 
@@ -277,7 +277,9 @@ fetch witnesses through the public API.
       [lint and test run](https://github.com/leynos/jobsworth/actions/runs/52668706669),
       [action validation](https://github.com/leynos/jobsworth/actions/runs/52668706697)
       and CodeScene passed.
-- [ ] Verify hosted checks and review equilibrium for the checklist revision.
+- [x] Confirm hosted checks on the successor 187d464 as recorded in revision 9.
+- [x] Qualify the integrated parent as recorded in revision 10.
+- [ ] Confirm hosted checks and review equilibrium on the published merge.
 
 ## Surprises & discoveries
 
@@ -1129,8 +1131,56 @@ immutable result. No runtime logic changes.
   a parent path, a negative blob budget and a tag object. The first four
   requests must make zero calls. A tag must stop after the type query. The
   focused test passed with 26 deselected.
-- [ ] Verify the final revision through local checks and hosted review.
+- [x] Verify local and hosted checks for 187d464. Review remains pending.
 
 The change adds 37 net code lines in existing files. It introduces no adapter,
 dependency or command helper. Earlier wheel receipts identify their original
 candidate and do not qualify the revised module bytes.
+
+### Revision 9 qualification
+
+Assessment 8209155171 requested the receipts for
+`187d464088a19af33d00ca3cd57e2437ce2b532d` against
+`fad4c041017b43303079cbd1d744b57cfafe555f`. Formatting, lint, type checking,
+368 tests, dependency audit, Markdown, Mermaid, staged CodeScene and the
+release build passed. Local SlipCover recorded 2,873 of 2,974 project lines in
+`jobsworth`, `tests` and `scripts`. The unfiltered XML also included 464
+virtual environment files.
+
+The candidate wheel SHA-256 was
+`17b3108ed8961a936eb557b6f605ffff24c926ec0fc6210e30e4f1a39304d808`. A fresh
+CPython 3.14.7 environment installed locked runtime dependencies and the wheel.
+Dependency checks and CLI help succeeded. All 15 installed Python modules
+matched both archive and source bytes. Hosted checks passed.
+
+- [Lint and tests](https://github.com/leynos/jobsworth/actions/runs/52672229910)
+- [Validation](https://github.com/leynos/jobsworth/actions/runs/52672229865)
+- [CodeScene](https://codescene.io/projects/89744/delta/results/9116990)
+
+The saved module documentation assessment still named `e92fff2`. It cannot
+establish review equilibrium for the revised modules.
+
+## Revision 10 — integrate the qualified lifecycle parent
+
+Preserve `187d464` in a verified recovery bundle. Merge
+`64d0d8ba795407aa0e140c1ceb4f960fdcac16d3` by ordinary merge. The staged tree
+matched the trial merge `37fe68f988631928bfe0279cb862347f2a1ff54f`. Only this
+plan changes after qualification. The package and test trees are
+`4a3edbab902f1f7a263ee69bdeb556611cf6a375` and
+`e40fc65289ac09da50206ec1cb1104338a8df9bc` respectively.
+
+- [x] Run formatting, format checks, lint, type checking, tests, audit,
+  Markdown, Mermaid, staged CodeScene and the release build. All passed,
+  including 380 tests. The local SlipCover replay also passed 380 tests. It
+  covered 2,895 of 2,997 project lines in the same three directories. The raw
+  report also measured 464 virtual environment files.
+- [x] Install the candidate wheel with SHA-256
+  `6e5e51e7d6f804feba7377af49e8b027b45571c300979c3aa440dfdffb531a9c` and locked
+  runtime dependencies in a fresh CPython 3.14.7 environment. Dependency checks
+  and installed CLI help passed. All 15 modules matched the wheel and source
+  bytes.
+- [ ] Verify hosted checks and refresh review against the published merge.
+
+The bounded model simulates ports. It cannot prove native Git or TOML
+behaviour. The pytest branch hook warning prevents a branch coverage claim.
+Remote transport and the minimum supported Git version remain unqualified.

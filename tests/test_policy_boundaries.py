@@ -294,3 +294,26 @@ def test_ledger_discriminators(
 ) -> None:
     """Closed choices distinguish unknown strings from missing usable text."""
     _assert_ledger_error(_replace_ledger_value(field, value), location, code)
+
+
+@pytest.mark.parametrize("path", ["../x", "/abs", "src//x", r"a\b"])
+def test_scope_path_rejection(path: str) -> None:
+    """Reject each noncanonical scope path at its own document location."""
+    document = LEDGER.replace('target_paths = ["."]', f"target_paths = ['{path}']")
+    (error,) = check_documents([document])
+    assert (error.code, error.location) == (
+        "invalid_path",
+        "/exceptions/0/scope/target_paths",
+    ), "Scope path must be canonical"
+
+
+@pytest.mark.parametrize("length", [39, 40, 41, 63, 64, 65])
+def test_pinned_commit_width(length: int) -> None:
+    """Only full Git object identifiers can pin authority."""
+    authority = (
+        'mode = "pinned"\nrepository = "example/policy"\n'
+        f'ref = "{"a" * length}"\npath = "policy.toml"'
+    )
+    errors = check_documents([CONFIG.replace('mode = "local-only"', authority)])
+    expected = [] if length in {40, 64} else [("invalid_commit", "/authority/ref")]
+    assert [(e.code, e.location) for e in errors] == expected, "Pinned ref width"

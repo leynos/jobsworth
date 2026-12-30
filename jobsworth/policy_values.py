@@ -85,17 +85,15 @@ def nonempty_text(value: object, at: str) -> str:
 
 
 def _canonical_text(value: str, at: str) -> str:
-    """Admit canonical text, e.g. ``_canonical_text('local', '/')``.
+    """Reject controls and blank or untrimmed text, e.g. ``' local'``.
 
     Returns
     -------
     str
-        The original nonempty text without surrounding whitespace or controls.
 
     Raises
     ------
     InvalidDocumentError
-        If the text violates the canonical field grammar.
     """
     if not value or value != value.strip():
         raise InvalidDocumentError(at, "expected_nonempty_text")
@@ -171,6 +169,11 @@ def identifier(value: object, at: str) -> str:
     -------
     str
         The validated namespace or grant identifier component.
+
+    Notes
+    -----
+    The text validator propagates InvalidDocumentError for noncanonical text
+    or an invalid identifier component.
     """
     return matching_text(value, r"[A-Za-z0-9][A-Za-z0-9_.-]*", at)
 

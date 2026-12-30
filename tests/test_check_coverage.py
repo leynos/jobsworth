@@ -1,8 +1,16 @@
-"""Exercise normalized configuration evidence."""
+"""Check the normalized configuration adapter in ``jobsworth.check_coverage``.
+
+Notes
+-----
+``tests/features/check_coverage.feature`` exercises execution and skip scenarios.
+Unit examples check exact diagnostics, evidence retention and invalid pointers.
+Properties verify permutations, the completeness criterion and path admission.
+"""
 
 import dataclasses as dc
 
 import pytest
+from hypothesis import example
 from hypothesis import given as generated
 from hypothesis import strategies as st
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -177,3 +185,57 @@ def test_ruleless_parser_diagnostics() -> None:
         ("unexpected", "check:0"),
     )
     assert actual == expected, "parser evidence lost a coordinate or reason"
+
+
+_BAD = CheckPair("../main.tf", _MAIN.rule)
+_PAIRS = st.sampled_from((_MAIN, _OTHER, _BAD))
+_LOCATIONS = (_PASS.pointer, _FAIL.pointer, "/0", "/1", "/a~0b", "/a~1b")
+_OBSERVED = st.builds(
+    CheckRecord,
+    pair=_PAIRS,
+    outcome=st.sampled_from(("passed", "failed", "skipped", "parsing_error", "other")),
+    pointer=st.sampled_from((*_LOCATIONS, "", "/~2", "relative")),
+)
+
+
+@generated(
+    expected=st.lists(_PAIRS, max_size=4),
+    records=st.lists(_OBSERVED, max_size=4),
+)
+@example(expected=[_MAIN, _OTHER], records=[_FAIL, _PASS])
+def test_complete_iff_bijection(
+    expected: list[CheckPair], records: list[CheckRecord]
+) -> None:
+    """Compare coverage to an independent finite matching oracle."""
+    observed = [record.pair for record in records]
+    matched = sorted(expected) == sorted(observed)
+    distinct = len(set(expected)) == len(expected)
+    unique = len({record.pointer for record in records}) == len(records)
+    usable = all(
+        item.outcome in {"passed", "failed"} and item.pointer in _LOCATIONS
+        for item in records
+    )
+    complete = all((expected, _BAD not in expected, matched, distinct, usable, unique))
+    status = Exit.CLEAR if complete else Exit.INCOMPLETE
+    result = reconcile_checks(tuple(expected), tuple(records))
+    assert result.coverage.status == status, "inventory matching disagrees"
+
+
+@generated(st.text(alphabet="abcXYZ012_", min_size=1, max_size=20))
+def test_path_admission(segment: str) -> None:
+    """Each path perturbation must change an otherwise complete result."""
+    valid = f"{segment}/main.tf"
+    invalid = (
+        f"{segment}:main.tf",
+        f"{segment}\\main.tf",
+        f"{segment}//main.tf",
+        f"{segment}/../main.tf",
+        f"{segment}/ . /main.tf",
+        f" {valid}",
+        f"{valid} ",
+    )
+    for path in (valid, *invalid):
+        pair = CheckPair(path, _MAIN.rule)
+        result = reconcile_checks((pair,), (dc.replace(_PASS, pair=pair),))
+        status = Exit.CLEAR if path == valid else Exit.INCOMPLETE
+        assert result.coverage.status == status, "path admission disagrees"

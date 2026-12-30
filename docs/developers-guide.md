@@ -453,3 +453,12 @@ after `checkov:` contain only ASCII letters, digits and underscores. Inventory
 paths additionally exclude colons and whitespace-padded traversal segments.
 Keep each diagnostic with its capability key, including every key that shares a
 report pointer.
+
+Treat `check_coverage` as the adapter from supplied configuration records to
+the shared coverage model. Its input types retain the original coordinate,
+pointer and outcome strings, even for malformed evidence. The adapter checks
+syntax, identifies repeated references and maps those fields to opaque keys,
+observations and diagnostics. Keep vendor rule grammar and JSON pointer syntax
+at this boundary. The shared `outcomes.summarize` function receives only domain
+observations, diagnostics and required keys. A caller must still combine this
+coverage result with policy decisions and other evidence.

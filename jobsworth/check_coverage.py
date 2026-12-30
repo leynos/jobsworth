@@ -1,4 +1,15 @@
-"""Reconcile one canonical target's supplied configuration inventory."""
+"""Adapt one target's supplied configuration inventory to coverage evidence.
+
+Notes
+-----
+``reconcile_checks`` compares expected ``CheckPair`` coordinates with normalized
+``CheckRecord`` evidence. At this boundary, ``_valid_pair`` uses the policy path
+and rule validators in ``policy_values``. Record outcomes and pointer syntax
+determine each observation's ``outcomes.Coverage``. The adapter retains malformed
+evidence for diagnosis and delegates inventory accounting to ``outcomes.summarize``.
+The resulting ``outcomes.Outcome`` describes execution gaps alone. It neither
+authorizes findings nor determines the gate verdict.
+"""
 
 import dataclasses as dc
 import re

@@ -102,3 +102,34 @@ cases, covering 5,189 of 5,393 lines (96.22%). Branch coverage remains
 unverified. Reuse of the existing policy validators and diagnostic types kept
 the change to 305 net code and feature lines across the full eight-file draft.
 No dependencies or scanner integrations changed.
+
+## Supplied evidence boundary and properties
+
+The review of `fb8e992` accepted the repaired coordinates and diagnostic
+multiplicity. Its module documentation check and property warning called for
+clearer adapter responsibilities and evidence beyond permutations. The existing
+public records carry untrusted strings so a malformed record can still
+contribute more than one diagnostic. Rejecting invalid records at construction
+would lose that evidence. Keep these records at the adapter boundary and reuse
+the shared coverage model. Only opaque keys, typed observations and diagnostics
+cross into the shared summary. The adapter emits the standard coverage result
+without invoking a process or setting its exit status. No second rule grammar,
+pointer type or coverage model is needed.
+
+For bounded multisets, completeness requires a nonempty collection of distinct
+valid requirements, an equal sorted list of recorded keys and unique valid
+pointers for passed or failed executions. Check this independently over
+generated inputs and include a positive two-key witness in reverse order. For
+each generated canonical path, perturb one component at a time and require
+incomplete coverage. Keep the existing examples for precise diagnostic counts
+and order.
+
+The positive witness exposed two valid fixture pointers missing from the oracle
+alphabet. Adding them restored agreement without changing the adapter. One
+traced run exceeded an inherited documentation test deadline (201.23 ms against
+200 ms). A private memory-backed test directory resolved that failure without
+changing the deadline. After simplifying the oracle's conditional, all 37
+focused cases, 581 full tests, formatting, lint, type checking, audit and
+staged CodeScene passed. SlipCover 1.1.0 replayed 581 tests and measured 5,230
+of 5,434 lines (96.25%). Branch instrumentation remains unverified. Hosted
+review of this revision is pending.

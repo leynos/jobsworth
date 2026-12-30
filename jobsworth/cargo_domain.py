@@ -7,13 +7,12 @@ the selection. selected_graph checks the inventory and edge closure. For
 example, a missing dependency node prevents publication of a partial graph.
 """
 
+import collections.abc as cabc
 import dataclasses as dc
 import re
-import typing as typ
 from types import MappingProxyType
 
-if typ.TYPE_CHECKING:
-    import collections.abc as cabc
+type _Edges = cabc.Mapping[str, frozenset[str]]
 
 
 @dc.dataclass(frozen=True, slots=True)
@@ -29,7 +28,7 @@ class CargoGraph:
     """
 
     roots: frozenset[str]
-    edges: cabc.Mapping[str, frozenset[str]]
+    edges: _Edges
 
 
 @dc.dataclass(frozen=True, slots=True)

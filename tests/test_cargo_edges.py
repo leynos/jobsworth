@@ -4,8 +4,10 @@ Always refresh the receipt after changes so malformed input reaches the
 projection validator instead of failing its transport digest.
 """
 
+import collections.abc as cabc
 import dataclasses as dc
 import json
+import typing as typ
 
 import pytest
 from fixtures.cargo_workspace import (
@@ -16,7 +18,7 @@ from fixtures.cargo_workspace import (
     receipt,
 )
 
-from jobsworth.cargo_domain import CargoPackage
+from jobsworth.cargo_domain import CargoGraph, CargoPackage
 from jobsworth.cargo_graph import bind_metadata
 
 
@@ -144,3 +146,12 @@ def test_integer_flags(cargo_metadata: bytes, field: str) -> None:
     assert bind_metadata(raw, SELECTION, receipt(raw, malformed)) is None, (
         "Bad receipt accepted"
     )
+
+
+def test_graph_annotations() -> None:
+    """Library clients can inspect the graph without private namespace injection."""
+    hints = typ.get_type_hints(CargoGraph)
+    edges = hints["edges"]
+    if isinstance(edges, typ.TypeAliasType):
+        edges = edges.__value__
+    assert edges == cabc.Mapping[str, frozenset[str]], "Wrong edge contract"

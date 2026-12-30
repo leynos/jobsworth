@@ -545,3 +545,20 @@ SlipCover measured 2,663 of 2,767 tracked lines with the existing rewrite
 warning. All 12 installed modules matched and 128 Cargo cases passed against
 the fresh CPython 3.14.7 installation. The wheel SHA-256 was
 `b7f70edf5168b49ef1a71714bd7f303e81296ea98996f0d03b15e2855fb9e38b`.
+
+## Runtime graph annotations
+
+Assessment 8220055978 identified a public annotation that only static tools
+could resolve. On CPython 3.14, calling `typing.get_type_hints(CargoGraph)`
+raised `NameError` for `cabc`. The new regression reproduced the failure. Bind
+the existing edge mapping type once at module import. This retains the same
+mapping contract and immutable projection and needs no lint exemption. Verify
+the concrete hint through the public class in the installed wheel. Reverting
+the change restores the introspection failure without changing any stored data.
+
+Tree `2e6db954b6105537cf4ec34c70bae1f5df982cc5` passed the sequential gates,
+release build and staged CodeScene. Both runs passed 512 tests. SlipCover
+measured 2,671 of 2,774 tracked lines with the existing rewrite warning. All 12
+installed modules matched. All 129 Cargo tests passed on CPython 3.14.7,
+including resolution of the lazy alias. The wheel SHA-256 was
+`5600208ae08aeede6af740bd5b914e87d6580942974523775a4aa3cf5eabd405`.

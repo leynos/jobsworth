@@ -1,4 +1,8 @@
-"""Check Git failure categories and private observability at the Cuprum boundary."""
+"""Exercise jobsworth.git_commands failure categories and diagnostic privacy.
+
+The tests check Cuprum invocation results, bounded output and sanitized
+authority errors.
+"""
 
 import logging
 import typing as typ

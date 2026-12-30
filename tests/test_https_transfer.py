@@ -6,9 +6,12 @@ checks certificate negotiation against a disposable origin.
 
 import ssl
 import typing as typ
+from itertools import pairwise
 from unittest import mock
 
+import hypothesis as hyp
 import pytest
+from hypothesis import strategies as st
 from test_authority_modes import TracedCache
 from test_https_authority import LIVE, ORIGIN
 from test_policy_cache import make_central_authority_proof
@@ -27,6 +30,17 @@ _RESPONSE = b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nabc"
 
 @pytest.fixture
 def peer(monkeypatch: pytest.MonkeyPatch) -> mock.MagicMock:
+    """Provide an isolated TLS peer for the current test.
+
+    Returns
+    -------
+    mock.MagicMock
+        TLS socket backed by the test's monkeypatch context.
+    """
+    return _mock_peer(monkeypatch)
+
+
+def _mock_peer(monkeypatch: pytest.MonkeyPatch) -> mock.MagicMock:
     """Replace networking while retaining host and request assertions.
 
     Returns
@@ -39,6 +53,26 @@ def peer(monkeypatch: pytest.MonkeyPatch) -> mock.MagicMock:
     factory = mock.MagicMock()
     monkeypatch.setattr(wire.ssl, "SSLContext", factory)
     return factory.return_value.wrap_socket.return_value.__enter__.return_value
+
+
+@hyp.given(cuts=st.sets(st.integers(1, len(_RESPONSE) - 1)))
+def test_generated_fragments(cuts: set[int]) -> None:
+    """Every partition preserves the body and rejects incomplete or extra bytes."""
+    header = _RESPONSE.partition(b"\r\n\r\n")[0]
+    for message in (_RESPONSE, _RESPONSE[:-1], _RESPONSE + b"x", header + b"\r\n\r"):
+        inside = sorted(cut for cut in cuts if cut < len(message))
+        boundaries = [0, *inside, len(message)]
+        blocks = [message[start:end] for start, end in pairwise(boundaries)]
+        with pytest.MonkeyPatch.context() as patch:
+            socket = _mock_peer(patch)
+            socket.recv.configure_mock(side_effect=[*blocks, b""])
+            source = wire.HttpsTransfer(_HOST, _ADDRESS)
+            if message == _RESPONSE:
+                assert source.get(_PATH, 3) == b"abc", "Partition changed the body"
+            else:
+                with pytest.raises(ProofError):
+                    source.get(_PATH, 3)
+            socket.sendall.assert_called_once()
 
 
 def test_fragmented_response(peer: mock.MagicMock, tmp_path: Path) -> None:

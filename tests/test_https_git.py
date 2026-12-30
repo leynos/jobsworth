@@ -11,6 +11,7 @@ import ssl
 import threading
 import typing as typ
 from pathlib import Path
+from unittest import mock
 from wsgiref.simple_server import make_server
 
 import pytest
@@ -25,6 +26,7 @@ from jobsworth.authority import acquire_snapshot
 from jobsworth.authority_modes import AuthoritySelection
 from jobsworth.authority_wiring import ProofCache
 from jobsworth.https_authority import HttpsAuthority
+from tests.guide_examples import run_example
 
 if typ.TYPE_CHECKING:
     import collections.abc as cabc
@@ -43,6 +45,7 @@ class Origin:
     authority: HttpsAuthority
     paths: list[str] = dataclasses.field(default_factory=list)
     heads: list[bytes] = dataclasses.field(default_factory=list)
+    pending_head: bytes | None = None
     objects: dict[str, bytes] = dataclasses.field(default_factory=dict)
 
     def publish(self, repository: Path) -> str:
@@ -74,6 +77,10 @@ class Origin:
         path = env["PATH_INFO"]
         self.paths.append(path)
         data = self.objects.get(path)
+        if data is not None and self.pending_head is not None:
+            # Move only after the client has resolved the old branch tip.
+            self.heads[:] = [self.pending_head]
+            self.pending_head = None
         if path == _BRANCH and self.heads:
             data = self.heads.pop(0)
         if data is None or env["HTTP_HOST"] != "git.example.org":
@@ -223,3 +230,56 @@ def test_rejected_peer(tls_origin: Origin, tmp_path: Path) -> None:
     refused = origin.acquire(request, make_cache(tmp_path))
     assert refused.diagnostic == "https-exchange", "TLS rejection was lost"
     assert not tls_origin.paths, "Policy sent before authenticating the peer"
+
+
+def test_removal_during_selection(
+    tls_origin: Origin,
+    committed_policy: Path,
+    git_source: LocalGitAuthority,
+    tmp_path: Path,
+) -> None:
+    """A moving branch cannot mix generations or conceal a removed ledger."""
+    cache = make_cache(tmp_path)
+    before = tls_origin.publish(committed_policy)
+    index = committed_policy / LIVE.index
+    index.write_bytes(index.read_bytes().replace(b', "second.toml"', b""))
+    commit_changes(committed_policy, "Remove the second ledger from policy")
+    after = tls_origin.publish(committed_policy)
+    tls_origin.pending_head = tls_origin.heads.pop()
+
+    original = tls_origin.authority.acquire(LIVE, cache)
+    assert tls_origin.pending_head is None, "No movement during acquisition"
+    assert tls_origin.paths.count(_BRANCH) == 1, "The selection resolved twice"
+    assert original.snapshot is not None, "Original selection was incomplete"
+    assert original.snapshot == acquire_snapshot(git_source, before, LIVE.index), (
+        "The first selection must retain the resolved generation"
+    )
+    assert len(original.snapshot.documents) == 3, "Expected both ledgers"
+
+    current = tls_origin.authority.acquire(LIVE, cache)
+    assert tls_origin.paths.count(_BRANCH) == 2, "Live replay skipped resolution"
+    assert current.snapshot is not None, "Revised selection was incomplete"
+    assert current.snapshot == acquire_snapshot(git_source, after, LIVE.index), (
+        "The next selection must observe the new generation"
+    )
+    assert len(current.snapshot.documents) == 2, "Removed ledger was retained"
+
+
+def test_published_origin(
+    tmp_path: Path, tls_origin: Origin, committed_policy: Path
+) -> None:
+    """The published program selects the served commit through a private cache."""
+    revision = tls_origin.publish(committed_policy)
+    with (
+        mock.patch(
+            "jobsworth.https_authority.HttpsAuthority",
+            return_value=tls_origin.authority,
+        ) as constructor,
+        mock.patch(
+            "jobsworth.authority_wiring.ProofCache", return_value=make_cache(tmp_path)
+        ),
+    ):
+        module = run_example(tmp_path, "https-authority")
+    constructor.assert_called_once_with("git.example.org/org/policy", "192.0.2.1")
+    assert module.selection.commit == revision, "The guide selected a different commit"
+    assert module.selection.cache == "published", "The guide did not publish the proof"

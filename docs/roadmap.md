@@ -4,9 +4,10 @@ The [terms of reference](terms-of-reference.md) define goals G1–G6. The
 [design](jobsworth-design.md) defines the intended behaviour;
 [ADR 0001](adrs/adr-0001-scanner-and-policy-boundary.md) fixes Python 3.14,
 Trivy, and Checkov. **Tasks 1.2.1, 1.2.2 and 3.1.1 have local acceptance
-evidence. Task 3.1.2 has local Git evidence only. Remote live transport remains
-unqualified.** Each phase tests an idea through review-sized tasks with
-explicit success conditions. There are no date commitments.
+evidence. Task 3.1.2 has local Git and loopback TLS evidence for loose objects.
+Packed smart HTTP remains unqualified.** Each phase tests an idea through
+review-sized tasks with explicit success conditions. There are no date
+commitments.
 
 ## 1. Prove scanner and policy contracts
 

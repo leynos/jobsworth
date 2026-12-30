@@ -4,7 +4,7 @@ Status is PARTIAL. M16 integrated the composition parent. M17 clarified module
 responsibilities. M18 qualified observation of completed acquisitions and M19
 checks a failed cold collection. M20 isolates the observation adapter. Remote
 live transport is unqualified and the roadmap remains unchecked. Branch
-`roadmap-3.1.2` builds on `95751d5c8b693feb1f21fdc4ff5b3b7351fd861f`. The
+`roadmap-3.1.2` builds on `2d0b4409f604d2fcf5ce65b11c58b3b6d07de44a`. The
 tracked plan is `docs/execplans/roadmap-3.1.2.md`.
 
 ## Purpose and big picture
@@ -1871,3 +1871,20 @@ wheel SHA-256 was
 installed modules matched. The 34 archived downstream interaction and property
 tests passed on this installation. The revocation decisions and all four stream
 failure records matched M18.
+
+## M21. Integrate the landed authority and scope changes
+
+Restack on #72 at `2d0b440`. The two fixture module descriptions in
+`tests/authority_support.py` and `tests/conftest.py` already landed upstream.
+Removing those two diffs and ignoring hunk offsets and blob identifiers leaves
+the original patch unchanged. Exercise the combined guide checks, cache
+verification and transaction tests before publication. Keep the bounded HTTPS
+profile in child #109. Recover the pre-merge state at `6984277` if integration
+changes the local trust contract.
+
+Tree `96c04a37f8fd89e8ad6a1e035bdf9ba327870f25` passed the sequential Make
+gates and release build. CodeScene found no issues. Both runs passed 812 tests.
+SlipCover reported the existing rewrite warning and covered 5,903 of 6,113
+reported tracked lines. A fresh CPython 3.14.7 installation matched all 29
+modules and passed 249 cache, composition, scope and lifecycle cases. The wheel
+SHA-256 was `fd31186d8d3a01e4415606feca0a96037479db54fd2a24c5af06763d4280b9b1`.

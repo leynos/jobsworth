@@ -55,7 +55,7 @@ outside the timed acquisition and avoids implicit host lookup.
 - [x] Survey source, proof, cache and selection contracts. Review the design.
 - [x] EP-M1 implement bounded HTTPS response and loose object admission.
 - [x] EP-M2 exercise selection, real TLS, failure and wheel replay.
-- [ ] EP-M3 publish receipts and record unsupported profiles.
+- [x] EP-M3 publish receipts and record unsupported profiles.
 
 ## Surprises & discoveries
 
@@ -249,3 +249,28 @@ documentation receipts followed qualification.
 The test listener uses an ephemeral loopback port. No external host, smart HTTP
 pack negotiation, production authentication or consumer adoption is claimed.
 The general roadmap box stays open.
+
+## PR #109 review and integration
+
+Integrate #73 at `bba9be4`. Reuse the parent guide reader and exercise the
+published example with disposable TLS and cache configuration. Generate
+response partitions for valid, truncated and excessive replies with the same
+peer double. Move the branch when the first object is requested and remove a
+ledger reference. Compare both selections against independent local reads of
+the immutable revisions and require one branch lookup per selection.
+
+The duplication gate identified the same import sequence in both guide tests.
+Double the 16 non-plan file ceiling to 32 under the standing owner instruction.
+Only 17 are needed. Move the runner beside the existing marker reader and
+convert both callers. Reuse the standard import machinery and existing Markdown
+parser, with no second interpreter, dependency or lint exception. Only trusted
+documentation tests may call this runner.
+
+Tree `6845347923a4db44ef6f3ce5677157a11fba024e` passed the Make gates, release
+build and staged CodeScene. The combined patch uses 1,342 net code and feature
+lines. Both test runs passed 898 cases. SlipCover reported the existing rewrite
+warning and covered 6,639 of 6,866 reported tracked lines. The rebuilt wheel
+retained the EP-M3 digest. All 33 installed modules matched and 335 installed
+tests passed, including generated partitions, removal during acquisition and
+both published programs. The guide helper raises `ImportError` on loader
+failure even when Python assertions are disabled.

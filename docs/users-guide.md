@@ -336,3 +336,17 @@ one explicit instant. For example, an accepted version from one registry does
 not authorize that version from another. An expired or withdrawn grant remains
 visible alongside independent matches. A missing source leaves a gap, even with
 no grants. This library does not collect evidence or provide an audit command.
+
+## Evaluate a package under selected policy
+
+Call `evaluate_selected_package(occurrence, selection, local, now)` from
+`jobsworth.package_evaluation` with the trusted acquisition result,
+`LocalPolicy(ledgers, repository)` and an aware evaluation time. Use the same
+instant for every occurrence in a report. Supply the trusted repository for the
+local ledgers independently of the package being checked.
+
+When `result.decision is None`, retain the diagnostic in `result.policy`. The
+authority is incomplete or publication is pending. Do not retry with local
+grants alone. An admitted empty policy still yields a package decision. Check
+its evidence gaps independently of any grant. This Python call takes supplied
+observations and does not run an audit.

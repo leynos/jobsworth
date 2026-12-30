@@ -35,8 +35,8 @@ must not become incomplete acquisition or trigger a fallback.
 
 - [x] M1. Review the design, verify the integrated predecessor and checkpoint
   this plan.
-- [ ] M2. Add the application call, behavioural tests and negative controls.
-- [ ] M3. Verify the installed wheel and document the public and internal
+- [x] M2. Add the application call, behavioural tests and negative controls.
+- [x] M3. Verify the installed wheel and document the public and internal
   contracts, including the limits of the evidence.
 
 Allow 650 net code lines in six files, 140 prose lines in four files and no
@@ -62,3 +62,30 @@ CodeScene and SlipCover. Compare installed modules with the tested tree and
 replay the new cases from an isolated archive. For documentation checkpoints
 run formatting, Markdown, spelling and diagram gates. Stop publication on any
 failed required gate. Record hosted and local outcomes separately.
+
+## Implementation evidence
+
+The four-argument interface groups local ledgers with their repository in
+`LocalPolicy`. Both entry points reuse UTC normalization, evidence admission
+and grant evaluation. The new path derives scope before each composition,
+addressing the review concern about reusing a previous target. The change adds
+389 net lines across four code and feature files without dependencies. Nine
+focused tests passed. Replacing only the target used for composition with the
+repository root failed the nested case one microsecond before expiry. The
+restored implementation passed focused lint and type checks.
+
+Vulture could not identify the behavioural step through its decorator. A tenth
+test now calls the same acquisition helper directly and evaluates the root, a
+nested target and the root again. The initial unrestricted global fixture
+matched both targets. Restricting its paths and profiles made the test
+discriminate correctly. The duplication gate identified two repeated Git
+setups. Extracting those in the selection tests lets both suites use identical
+pending and revision evidence without a suppression.
+
+All nine Make gates and staged CodeScene passed. Both runs passed 744 tests.
+SlipCover measured 6712 of 6969 tracked lines including tests, excluding
+scripts/uv_gate.py. The pytest rewrite warning leaves branch coverage
+unverified. A fresh CPython 3.14.7 installation matched all 31 package modules
+and passed 129 cases. The wheel SHA-256 was
+`03ca6d0200d16ac648bf540a31e23fe42ee47564c931dd0ca289c3caaa5a7479`. Hosted
+review and qualification remain separate.

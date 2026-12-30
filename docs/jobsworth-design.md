@@ -360,3 +360,12 @@ preserved and lexical path/hostname restrictions are checked. Local-source
 resolution and version-to-module binding belong to profile qualification.
 Repository identities reject empty DNS labels and invalid label boundaries.
 These checks validate selectors without claiming scanner or source coverage.
+
+## Selection and package scope
+
+A trusted acquisition result can serve multiple packages. A composition belongs
+to the target used to select its grants. The selected package evaluator
+therefore derives scope from the current occurrence and the trusted local
+repository before composing policy. It accepts no separate target, group list
+or replacement central controls. Only an admitted composition can reach package
+evaluation.

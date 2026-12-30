@@ -1,4 +1,8 @@
-"""Admit supplied JavaScript workspace inventories without external resolution."""
+"""Admit supplied JavaScript workspace inventories without external resolution.
+
+Public entry points admit_npm and admit_pnpm decode the supplied manifests
+and lock bytes, then translate adapter failures into atomic inventory errors.
+"""
 
 from jobsworth.js_graph import Inventory, InventoryError, require
 from jobsworth.js_npm import npm_inventory

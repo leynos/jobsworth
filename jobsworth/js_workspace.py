@@ -1,4 +1,8 @@
-"""Adapt shared npm and pnpm manifest declarations to inventory inputs."""
+"""Adapt shared npm and pnpm manifest declarations to inventory inputs.
+
+The js_npm and js_pnpm adapters share ownership, range and name checks
+so a lock format cannot change the meaning of a workspace declaration.
+"""
 
 import semantic_version
 

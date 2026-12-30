@@ -1,4 +1,9 @@
-"""Translate pnpm generation nine importers and exact snapshot keys."""
+"""Translate pnpm generation nine importers and exact snapshot keys.
+
+The public inventory adapter uses this pnpm v9 reader to reconcile importers
+and plain snapshots. It validates metadata through js_wire and js_workspace
+before passing resolved edges to js_graph.
+"""
 
 from jobsworth import js_workspace as workspace_rules
 from jobsworth.js_graph import Graph, Inventory, Package, require

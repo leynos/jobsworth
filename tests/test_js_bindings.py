@@ -1,4 +1,8 @@
-"""Isolate importer, link and owner validation independently of traversal."""
+"""Isolate importer, link and owner validation independently of traversal.
+
+Exercise the public inventory adapters with conflicting lock metadata
+to verify that the whole workspace is rejected with a precise diagnostic.
+"""
 
 import json
 

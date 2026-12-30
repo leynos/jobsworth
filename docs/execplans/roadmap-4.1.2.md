@@ -358,3 +358,44 @@ modules matched their source and archive bytes. Both native comparisons
 replayed with four expected tuples, and both new peer cases rejected the entire
 inventory. Against 31397e0 the totals are 1,681 code and feature lines, zero
 net configuration lines and 66 guide lines across 16 non-plan files.
+
+## Revision 5, admission controls
+
+Assessment 8207488053 confirmed the peer metadata fix. The refreshed testing
+checks exposed independent wire, link, name and ownership guards. Preserve the
+fixed cases and add generated claim counts across both public adapters. A
+dependency-free workspace returns the empty diagnostic only after admission. A
+non-root manifest declaring its own workspace, duplicate names, uncovered
+members or multiple pattern claims must instead return ownership. Positive
+major versions let an integer oracle distinguish exact, caret and tilde upper
+bounds without reimplementing a semantic version parser.
+
+Reuse the JSON fixture encoder, the public admission functions and the typed
+inventory result. One additional test module keeps the existing 380-line
+fixture module below its 400-line ceiling. Expand module documentation and
+remove a dictionary equality assertion that cannot prove ordering. The replay
+still compares complete inventory results after changing serialization. No
+migration guide applies without a named release and its predecessor.
+
+All 12 isolated in-memory guard changes triggered the intended focused tests.
+The first YAML fixture exceeded both budgets, so removing the event limit alone
+still yielded the expected error. A second fixture with 50,000 empty sequences
+exceeded only the event budget and detected the missing check. The generated
+ownership scenario now uses a separate claim-count oracle after CodeScene
+identified excessive complexity in its fixture builder.
+
+The final format, lint, type, audit, documentation and release build gates
+passed. The one-worker Make suite and separate SlipCover run each passed 597
+tests. The earlier two-worker SlipCover run hit the unchanged 200 ms deadline
+in the documentation refresh property. The final XML records 6,076 of 6,317
+lines (96.18%). Branch coverage remains unverified.
+
+All six runtime modules retained the same executable syntax trees after
+excluding their module docstrings. The offline CPython 3.14.7 installation used
+hash-checked dependencies and wheel SHA-256
+`1eded17c4507521fb8cdb554b280c1540dfad65ec947d432e28b36d960b311b3`. All 32
+modules matched the archive and source bytes. The installed adapters rejected
+an npm root link and an unsupported pnpm workspace key. The leased `js-guards`
+directory retains the controls. Against 31397e0 the totals are 1,889 net code
+and feature lines, zero net configuration lines and 66 guide lines across 17
+non-plan files. No ceiling changed.

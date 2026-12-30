@@ -1,4 +1,8 @@
-"""Check workspace ownership and per-category identities for both lock formats."""
+"""Check workspace ownership and per-category identities for both lock formats.
+
+Build inert lock fixtures for both adapters and test ownership, slot
+identity and diagnostics through the public inventory entry points.
+"""
 
 import json
 

@@ -1,4 +1,9 @@
-"""Decode bounded JSON and YAML documents for JavaScript inventories."""
+"""Decode bounded JSON and YAML documents for JavaScript inventories.
+
+The npm and pnpm adapters share these decoders. MAX_BYTES bounds input,
+MAX_DEPTH bounds nesting, MAX_ITEMS bounds traversal and MAX_TEXT limits
+individual strings before the adapters build their package graphs.
+"""
 
 import json
 import re

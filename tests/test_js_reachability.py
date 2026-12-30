@@ -1,4 +1,8 @@
-"""Check category closure against a fixed-point oracle and exact limits."""
+"""Check category closure against a fixed-point oracle and exact limits.
+
+Compare the inventory adapters with independent graph projections to
+check which slots are reachable for each workspace and dependency group.
+"""
 
 import json
 

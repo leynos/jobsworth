@@ -1,4 +1,9 @@
-"""Classify installed package slots by workspace and dependency category."""
+"""Classify installed package slots by workspace and dependency category.
+
+Both lock adapters build a Graph and freeze its reachable rows into Inventory.
+The workspace and wire modules share require and InventoryError with them
+to preserve a single rejection vocabulary.
+"""
 
 import dataclasses
 

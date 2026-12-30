@@ -1,4 +1,8 @@
-"""Demonstrate workspace admission through the public npm entry point."""
+"""Demonstrate workspace admission through the public npm entry point.
+
+Drive the npm adapter through behavioural scenarios and reordered wire
+records, checking both evidence gaps and reachability.
+"""
 
 import json
 
@@ -92,7 +96,6 @@ def test_replay_with_reordered_records() -> None:
         replay = json.dumps(raw, sort_keys=True, indent=2).encode()
         original = dict(reversed(manifests.items()))
         expected = admit_npm(manifests, lock)
-        assert manifests == original, "manifest identity changed"
         assert expected.errors == codes, "incorrect evidence gaps"
         assert len(expected.rows) == count, "unexpected reachable package count"
         assert replay != lock, "replay did not change serialization"

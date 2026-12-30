@@ -1,4 +1,9 @@
-"""Translate package-lock version three installed paths into exact edges."""
+"""Translate package-lock version three installed paths into exact edges.
+
+The public inventory adapter uses this package-lock v3 reader to reconcile
+workspace links and nearest installed slots. It validates metadata through
+js_wire and js_workspace before passing edges to js_graph.
+"""
 
 import dataclasses
 

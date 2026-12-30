@@ -5,7 +5,7 @@ Only the supplied documents change between the two inventory calls.
 """
 
 import json
-import runpy
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
 import pytest
@@ -63,7 +63,10 @@ def _preview(tmp_path: Path, group: str, monkeypatch: pytest.MonkeyPatch) -> Non
     (tmp_path / "bun.lock").write_text(json.dumps(lock), encoding="utf-8")
     (tmp_path / "package.json").write_text(json.dumps(root), encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    runpy.run_path(str(script))
+    spec = spec_from_file_location("bun_guide_example", script)
+    assert spec is not None, "example has no module specification"
+    assert spec.loader is not None, "example has no source loader"
+    spec.loader.exec_module(module_from_spec(spec))
 
 
 def test_optional_preview(

@@ -399,3 +399,18 @@ intended checks. The independent replay matched the earlier counts and patch
 digests byte for byte. The 86 Bun cases and the 535-case one-worker run passed,
 along with lint, type checking and the dependency audit. The change uses 1,680
 code and feature lines and 12 non-plan files against cb6e745.
+
+## Revision note 16
+
+The 535-case serial SlipCover run on 242035a missed a collection failure in the
+worker process. With SlipCover 1.1.0, branch instrumentation and pytest xdist,
+importing the frozen runpy module triggered an AttributeError for
+get_resource_reader. The same six guide cases reproduced the failure on this
+branch independently of the integration in pull request 82.
+
+Load the exact extracted script with the standard library source loader in a
+fresh module for each invocation. Both the integration and behavioural examples
+still execute and assert the printed diagnostics. All six cases passed under
+the same coverage command with one automatic worker. No instrumentation,
+discovery or coverage exclusion changed. SlipCover warns that the pytest branch
+hook cannot be activated. Branch coverage remains unverified.

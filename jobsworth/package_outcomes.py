@@ -1,4 +1,14 @@
-"""Map evaluated package evidence to independent coverage diagnostics."""
+"""Combine evaluated package occurrences and withheld evidence into diagnostics.
+
+The inventory_outcomes caller supplies keyed requirements and facts.
+package_admission validates report coordinates. package_evaluation applies
+the selected policy to eligible rows. outcomes.summarize combines coverage
+and decision diagnostics into one exit status. Withheld rows retain their
+evidence gaps without a fabricated rejection.
+
+Keep raw reports, pointers and package facts private. Diagnostic keys and
+reasons must be safe to disclose before the caller publishes any summary.
+"""
 
 import dataclasses as dc
 import typing as typ
@@ -22,7 +32,9 @@ type EvidenceRow = tuple[str, evaluation.PackageOccurrence]
 
 
 def _coordinate_reasons(
-    evidence: tuple[EvidenceRow, ...], observed: set[str]
+    evidence: tuple[EvidenceRow, ...],
+    observed: set[str],
+    prior: tuple[EvidenceRow, ...] = (),
 ) -> list[outcomes.Diagnostic]:
     """Check coordinates independently of whether evaluation was possible.
 
@@ -32,7 +44,7 @@ def _coordinate_reasons(
         For example, two rows at one pointer produce a duplicate diagnostic.
     """
     reasons: list[outcomes.Diagnostic] = []
-    coordinates: set[tuple[str, str | None, str | None]] = set()
+    coordinates = {(key, facts.report_digest, facts.pointer) for key, facts in prior}
     for key, facts in evidence:
         if key not in observed:
             reasons.append(
@@ -119,6 +131,27 @@ class BatchResult:
     outcome: outcomes.Outcome
 
 
+def withheld_reasons(
+    batch: PackageBatch, prior: tuple[EvidenceRow, ...] = ()
+) -> list[outcomes.Diagnostic]:
+    """Collect gaps without treating unbound evidence as a decision.
+
+    Returns
+    -------
+    list[outcomes.Diagnostic]
+        Includes duplicates against earlier rows, e.g. a reused pointer.
+    """
+    observed = {item.key for item in batch.observations}
+    reasons = _coordinate_reasons(batch.rows, observed, prior)
+    for key, facts in batch.rows:
+        validity = package_admission.coordinates(facts.report_digest, facts.pointer)
+        reasons.extend(
+            outcomes.Diagnostic(outcomes.Exit.INCOMPLETE, gap, key)
+            for gap in evaluation.evidence_gaps(facts, validity)
+        )
+    return reasons
+
+
 def _withhold(batch: PackageBatch, cause: outcomes.Diagnostic) -> BatchResult:
     """Preserve independent evidence problems when policy is unavailable.
 
@@ -127,14 +160,7 @@ def _withhold(batch: PackageBatch, cause: outcomes.Diagnostic) -> BatchResult:
     BatchResult
         For example, an outage and a missing source coexist without a finding.
     """
-    observed = {item.key for item in batch.observations}
-    reasons = _coordinate_reasons(batch.rows, observed)
-    for key, facts in batch.rows:
-        validity = package_admission.coordinates(facts.report_digest, facts.pointer)
-        reasons.extend(
-            outcomes.Diagnostic(outcomes.Exit.INCOMPLETE, gap, key)
-            for gap in evaluation.evidence_gaps(facts, validity)
-        )
+    reasons = withheld_reasons(batch)
     result = outcomes.summarize(
         batch.required, batch.observations, (*batch.diagnostics, cause, *reasons)
     )

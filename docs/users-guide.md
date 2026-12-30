@@ -596,3 +596,44 @@ diagnostic. Interruption returns 130 silently.
   A partial listing can omit unseen files. Exceeding the entry or path-byte
   limit still discards the entire partial inventory. This command makes no
   atomic snapshot guarantee.
+
+### Inventory gaps during package review
+
+The package inventory library checks every declared capability even if the
+report contains no occurrences. For example, an unexpected uv.lock makes a
+Cargo-only inventory incomplete even if every supplied Cargo occurrence has an
+active grant. A package from another repository or project root cannot borrow
+that grant by reusing the observation key. Original observations and inventory
+details remain private.
+
+This library relies on trusted report mappings and complete observations. The
+discovery command continues to report unverified coverage. The library does not
+run checks or change existing workflow requirements.
+
+#### Evaluate a supplied inventory
+
+Call
+`jobsworth.inventory_outcomes.evaluate_inventory(config, evidence, policy, now)`
+after verifying the authority request and the report mapping. Pass the
+admitted configuration, immutable `Evidence`, selected package policy and one
+timezone-aware UTC instant in that order. Use
+`coverage_key(repository, target, capability)` for the observation and every
+package row it supports. A display name change leaves this key unchanged.
+Changing the accepted inputs requires a new observation.
+
+Read `result.packages.outcome.status` and all its diagnostics before using
+`result.packages.decisions`. An unsupported capability remains incomplete even
+when its observation says complete and there are no rows. A withheld row has no
+decision. The original evidence and inventory can contain private paths, so
+keep both out of public logs. This pre-release library addition needs no
+migration of existing policy files.
+
+Use `jobsworth.package_outcomes.evaluate_batch` only when you already have
+trusted requirements and bound rows. Use `summarize_packages` in that module
+when decisions are already available. Neither call reconciles files. For
+file-backed review, follow the
+[inventory integration guide](developers-guide.md#bind-inventory-to-package-outcomes).
+
+The existing pre-release package interfaces remain available. This addition
+changes neither their call signatures nor the policy format. There is no
+released predecessor to migrate and no release version has been selected.

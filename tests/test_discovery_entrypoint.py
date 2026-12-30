@@ -65,6 +65,9 @@ def test_standalone_discovery_domain(installed_jobsworth: Path, tmp_path: Path) 
         "from jobsworth import discovery\n"
         "for name in ('discovery_files', 'discover_command', 'toml_adapter'):\n"
         "    if 'jobsworth.' + name in sys.modules: raise RuntimeError(name)\n"
+        "from jobsworth import inventory_binding\n"
+        "for name in ('explanation_json', 'inventory_keys', 'inventory_outcomes'):\n"
+        "    if 'jobsworth.' + name in sys.modules: raise RuntimeError(name)\n"
         "print(discovery.reconcile((), ()).diagnostics[0].code)"
     )
     python = str(installed_jobsworth.with_name("python"))

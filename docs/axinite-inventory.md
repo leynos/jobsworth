@@ -14,21 +14,23 @@ Use CPython 3.14.7 and the candidate at
 manifest SHA-256 is
 `b8dd08e2b5712357a99000fc8a660f9e87f47e6024cd7dcfc4c4ca9c9ab86cad`.
 
-Read the root and the 15 entries in `workspace.exclude` in declaration order.
-All 15 have manifests. For each adjacent lock, compare the SHA-256 of the
-unchanged bytes with `jobsworth.cargo_lock.inventory` and compare every
-returned name, version and literal source tuple with an independent `tomllib`
-projection. Preserve missing sources as absent. Count rows before forming sets.
-A missing lock gives no selection evidence.
+Follow the [replay commands](execplans/roadmap-5.3.3.md#replay-commands). Read
+the root and the 15 entries in `workspace.exclude` in declaration order. All 15
+have manifests. For each adjacent lock, compare the SHA-256 of the unchanged
+bytes with `jobsworth.cargo_lock.inventory` and compare every returned name,
+version and literal source tuple with an independent `tomllib` projection.
+Preserve missing sources as absent. Count rows before forming sets. A missing
+lock gives no selection evidence.
 
 The root digest matched the [prior replay][replay] with 991 registry rows,
-three Git rows and five local rows. Six additional projections agreed on every
-tuple and digest. Within each lock the row count, distinct triple count and
-distinct name/version count agreed. These inputs therefore provide no
+three Git rows and five local rows. Eight additional projections agreed on
+every tuple and digest. Within each lock the row count, distinct triple count
+and distinct name/version count agreed. These inputs therefore provide no
 same-name/version source twins within a lock. Keep the candidate's separate
 synthetic collision controls.
 
-Table 1. Lock witnesses by zero-based exclusion index.
+Table 1. Lock witnesses by root, zero-based exclusion index or additional
+manifest label.
 
 | Owner | Rows | SHA-256                                                            |
 | ----- | ---: | ------------------------------------------------------------------ |
@@ -39,11 +41,20 @@ Table 1. Lock witnesses by zero-based exclusion index.
 | 3     | 43   | `1175298f927e1485b8aa7b2a64aabd70305a26587de22911bccc616a08a3d463` |
 | 4     | 43   | `c26993bbb00bbd7a66e6a5ff728f51c1dc60d34b71bad8e265a5b8c55ad67d63` |
 | 14    | 774  | `1fab4982ad61bc49e300f8d7c059b20cc9e73c6bbf95036ba0b39d8c8044810d` |
+| A     | 1    | `87451922aff9ddd160e55344c29ce30b5ec644b7f4f449ceddc1fc680fc98b13` |
+| B     | 1    | `d6e967c811ab48e32743a3212c05450dec9582f9b6224e62c5a01f089523100b` |
 
 Indices 5 through 13 have no adjacent lock. Never inherit the root result for
 them. The five root member declarations do not establish five distinct audit
-graphs. This comparison covers only the root and explicit exclusions. Other
-manifests found by the incumbent traversal still require reconciliation.
+graphs.
+
+The tracked traversal model counts 19 manifests. It includes the root, 14
+exclusions and four further manifests, A through D in ascending order of their
+repository-relative parent paths using forward slashes. A and B each have one
+lock row. C and D have no tracked adjacent lock. Keep all four in scope pending
+ownership and selection evidence. Index 0 is pruned from this traversal and
+checked separately, giving 20 distinct manifest positions and nine locks
+overall. Untracked files remain outside this model.
 
 ## Retain the graph checks
 
@@ -64,7 +75,7 @@ default-feature and all-feature switches, resolved patches and lock digest.
 Compare expected and captured multiplicities before deduplication. Exactly one
 authenticated graph per selection is required. The root manifest declares
 twelve feature keys and one patch entry. Neither count specifies which graphs
-the consumer requires. Across all sixteen manifest positions, the intended
+the consumer requires. Across all twenty manifest positions, the intended
 selection count is unknown, the supplied graph count is zero and no selection
 is bound. Missing and duplicate selection counts cannot be certified without
 that denominator.

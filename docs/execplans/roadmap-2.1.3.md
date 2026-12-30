@@ -83,12 +83,27 @@ coverage mutations and generated permutations with pytest and Hypothesis.
 
 ### Formal verification decision
 
-The precedence table is finite. Enumerating its status combinations proves only
-that table. Independent count-based models sample arbitrary inventories and
-package sequences without assuming finite string domains. Additional proof
-tools would have to model the Python data classes and tuple sorting without
-removing reliance on those implementations. Use the existing decision table. No
-additional compiler or proof assumptions are needed.
+The following results are exhaustive only within their explicit bounds. No
+unbounded proof is claimed. The executable checks in
+`tests/test_outcome_properties.py` call the actual Python reducers. Prefer
+these small products to symbolic execution through data classes and tuple
+sorting. For stronger proof, model the count and ordering laws independently
+and prove a refinement from the Python implementation before relying on that
+model.
+
+- Precedence is proven for the existing 32 presence combinations by the
+  unchanged `test_precedence` table. Declaration order is the domain order.
+- Coverage and removal are bounded-checked for `jobsworth.outcomes.summarize`
+  with two required keys, each absent or in any of the three coverage states.
+  Check every ordering of both inputs. Missing either key forces incomplete.
+- Permutation and multiset preservation are bounded-checked for all 27
+  ordered diagnostic triples over three priorities. For
+  `jobsworth.package_outcomes.summarize_packages`, enumerate all 85 sequences
+  of length zero through three over two capabilities and two dispositions
+  sharing one coordinate. Per-key counts determine the expected collisions and
+  blocks independently of row order. Compare the entire sorted result.
+- Larger key spaces, concurrent gaps and distinct coordinates remain sampled
+  by Hypothesis. These checks do not prove scanner or adapter behaviour.
 
 ### Suggested BDD features
 
@@ -299,3 +314,33 @@ discarded a second instant or omitted each of the three coordinate fields. Each
 failed the intended count or distinctness assertion. This revision uses 662
 code and feature lines, 43 guide lines and nine non-plan files relative to
 79d2100. Hosted assessment remains pending.
+
+## Revision for bounded verification
+
+Review of c95eff2 requested bounded evidence. The ordinary integration of
+8bebe5b produced the predicted tree be9c1a5 before edits. The verified recovery
+bundle is in leased directory `70bounded`.
+
+Keep the public `Exit` values because changing them would break the accepted
+library contract. The reducer ranks by declaration order and returns a value
+without terminating a process. Process termination belongs to the calling
+adapter. Introducing a parallel enum and conversion table for the same six
+values here would create a second source of truth. No audit command or
+process-status adapter is introduced by this test revision.
+
+The duplication gate flagged a repeated import block. Keeping the bounded
+checks beside the sampled properties removed it. A lookup table replaced nested
+conditionals after CodeScene review. Six isolated mutations lost a missing key,
+returned unsorted evidence, reversed priority, erased repeated diagnostics,
+merged unrelated coordinates or omitted a second blocking reason. Each broke
+the corresponding bounded check.
+
+All nine Make gates and staged CodeScene passed with 565 tests. The four-worker
+coverage replay exceeded the inherited lifecycle property deadline (421.25 ms,
+then 0.04 ms). One worker with private temporary storage passed all 565 tests
+under the same 200 ms deadline. SlipCover 1.1.0 measured 5,310 of 5,506 lines
+(96.44 percent), including tests. Its pytest hook warning leaves branch
+coverage unverified. Relative to 8bebe5b this revision uses 742 code and
+feature lines, 43 guide lines and nine non-plan files. The later test-only
+parent 99d17e6 was outside this local qualification. Hosted checks remain
+pending.

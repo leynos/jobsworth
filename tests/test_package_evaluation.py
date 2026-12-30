@@ -320,3 +320,23 @@ def test_simultaneous_selector_and_coordinate_failures() -> None:
     bare = evaluation.evaluate_package(observed, no_grants, NOW)
     assert bare.evidence_gaps == gaps, "Grant removal changed evidence"
     assert not bare.assessments, "Unexpected grant"
+
+
+def test_blank_scope() -> None:
+    """Missing scope and known differences must remain distinguishable."""
+    facts = dataclasses.replace(FACTS, repository=" ", target_path="\t", profile="")
+    decision = evaluation.evaluate_package(facts, POLICY, NOW)
+    assert decision.occurrence is facts, "Preserve the original evidence"
+    assert not decision.is_accepted, "Missing scope cannot authorize"
+    assert decision.assessments[0].entry.scope.reasons == (
+        "repository:unknown",
+        "target:unknown",
+        "profile:unknown",
+    ), "Only missing facts"
+    mixed = dataclasses.replace(facts, profile=" cargo-locked-v1 ")
+    result = evaluation.evaluate_package(mixed, POLICY, NOW)
+    assert result.assessments[0].entry.scope.reasons == (
+        "repository:unknown",
+        "target:unknown",
+        "profile:unmatched",
+    ), "Keep the known difference"

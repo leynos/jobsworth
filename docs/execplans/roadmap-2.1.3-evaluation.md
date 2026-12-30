@@ -243,3 +243,26 @@ The replay used private temporary storage and unchanged thresholds. The leased
 evidence directory `eval75r` retains both XML files and logs. The revision
 totals 709 net code and feature lines and eight non-plan files. No production
 behaviour changed. Hosted verification remains pending.
+
+## Revision for blank scope evidence
+
+Review 8208512552 identified contradictory scope diagnostics. Before the
+repair, whitespace-only facts produced known mismatches despite missing
+evidence. Adapt only the three occurrence scope values for composition. An
+empty value has the same scope meaning as absence. Any nonblank value retains
+every character so padding cannot create a match. Keep the original occurrence
+and the existing scope reducer. Check each dimension and a known profile
+mismatch alongside missing repository and target facts.
+
+The focused run passed 56 tests. Bypassing any of the three conversions or
+trimming the nonblank profile failed the new case independently. All nine Make
+gates passed with 506 tests. The exported merge tree 612a99d against b571fdf
+with both candidate Python files overlaid passed 522 cases. SlipCover measured
+5,320 of 5,526 lines including tests (96.27 percent). The pytest hook warning
+leaves branch coverage unverified.
+
+Focused downstream overlays passed 119 cases against b92ab0a and 159 against
+5fb0b96. The latter used the child environment after the parent environment
+lacked the snapshot fixture. The leased evidence under `eval75r` includes the
+rejection controls and coverage XML. This revision uses 740 net code and
+feature lines and eight non-plan files. Hosted verification is pending.

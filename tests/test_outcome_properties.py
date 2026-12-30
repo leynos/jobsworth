@@ -6,6 +6,7 @@ multiplicity. The package model starts with real grant decisions.
 
 import dataclasses
 import datetime as dt
+import itertools
 from collections import Counter
 
 from hypothesis import given
@@ -184,3 +185,82 @@ def test_coordinate_dimensions(
     repeated = summarize_packages((first, second), observed, (*rows, rows[0]))
     duplicate = Diagnostic(Exit.INCOMPLETE, "duplicate_coordinate", first)
     assert repeated.diagnostics == (duplicate,), "Expected one exact duplicate"
+
+
+_PAIR = ("one", "two")
+_COMPLETE = tuple(Observation(key, Coverage.COMPLETE) for key in _PAIR)
+
+
+_CELL_ERRORS = {
+    None: "missing",
+    Coverage.PARTIAL: "partial",
+    Coverage.FAILED: "failed",
+}
+
+
+def test_required_cells() -> None:
+    """Check all sixteen pairs of missing, complete, partial or failed states."""
+    for cells in itertools.product((None, *Coverage), repeat=2):
+        pairs = tuple(zip(_PAIR, cells, strict=True))
+        observations = [Observation(k, v) for k, v in pairs if v is not None]
+        expected = [
+            Diagnostic(Exit.INCOMPLETE, _CELL_ERRORS[v], k)
+            for k, v in pairs
+            if v in _CELL_ERRORS
+        ]
+        status = Exit.INCOMPLETE if expected else Exit.CLEAR
+        for keys, items in itertools.product(
+            itertools.permutations(_PAIR), itertools.permutations(observations)
+        ):
+            result = summarize(keys, items)
+            assert result.status == status, "Missing or non-complete state lost"
+            assert result.diagnostics == tuple(sorted(expected)), "Wrong key or reason"
+            assert result.observations == tuple(sorted(observations)), "Lost evidence"
+
+
+def test_repeated_diagnostics() -> None:
+    """Compare every ordered triple with its canonical multiset and priority."""
+    alphabet = (
+        Diagnostic(Exit.BLOCKING, "blocked"),
+        Diagnostic(Exit.INCOMPLETE, "gap"),
+        Diagnostic(Exit.INTERRUPTED, "signal"),
+    )
+    for supplied in itertools.product(alphabet, repeat=3):
+        result = summarize(_PAIR, _COMPLETE, supplied)
+        highest = next(item for item in reversed(alphabet) if item in supplied)
+        assert result.status == highest.status, "Wrong priority"
+        assert result.diagnostics == tuple(sorted(supplied)), "Multiplicity changed"
+
+
+def _causes(key: str, matches: int, rejects: int) -> list[Diagnostic]:
+    """Count collisions and refusals without sequential insertion.
+
+    Returns
+    -------
+    list[Diagnostic]
+        Two refused copies produce two blocks and one collision.
+    """
+    block = Diagnostic(Exit.BLOCKING, "unaccepted", key)
+    repeat = Diagnostic(Exit.INCOMPLETE, "duplicate_coordinate", key)
+    return [block] * rejects + [repeat] * max(0, matches + rejects - 1)
+
+
+def test_package_multisets() -> None:
+    """Enumerate all words of length zero to three over four disposition rows."""
+    accepted = evaluate_package(FACTS, POLICY, NOW)
+    denied = evaluate_package(dataclasses.replace(FACTS, source="other"), POLICY, NOW)
+    assert accepted.is_accepted, "Positive fixture"
+    assert not denied.is_accepted, "Negative fixture"
+    alphabet = tuple(itertools.product(_PAIR, (accepted, denied)))
+    for length in range(4):
+        for rows in itertools.product(alphabet, repeat=length):
+            expected = []
+            for key in _PAIR:
+                expected.extend(
+                    _causes(key, rows.count((key, accepted)), rows.count((key, denied)))
+                )
+            result = summarize_packages(_PAIR, _COMPLETE, rows)
+            status = max((item.status for item in expected), default=Exit.CLEAR)
+            assert result.status == status, "Wrong package priority"
+            assert result.diagnostics == tuple(sorted(expected)), "Package multiset"
+            assert result.observations == _COMPLETE, "Decision changed coverage"

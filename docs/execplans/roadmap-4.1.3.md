@@ -510,3 +510,28 @@ all 101 installed cases on the formatted candidate passed. Omitting edges from
 the projection alone failed the snapshot in isolation. Restoring the projection
 passed. The full change uses 1,856 net lines including code, features, snapshot
 and configuration.
+
+## Revision note 21
+
+All 41 original reconciliation tests passed in three separate archives after
+removing one guard at a time. Exercise patch declarations present on only one
+side, a present peer marked optional only by the lock and a manifest that
+declares workspaces against the otherwise valid root. Reuse the lock builder
+for patch fixtures and the atomic rejection assertion for malformed identity
+and peer metadata. Check that uncertain peers cannot escape rejection either.
+
+On the revised tests, removing patch equality failed both one-sided cases.
+Removing the upper bound on optional peers failed the present peer case.
+Removing the manifest workspace check failed the root declaration case. Each
+remaining reconciliation case passed under the corresponding mutation. The
+unmodified adapter passed all 90 Bun tests and the snapshot. No limit increase
+or runtime change was needed.
+
+The type checker rejected string-valued options flowing into the patch byte
+argument. Making that argument positional-only and supplying the declared patch
+bytes removed the ambiguity. The revised 90 cases and snapshot passed against
+the installed wheel. The three guard removals produced two, one and one
+failures respectively across that suite. All nine Make gates and staged
+CodeScene passed. Both runs passed 705 tests and the snapshot. SlipCover
+measured 7,091 of 7,378 tracked lines including tests, excluding the unmeasured
+vendored script. Branch coverage remains unverified.

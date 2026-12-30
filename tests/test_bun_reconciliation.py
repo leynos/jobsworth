@@ -42,6 +42,8 @@ def _observe(
     root: cabc.Mapping[str, object],
     manifest: cabc.Mapping[str, object],
     packages: dict[str, list[object]],
+    patches: dict[str, bytes] | None = None,
+    /,
     **options: object,
 ) -> Inventory:
     """Supply raw manifest and lock bytes to the public adapter.
@@ -58,7 +60,7 @@ def _observe(
         **options,
     }
     return inventory(
-        "bun.lock", json.dumps(lock).encode(), json.dumps(manifest).encode()
+        "bun.lock", json.dumps(lock).encode(), json.dumps(manifest).encode(), patches
     )
 
 
@@ -67,6 +69,7 @@ def _assert_rejected(result: Inventory, reason: str) -> None:
     assert result.gaps == (reason,), "unexpected rejection reason"
     assert not result.slots, "partial inventory escaped rejection"
     assert not result.missing_edges, "rejected input reached traversal"
+    assert not result.uncertain_peers, "rejected input retained uncertain peers"
 
 
 def test_resolutions() -> None:
@@ -83,6 +86,17 @@ def test_resolutions() -> None:
     _assert_rejected(_observe(root, manifest, packages), "manifest")
     both = manifest | {"overrides": specs}
     _assert_rejected(_observe(root, both, packages, overrides=specs), "manifest")
+
+
+@pytest.mark.parametrize("side", ["lock", "manifest"])
+def test_one_sided_patch(side: str) -> None:
+    """A patch declaration must agree on both sides before binding a slot."""
+    patches = {"patchedDependencies": {"a@1.0.0": "patches/a.patch"}}
+    manifest = _ROOT | patches if side == "manifest" else _ROOT
+    lock = patches if side == "lock" else {}
+    blobs = {"patches/a.patch": b"patch"} if lock else {}
+    result = _observe(_ROOT, manifest, {"a": _entry("a")}, blobs, **lock)
+    _assert_rejected(result, "manifest")
 
 
 def test_optional_root_peer() -> None:
@@ -103,6 +117,7 @@ def test_optional_root_peer() -> None:
         "wrong required peer diagnostic"
     )
     packages["b"] = _entry("b")
+    _assert_rejected(_observe(locked, root, packages), "manifest")
     assert _observe(locked, manifest, packages).slots[1].runtime, "present peer omitted"
 
 
@@ -205,8 +220,7 @@ def test_bad_identity(path: str, identity: str, reason: str) -> None:
     """Require the final component of every slot to match the package."""
     root = _ROOT
     result = _observe(root, root, {path: _entry(identity)})
-    assert result.gaps == (reason,), "wrong slot identity diagnostic"
-    assert not result.slots, "partial identity retained"
+    _assert_rejected(result, reason)
 
 
 @pytest.mark.parametrize(
@@ -218,8 +232,7 @@ def test_bad_peer_metadata(peer: str, declaration: dict[str, object]) -> None:
     root = {"name": "demo", "peerDependencies": {"a": "*"}}
     manifest = root | {"peerDependenciesMeta": {peer: declaration}}
     result = _observe(root, manifest, {"a": _entry("a")})
-    assert result.gaps == ("manifest",), "unrecognized peer admitted"
-    assert not result.slots, "invalid peer retained"
+    _assert_rejected(result, "manifest")
 
 
 def _patched(path: str, blob: bytes, *, ambiguous: bool = False) -> Inventory:
@@ -234,19 +247,7 @@ def _patched(path: str, blob: bytes, *, ambiguous: bool = False) -> Inventory:
     packages = {"a": _entry("a", "a")} if ambiguous else {"a": _entry("a")}
     if ambiguous:
         packages["a/a"] = _entry("a")
-    lock = {
-        "lockfileVersion": 1,
-        "configVersion": 1,
-        "workspaces": {"": root},
-        "packages": packages,
-        **patches,
-    }
-    return inventory(
-        "bun.lock",
-        json.dumps(lock).encode(),
-        json.dumps(root | patches).encode(),
-        {path: blob},
-    )
+    return _observe(root, root | patches, packages, {path: blob}, **patches)
 
 
 @pytest.mark.parametrize("path", ["../fix.patch", "./fix.patch", "a//fix.patch"])
@@ -366,6 +367,8 @@ def test_empty_declarations() -> None:
     empty = root | {"devDependencies": {}}
     expected = _observe(root, root, packages)
     assert expected.slots, "positive inventory missing"
+    workspace = root | {"workspaces": ["apps/*"]}
+    _assert_rejected(_observe(root, workspace, packages), "ownership")
     assert _observe(root, empty, packages) == expected, "empty manifest group"
     assert _observe(empty, root, packages) == expected, "empty lock group"
     for invalid in (None, [], {"extra": "*"}):

@@ -545,3 +545,20 @@ three revised runtime modules. The cache and mode selection passed 101 tests on
 selection passed 126 tests on `1daeff6811e4aa0fdaa8e1074125485f8cac3bf5`. These
 overlapping selections establish local compatibility. Hosted review remains
 separate. Only this plan changes after qualification.
+
+## Revision. Demonstrate the public composition interface
+
+The user documentation review on `ed35cde` requested an example and precise
+failure semantics. Reuse an acquired snapshot and a validated local ledger. The
+example decodes the remaining snapshot documents after the index, uses
+`snapshot_guardrails` and the snapshot groups, and calls `compose_policy`.
+
+Run the example against the installed candidate wheel from the preceding
+revision with test dependencies available for fixture construction. The
+existing in-memory transaction and local grant produced `local:FIX` with empty
+reasons when allowed and `local_disabled` when denied. A malformed withdrawal
+and an invalid direct review timestamp each raised `CompositionError`. Removing
+the central ceiling raised `AuthorityError` with `invalid-index`. No release
+boundary is implied by this example.
+[Earlier review](https://github.com/leynos/jobsworth/pull/64#issuecomment-8202440883)
+withdrew the inferred release pair. No previous release exists.

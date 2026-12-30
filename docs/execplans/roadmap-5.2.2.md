@@ -334,3 +334,21 @@ excluding the unmeasured vendored script. Branch coverage remains unverified.
 The offline CPython 3.14.7 wheel from 6c805e9 matched all 13 modules. Its
 SHA-256 was `bec825f83cfbebf00ee7e07d542d5c02b94b32ec996c65f1252d9b71dde638fc`.
 Dependency compatibility and all 131 archived Cargo and ancestry cases passed.
+
+## Integrate domain selection validation on 30 December 2026
+
+Merge `c65a816` into `9be5734`. The resulting tree
+`09fc6c6aee3699704341b8f5f2704f3e05212976` matches the independent merge
+preview that passed 134 Cargo and ancestry cases. The only domain change
+relative to the parent replaces its graph definition with the shared
+`DependencyGraph` import as `CargoGraph`. Weave reported a dangling name
+because it missed that alias. A direct identity check confirmed both names
+resolve to the same class. The parent selection rules and typed error remain
+intact. This checks supplied graph integration only.
+
+Tree `55ae737e75b9efa0be6b7c05b67b3a267638448c` passed the local gates, release
+build and staged CodeScene. Both runs passed 517 tests. SlipCover measured
+2,836 of 2,945 tracked lines with the existing rewrite warning. All 13
+installed module digests matched. The fresh CPython 3.14.7 installation passed
+134 Cargo and ancestry cases. The wheel SHA-256 was
+`533a5cb8ffaa36b57ebe65c617a881631323df39fb599804e5680ee440b2ac2d`.

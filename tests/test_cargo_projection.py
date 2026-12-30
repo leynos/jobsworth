@@ -13,7 +13,12 @@ from fixtures.cargo_workspace import ROOT, SELECTION, receipt
 from hypothesis import given
 from hypothesis import strategies as st
 
-from jobsworth.cargo_domain import CargoPackage, CargoSelection, selected_graph
+from jobsworth.cargo_domain import (
+    CargoBindingError,
+    CargoPackage,
+    CargoSelection,
+    selected_graph,
+)
 from jobsworth.cargo_graph import bind_metadata
 
 _BAD_PATHS = ("work", "/work/../x", "/work/./Cargo.toml", "/work/")
@@ -213,5 +218,20 @@ def test_domain_graph_snapshot() -> None:
     graph = selected_graph(SELECTION, SELECTION.roots, SELECTION.packages, edges)
     edges["unattested"] = frozenset()
     assert "unattested" not in graph.edges, "The graph retained mutable caller state"
-    with pytest.raises(ValueError, match="inconsistent Cargo graph"):
+    with pytest.raises(CargoBindingError, match="inconsistent Cargo graph"):
         selected_graph(SELECTION, SELECTION.roots, SELECTION.packages, edges)
+
+
+@pytest.mark.parametrize(
+    "selection",
+    [
+        dc.replace(SELECTION, lock_digest="g" * 64),
+        dc.replace(SELECTION, platform=" "),
+        dc.replace(SELECTION, features=frozenset({" "})),
+    ],
+)
+def test_domain_rejects_invalid_selection(selection: CargoSelection) -> None:
+    """A closed graph cannot make an invalid selection admissible."""
+    edges = {pkg.identifier: frozenset[str]() for pkg in selection.packages}
+    with pytest.raises(CargoBindingError, match="invalid Cargo selection"):
+        selected_graph(selection, selection.roots, selection.packages, edges)

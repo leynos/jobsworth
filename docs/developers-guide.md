@@ -387,6 +387,15 @@ composition.
 
 ## Replaying a Bun profile
 
+Keep byte admission in `bun_document.decode`. The `bun_profile.inventory`
+adapter reconciles the decoded root with the manifest, verifies patch bindings
+and collects evidence gaps. It delegates package tuples to `bun_graph.records`,
+which bounds the graph and keys each record by its exact slot. Use
+`bun_graph.satisfies` for direct version requests. `bun_graph.reachable` walks
+runtime and development roots separately and returns both sets alongside
+missing edges and uncertain peers. Retain both diagnostic sets even when a slot
+is reachable from neither root class.
+
 Pass immutable input bytes to the pure inventory adapter. Only supply patch
 bytes from a separately verified snapshot. The keys must exactly match the
 declared relative paths.

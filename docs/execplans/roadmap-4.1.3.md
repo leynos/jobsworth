@@ -311,3 +311,27 @@ covering 5,294 of 5,504 lines (96.18 percent), excluding only the virtual
 environment. Branch coverage remains unverified. Receipts are under
 `bun-profile/empty` in the leased evidence directory. Hosted review and full
 ecosystem integration remain outstanding.
+
+## Revision note 13
+
+Review of 66693eb identified five unguarded admission cases. Reuse the existing
+lock and tuple parameter tables, graph fixture and patch test. Independent
+copies removed each of six checks in turn. Unknown lock keys, unknown workspace
+fields, undeclared optional peers, non-string root names and empty root names
+each produced exactly one regression. A sixth mutation accepted zero-byte
+patches. That fixture already lacks registry identity, so its exact expected
+gaps are `patch` and `unknown-registry`. No patch digest is available. The
+malformed declaration cases publish no slots.
+
+The pinned Simulacat replay again matched the independent closure across all
+676 slots. There were 113 runtime-only, 524 development-only and 39 shared
+slots, plus 23 uncertain peers. The root-name mismatch and unknown registry
+remain visible. The supplied patch digest changed when its bytes changed. This
+is inventory evidence only.
+
+All 77 focused cases passed. The one-worker Make sequence passed all eight
+gates with 526 tests. Staged CodeScene was clear. The separate SlipCover run
+passed 526 tests and measured 5,307 of 5,517 lines (96.19 percent). Branch
+coverage remains unverified. The change uses 1,483 net code and feature lines
+across seven files and ten non-plan files in all. The leased `bun-recheck`
+receipts include the isolated mutations and the pilot replay.

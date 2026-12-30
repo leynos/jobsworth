@@ -49,7 +49,7 @@ between both Cargo edge representations.
 
 ## Outcomes & retrospective
 
-The pure binding plateau passes 109 tests. No consumer qualification claimed.
+The pure binding plateau passes 127 tests. No consumer qualification claimed.
 
 ## Context and orientation
 
@@ -184,3 +184,24 @@ activated one additional feature and produced
 matched independently constructed workspace identities and adjacency. The leased
 `metadata-review` directory preserves the manifests, bytes and replay script.
 This local format witness does not qualify consumer capture.
+
+## Revision 3. Distinguish invocation choices from feature names
+
+Review 8208790815 identified that the earlier offline replay encoded invocation
+modes in a name set. Those strings could also be explicit feature names. Keep
+requested names, two switch booleans and observed package activations separate.
+Receipt equality must compare all three dimensions, including when identical
+metadata results from different feature choices. Require booleans on both sides
+because Python compares integer zero equal to false. Compare all sixteen
+ordered pairs of flag combinations with the same literal names and bytes.
+Replay the previous path-only captures without changing the bytes.
+
+All 18 additional tests failed before the new interface and passed afterwards.
+The 35 focused tests and all 127 repository tests passed. Replaying all three
+revision 2 captures with empty explicit names and independent switch values
+preserved the expected graphs. The default request still rejected the
+no-default receipt despite identical bytes. The local Make gates and staged
+CodeScene check passed. SlipCover measured 848 of 869 lines (97.58%). Its
+branch hook remains unverified. The change against 560fa553 uses 815 code and
+feature lines and 40 guide lines. The leased `metadata-modes` evidence refers
+to the original `metadata-review` captures and the new replay script.

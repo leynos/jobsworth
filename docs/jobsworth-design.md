@@ -254,12 +254,13 @@ guard,[^6] Podbot's audit target,[^7] and the typos-config-builder design.[^8]
 
 ## Ancestry verification boundary
 
-The pure predicate in `jobsworth.ancestry` consumes a read-only projection of
-the bound graph described in section 6. It verifies reachability before
-deletion to prevent vacuous acceptance. Sorted breadth-first traversal chooses
-the lexicographically first shortest counterexample, including a one-package
-path for a target root. The producer retains responsibility for validating
-selection and identity before providing this view.
+The pure predicate in `jobsworth.ancestry` owns the shared dependency graph
+value and consumes a read-only projection of the bound graph described in
+section 6. It verifies reachability before deletion to prevent vacuous
+acceptance. Sorted breadth-first traversal chooses the lexicographically first
+shortest counterexample, including a one-package path for a target root. The
+producer retains responsibility for validating selection and identity before
+providing this view.
 
 The Python tests compare the full decision and ordered witness with an
 independent enumeration of simple paths. Enumeration is exhaustive through

@@ -197,3 +197,36 @@ separate SlipCover run each passed 117 tests. Line coverage was 967 of 1,001
 lines (96.60 percent). Branch coverage remains unverified. Only this plan
 changed after the verified merge tree. Native capture and downstream
 qualification remain separate.
+
+## Selection switch integration and review
+
+The leased ledger entry for 3311153 matches the prior parent, plan blob and
+117-test receipt. Integrating schema parent 70d86b2 produced a8af04b9, also
+reproduced by applying the complete ancestry patch in a separate index. The
+adapter now checks both captured and expected feature switches. This revision
+moves the existing frozen graph value into the domain. The adapter retains its
+public constructor by re-exporting that value. This removes a type-checking
+dependency without adding a provider abstraction or converting graph records
+twice.
+
+The bounded check now enumerates walks of zero to four edges, including
+repeated vertices, for each directed graph through three vertices. Compare the
+least surviving walk after deleting approved vertices other than the target
+with the first simple path avoiding approved proper ancestors. A shortest walk
+cannot repeat a vertex because removing the intervening cycle would shorten it.
+On three vertices it therefore needs at most two edges. The longer walks
+explicitly exercise cycle erasure. The public decision and reconstructed
+witness must match the independent permutation oracle. For four to eight
+vertices the comparison remains sampled. These bounds are explicit because a
+symbolic search timeout would not establish exhaustion. The only external
+assumption is correct producer binding. Beyond the finite model the lemmas
+remain a proof sketch.
+
+The reviewed implementation tree `1ef092108a4732f25e02bf59e42ee6c2fa532c2b`
+passed all eight Make gates and staged CodeScene. The focused run passed 104
+tests. The one-worker test and separate coverage runs each passed 135 tests.
+SlipCover measured 1,008 of 1,044 lines (96.55 percent). Branch coverage
+remains unverified. An isolated import confirmed the domain loads without the
+adapter and both public constructors refer to the same value class. The change
+uses 311 net code and feature lines across five files and eight files in all.
+This receipt changes only the plan.

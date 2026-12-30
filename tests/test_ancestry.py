@@ -8,8 +8,7 @@ from hypothesis import strategies as st
 from pytest_bdd import given as given_step
 from pytest_bdd import scenario, then
 
-from jobsworth.ancestry import Decision, Verdict, all_paths_through_any
-from jobsworth.cargo_graph import CargoGraph
+from jobsworth.ancestry import Decision, DependencyGraph, Verdict, all_paths_through_any
 
 
 def _subsets(nodes: str) -> tuple[frozenset[str], ...]:
@@ -26,7 +25,7 @@ def _subsets(nodes: str) -> tuple[frozenset[str], ...]:
     )
 
 
-def _paths(graph: CargoGraph, target: str) -> list[tuple[str, ...]]:
+def _paths(graph: DependencyGraph, target: str) -> list[tuple[str, ...]]:
     """Try permutations independently of the production graph traversal.
 
     Returns
@@ -45,14 +44,40 @@ def _paths(graph: CargoGraph, target: str) -> list[tuple[str, ...]]:
     return paths
 
 
+def _bounded_walks(graph: DependencyGraph, target: str) -> list[tuple[str, ...]]:
+    """Allow repeated vertices independently of the simple path model.
+
+    Returns
+    -------
+        Walks through four edges ordered by length then identity.
+    """
+    frontier = [(root,) for root in sorted(graph.roots)]
+    walks = []
+    for _ in range(5):
+        walks.extend(walk for walk in frontier if walk[-1] == target)
+        frontier = [
+            (*walk, child)
+            for walk in frontier
+            for child in sorted(graph.edges[walk[-1]])
+        ]
+    return walks
+
+
 def _compare(
-    graph: CargoGraph, target: str, subsets: tuple[frozenset[str], ...]
+    graph: DependencyGraph, target: str, subsets: tuple[frozenset[str], ...]
 ) -> None:
     """Check every witness against the independent list of simple routes."""
     paths = _paths(graph, target)
+    walks = _bounded_walks(graph, target) if len(graph.edges) <= 3 else None
     for approved in subsets:
         result = all_paths_through_any(graph, target, approved)
         surviving = [path for path in paths if approved.isdisjoint(path[:-1])]
+        if walks is not None:
+            removed = approved - {target}
+            witness = next((walk for walk in walks if removed.isdisjoint(walk)), None)
+            assert witness == next(iter(surviving), None), (
+                "Cycle erasure changed the cut"
+            )
         if surviving:
             assert result == Decision(Verdict.DISPROVEN, surviving[0]), (
                 f"Wrong witness for {graph}, {target}, {approved}"
@@ -70,7 +95,7 @@ def test_all_graphs(nodes: str) -> None:
     for rows in itertools.product(subsets, repeat=len(nodes)):
         edges = dict(zip(nodes, rows, strict=True))
         for roots, target in itertools.product(subsets, nodes):
-            _compare(CargoGraph(roots, edges), target, subsets)
+            _compare(DependencyGraph(roots, edges), target, subsets)
 
 
 @scenario("features/ancestry.feature", "A second source survives")
@@ -79,14 +104,14 @@ def test_source_twins() -> None:
 
 
 @given_step("two sources of the same dependency", target_fixture="diamond")
-def source_graph() -> CargoGraph:
+def source_graph() -> DependencyGraph:
     """Both intermediate nodes lead to the selected library.
 
     Returns
     -------
         A graph with two distinct sources.
     """
-    return CargoGraph(
+    return DependencyGraph(
         frozenset({"app"}),
         {
             "app": frozenset({"git#mid@1", "registry#mid@1"}),
@@ -98,7 +123,7 @@ def source_graph() -> CargoGraph:
 
 
 @then("one approval leaves a route through the other source")
-def check_route(diamond: CargoGraph) -> None:
+def check_route(diamond: DependencyGraph) -> None:
     """Preserve the complete surviving path."""
     result = all_paths_through_any(diamond, "lib", frozenset({"git#mid@1"}))
     assert result == Decision(Verdict.DISPROVEN, ("app", "registry#mid@1", "lib")), (
@@ -107,7 +132,7 @@ def check_route(diamond: CargoGraph) -> None:
 
 
 @then("both approvals cut every route")
-def check_cut(diamond: CargoGraph) -> None:
+def check_cut(diamond: DependencyGraph) -> None:
     """Confirm complete approval before removing evidence."""
     assert all_paths_through_any(diamond, "lib", diamond.edges["app"]) == Decision(
         Verdict.PROVEN
@@ -115,10 +140,10 @@ def check_cut(diamond: CargoGraph) -> None:
 
 
 @then("a missing record prevents proof")
-def check_partial(diamond: CargoGraph) -> None:
+def check_partial(diamond: DependencyGraph) -> None:
     """Missing adjacency invalidates the proof even for approved branches."""
     for node in diamond.edges:
-        partial = CargoGraph(
+        partial = DependencyGraph(
             diamond.roots, {k: v for k, v in diamond.edges.items() if k != node}
         )
         assert all_paths_through_any(partial, "lib", diamond.edges["app"]) == Decision(
@@ -127,9 +152,9 @@ def check_partial(diamond: CargoGraph) -> None:
 
 
 @pytest.mark.parametrize(
-    "graph", [None, CargoGraph(frozenset({""}), {"": frozenset()})]
+    "graph", [None, DependencyGraph(frozenset({""}), {"": frozenset()})]
 )
-def test_unbound(graph: CargoGraph | None) -> None:
+def test_unbound(graph: DependencyGraph | None) -> None:
     """Missing selection or blank identity fails closed."""
     assert all_paths_through_any(graph, "", frozenset()) == Decision(Verdict.UNKNOWN), (
         "Unbound input must remain unknown"
@@ -162,7 +187,7 @@ def test_larger_graphs(rows: list[int], roots: int, target: int, approved: int) 
     edges = {
         node: _selected(nodes, mask) for node, mask in zip(nodes, rows, strict=True)
     }
-    graph = CargoGraph(_selected(nodes, roots), edges)
+    graph = DependencyGraph(_selected(nodes, roots), edges)
     destination = nodes[target % len(nodes)]
     # Contrast the sampled cut with an unrestricted search and self-approval.
     _compare(

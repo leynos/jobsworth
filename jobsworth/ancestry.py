@@ -1,11 +1,22 @@
-"""Evaluate dependency ancestry over an admitted, source-qualified Cargo graph."""
+"""Evaluate ordered ancestor cuts on admitted source-qualified dependency graphs.
 
+The producer binds the exact context. This module checks paths only and
+returns a witness to the caller when a route survives.
+"""
+
+import collections.abc as cabc
+import dataclasses
 import enum
 import typing as typ
 from collections import deque
 
-if typ.TYPE_CHECKING:
-    from jobsworth.cargo_graph import CargoGraph
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class DependencyGraph:
+    """Selected roots and complete outgoing edges, including empty leaves."""
+
+    roots: frozenset[str]
+    edges: cabc.Mapping[str, frozenset[str]]
 
 
 class Verdict(enum.Enum):
@@ -36,7 +47,9 @@ def _trace(parents: dict[str, str], target: str) -> tuple[str, ...]:
     return tuple(reversed(path))
 
 
-def _route(graph: CargoGraph, target: str, removed: frozenset[str]) -> tuple[str, ...]:
+def _route(
+    graph: DependencyGraph, target: str, removed: frozenset[str]
+) -> tuple[str, ...]:
     """Find a shortest surviving route, for example (root,) for a root target.
 
     Returns
@@ -58,10 +71,12 @@ def _route(graph: CargoGraph, target: str, removed: frozenset[str]) -> tuple[str
 
 
 def all_paths_through_any(
-    graph: CargoGraph | None, target: str, approved: frozenset[str]
+    graph: DependencyGraph | None, target: str, approved: frozenset[str]
 ) -> Decision:
     """Check that every route passes through an approved proper ancestor.
 
+    The caller must admit the graph for the exact selection before relying on
+    either a proven cut or a surviving path. This operation cannot verify it.
     Supply None when selection or source binding failed. For example,
     all_paths_through_any(None, "lib", frozenset()) returns an unknown verdict.
 

@@ -113,6 +113,16 @@ class PolicyFixture:
         (self.repository / "grants.toml").write_text(HEADER + grants, encoding="utf-8")
         return self.publish()
 
+    def committed_bytes(self, revision: str, path: str) -> bytes:
+        """Read a fixture document at a fixed commit independently of the source.
+
+        Returns
+        -------
+        bytes
+            Exact UTF-8 bytes of the fixture, for example the grants ledger.
+        """
+        return git(self.repository, "show", f"{revision}:{path}").encode()
+
     def publish(self) -> str:
         """Commit current fixture documents under an explicit test identity.
 
@@ -183,7 +193,7 @@ def acquire(fixture: PolicyFixture, mode: str, ref: str) -> AuthoritySelection:
         Selected policy and explicit mode provenance.
     """
     return traced_acquisition(
-        AuthorityRequest(mode, IDENTITY, ref, INDEX), fixture.source, fixture.cache
+        AuthorityRequest(mode, IDENTITY, ref, INDEX), fixture.source, fixture
     )
 
 

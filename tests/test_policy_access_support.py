@@ -1,6 +1,7 @@
 """Ordered port and immutable document assertions for policy interactions."""
 
 import hashlib
+import typing as typ
 from unittest import mock
 
 from jobsworth.authority_modes import (
@@ -8,6 +9,9 @@ from jobsworth.authority_modes import (
     AuthoritySelection,
     acquire_authority,
 )
+
+if typ.TYPE_CHECKING:
+    from tests.test_policy_interaction_support import PolicyFixture
 
 
 def _check_lookup(
@@ -30,7 +34,9 @@ def _check_lookup(
         assert trace.mock_calls == prefix, "No extra reads on outage or verified hit"
 
 
-def _check_documents(selected: AuthoritySelection, request: AuthorityRequest) -> None:
+def _check_documents(
+    selected: AuthoritySelection, request: AuthorityRequest, fixture: PolicyFixture
+) -> None:
     """Independently hash every selected document and verify its commit."""
     snapshot = selected.snapshot
     assert snapshot is not None, "Successful selection requires evidence"
@@ -40,9 +46,10 @@ def _check_documents(selected: AuthoritySelection, request: AuthorityRequest) ->
         "grants.toml",
     }, "Both documents must be retained"
     for item in snapshot.documents:
-        assert "sha256:" + hashlib.sha256(item.content).hexdigest() == item.digest, (
-            "Each digest must correspond to exact document bytes"
-        )
+        expected = fixture.committed_bytes(snapshot.commit, item.path)
+        assert item.content == expected, "Document bytes must match selected commit"
+        digest = "sha256:" + hashlib.sha256(expected).hexdigest()
+        assert digest == item.digest, "Wrong committed digest"
 
 
 def _check_publication(
@@ -50,13 +57,9 @@ def _check_publication(
 ) -> None:
     """Check cold source reads and rule out publication on failure."""
     if selected.cache in {"published", "miss"}:
-        assert trace.source.read_blob.called, (
-            "Cold selection must read source documents"
-        )
+        assert trace.source.read_blob.called, "Cold read missing"
         for read in trace.source.read_blob.call_args_list:
-            assert read.args[0] == selected.commit, (
-                "Reads must stay on the selected commit"
-            )
+            assert read.args[0] == selected.commit, "Wrong commit"
     if selected.cache == "published":
         trace.cache.store.assert_called_once_with(
             request.authority, request.index, mock.ANY
@@ -67,7 +70,7 @@ def _check_publication(
 
 
 def traced_acquisition(
-    request: AuthorityRequest, source: object, cache: object
+    request: AuthorityRequest, source: object, fixture: PolicyFixture
 ) -> AuthoritySelection:
     """Observe real port calls without replacing their effects.
 
@@ -83,16 +86,16 @@ def traced_acquisition(
         else source,
         "source",
     )
-    trace.attach_mock(mock.Mock(wraps=cache), "cache")
+    trace.attach_mock(mock.Mock(wraps=fixture.cache), "cache")
     selected = acquire_authority(request, trace.source, trace.cache)
     assert selected.mode == request.mode, "Preserve requested trust mode"
     assert selected.revocation_unchecked == (request.mode == "pinned"), (
-        "Only pinned requests disclose delayed revocation"
+        "Wrong pin warning"
     )
     _check_lookup(request, selected, trace)
     _check_publication(request, selected, trace)
     if selected.status == "complete":
-        _check_documents(selected, request)
+        _check_documents(selected, request, fixture)
     else:
         assert selected.snapshot is None, "A failed selection must have no documents"
     return selected

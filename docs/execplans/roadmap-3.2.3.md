@@ -1,7 +1,7 @@
 # Verify policy authority and lifecycle interactions (3.2.3)
 
 Status COMPLETE for the local policy scenarios on cache predecessor
-`26503c71fb5ff83957f7e4a1f6e67dac28f16c36`. Earlier receipts cover their named
+`4a0d15d65f1b7ffcb1b6601b83b68e476212247f`. Earlier receipts cover their named
 candidates. Remote authority and consumer qualification remain open.
 
 ## Purpose and context
@@ -13,14 +13,13 @@ composition idea. Its success criterion requires documented status and
 provenance for branch movement, expiry, outage and revocation.
 
 The published predecessor contains typed admission, immutable Git acquisition,
-cache modes, scope matching, composition and lifecycle APIs. This task adds
-five test modules, a BDD feature and guide sections. It adds no production
-module or dependency. At the initial survey there was no comparable completed
-interaction plan. Revision notes retain prototypes and qualification evidence
-for their actual source scope. Source modules begin with
-`tests/test_policy_interaction`. Failure boundaries are in
-`tests/test_policy_evidence_failures.py`, and seeded faults are in
-`tests/test_policy_probe_mutations.py`.
+cache modes, scope matching, composition and lifecycle APIs. This task adds six
+test modules, a BDD feature and guide sections. It adds no production module or
+dependency. At the initial survey there was no comparable completed interaction
+plan. Revision notes retain prototypes and qualification evidence for their
+actual source scope. Source modules begin with `tests/test_policy_interaction`.
+Failure boundaries are in `tests/test_policy_evidence_failures.py`, and seeded
+faults are in `tests/test_policy_probe_mutations.py`.
 
 ## Conformance basis
 
@@ -82,7 +81,8 @@ Invariant I1 binds every selected ledger to one commit. I2 requires a live
 outage to yield no policy result even with warm cache. I3 makes historical
 revocation risk visible under a pin. I4 requires exact expiry to invalidate
 temporal eligibility independently of cache age. I5 makes withdrawals apply
-only to their named qualified grant. Composition order cannot change results.
+only to their named qualified grant. Composition permutation invariance belongs
+to the separate composition suite.
 
 The Git object model, stdlib UTC arithmetic and private local filesystem are
 external interface axioms. Test them through actual Git commits and cache
@@ -496,3 +496,37 @@ SlipCover measured 4,774 of 4,966 lines (96.13 percent), with branch coverage
 unverified. The child uses 1,078 net code lines in seven files, 31 guide lines
 in two files and zero configuration lines. Leased e2e-draft/cache-m5 holds the
 probes, XML and gate receipts.
+
+Revision note, 2026-12-30. Review 8203654173 found that a returned digest could
+agree with incorrect bytes. At every successful selection, compare each
+document and digest with a separate Git read of the fixture at the selected
+commit. The observer uses the existing fixture catalogue outside the traced
+ports. No additional cache calls occur. Compare exact composition and lifecycle
+reason tuples for both grants before branch movement and after pinned replay.
+
+The property review recommends generated lifetime and withdrawal inputs. Keep
+these as domain-level checks. This integration test uses immutable, already
+reviewed fixture bytes. The last representable instant before expiry and the
+exact boundary distinguish the two sides of the transition without changing the
+pin. The exact qualified name and each single-field mismatch test whether the
+namespace and ID are each required. This table covers the named transitions
+only. It cannot establish arbitrary lifetime arithmetic or composition
+permutation invariance. Generate those combinations against the pure functions
+rather than committing a repository for every example.
+
+The ordinary merge matched the predicted tree before the test edits. A verified
+bundle and logs are in leased e2e-draft/cache-m6. A disposable probe first
+patched a duplicate import and missed the observed call. Targeting the observer
+imported by the fixture caught altered bytes with a matching altered digest.
+Two independent changes to the first grant's lifecycle disposition failed the
+original and pinned assertions respectively without changing IDs. The first
+full run passed 462 tests but measured 95.95 percent line coverage. Explicit
+intermediate values and shorter assertion diagnostics preserved each predicate
+and removed multiline failure-only expressions.
+
+Tree `38ec6e5427b2d671a6457d8c787f517b0f1c5b32` passed the sequential Make
+gates with two workers, staged CodeScene and all 462 tests. SlipCover passed
+462 cases and measured 4,861 of 5,056 lines (96.14 percent). Its pytest hook
+warning leaves branch coverage unverified. The seven code and feature files use
+1,098 lines. Two guides use 31 lines. This final receipt changes only the plan.
+Hosted checks remain separate.

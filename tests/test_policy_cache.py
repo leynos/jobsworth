@@ -177,7 +177,7 @@ def test_cache_round_trip_and_mutation(tmp_path: Path) -> None:
 
 def test_cache_rejects_symlink_entry(tmp_path: Path) -> None:
     """Cache lookup never follows a linked entry."""
-    from jobsworth.cache_files import _key
+    from jobsworth.cache_codec import _key
 
     cache = make_cache(tmp_path)
     target = tmp_path / "target"
@@ -246,13 +246,12 @@ def test_mode_service_accepts_document_only_membership() -> None:
     from jobsworth.authority import acquire_snapshot
     from jobsworth.authority_modes import (
         AuthorityRequest,
-        MembershipServices,
         PendingPublication,
         _Resolved,
         acquire_authority,
         query_authority,
     )
-    from jobsworth.cache_files import EnvelopeStorage, VerifiedCache
+    from jobsworth.verified_cache import EnvelopeStorage, VerifiedCache
 
     proof = make_central_authority_proof()
     source = _Resolved(proof, proof.commit)
@@ -261,18 +260,88 @@ def test_mode_service_accepts_document_only_membership() -> None:
     )
     data: dict[str, bytes] = {}
     cache = VerifiedCache(EnvelopeStorage(data.get, data.__setitem__), acquire_snapshot)
-    missing = query_authority(request, source, cache)
+    import dataclasses
+
+    from jobsworth.authority_wiring import membership_services
+
+    services = membership_services()
+    missing = query_authority(request, source, cache, services=services)
     assert not isinstance(missing, PendingPublication), "Raw Git is unavailable"
     assert missing.diagnostic == "missing-membership-source", "No implicit evidence"
-    services = MembershipServices(collect=lambda documents, _snapshot: documents)
+    services = dataclasses.replace(
+        services, collect=lambda documents, _snapshot: documents
+    )
     selected = query_authority(request, source, cache, services=services)
     assert isinstance(selected, PendingPublication), "Injected adapter selected"
     assert selected.proof is source, "Opaque document source"
     with pytest.raises(ProofError, match="unsupported-membership"):
         cache.store(request.authority, request.index, source)
     assert not data, "Git storage rejects an unsupported witness"
-    injected = MembershipServices(collect=lambda _documents, _snapshot: proof)
+    injected = dataclasses.replace(
+        services, collect=lambda _documents, _snapshot: proof
+    )
     published = acquire_authority(request, source, cache, admit=injected)
     assert published.cache == "published", "Orchestrator uses injected collector"
     assert published.snapshot is not None, "Successful replay exposes the snapshot"
     assert len(data) == 1, "Exactly one generation was published"
+
+
+def test_opaque_storage_roundtrip() -> None:
+    """A byte-only adapter can round-trip verified evidence without files."""
+    from jobsworth.authority import acquire_snapshot
+    from jobsworth.verified_cache import EnvelopeStorage, VerifiedCache
+
+    data: dict[str, bytes] = {}
+    storage = EnvelopeStorage(data.get, data.__setitem__)
+    cache = VerifiedCache(storage, acquire_snapshot)
+    proof = make_central_authority_proof()
+    authority = "github.com/example/policy"
+    cache.store(authority, "index.toml", proof)
+    assert len(data) == 1, "Exactly one envelope"
+    assert cache.load(authority, proof.commit, "index.toml") == proof, "Replayed proof"
+
+
+def test_pure_query_imports_without_concrete_adapters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An injected query needs no filesystem, Git or TOML adapter at import time."""
+    import importlib
+    import sys
+    from contextlib import nullcontext
+    from unittest import mock
+
+    from test_authority_modes import Source, TracedCache
+
+    import jobsworth
+
+    source = Source()
+    cache = TracedCache("warm", source.proof)
+    for name in (
+        "authority_modes",
+        "authority_wiring",
+        "authority",
+        "git_authority",
+        "cache_files",
+    ):
+        monkeypatch.delattr(jobsworth, name, raising=False)
+        module = f"jobsworth.{name}"
+        if name in {"authority_modes", "authority_wiring"}:
+            monkeypatch.delitem(sys.modules, module, raising=False)
+        else:
+            monkeypatch.setitem(sys.modules, module, None)
+    modes = importlib.import_module("jobsworth.authority_modes")
+    request = modes.AuthorityRequest(
+        "pinned", "github.com/example/policy", source.proof.commit, "index.toml"
+    )
+
+    reject = mock.Mock(side_effect=ProofError("injected"))
+    services = modes.MembershipServices(
+        reject, lambda *_: source.proof, lambda _: nullcontext()
+    )
+    result = modes.query_authority(request, source, cache, services=services)
+    reject.assert_called_once()
+    assert isinstance(result, modes.AuthoritySelection), "Rejection cannot publish"
+    assert result.diagnostic == "injected", (
+        "An injected policy decision must reach the caller"
+    )
+    assert cache.loads == 1, "The fake port must actually serve a warm proof"

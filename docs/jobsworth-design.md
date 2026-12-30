@@ -182,7 +182,10 @@ and 128 referenced ledgers. Remote transport remains unsupported.
 
 ### Implemented authority modes and cache
 
-The application service `acquire_authority` takes an explicit
+The application edge in `jobsworth/authority_wiring.py` selects policy
+admission and Git membership services and translates filesystem errors. The
+query and publication functions in `jobsworth/authority_modes.py` require
+explicit services. The command `acquire_authority` takes an explicit
 `AuthorityRequest` and domain-owned source and cache ports. Live mode resolves
 the authoritative local Git store once before cache lookup. An unavailable live
 source fails even with a warm cache. Pinned mode selects one full immutable

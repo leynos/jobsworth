@@ -73,7 +73,7 @@ def live_outage(interaction: Interaction, tmp_path: Path) -> None:
     interaction.selected = traced_acquisition(
         modes.AuthorityRequest("live", support.IDENTITY, "main", support.INDEX),
         git_authority.LocalGitAuthority(tmp_path / "absent"),
-        interaction.fixture.cache,
+        interaction.fixture,
     )
     interaction.failed = interaction.selected.status == "incomplete"
 

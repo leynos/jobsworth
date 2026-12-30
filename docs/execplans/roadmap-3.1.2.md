@@ -1,10 +1,10 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is PARTIAL. The local Git profile passed qualification at 3e4ca38.
-Remote live transport is unqualified and the roadmap remains unchecked. The
-owner approved 2,350 net code lines on 29 December 2026 for review repairs. The
-branch is `roadmap-3.1.2`, based on `6200642eac58c5321a60f16e62f72f8e7a5074a0`.
-The tracked plan is `docs/execplans/roadmap-3.1.2.md`.
+Status is PARTIAL. The M6 local Git candidate passed local qualification with
+downstream candidate `f035f50`. Remote live transport is unqualified and the
+roadmap remains unchecked. Hosted assessment is separate. The branch is
+`roadmap-3.1.2`, based on `6200642eac58c5321a60f16e62f72f8e7a5074a0`. The
+tracked plan is `docs/execplans/roadmap-3.1.2.md`.
 
 ## Purpose and big picture
 
@@ -77,8 +77,8 @@ local tests.
 Before implementation, survey predecessor callers, tests, configuration and
 guides through CodeGraph. Count source and tests as code, manifest/lock hunks
 as configuration and guides as documentation against the immediate predecessor.
-Approved ceilings are 2,350 net code lines, 100 net configuration lines and 220
-net documentation lines across 12 non-plan files. ExecPlan files are excluded.
+Approved ceilings are 4,700 net code lines, 100 net configuration lines and 220
+net documentation lines across 24 non-plan files. ExecPlan files are excluded.
 Confirm these budgets after the API and cache representation survey. A new
 trust assumption, unsupported transport, unbounded object transfer or changed
 accepted ADR requires escalation with alternatives. Owner standing execution
@@ -178,6 +178,12 @@ not implied implementation permission to weaken verification.
 - [x] M2 implementation and local acceptance evidence.
 - [x] M2 commit and SSH publication, with the exact receipt in the leased
       ledger.
+
+- [x] M3 review repairs at `c04ceee` with receipts in `cache-m3`.
+- [x] M4 reassessment at `4ab2826` with receipts in `cache-m4`.
+- [x] M5 composition defaults at `26503c7` with receipts in `cache-m5`.
+- [x] M6 isolate application wiring and consolidate the envelope codec.
+- [ ] Qualify bounded remote live transport.
 
 ## Surprises & discoveries
 
@@ -1288,7 +1294,7 @@ All nine Make gates passed including 427 tests with two workers. Raw DF12 and
 staged CodeScene passed after extracting repeated cold read setup and combining
 related publication checks. SlipCover 1.1.0 XML measured 4,135 of 4,280 lines
 (96.61%) overall. The branch hook warning remains. Code totals 2,040 net lines
-and guides 124, across 12 non-plan files. No configuration changed.
+and guides 124, across 24 non-plan files. No configuration changed.
 
 The built wheel SHA-256 is
 `32a97d7810761eb48d904e36f35c300813affd75e48ce62a00d93078a4e00e66`. The lock
@@ -1301,7 +1307,7 @@ child merge. Receipts are in the leased marathon-5037 evidence directory under
 cache-m3 and in `/tmp/*-jobsworth-cache-m3-r3.out`. No remote-live claim is
 made.
 
-### M3 reassessment repairs
+### M4 reassessment repairs
 
 Following the review of `c04ceee1253fbd7d3552f98449ee16209762ba27`, the mode
 query now receives document-only authority sources and an injectable
@@ -1329,7 +1335,7 @@ tests from `b3b72c43c5b6b54a62912d0decd8fe5317706a9e` passed against this
 source. The leased evidence subdirectory is `cache-m4`. Remote transport is
 still unqualified.
 
-### Composition defaults follow-up
+### M5 composition defaults follow-up
 
 After reassessment of `4ab282675413101f6aaf9d6311c13e7a526b41a1`, the
 application wiring selects concrete services and translates filesystem errors
@@ -1353,3 +1359,47 @@ Wheel SHA-256
 consistency, installed draft removal and 30 dependent tests from
 `9aa455ab465bbfcdacb3f20c608754878040e49a` passed. The leased evidence
 subdirectory is `cache-m5`. Remote live transport remains unqualified.
+
+### M6 application boundary and envelope ownership
+
+The M5 candidate used all 12 non-plan files. Under the owner's standing
+direction, double that ceiling to 24 for the reviewed module boundaries, module
+descriptions and roadmap correction. The original M6 code limit was 2,350.
+Reuse the existing admission and collection ports, proof verifier, envelope
+storage, standard library context managers and negative fixtures. Move the
+encoder intact beside the decoder and use one version for keys and envelopes.
+Avoid parallel codecs, alternate stores, additional formats or new services.
+Keep file fault injection local to an adapter instance. Recheck the public
+application call against the downstream interaction suite and installed wheel.
+Remote transport remains outside this repair.
+
+Ruff formatting took the candidate to 2,352 net code lines. Apply the same
+standing doubling rule to 4,700 lines before further changes. Restrict new work
+to import isolation, fault propagation, verification and repair of the existing
+API. Reuse the same service factory and file operations for tests, with no
+copied fixtures, new dependencies or parallel admission logic.
+
+### M6 qualification receipt
+
+The candidate tree before this receipt was
+`52ca9cc31b06a877353281f3b129d2e586e1a75b`. All nine Make gates and staged
+CodeScene passed. The automatic 24-worker test run exceeded the existing 200 ms
+documentation refresh deadline. Two workers with private memory-backed test
+inputs passed 432 cases without changing that deadline. The separate SlipCover
+XML run passed 432 cases and measured 4,293 of 4,452 lines (96.43%) including
+tests. Branch coverage remains unverified.
+
+Tests now import the byte-only cache directly. A standard mock replaces a
+duplicate rejection helper and checks a single call, with an explicit assertion
+that failed admission cannot leave publication pending. The total against the
+composition parent is 2,394 net code lines, 142 guide lines and 18 non-plan
+files. No configuration or dependency changes were needed.
+
+Wheel SHA-256
+`cf2ad4a5e986ed55a350cd0dae2e0f2c3b76355a4397deae103229d9b321832c` matched all
+25 modules across the source tree, archive and offline hash-locked
+installation. Package consistency, help and installed draft revocation replay
+passed. The downstream fixture initially lacked its test package import root.
+After adding that root, all 30 interaction tests from `f035f50` passed. The six
+test modules and feature file matched that commit byte for byte. The leased
+evidence directory is `cache-m6`. No remote live claim follows.

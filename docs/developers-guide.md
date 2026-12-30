@@ -502,3 +502,56 @@ the case where pair coverage alone is clear but source admission failed. Retain
 `checks.records`, `checks.coverage.diagnostics`, `gaps` and `findings`. A
 complete result can contain failed checks. Treat the result as supplied
 evidence only until native execution and inventory integration are qualified.
+
+## Supplied workflow evidence
+
+Pass a bounded `configuration_profile.ProfileInput` to
+`workflow_profile.reconcile_workflows`. The caller must independently verify
+the target inventory, selected rules, report pointers, full file bytes, capture
+digests and schema admission. Set `SourceFile.admitted` only with positive
+evidence for that definition. A missing or rejected schema receipt cannot be
+inferred from a passing record.
+
+The wrapper fixes the profile and capability and tests direct ownership of
+canonical paths. It delegates the file and rule product, evidence binding and
+attribution to `configuration_profile.reconcile_profile`. Inspect
+`result.complete` before using any coverage claim. The pair summary alone
+cannot see a rejected schema. Preserve findings for separate evaluation even
+when an unrelated workflow is missing. No YAML loader, workflow executor or
+file discovery pass is part of this interface.
+
+For example, consider one ordinary definition and a supplied failing check.
+This self-contained fixture computes the capture digest locally. A real adapter
+must verify an independent digest from the capture.
+
+```python
+from dataclasses import replace
+from hashlib import sha256
+
+from jobsworth.check_coverage import CheckPair, CheckRecord
+from jobsworth.configuration_profile import ProfileInput, SourceFile
+from jobsworth.policy import Target
+from jobsworth.workflow_profile import reconcile_workflows
+
+root = ".github/workflows"
+path = f"{root}/build.yaml"
+rule = "checkov:CKV_GHA_1"
+content = b"on: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ':'\n"
+digest = "sha256:" + sha256(content).hexdigest()
+source = SourceFile(path, content, digest, admitted=True)
+target = Target("build", root, (path,), "github-actions-v1", ("workflow-configuration",))
+record = CheckRecord(CheckPair(path, rule), "failed", "/failed/0")
+request = ProfileInput(target, (rule,), (source,), (record,))
+result = reconcile_workflows(request)
+assert result.complete
+assert result.findings[0].identity.content_digest == digest
+
+rejected = replace(source, admitted=False)
+partial = reconcile_workflows(replace(request, files=(rejected,)))
+assert not partial.complete
+assert partial.findings[0].record == record
+assert partial.findings[0].identity is None
+```
+
+The check ran in both cases. Schema rejection prevents attributing the failure
+to an admitted file, even though its report pointer survives.

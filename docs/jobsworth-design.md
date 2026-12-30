@@ -347,6 +347,11 @@ supplied records, diagnostics and gaps even when no failure can be attributed.
 The caller must bound the inventory and verify provenance and pointers before
 reconciliation.
 
+The GitHub Actions adapter `jobsworth.workflow_profile.reconcile_workflows`
+fixes the `github-actions-v1` profile and `workflow-configuration` capability.
+It admits only direct `.yml` and `.yaml` files under `.github/workflows` and
+excludes `pnpm-lock.yaml` because that name identifies a dependency lockfile.
+
 Python grant names must already have the normalized PyPA spelling. Cargo names
 preserve case and Unicode alphanumeric code points without applying
 crates.io-only publishing restrictions. npm, pnpm and Bun names preserve exact

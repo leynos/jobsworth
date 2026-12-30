@@ -325,3 +325,33 @@ file match grants an exception.
 This library operation does not discover playbooks or invoke Checkov. The
 discovery CLI does not yet admit this profile. It provides no Galaxy dependency
 or managed-host coverage and never runs a playbook.
+
+## Local workflow definitions
+
+Call `jobsworth.workflow_profile.reconcile_workflows` with supplied check
+records for explicitly declared files directly under `.github/workflows`.
+Include local reusable definitions in the same inventory even if a caller
+refers to them. For example, this target fragment declares an ordinary workflow
+and a local reusable definition.
+
+```toml
+[[targets]]
+id = "workflows"
+path = ".github/workflows"
+inputs = [".github/workflows/ci.yml", ".github/workflows/shared.yaml"]
+profile = "github-actions-v1"
+required_capabilities = ["workflow-configuration"]
+```
+
+Only lower-case `.yml` and `.yaml` suffixes qualify. A nested file, a
+mixed-case suffix or the ambiguous `pnpm-lock.yaml` leaves coverage incomplete.
+Discovery may report a candidate that this stricter profile cannot admit.
+
+If both checks ran but the reusable definition failed schema admission,
+coverage remains incomplete. The ordinary workflow retains its own report
+pointer and exact file identity. A native skip or an omitted observation also
+leaves a gap. A failed rule still needs a policy decision.
+
+This library operation consumes supplied evidence. It does not run workflows,
+expand remote calls, assess third-party action dependencies or inspect
+repository settings. Native report qualification remains outstanding.

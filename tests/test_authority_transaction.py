@@ -121,6 +121,17 @@ def test_distinct_ledger_count_boundary(count: int) -> None:
             "guardrail-lifetime",
         ),
         (b"max_exception_days = 90", b"max_exception_days = 0", "guardrail-lifetime"),
+        (
+            b"max_local_exception_days = 30",
+            b"max_local_exception_days = true",
+            "guardrail-lifetime",
+        ),
+        (
+            b"max_local_exception_days = 30",
+            b"max_local_exception_days = 0",
+            "guardrail-lifetime",
+        ),
+        (b"max_local_exception_days = 30", b"", "invalid-index"),
     ],
 )
 def test_invalid_index_cannot_publish(
@@ -128,9 +139,10 @@ def test_invalid_index_cannot_publish(
 ) -> None:
     """Malformed and incoherent index facts never publish a partial snapshot."""
     authority.files["index.toml"] = INDEX.replace(old, new)
-    with pytest.raises(AuthorityError, match=code) as rejected:
+    with pytest.raises(AuthorityError, match=rf"^{code}$") as rejected:
         acquire_snapshot(authority, "main", "index.toml")
     assert rejected.value.document == 0, "index error lost document ordinal"
+    assert len(authority.commits) == 1, "read a ledger after rejecting the index"
 
 
 @pytest.mark.parametrize(
@@ -349,4 +361,23 @@ def test_object_guards_bound_runner_calls(tmp_path: Path) -> None:
         source.read_object(oid, 1)
     assert runner.mock_calls == [mock.call.run("cat-file", "-t", oid)], (
         "requested size or content for an unsupported object"
+    )
+
+
+def test_resolved_object_must_be_a_commit(tmp_path: Path) -> None:
+    """Reject an inconsistent peeled ref before attempting any document reads."""
+    from jobsworth.git_authority import LocalGitAuthority
+
+    runner = mock.Mock(spec=git_commands.GitCommands)
+    oid = "a" * 40
+    runner.configure_mock(**{"run.side_effect": [oid, "tag"]})
+    source = LocalGitAuthority(tmp_path, runner=runner)
+    with pytest.raises(AuthorityError, match=r"^commit-required$"):
+        source.resolve("main")
+    resolve_ref = mock.call.run(
+        "rev-parse", "--verify", "--end-of-options", "refs/heads/main^{commit}"
+    )
+    verify_type = mock.call.run("cat-file", "-t", oid)
+    assert runner.mock_calls == [resolve_ref, verify_type], (
+        "did not verify the object returned by ref resolution"
     )

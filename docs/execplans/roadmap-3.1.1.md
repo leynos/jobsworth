@@ -1305,3 +1305,30 @@ all 15 production modules. The wheel SHA-256 was
 `bafb491e71ec0a9d51a03adbdfb7df7d5bf0a5ef33429624a88378cf072053a9`. CLI help,
 dependency compatibility and all 101 archived authority and diagnostic cases
 passed outside the checkout.
+
+## Local lifetime and commit admission, 30 December 2026
+
+The review of e3ab02f identified missing independent witnesses for local limits
+and the resolved object type. Extend the existing invalid-index table. Boolean
+and zero local lifetimes must fail with guardrail-lifetime. An omitted local
+lifetime must fail with invalid-index. In each case only the index may have
+been read. An injected runner that returns a tag for a peeled commit must fail
+with commit-required after exactly two metadata queries. Tighten aggregate
+exhaustion to snapshot-limit-or-cycle at document two, and the real Git size
+and reference checks to object-limit and invalid-git-name respectively.
+
+In separate interpreters, omitting the local field from lifetime validation
+failed the Boolean and zero controls. Treating the field as optional failed the
+missing-key control with a leaked KeyError. Removing the object type guard
+failed the tag control. A fresh interpreter passed all 105 authority and Git
+diagnostic cases. Focused Ruff and duplication checks passed. Only tests and
+this plan changed. The previous wheel remains the runtime witness, with its
+earlier 101 installed cases recorded separately.
+
+Name both expected commands and configure the mock through its public API. This
+preserves the exact ordered assertion and resolves the snapshot and unused
+attribute lint findings. All nine Make gates and staged CodeScene passed. Both
+runs passed 487 cases. SlipCover measured 3,152 of 3,275 tracked lines
+including tests, excluding the unmeasured vendored script. Branch coverage
+remains unverified. All 105 archived authority and diagnostic tests passed
+against the unchanged e3ab02f wheel.

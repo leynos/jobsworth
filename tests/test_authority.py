@@ -83,10 +83,12 @@ def test_unsafe_ledger_paths_fail_before_read(
 
 def test_aggregate_bound_includes_index(authority: MemoryAuthority) -> None:
     """A collection of individually small documents can exceed the total."""
-    with pytest.raises(AuthorityError):
+    with pytest.raises(AuthorityError, match=r"^snapshot-limit-or-cycle$") as caught:
         acquire_snapshot(
             authority, "main", "index.toml", total_limit=len(INDEX) + len(LEDGER)
         )
+    assert caught.value.document == 2, "wrong ledger exhausted the aggregate budget"
+    assert len(authority.commits) == 2, "read past the exhausted aggregate budget"
 
 
 @pytest.mark.parametrize(
@@ -186,9 +188,9 @@ def test_real_git_commit_survives_branch_movement(
         git_source.read_blob(git_source.resolve("HEAD"), "second.toml", 1024)
         == b"invalid"
     ), "new blob missing"
-    with pytest.raises(AuthorityError):
+    with pytest.raises(AuthorityError, match=r"^object-limit$"):
         git_source.read_blob(commit, "second.toml", 1)
-    with pytest.raises(AuthorityError):
+    with pytest.raises(AuthorityError, match=r"^invalid-git-name$"):
         git_source.resolve("HEAD:second.toml")
 
 

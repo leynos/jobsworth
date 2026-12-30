@@ -348,12 +348,8 @@ def test_blank_scope() -> None:
 @pytest.mark.parametrize("template", [" {}", "{} "])
 def test_padded_selector(field: str, template: str) -> None:
     """Padding changes identity without removing evidence."""
-    padded = template.format(getattr(FACTS, field))
-    facts = dataclasses.replace(FACTS, **{field: padded})
-    decision = evaluation.evaluate_package(facts, POLICY, NOW)
-    assert not decision.is_accepted, "Padding must prevent acceptance"
+    decision = _padded_decision(field, template)
     assert decision.assessments[0].reasons == (field + "_mismatch",), "Exact reason"
-    assert not decision.evidence_gaps, "A padded selector is still known"
 
 
 @pytest.mark.parametrize("value", [None, "", " "])
@@ -369,3 +365,32 @@ def test_scope_gap_codes(value: str | None) -> None:
         "missing_profile",
         "scope_unknown",
     ), "All scope evidence gaps must survive"
+
+
+@pytest.mark.parametrize(
+    ("field", "dimension"),
+    [("repository", "repository"), ("target_path", "target"), ("profile", "profile")],
+)
+@pytest.mark.parametrize("template", [" {}", "{} "])
+def test_padded_scope(field: str, dimension: str, template: str) -> None:
+    """Padding changes scope without making the original fact unknown."""
+    decision = _padded_decision(field, template)
+    (assessment,) = decision.assessments
+    assert assessment.entry.scope.reasons == (dimension + ":unmatched",), "Scope"
+
+
+def _padded_decision(field: str, template: str) -> evaluation.PackageDecision:
+    """Check that padding preserves the evidence and prevents acceptance.
+
+    Returns
+    -------
+    PackageDecision
+        The rejection for the padded field, for example a padded version.
+    """
+    padded = template.format(getattr(FACTS, field))
+    facts = dataclasses.replace(FACTS, **{field: padded})
+    decision = evaluation.evaluate_package(facts, POLICY, NOW)
+    assert decision.occurrence is facts, "Keep the exact occurrence"
+    assert not decision.is_accepted, "A padded fact cannot authorize"
+    assert not decision.evidence_gaps, "The padded fact remains known"
+    return decision

@@ -579,3 +579,24 @@ Both final runs passed 787 cases after separating listing setup from the
 generated budget oracle. All nine Make gates passed. Staged CodeScene found no
 issues. SlipCover measured 7,971 of 8,294 tracked lines including tests,
 excluding the unmeasured vendored script. Branch coverage remains unverified.
+
+## Integrate the Bun snapshot workflow
+
+The new Bun guide section and discovery section both followed the same final
+paragraph. Integrate 73842da into the discovery branch by retaining the
+predecessor guide in full, then appending the discovery section. The common
+prefix matched both sides byte for byte. The merge changes development
+dependencies and tests but leaves every production module unchanged. Recheck
+the installed candidate against the integrated lock before updating any caller.
+
+Both integrated runs passed 789 tests and the snapshot. All Make gates passed
+after spelling rejected a short revision in this plan. Only plan prose changed
+after the standard test run. Staged CodeScene found no issues. SlipCover
+measured 7,982 of 8,305 tracked lines including tests, excluding the unmeasured
+vendored script. Branch coverage remains unverified.
+
+Rebuilding with the integrated lock produced the identical wheel digest
+`bd9c7b1c81249a7f2ccbdbadc95d5217cf8f934349e90464b06bdf6b92eca619`. The
+isolated tests archive passed 79 discovery cases. Eight entry-point fixtures
+failed setup because they build their own wheel and the archive contained only
+tests. All eight passed from the full a7ee1a8 source archive.

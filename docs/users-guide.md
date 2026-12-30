@@ -325,6 +325,11 @@ orphaned slots and missing edges permit inspection of known rows. Malformed
 documents, stale declarations, ambiguous owners and unsupported versions reject
 the inventory atomically.
 
+A repeated key in any JSON object in `package.json` or `package-lock.json`, or
+any YAML mapping in `pnpm-lock.yaml` or `pnpm-workspace.yaml`, rejects the
+whole inventory. Both adapters return `duplicate-key` in `errors` and no rows,
+even when both values agree. Remove the duplicate before retrying.
+
 The admitted subset permits literal directories and terminal single-level
 wildcards such as `apps/*`. Direct selectors support full SemVer versions,
 caret or tilde followed by a full version, and `*`. Peer contexts, aliases,
@@ -363,6 +368,10 @@ workspaces. Matching direct declarations and overrides are required. Slots
 retain runtime and development membership independently. Optional and peer
 dependencies present in the lock participate in this conservative inventory
 regardless of installation platform.
+
+A repeated key in any object in `bun.lock` or `package.json` rejects the whole
+inventory, even when both values agree. The Bun adapter returns `duplicate` in
+`gaps` and no slots. Remove the duplicate before retrying.
 
 Inspect every gap. An empty registry string cannot identify the registry used
 for installation. A root-name mismatch preserves the observed slots with an

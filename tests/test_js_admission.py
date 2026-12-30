@@ -12,7 +12,10 @@ from hypothesis import strategies as st
 
 from jobsworth.js_graph import Inventory, InventoryError
 from jobsworth.js_inventory import admit_npm, admit_pnpm
-from jobsworth.js_workspace import reconcile, satisfies
+from jobsworth.js_manifest import check_workspace
+from jobsworth.js_ownership import reconcile
+from jobsworth.js_values import Owner, directory, source
+from jobsworth.js_workspace import satisfies
 from tests.test_js_inventory import encode
 
 if typ.TYPE_CHECKING:
@@ -265,7 +268,7 @@ def test_indexed_wildcards() -> None:
         manifests[f"group{index}/app"] = {"name": f"app{index}"}
         patterns.append(f"group{index}/*")
     owners = CountedOwners(manifests)
-    reconcile(manifests, patterns, owners)
+    check_workspace(manifests, patterns, owners)
     assert owners.scans <= 1, "wildcards repeatedly scanned all owners"
 
 
@@ -313,3 +316,22 @@ def test_top_level_owner() -> None:
     _assert_ownership(members, ["app"], Inventory(errors=("empty",)))
     _assert_ownership(members, ["app/*"], Inventory(errors=("ownership",)))
     _assert_ownership(members, ["./*"], Inventory(errors=("ownership",)))
+
+
+def test_workspace_identity_without_serialization() -> None:
+    """One named child and an unnamed root exhaust the declared selector."""
+    root = Owner(".", None)
+    member = Owner(directory("apps/web"), "web")
+    owners = {root.path, member.path}
+    reconcile((root, member), ("apps/*",), owners)
+    with pytest.raises(InventoryError, match=r"^ownership$"):
+        reconcile((Owner(".", "web"), member), ("apps/*",), owners)
+    with pytest.raises(InventoryError, match=r"^ownership$"):
+        reconcile((root, member), ("apps/*", "apps/web"), owners)
+
+
+def test_source_evidence_without_serialization() -> None:
+    """Keep unknown evidence separate from an invalid registry address."""
+    assert source(None) is None, "A missing address must remain unknown"
+    with pytest.raises(InventoryError, match=r"^unsupported-feature$"):
+        source("https://example.invalid/../web")

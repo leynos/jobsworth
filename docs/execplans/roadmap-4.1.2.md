@@ -19,7 +19,7 @@ raw input in diagnostics. Keep each Python file below 400 lines.
 
 ## Tolerances (exception triggers)
 
-Allow 2,500 net code lines including tests, 200 configuration lines including
+Allow 5,000 net code lines including tests, 200 configuration lines including
 lock changes, 200 prose lines excluding this plan, 22 non-plan files. Compare
 against integrated 2.2.1 using git diff --numstat. Escalate before exceeding
 any limit or adding dependencies beyond the existing PyYAML 6.0.3 pin.
@@ -528,3 +528,37 @@ trailing newline both had SHA-256
 `306d62cfd0b2bd3881ff387026844b209e48f8a0f0ceb08bb7cf14d92a9652ac`. This
 establishes fixture inventory agreement only. Branch coverage remains
 unverified.
+
+## Separate graph construction and workspace rules
+
+The owner authorized doubling a reached ceiling with a reuse record. The first
+split used 2,519 code and test lines against 31397e0. Raise only the 2,500-line
+ceiling to 5,000. Keep one package.json adapter for npm and pnpm instead of
+duplicating their shared field and unsupported-feature mappings. Move existing
+path, source and integrity checks into js_values. Retain the existing
+semantic_version engine and hide its comparator behind the range check. No
+dependency or alternative SemVer implementation was added.
+
+Registration follows the same key validation as before and still precedes every
+snapshot edge. Graph registration and edge writes are explicit commands.
+Reconcile owner records without JSON or YAML. The first 111 JavaScript cases
+passed after the split. Additional direct tests exercise ownership overlap,
+name collision and absent versus invalid sources.
+
+The revision uses 2,537 net code and feature lines and 92 prose lines across 21
+non-plan files. The configuration delta is unchanged. The shared decoder
+exposes unique_pairs for the Bun adapter. Both public inventory calls still
+translate decoder errors to the documented stable codes. The 113 focused tests
+passed. Pinned Ruff, ty, Pylint and DF12 checks passed on the JavaScript
+modules and their tests. Full gates and the downstream merge remain separate.
+
+The separation passed all ten Make gates including build-release and staged
+CodeScene. The two-worker run and independent SlipCover replay each passed 636
+tests. SlipCover measured 6,307 of 6,560 tracked lines including tests,
+excluding scripts/uv_gate.py. Branch coverage remains unverified. A fresh
+CPython 3.14.7 installation matched all 35 modules and passed 113 JavaScript
+tests. The wheel SHA-256 was
+`1a12946a1a026cdcbe737e678020e8a598e3c33be36bef6f109855c076d7d286`. Both native
+offline comparisons repeated on the installed candidate. Each matched the same
+four rows and the same sorted tuple digest as the previous replay. The raw pnpm
+output includes the temporary directory path and its digest varies between runs.

@@ -10,24 +10,10 @@ import itertools
 from pathlib import PurePosixPath
 
 from jobsworth.js_graph import Graph, Inventory, Package, require
-from jobsworth.js_wire import (
-    Document,
-    directory,
-    integrity,
-    mapping,
-    package,
-    source,
-    text,
-)
-from jobsworth.js_workspace import (
-    CATEGORIES,
-    bindings,
-    reconcile,
-    satisfies,
-    selector,
-    supported,
-    version,
-)
+from jobsworth.js_manifest import CATEGORIES, bindings, check_workspace, supported
+from jobsworth.js_values import Dependency, directory, integrity, package, source, text
+from jobsworth.js_wire import Document, mapping
+from jobsworth.js_workspace import satisfies, version
 
 LOCK_VERSION = 3
 
@@ -75,13 +61,17 @@ def _slot(path: str, owners: set[str]) -> str:
     return package("/".join(components[start:]))
 
 
-def _find(parent: str, name: str, graph: _Installed) -> str | None:
+def _resolve_slot(parent: str, name: str, graph: _Installed) -> str | None:
     """Use Node's nearest installed ancestor, never a sibling workspace.
 
     Returns
     -------
     str | None
         The nearest installed slot or None.
+
+    Notes
+    -----
+    Workspace alias keys raise unsupported-feature.
     """
     location = PurePosixPath(parent)
     for current in itertools.chain((location,), location.parents):
@@ -94,17 +84,17 @@ def _find(parent: str, name: str, graph: _Installed) -> str | None:
     return None
 
 
-def _edges(graph: _Installed, parent: str, row: Document, field: str) -> None:
-    """Bind every dependency to its nearest slot and check range consistency."""
+def _record_edges(graph: _Installed, parent: str, row: Document, field: str) -> None:
+    """Record graph edges after checking each nearest slot and its range."""
     for name, spec in bindings(row, field).items():
-        selector(spec)
-        slot = _find(parent, package(name), graph)
-        if slot is not None:
-            satisfies(graph.packages[slot].version, spec)
+        request = Dependency(package(name), text(spec), CATEGORIES[field])
+        slot = _resolve_slot(parent, request.name, graph)
+        actual = graph.packages[slot].version if slot is not None else None
+        satisfies(actual, request.spec)
         if parent in graph.packages:
             graph.add(parent, slot)
         else:
-            graph.add((parent or ".", CATEGORIES[field]), slot)
+            graph.add((parent or ".", request.category.value), slot)
 
 
 def _owner(path: str, manifest: Document, row: Document) -> None:
@@ -136,7 +126,7 @@ def _register(
             _check_link(path, name, row, manifests)
             graph.links.add(path)
             continue
-        _external(graph, path, name, row)
+        _register_external(graph, path, name, row)
 
 
 def _check_link(
@@ -151,8 +141,8 @@ def _check_link(
     )
 
 
-def _external(graph: _Installed, path: str, name: str, row: Document) -> None:
-    """Bind the registry package name and evidence to the installed slot."""
+def _register_external(graph: _Installed, path: str, name: str, row: Document) -> None:
+    """Register the external package and its evidence at this slot."""
     require("link" not in row and row.get("name", name) == name, "unsupported-feature")
     require("devDependencies" not in row, "unsupported-feature")
     graph.register(
@@ -188,7 +178,7 @@ def npm_inventory(manifests: dict[str, Document], lock: Document) -> Inventory:
     graph = _Installed()
     _register(graph, manifests, installed)
     for path in graph.packages:
-        _edges(graph, path, mapping(records[path]), "dependencies")
+        _record_edges(graph, path, mapping(records[path]), "dependencies")
     _seed_roots(graph, manifests, records)
     return graph.inventory()
 
@@ -198,7 +188,7 @@ def _check_members(
 ) -> None:
     """Bind the owner table and every required workspace link."""
     require("" in records and "." not in records, "ownership")
-    reconcile(manifests, manifests.get(".", {}).get("workspaces", []), owners)
+    check_workspace(manifests, manifests.get(".", {}).get("workspaces", []), owners)
     for owner, manifest in manifests.items():
         if owner != ".":
             link = records.get(f"node_modules/{manifest['name']}", {})
@@ -225,9 +215,9 @@ def _packages(lock: Document) -> Document:
 def _seed_roots(
     graph: _Installed, manifests: dict[str, Document], records: Document
 ) -> None:
-    """Seed each workspace independently for runtime and development."""
+    """Record root edges independently for runtime and development."""
     for owner, manifest in manifests.items():
         path = "" if owner == "." else owner
         _owner(path, manifest, mapping(records[path]))
         for field in CATEGORIES:
-            _edges(graph, path, manifest, field)
+            _record_edges(graph, path, manifest, field)

@@ -1,9 +1,9 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is PARTIAL. The M14 local Git candidate passed local qualification with
+Status is PARTIAL. The M15 local Git candidate passed local qualification with
 downstream candidate `1daeff6`. Remote live transport is unqualified and the
 roadmap remains unchecked. Hosted assessment is separate. The branch is
-`roadmap-3.1.2`, based on `30c1bb5b6c99db4c04a33ce44f25490627ab5335`. The
+`roadmap-3.1.2`, based on `4f9b26e84525141326fe4c7cb2104236b3e0e970`. The
 tracked plan is `docs/execplans/roadmap-3.1.2.md`.
 
 ## Purpose and big picture
@@ -191,6 +191,7 @@ not implied implementation permission to weaken verification.
 - [x] M12 integrate updated authority, scope and composition controls.
 - [x] M13 discriminate pin rejections and isolate Linux cache storage.
 - [x] M14 isolate request admission and replay current C4 stream faults.
+- [x] M15 integrate typed composition admission and its usage example.
 - [ ] Qualify bounded remote live transport.
 
 ## Surprises & discoveries
@@ -1705,3 +1706,24 @@ coverage remains unverified. Only the tests and plan changed, so the M13 wheel
 and downstream receipts still apply to this runtime. Against `30c1bb5` the task
 uses 2,800 net code lines in 22 non-plan files. The newer predecessor `ed35cde`
 and hosted checks are outside this receipt.
+
+## M15. Integrate typed composition admission
+
+The verified bundle in leased `cache-m15` preserves `a2d4e17` and `4f9b26e`.
+The ordinary merge conflicted only at the end of the user guide. Retain the
+complete composition example immediately after the composition semantics,
+followed by authority trust modes and cache outcomes. Compare the merged
+non-document changes against each parent. All 18 cache-side paths and five
+incoming paths matched, including removal of the earlier admission module and
+the incoming typed interval preparation. This task still uses 2,800 net code
+lines in 22 non-plan files.
+
+Tree `79b11a0fd3ccb6b23697e9c8df273e0c8828ecb0` passed staged CodeScene, 78
+focused tests, all nine Make gates and 615 tests. SlipCover replayed 615 tests
+and measured 5,224 of 5,408 lines (96.60%) including tests. Branch coverage
+remains unverified. The four C4 stream faults reproduced the M14 receipt byte
+for byte on this tree. The fresh installation matched all 28 modules in wheel
+SHA-256 `b43a92c07a703e04863d42a8e1c7890497198acaa8d29b24b5b0e65a888af691`.
+Draft revocation replay and 31 interaction cases using the seven archived files
+from `1daeff6` passed. Only this plan changed after qualification. Hosted
+checks remain separate.

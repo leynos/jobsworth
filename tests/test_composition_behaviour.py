@@ -203,3 +203,40 @@ def test_qualified_id_collision_is_permutation_invariant(order: list[str]) -> No
     assert len(result.entries) == 3, "Namespace qualification separates equal bare IDs"
     with pytest.raises(ValueError, match="duplicate qualified grant"):
         compose_policy((*ledgers, ledgers[0]), (), context)
+
+
+def test_prepared_interval_drives_composition() -> None:
+    """The typed interval alone supplies the ceiling decision after admission."""
+    import datetime as dt
+    from unittest import mock
+
+    from jobsworth import composition_core as core
+
+    context = fixtures.composition_context(max_exception_days=7)
+    grant = core.PreparedGrant(
+        is_local=False, grant=fixtures.GRANT, duration=dt.timedelta(days=7)
+    )
+    exceeded = dataclasses.replace(
+        grant, duration=grant.duration + dt.timedelta(microseconds=1)
+    )
+    for value, reasons in ((grant, ()), (exceeded, ("lifetime_exceeded",))):
+        with mock.patch(
+            "jobsworth.policy_values.timestamp", side_effect=AssertionError
+        ):
+            result = core.compose_prepared({"example:FIX": value}, set(), context)
+        assert result.entries[0].grant is fixtures.GRANT, "Original evidence replaced"
+        assert result.entries[0].reasons == reasons, "Typed interval ignored"
+
+
+def test_malformed_direct_grant_fails_before_composition() -> None:
+    """A malformed direct grant cannot escape as a wire error or bypass admission."""
+    import pytest
+
+    from jobsworth.policy_composition import CompositionError
+
+    grant = dataclasses.replace(fixtures.GRANT, reviewed_at="2026-02-30T00:00:00Z")
+    ledger = fixtures.make_ledger(
+        namespace="example", is_local=False, grants=(grant,), withdrawals=()
+    )
+    with pytest.raises(CompositionError, match=CompositionError.INVALID_INTERVAL):
+        compose_policy((ledger,), (), fixtures.composition_context())

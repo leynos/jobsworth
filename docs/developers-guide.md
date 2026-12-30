@@ -334,9 +334,16 @@ has no additional effect. Duplicate qualified grants invalidate composition.
 
 Composition checks each withdrawal component against the same identifier
 grammar as document admission. A malformed component raises `CompositionError`
-without a document coordinate. For capped grants,
-`composition_admission.review_interval` converts admitted instants to an exact
-duration. It leaves the original timestamp strings intact for replay.
+without a document coordinate. The public façade prepares each grant using
+`policy_values.timestamp`, the shared timestamp codec. Invalid direct grant
+intervals raise `CompositionError` even without a lifetime cap. The original
+strings remain intact for replay.
+
+The internal `composition_core.PreparedGrant` binds the original grant and
+origin to an exact duration. Only the admission façade constructs these values
+for evaluation. The core compares typed intervals without decoding documents or
+timestamps. Keep external callers on `compose_policy` so they cannot omit
+admission.
 
 Central guardrails require explicit local permission. Optional lifetime limits
 compare expiry minus review exactly, including microseconds. An absent limit

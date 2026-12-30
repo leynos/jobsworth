@@ -7,7 +7,9 @@ denying transport protocols before git_authority interprets the returned bytes.
 
 import dataclasses
 import io
+import logging
 import tempfile
+import time
 import typing as typ
 from pathlib import Path
 
@@ -150,6 +152,23 @@ def execute_git(invocation: GitInvocation) -> bool:
     return result.ok
 
 
+def _execution_code(error: OSError, settings: GitSettings) -> str:
+    """Distinguish a missing executable from other missing files.
+
+    Returns
+    -------
+    str
+        A static category, for example git-timeout for an expired command.
+    """
+    match error:
+        case TimeoutError():
+            return "git-timeout"
+        case FileNotFoundError(filename=path) if path == str(settings.program):
+            return "git-executable-missing"
+        case _:
+            return "git-execution-failed"
+
+
 @dataclasses.dataclass(frozen=True, slots=True)
 class GitCommands:
     """Run the object adapter's fixed Git commands against one local store."""
@@ -157,6 +176,21 @@ class GitCommands:
     git_dir: Path
     settings: GitSettings = dataclasses.field(default_factory=GitSettings)
     execute: cabc.Callable[[GitInvocation], bool] = execute_git
+
+    def _log_failure(self, operation: str, started: float, code: str) -> None:
+        """Log a fixed category, for example object-size-mismatch, without argv."""
+        label = (
+            operation if operation in {"rev-parse", "ls-tree", "cat-file"} else "other"
+        )
+        logging.getLogger(__name__).debug(
+            "Authority Git operation failed",
+            extra={
+                "operation": label,
+                "category": code,
+                "elapsed_s": time.monotonic() - started,
+                "timeout_s": self.settings.timeout,
+            },
+        )
 
     def capture(self, kind: str, object_id: str, size: int) -> bytes:
         """Capture preflighted object bytes in a private temporary directory.
@@ -180,14 +214,17 @@ class GitCommands:
         AuthorityError
             Capture failed or the size disagrees with immutable metadata.
         """
+        started = time.monotonic()
         try:
             with tempfile.TemporaryDirectory(prefix="jobsworth-policy-") as temporary:
                 destination = Path(temporary) / "object"
                 self.run("cat-file", kind, object_id, output=destination)
                 if destination.stat().st_size != size:
+                    self._log_failure("cat-file", started, "object-size-mismatch")
                     raise AuthorityError("object-size-mismatch")
                 return destination.read_bytes()
         except OSError:
+            self._log_failure("cat-file", started, "git-execution-failed")
             raise AuthorityError("git-execution-failed") from None
 
     def run(self, *arguments: str, output: Path | None = None) -> str:
@@ -210,6 +247,8 @@ class GitCommands:
         AuthorityError
             The command failed or returned invalid or excessive metadata.
         """
+        started = time.monotonic()
+        operation = arguments[0] if arguments else "other"
         sink = MetadataSink()
         try:
             argv = (
@@ -223,9 +262,19 @@ class GitCommands:
             )
             successful = self.execute(GitInvocation(self.settings, argv, sink, output))
         except UnicodeDecodeError:
+            self._log_failure(operation, started, "invalid-git-metadata")
             raise AuthorityError("invalid-git-metadata") from None
-        except OSError:
-            code = "metadata-limit" if sink.is_exceeded else "git-execution-failed"
+        except OSError as error:
+            code = (
+                "metadata-limit"
+                if sink.is_exceeded
+                else _execution_code(error, self.settings)
+            )
+            self._log_failure(operation, started, code)
             raise AuthorityError(code) from None
-        sink.validate_completion(is_successful=successful)
+        try:
+            sink.validate_completion(is_successful=successful)
+        except AuthorityError as error:
+            self._log_failure(operation, started, str(error))
+            raise
         return sink.getvalue()

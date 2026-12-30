@@ -1269,3 +1269,39 @@ manifest and lock match fbdc670. All 95 authority tests passed against that
 installed wheel. Isolated Python initially omitted the archived tests from its
 import path. Adding only the tests archive root resolved this collection error
 without exposing checkout modules.
+
+## Git observability, 30 December 2026
+
+At bf3969d the observability warning identified an actionable loss of detail.
+Cuprum 0.2.0b2 raises a TimeoutError subclass on an immediate deadline and
+reports the executable filename on a failed spawn. A non-zero exit returns an
+unsuccessful result. Preserve the existing non-zero, size mismatch and
+unrelated I/O categories. Distinguish the timeout and missing executable before
+the generic I/O fallback. A missing capture file is not evidence that Git
+itself was missing.
+
+Keep one opt-in debug event per failure. Use a fixed operation vocabulary, the
+static diagnostic, elapsed monotonic time and configured timeout. Avoid a
+second telemetry library, handlers, raw Cuprum events and operand logging. The
+caller owns snapshot-level instrumentation. Preserve existing metadata overflow
+priority and the static public error contract for normal Git exits.
+
+Five focused tests failed before implementation. The real Cuprum controls
+exercise a zero-second deadline, absent executable and non-zero Git exit. The
+remaining tests verify omitted output, mismatched size, an unrelated missing
+file, private diagnostics and silent application defaults. Reuse the existing
+short-capture witness. All 101 focused cases, pinned Ruff and the duplication
+check passed. The previous installed wheel predates this runtime change.
+Requalify it before claiming installed behaviour.
+
+The first lint run requested a structural match for operating system errors.
+After that correction all nine Make gates passed. Both runs passed 483 tests.
+Staged CodeScene reported no issues. SlipCover measured 3,133 of 3,255 tracked
+lines including tests, excluding the unmeasured vendored script. Branch
+coverage remains unverified.
+
+An offline CPython 3.14.7 installation of the wheel built from a2e0cf7 matched
+all 15 production modules. The wheel SHA-256 was
+`bafb491e71ec0a9d51a03adbdfb7df7d5bf0a5ef33429624a88378cf072053a9`. CLI help,
+dependency compatibility and all 101 archived authority and diagnostic cases
+passed outside the checkout.

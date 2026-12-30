@@ -302,6 +302,23 @@ qualification and regular tree entry parsing are pure. The runner captures
 object bytes in private temporary storage outside the checkout and rejects a
 size mismatch before returning any bytes.
 
+Instrument `acquire_snapshot` at the calling application's boundary. Record the
+static `AuthorityError` code and document ordinal when present. Enable debug
+logging on `jobsworth.git_commands` to collect individual failures. The adapter
+supplies `operation`, `category`, `elapsed_s` and `timeout_s` without
+installing handlers. Operations are limited to `rev-parse`, `ls-tree`,
+`cat-file` and `other`. Exclude raw arguments, payloads, exception chains and
+unfiltered Cuprum events from public logs.
+
+- `git-timeout` signals a command timeout. `git-executable-missing` requires a
+  missing file error naming the configured executable.
+- `git-object-unavailable` means Git returned a non-zero status. This alone
+  cannot distinguish a corrupt object from a missing one.
+- `object-size-mismatch` means captured bytes disagree with the preflight
+  size. Other execution or capture I/O failures use `git-execution-failed`.
+- `metadata-limit` marks bounded output overflow. `invalid-git-metadata`
+  reports a decoding failure.
+
 A snapshot contains the commit, original document paths, bytes, digests and
 normalized group membership. The caller must bind the authority identity and
 requested index path alongside it. Persistent caching, remote transport and

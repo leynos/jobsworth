@@ -137,7 +137,7 @@ def test_invalid_index_cannot_publish(
     ("error", "code"),
     [
         (PermissionError("private fixture"), "git-execution-failed"),
-        (TimeoutError("private fixture"), "git-execution-failed"),
+        (TimeoutError("private fixture"), "git-timeout"),
         (
             UnicodeDecodeError("utf-8", b"\xff", 0, 1, "private fixture"),
             "invalid-git-metadata",
@@ -278,25 +278,6 @@ def test_query_preserves_repository(committed_policy: Path) -> None:
     assert len(result.documents) == 3, "The query must actually read both ledgers"
     assert result.documents[1].content == LEDGER, "published replacement bytes"
     assert state() == before, "Acquisition changed the repository"
-
-
-def test_capture_rejects_mismatched_output(tmp_path: Path) -> None:
-    """A short capture cannot publish even when Git reports success."""
-
-    def short_capture(invocation: git_commands.GitInvocation) -> bool:
-        """Simulate a successful subprocess with incomplete bytes.
-
-        Returns
-        -------
-        bool
-        """
-        assert invocation.output is not None, "Use a private destination"
-        invocation.output.write_bytes(b"x")
-        return True
-
-    runner = git_commands.GitCommands(tmp_path, execute=short_capture)
-    with pytest.raises(AuthorityError, match="object-size-mismatch"):
-        runner.capture("blob", "a" * 40, 2)
 
 
 def test_nested_index_acquisition() -> None:

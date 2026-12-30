@@ -9,7 +9,7 @@ import os
 import stat
 import tempfile
 import typing as typ
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 from jobsworth.authority_wiring import default_admission
@@ -73,6 +73,28 @@ class FileOperations:
     mkstemp: cabc.Callable[..., tuple[int, str]] = tempfile.mkstemp
     fsync: cabc.Callable[[int], None] = os.fsync
     inspect_entry: cabc.Callable[[os.stat_result], bool] = _is_safe_cache_file
+    fdopen: cabc.Callable[..., typ.BinaryIO] = os.fdopen
+
+
+@contextmanager
+def _borrow_stream(
+    operations: FileOperations, descriptor: int, mode: str
+) -> cabc.Generator[typ.BinaryIO]:
+    """Own the descriptor across stream construction, use and teardown.
+
+    For example, an exception opening a staged write still releases the
+    descriptor. A partially constructed stream must never close it first.
+
+    Yields
+    ------
+    BinaryIO
+        A buffered stream borrowing the descriptor for this scope.
+    """
+    try:
+        with operations.fdopen(descriptor, mode, closefd=False) as stream:
+            yield stream
+    finally:
+        os.close(descriptor)
 
 
 def _read_envelope(root: Path, key: str, operations: FileOperations) -> bytes | None:
@@ -101,7 +123,7 @@ def _read_envelope(root: Path, key: str, operations: FileOperations) -> bytes | 
             )
         except FileNotFoundError:
             return None
-        with os.fdopen(descriptor, "rb") as stream:
+        with _borrow_stream(operations, descriptor, "rb") as stream:
             info = os.fstat(stream.fileno())
             if not operations.inspect_entry(info):
                 raise ProofError("unsafe-cache-entry")
@@ -124,7 +146,7 @@ def _write_envelope(
         # The pinned directory is used for publication and temporary creation.
         descriptor, path = operations.mkstemp(dir=f"/proc/self/fd/{directory}")
         temporary = Path(path).name
-        with os.fdopen(descriptor, "wb") as stream:
+        with _borrow_stream(operations, descriptor, "wb") as stream:
             stream.write(data)
             stream.flush()
             operations.fsync(stream.fileno())

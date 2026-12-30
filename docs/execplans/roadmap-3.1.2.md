@@ -1,7 +1,7 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is PARTIAL. The M6 local Git candidate passed local qualification with
-downstream candidate `f035f50`. Remote live transport is unqualified and the
+Status is PARTIAL. The M7 local Git candidate passed local qualification with
+downstream candidate `29829df`. Remote live transport is unqualified and the
 roadmap remains unchecked. Hosted assessment is separate. The branch is
 `roadmap-3.1.2`, based on `6200642eac58c5321a60f16e62f72f8e7a5074a0`. The
 tracked plan is `docs/execplans/roadmap-3.1.2.md`.
@@ -183,6 +183,7 @@ not implied implementation permission to weaken verification.
 - [x] M4 reassessment at `4ab2826` with receipts in `cache-m4`.
 - [x] M5 composition defaults at `26503c7` with receipts in `cache-m5`.
 - [x] M6 isolate application wiring and consolidate the envelope codec.
+- [x] M7 retain descriptor ownership across stream construction.
 - [ ] Qualify bounded remote live transport.
 
 ## Surprises & discoveries
@@ -1403,3 +1404,39 @@ passed. The downstream fixture initially lacked its test package import root.
 After adding that root, all 30 interaction tests from `f035f50` passed. The six
 test modules and feature file matched that commit byte for byte. The leased
 evidence directory is `cache-m6`. No remote live claim follows.
+
+## M7. Descriptor ownership during stream construction
+
+The
+[M6 review](https://github.com/leynos/jobsworth/pull/73#issuecomment-8207873714)
+identified the interval between opening a file and wrapping its descriptor. If
+stream construction fails there, cleanup must still release the descriptor
+once. Keep one owner throughout. The stream borrows the descriptor with
+`closefd=False`. A single `finally` closes the descriptor after the stream
+context exits, even if construction raises. This avoids retrying a close on a
+descriptor number that another thread may already have reused. A failed write
+must also leave only the previous generation and preserve its bytes.
+
+Reuse the per-cache operations seam to inject a failure at both wrappers.
+Before the fix, both descriptors still accepted `fstat`. After the fix, both
+report `EBADF`. The tests verify non-owning construction, the retained
+generation and the absence of unpublished files. No process-wide monkeypatch,
+new dependency or alternate storage implementation is needed. The subsequent
+module-boundary repair remains a separate change.
+
+### M7 qualification
+
+The duplication gate identified a shared generation witness. One table now
+covers the two new stream failures and all three existing publication faults
+using the same previous generation and a distinct replacement. All five focused
+cases, all nine Make gates, staged CodeScene and 434 tests passed. SlipCover
+1.1.0 replayed 434 tests with 4,316 of 4,475 lines covered (96.45%) including
+tests. Branch coverage remains unverified.
+
+An initial byte check correctly rejected the old M6 wheel before rebuilding.
+The rebuilt wheel SHA-256 was
+`98014cbc6a64b9c38e0979d48a4b241f127b3ec91740d7436610abbfe628d3d4`. All 25
+installed modules matched and the local policy replay passed. After including
+the fixture root on the import path, all 30 downstream interaction tests
+passed. The seven fixture files matched `29829df`. The branch uses 2,438 net
+code lines. Hosted verification is pending.

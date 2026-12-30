@@ -539,3 +539,62 @@ A known target mismatch can coexist with unknown repository authority. The
 combined scope status excludes the grant, while the independent scope_unknown
 gap keeps decision completeness false. Known exclusions alone leave no evidence
 gap.
+
+## Record package decisions
+
+Use `jobsworth.explanation.encode_decision(decision)` to project one
+PackageDecision to private JSON bytes. Retain the returned bytes and its
+`occurrence` value in the protected evidence store alongside the immutable
+report. A missing digest or pointer cannot identify a recorded occurrence. No
+filesystem path is part of the interchange format.
+
+The closed schema contains `schema_version` (integer 1), `occurrence`,
+`report_digest`, `pointer`, `evaluated_at`, `evidence_gaps`,
+`unmatched_withdrawals` and `grants`. Each sorted grant has `qualified_id`,
+`owner`, `expires_at`, `removal_criteria`, `scope_reasons` and `reasons`. The
+two derived fields `accepted` and `complete` appear only in the rendered
+explanation. The reader rejects duplicate keys, invalid Unicode, non-finite
+numbers and ambiguous array indices. A JSON null at the recorded location is
+distinct from a missing member. Protect parent directories as well as file
+contents.
+
+The syrupy development dependency records one focused grant projection. Pair
+snapshot updates with the semantic assertions in the behaviour test.
+
+### Recorded explanation boundary
+
+Treat `jobsworth.explanation` as the private output adapter. Its public
+`explain_record(occurrence, sidecar, report)` entry point accepts an occurrence
+ID and two immutable byte strings. The implementation in
+`jobsworth.explanation_schema` checks the closed envelope and version,
+identifier, original digest, resolved pointer, UTC instant and grant fields. It
+uses `explanation_pointer` for resolution after shared coordinate admission.
+`explanation_grants` projects the ordered grant facts. The schema adapter
+returns a typed `VerifiedRecord` containing fields, grant outcomes and evidence
+gaps. The explanation adapter derives both status fields and renders canonical
+ASCII JSON. `explanation_json` owns strict decoding, canonical encoding,
+occurrence identifiers, digests and `EvidenceError`. No evaluator imports
+either adapter.
+
+The Linux `jobsworth.explain_command` adapter owns bounded reads from regular
+file descriptors and the Cyclopts command. Python callers can supply a reader
+taking a path and byte limit. Cyclopts excludes it from parsing. The
+`jobsworth.cli.run(argv)` dispatcher accepts arguments without the executable
+name and uses Cyclopts to select the command once. Before parsing, the
+dispatcher checks the registered command prefix for privacy. This protects the
+error stream even if the sole parser invocation fails. The prefix check stops
+at the command, so policy file names cannot switch the output format. Register
+private commands in `_PRIVATE_COMMANDS` to select their sanitized error
+envelope by callable identity. It disables automatic parser diagnostics for
+this command so an unexpected option cannot be reflected. Successful rendering
+exits zero. Incomplete evidence, usage and internal errors return two, three
+and four with fixed diagnostics on standard error. Interruption exits 130
+silently. Policy commands retain their existing machine-readable failure
+envelope.
+
+The immutable decision and historical reader share the domain functions
+`GrantOutcome.is_match`, `any_grant_matches` and `evidence_complete` in
+`jobsworth.package_evaluation`. The reader rejects an excluded scope without a
+corresponding grant rejection. Domain tests and generated sidecar projections
+compare the complete ordered traces and derived outcomes. Neither command
+trusts a sidecar to authorize an audit.

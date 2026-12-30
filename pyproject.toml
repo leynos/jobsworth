@@ -32,6 +32,7 @@ dev = [
     "pytest-xdist",
     "build>=1.6.1,<2",
     "cuprum==0.2.0b2",
+    "syrupy>=8.0.2",
 ]
 
 [tool.ruff]

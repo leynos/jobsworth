@@ -20,6 +20,7 @@ from pytest_bdd import parsers
 from jobsworth import cli
 from jobsworth.cli import check
 from jobsworth.toml_adapter import check_documents
+from tests.cli_support import assert_exit_status
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CONFIG = (FIXTURES / "policy-config.toml").read_text(encoding="utf-8")
@@ -309,10 +310,10 @@ def test_internal_failure_is_sanitized(
     status: int,
 ) -> None:
     """Unexpected command failures preserve the exit taxonomy without values."""
-    monkeypatch.setattr(cli, "app", mock.Mock(side_effect=failure("private_error")))
-    with pytest.raises(SystemExit) as error:
-        cli.main()
-    assert error.value.code == status, "Failures must preserve exit priority"
+    monkeypatch.setattr(
+        type(cli.app), "parse_args", mock.Mock(side_effect=failure("private_error"))
+    )
+    assert_exit_status(status)
     output, diagnostic = capsys.readouterr()
     category = "Exception" if failure is LookupError else failure.__name__
     assert diagnostic == ("" if status == 130 else f"{category}\n"), "Unsafe category"

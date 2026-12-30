@@ -571,26 +571,31 @@ identifier, original digest, resolved pointer, UTC instant and grant fields. It
 uses `explanation_pointer` for resolution after shared coordinate admission.
 `explanation_grants` projects the ordered grant facts. The schema adapter
 returns a typed `VerifiedRecord` containing fields, grant outcomes and evidence
-gaps. The explanation adapter derives both status fields and renders canonical
-ASCII JSON. `explanation_json` owns strict decoding, canonical encoding,
-occurrence identifiers, digests and `EvidenceError`. No evaluator imports
-either adapter.
+gaps. Call `jobsworth.explanation.render_verified(verified)` only after
+verification and any further provenance checks. It derives both status fields
+from the supplied `VerifiedRecord` and returns canonical ASCII JSON bytes
+without reading the report again. `explanation_json` owns strict decoding,
+canonical encoding, occurrence identifiers, digests and `EvidenceError`. No
+evaluator imports either adapter.
 
 The Linux `jobsworth.explain_command` adapter owns bounded reads from regular
 file descriptors and the Cyclopts command. Python callers can supply a reader
-taking a path and byte limit. Cyclopts excludes it from parsing. The
-`jobsworth.cli.run(argv)` dispatcher accepts arguments without the executable
-name and uses Cyclopts to select the command once. Before parsing, the
-dispatcher checks the registered command prefix for privacy. This protects the
-error stream even if the sole parser invocation fails. The prefix check stops
-at the command, so policy file names cannot switch the output format. Register
-private commands in `_PRIVATE_COMMANDS` to select their sanitized error
-envelope by callable identity. It disables automatic parser diagnostics for
-this command so an unexpected option cannot be reflected. Successful rendering
-exits zero. Incomplete evidence, usage and internal errors return two, three
-and four with fixed diagnostics on standard error. Interruption exits 130
-silently. Policy commands retain their existing machine-readable failure
-envelope.
+taking a path and byte limit. Pass either `sidecar` and `report` or `record`,
+`store` and `source_root` as keywords to `explain`. Its `ExplainOptions`
+preserves the distinction between absent and empty options. Cyclopts excludes
+both the reader and the store factory from parsing. The
+`jobsworth.cli.run(argv, *, store_factory=ReportFiles)` dispatcher accepts
+arguments without the executable name and uses Cyclopts to select the command
+once. Before parsing, the dispatcher checks the registered command prefix for
+privacy. This protects the error stream even if the sole parser invocation
+fails. The prefix check stops at the command, so policy file names cannot
+switch the output format. Register private commands in `_PRIVATE_COMMANDS` to
+select their sanitized error envelope by callable identity. It disables
+automatic parser diagnostics for this command so an unexpected option cannot be
+reflected. Successful rendering exits zero. Incomplete evidence, usage and
+internal errors return two, three and four with fixed diagnostics on standard
+error. Interruption exits 130 silently. Policy commands retain their existing
+machine-readable failure envelope.
 
 The immutable decision and historical reader share the domain functions
 `GrantOutcome.is_match`, `any_grant_matches` and `evidence_complete` in
@@ -686,8 +691,52 @@ The `ReportStore` port separates publication from retrieval. Unlike the
 replaceable authority cache, a report object cannot be superseded. The
 `ReportFiles` adapter uses unnamed files, a single hard link per object and
 directory synchronization after each link. A retry verifies existing bytes and
-synchronizes again. Report and receipt filenames have distinct prefixes
-followed by the lower-case SHA-256 hex digest. Reading verifies the exact
-receipt encoding and both object digests. A missing file raises `OSError`.
-Invalid evidence raises `RetentionError`. Treat either as incomplete and retain
-other diagnostics. Do not retry with a different receipt.
+synchronizes again. Use the six `ObjectKind` namespaces for report, receipt,
+record, sidecar, coverage and diagnostics. The record index is limited to
+`RECORD_LIMIT` (1 KiB). Object filenames have distinct prefixes followed by the
+lower-case SHA-256 hex digest. Reading verifies the exact receipt encoding and
+both object digests. A missing file raises `OSError`. Invalid evidence raises
+`RetentionError`. Treat either as incomplete and retain other diagnostics. Do
+not retry with a different receipt.
+
+### Bind the trusted decision record
+
+Use `jobsworth.retained_decision` when the trusted publisher has the original
+receipt, the version-one decision and supporting bytes for one occurrence.
+Given the `ReportFiles` store and the receipt key returned by `retain`, the
+following calls publish and verify the association.
+
+```python
+from jobsworth.explanation import explain_record
+from jobsworth.retained_decision import publish_record, replay_record
+
+record = publish_record(
+    store, occurrence, key, sidecar=decision, coverage=manifest, diagnostics=diagnostics
+)
+assert replay_record(store, occurrence, record) == explain_record(occurrence, decision, report)
+```
+
+Keep `record` in the trusted audit log. Supply bytes for each document, even
+when diagnostics are empty. Each has a separate 1 MiB maximum. The index is
+limited to 1 KiB. Preserve the original bytes and restrict access to all
+objects. Supporting bytes are opaque. Their presence cannot establish that a
+capability ran or that the scanner succeeded.
+
+Publication checks the decision against the retained report and its UTC
+evaluation instant. It writes the index last. Retry with the same inputs if
+publication fails, even if an index is visible after a failed directory sync.
+Do not infer success from the existence of files. Keep the externally recorded
+key separate from the store and never choose it by listing files.
+
+The CLI supplies the private store factory to the explanation command after
+argument parsing. Python callers of `jobsworth.cli.run` can inject a factory
+using the keyword `store_factory`. It accepts the store and source paths in
+that order. Construct the adapter without accessing evidence. Retrieve objects
+through `ReportStore.get` only during replay. Missing and unreadable objects
+become `RetentionError` at this boundary. The lower-level `recover` operation
+still propagates filesystem errors.
+
+The `jobsworth.record_codec` module owns the canonical version-one index and
+verifies the four labelled references. Reuse it for retained decisions only.
+The existing receipt codec continues to own report provenance. The two file
+options bypass retained storage and keep the original diagnostics.

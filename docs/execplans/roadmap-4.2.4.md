@@ -299,3 +299,51 @@ configuration boundary. The design now explains how the fixed playbook adapter
 combines independent capture and check evidence, including the effect of a
 missing file on unrelated attribution. The calling convention remains in the
 developer guide. This revision changes documentation only.
+
+## Finite reconciliation argument, 30 December 2026
+
+Replace the proposed integer translation with exhaustive execution against the
+typed adapter. Fix the two admitted playbook captures in the existing fixture
+and two distinct qualified rules. These assumptions isolate record multiplicity
+from admission. Four pair labels map bijectively to the four literal file and
+rule coordinates. Four pointer labels map to distinct syntactically valid
+report locations. Treat all records as failures so every occurrence exercises
+attribution. The caller remains responsible for report provenance and
+resolution. A repeated pointer represents contradictory input.
+
+For lengths zero through four, every ordered sequence of the sixteen possible
+records has one sorted multiset. Enumerating all multisets and their distinct
+permutations therefore visits each sequence exactly once. There are 69,905
+sequences. Independent tuple counts require exactly one record per expected
+coordinate and exactly one use of each observed pointer. Both are necessary and
+sufficient for complete coverage under these assumptions. A failure's own two
+counts determine whether its exact file selector survives, even when another
+pair is missing. Compare all returned records and findings against these
+expectations. Compare the entire result of each ordering with that of its
+sorted representative. Equality through this representative establishes order
+independence within each multiset.
+
+A separate finite domain places one record at each pair with unique pointers
+and varies all five outcomes independently. Only passed and failed establish
+execution. Only failures produce findings. This does not exhaust combinations
+of pointer reuse and mixed outcomes, arbitrary paths or malformed records.
+
+The focused run passed 17 tests. Sixteen disjoint shards check the sequence
+count by subtracting words over the remaining smaller alphabet from words over
+the current alphabet. Only the first shard includes the empty word. The last
+test covers all 625 outcome assignments. The existing fixtures and typed
+adapter avoid a second policy or digest implementation. No additional
+dependency or tolerance increase was needed.
+
+Both initial integration runs passed 670 tests. SlipCover measured 5,812 of
+6,019 tracked lines. CodeScene returned zero but flagged nested conditions in
+the expected finding calculation. The repair filters failures before sorting
+and looks up digests by literal fixture path. Multiplicity counts still include
+every record, so a non-failure can invalidate attribution. The oracle remains
+independent of the reconciler and its diagnostics.
+
+The revised oracle passed all nine Make gates. Staged CodeScene reported no
+issues. Both runs passed 670 tests. SlipCover measured 5,811 of 6,018 tracked
+lines including tests, excluding the unmeasured vendored script. Branch
+coverage remains unverified. Only the finite domains above were exhausted. The
+adapter and installed wheel inputs are unchanged.

@@ -7,14 +7,15 @@ private JSON renderer. The outer CLI owns unexpected failures.
 import dataclasses
 import datetime as dt
 import json
+import os
 import pathlib
 import re
 import sys
+import typing as typ
 
 import cyclopts
 
 from jobsworth.authority_types import AuthorityError
-from jobsworth.cache_files import ProofCache
 from jobsworth.policy_cache import ProofError
 from jobsworth.policy_composition import CompositionError
 from jobsworth.policy_diagnostics import InvalidDocumentError
@@ -22,6 +23,29 @@ from jobsworth.policy_explanation import describe_policy
 from jobsworth.policy_files import read_policy_file
 from jobsworth.policy_loader import EvidenceReadError, InvalidRequestError, PolicyReader
 from jobsworth.policy_review_json import render_review
+
+if typ.TYPE_CHECKING:
+    from jobsworth.cache_files import ProofCache
+
+
+def open_proof_cache(path: pathlib.Path) -> ProofCache:
+    """Load the platform-specific cache only for pinned requests.
+
+    Returns
+    -------
+    ProofCache
+        Reader for the supplied private directory.
+
+    Raises
+    ------
+    OSError
+        When ownership cannot be checked, for example without getuid.
+    """
+    if not hasattr(os, "getuid"):
+        raise OSError
+    from jobsworth.cache_files import ProofCache
+
+    return ProofCache(path)
 
 
 @cyclopts.Parameter(name="*")
@@ -69,7 +93,7 @@ def policy_explain(*, request: Request) -> None:
     """
     try:
         instant = parse_instant(request.at)
-        reader = PolicyReader(read_policy_file, ProofCache)
+        reader = PolicyReader(read_policy_file, open_proof_cache)
         inputs = reader.configured_policy(
             pathlib.Path(request.config), request.root, request.profile, request.cache
         )

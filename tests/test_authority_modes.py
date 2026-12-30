@@ -8,12 +8,20 @@ from hypothesis import given
 from hypothesis import strategies as st
 from test_policy_cache import make_cache, make_central_authority_proof
 
-from jobsworth.authority_modes import AuthorityRequest, acquire_authority
-from jobsworth.authority_types import AuthorityError
-from jobsworth.policy_cache import GitProof, ProofError
+from jobsworth.authority_modes import (
+    AuthorityRequest,
+    PendingPublication,
+    publish_proof,
+    query_authority,
+)
+from jobsworth.authority_types import AuthorityError, AuthorityObjects
+from jobsworth.authority_wiring import acquire_authority, membership_services
+from jobsworth.policy_cache import ProofError
 
 if typ.TYPE_CHECKING:
     from pathlib import Path
+
+    from jobsworth.git_membership import GitProof
 
 
 @dataclasses.dataclass(slots=True)
@@ -155,7 +163,7 @@ class TracedCache:
             raise ProofError("fixture-cache-invalid")
         return self.proof if self.state == "warm" else None
 
-    def store(self, authority: str, index: str, proof: GitProof) -> None:
+    def store(self, authority: str, index: str, proof: AuthorityObjects) -> None:
         """Record publication, e.g. a cold success publishes one generation."""
         self.stores += 1
         assert proof == self.proof, "Publish the exact result proof"
@@ -238,9 +246,7 @@ def test_expected_failures_are_structured_without_masking_interruptions(
         result = acquire_authority(request, source, cache)
         assert (result.status, result.diagnostic) == (
             "incomplete",
-            "authority-filesystem-error"
-            if isinstance(error, OSError)
-            else "invalid-index",
+            "cache-load-failed" if isinstance(error, OSError) else "invalid-index",
         ), "Failure diagnostic"
         assert result.commit == source.proof.commit, "Retain known provenance"
         assert result.snapshot is None, "No grants survive failure"
@@ -249,3 +255,122 @@ def test_expected_failures_are_structured_without_masking_interruptions(
     else:
         with pytest.raises(type(error)):
             acquire_authority(request, source, cache)
+
+
+def _cold_read() -> tuple[Source, TracedCache, PendingPublication]:
+    """Collect a live request for publication tests.
+
+    Returns
+    -------
+    tuple[Source, TracedCache, PendingPublication]
+    """
+    source = Source()
+    cache = TracedCache("cold", source.proof)
+    request = AuthorityRequest(
+        "live", "github.com/example/policy", "main", "index.toml"
+    )
+    pending = query_authority(request, source, cache, services=membership_services())
+    assert isinstance(pending, PendingPublication), "Cold acquisition must be pending"
+    return source, cache, pending
+
+
+def test_query_and_publish_are_separate() -> None:
+    """A cold read cannot write, and publication retains the original resolution."""
+    source, cache, pending = _cold_read()
+    request = pending.request
+    assert cache.stores == 0, "A query never publishes"
+    source.available = False
+    result = publish_proof(pending, cache, services=membership_services())
+    assert (cache.stores, source.resolutions) == (1, 1), (
+        "Single publication and resolution"
+    )
+    assert result.cache == "published", "Published outcome"
+    assert result.snapshot, "Verified publication"
+    altered = dataclasses.replace(pending, commit="1" * 40)
+    refused = publish_proof(altered, cache, services=membership_services())
+    assert (refused.snapshot, cache.stores) == (None, 1), "Reject switched commits"
+    cache.state = "warm"
+    source.available = True
+    hit = query_authority(request, source, cache, services=membership_services())
+    assert not isinstance(hit, PendingPublication), "Hit requires no publication"
+    assert (hit.cache, cache.stores) == ("hit", 1), "No repeated writes"
+
+
+@pytest.mark.parametrize(
+    ("site", "code"),
+    [
+        ("resolve", "source-filesystem-error"),
+        ("read_blob", "source-filesystem-error"),
+        ("store", "cache-publish-failed"),
+        ("load", "cache-load-failed"),
+    ],
+)
+def test_failure_boundaries(
+    monkeypatch: pytest.MonkeyPatch, site: str, code: str
+) -> None:
+    """Errors retain a bounded label and never disclose paths."""
+
+    def fail(*_args: object) -> typ.Never:
+        """Simulate a private error at a single boundary.
+
+        Raises
+        ------
+        OSError
+        """
+        raise OSError("private-path")
+
+    source = Source()
+    cache = TracedCache("cold", source.proof)
+    monkeypatch.setattr(
+        TracedCache if site in {"store", "load"} else Source, site, fail
+    )
+    request = AuthorityRequest(
+        "live", "github.com/example/policy", "main", "index.toml"
+    )
+    result = acquire_authority(request, source, cache)
+    assert (result.diagnostic, result.snapshot) == (code, None), "Refuse failed access"
+    assert "private-path" not in repr(result), "Never expose filesystem details"
+
+
+def test_replay_admission_is_injectable() -> None:
+    """A failed admission blocks publication even after successful collection."""
+    _, cache, pending = _cold_read()
+
+    def reject(*_args: object) -> typ.Never:
+        """Refuse the second admission.
+
+        Raises
+        ------
+        ProofError
+        """
+        raise ProofError("injected-rejection")
+
+    refused = publish_proof(pending, cache, services=membership_services(reject))
+    assert (cache.stores, refused.diagnostic) == (0, "injected-rejection"), (
+        "No partial write"
+    )
+
+
+def test_changed_proof_and_snapshot_never_publish() -> None:
+    """Reject changed object bytes and a separately altered replay expectation."""
+    source, cache, pending = _cold_read()
+    proof = source.proof
+    altered = dataclasses.replace(
+        proof, objects={**proof.objects, proof.commit: ("commit", b"changed")}
+    )
+    damaged = publish_proof(
+        dataclasses.replace(pending, proof=altered),
+        cache,
+        services=membership_services(),
+    )
+    assert damaged.diagnostic == "object-digest", "Reject changed object"
+    expected = dataclasses.replace(pending.expected, documents=())
+    mismatch = publish_proof(
+        dataclasses.replace(pending, expected=expected),
+        cache,
+        services=membership_services(),
+    )
+    assert mismatch.diagnostic == "proof-snapshot-mismatch", "Exact snapshot"
+    assert (damaged.snapshot, mismatch.snapshot, cache.stores) == (None, None, 0), (
+        "No publication"
+    )

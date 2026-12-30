@@ -1,4 +1,8 @@
-"""jobsworth package."""
+"""Expose the Jobsworth audit package and its scaffold greeting.
+
+The optional Rust extension implements hello when installed. The pure Python
+fallback in jobsworth.pure keeps the same API available in Python-only wheels.
+"""
 
 import importlib
 import typing as typ

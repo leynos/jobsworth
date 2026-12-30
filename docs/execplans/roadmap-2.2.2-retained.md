@@ -281,3 +281,20 @@ Branch coverage remains unverified. Only this plan receipt changed after the
 runs. Relative to 7cd29fe the task uses 1,289 net code and feature lines, 109
 guide and design lines and 14 non-plan files. The installed modules remain
 unchanged.
+
+## Integrate offline policy review and retained command dispatch
+
+Merge #97 at 02e72ee into 3eb9bc8. The dispatch changes retain the single
+Cyclopts parse and inject a store factory only for the historical reader. The
+predecessor now defers the cache import until a pinned request needs it. All
+121 targeted policy boundary, retained decision and record publication cases
+passed together, including startup without an owner identity operation.
+
+All ten Make gates including build-release and staged CodeScene passed. The
+single-worker suite and SlipCover replay each passed 1,047 tests and two
+snapshots. SlipCover measured 9,352 of 9,675 tracked lines including tests,
+excluding scripts/uv_gate.py. Branch coverage remains unverified. All 46
+installed modules matched on CPython 3.14.7. The isolated wheel passed 505
+tests and one snapshot. Its SHA-256 was
+`2d09ae144c8591e30e7269d620f47beaf05d81946c4610d3163dde451f9b0bff`. Only the
+plan changed after testing staged tree 05a77813.

@@ -9,7 +9,7 @@ import pathlib
 import typing as typ
 
 from jobsworth import policy
-from jobsworth.authority import acquire_snapshot
+from jobsworth.authority import acquire_snapshot, decode_ledger
 from jobsworth.policy_authority import snapshot_guardrails
 from jobsworth.policy_composition import (
     CompositionContext,
@@ -109,7 +109,7 @@ class PolicyReader:
             )
         snapshot = _pinned_snapshot(self, authority, cache)
         central = tuple(
-            _ledger(document.content.decode()) for document in snapshot.documents[1:]
+            decode_ledger(document.content) for document in snapshot.documents[1:]
         )
         context = CompositionContext(
             target, snapshot.groups, snapshot_guardrails(snapshot)

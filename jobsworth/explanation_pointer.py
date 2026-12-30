@@ -29,8 +29,13 @@ def _child(value: object, key: str) -> object:
     return mapping[key]
 
 
-def verify_pointer(raw: bytes, pointer: str) -> None:
+def verify_pointer(raw: bytes, pointer: str) -> object:
     """Resolve a non-root RFC 6901 location such as /items/0.
+
+    Returns
+    -------
+    object
+        The resolved child, including a JSON null.
 
     Notes
     -----
@@ -42,3 +47,4 @@ def verify_pointer(raw: bytes, pointer: str) -> None:
     value = decode_json(raw)
     for token in pointer[1:].split("/"):
         value = _child(value, token.replace("~1", "/").replace("~0", "~"))
+    return value

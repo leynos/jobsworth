@@ -126,3 +126,14 @@ def test_mixed_eligibility(
         assert row["eligible"] is not bool(
             row["composition_reasons"] or row["timing_reasons"]
         ), "Preserve the domain reasons"
+
+
+def assert_denials(grants: list[dict[str, object]]) -> None:
+    """Keep local denial independent from withdrawal and lifecycle reasons."""
+    central, local = grants
+    reasons = central["composition_reasons"]
+    assert reasons == ["withdrawn"], "Withdrawal must be explained"
+    assert central["timing_reasons"] == ["draft"], "Withdrawal cannot hide state"
+    denial = local["composition_reasons"]
+    assert denial == ["local_disabled"], "Respect local guardrails"
+    assert not local["eligible"], "The authority disabled local grants"

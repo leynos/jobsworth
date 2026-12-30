@@ -283,3 +283,27 @@ The exported merge tree 47a825a against 672699c with the updated test module
 passed 535 cases. SlipCover measured 5,348 of 5,556 lines (96.26 percent).
 Branch coverage remains unverified because of the pytest hook warning. The
 leased `eval75r` directory retains the padding logs and XML.
+
+## Revision for exact padded scope
+
+Hosted run 52673551602 checked out b9fdbc7, merging 99d17e6 into 672699c. Its
+tree 4f3e410 matches the independent local merge of those commits. All 535
+cases passed with 96.26 percent line coverage. Run 52673551626 and CodeScene
+9117106 also passed. The common ancestor cb6e745 is the comparison base.
+
+Review 8209433783 requested exact padding checks for each scope dimension. Use
+the same leading and trailing spaces as the selector controls. Require the
+original occurrence, a known mismatch in only the changed dimension, no
+evidence gap and no acceptance. All six cases passed and all six failed when
+the scope adapter trimmed known facts. No runtime code changed.
+
+The duplication gate prompted one shared padding assertion. Independent scope
+and selector trimming then failed exactly six and ten cases respectively. All
+nine Make gates passed with 525 tests and staged CodeScene was clear. The
+exported merge tree a248314 against 0a8d8e0 with the updated test module passed
+678 cases with four workers. SlipCover measured 5,975 of 6,204 lines (96.31
+percent). Branch coverage remains unverified because of the pytest hook
+warning. Applying only the test patch to the trial merge with 8c2afd0 preserved
+all 178 focused package and explanation cases. The revision totals 794 net code
+and feature lines across eight non-plan files. The leased `eval75r` directory
+holds the logs and coverage XML.

@@ -11,10 +11,13 @@ from importlib.metadata import distribution
 
 import pytest
 
+from jobsworth import policy_loader
 from jobsworth.policy_files import read_policy_file
 
 if typ.TYPE_CHECKING:
     from pathlib import Path
+
+    from jobsworth.cache_files import ProofCache
 
 
 @pytest.mark.parametrize("relative", ["", ".", "../outside", "/absolute"])
@@ -56,10 +59,16 @@ def test_unavailable_flags(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> N
 
     ledger = tmp_path / "ledger"
     ledger.write_text("example")
-    monkeypatch.delattr(os, "O_NONBLOCK", raising=False)
-    importlib.reload(policy_files)
-    with pytest.raises(OSError, match="safe policy reads unavailable"):
-        policy_files.read_policy_file(tmp_path, ledger.name)
+    try:
+        with monkeypatch.context() as patch:
+            patch.delattr(os, "O_NONBLOCK", raising=False)
+            importlib.reload(policy_files)
+            with pytest.raises(OSError, match="safe policy reads unavailable"):
+                policy_files.read_policy_file(tmp_path, ledger.name)
+    finally:
+        importlib.reload(policy_files)
+    restored = policy_files.read_policy_file(tmp_path, ledger.name)
+    assert restored == "example", "The simulated platform leaked into later tests"
 
 
 def test_unavailable_directory_support(
@@ -108,3 +117,46 @@ def run_installed_policy(
     except SystemExit as error:
         status = int(str(error.code))
     return status
+
+
+def tracked_reader(reads: list[str]) -> policy_loader.PolicyReader:
+    """Track local policy reads and prohibit cache construction.
+
+    Returns
+    -------
+    policy_loader.PolicyReader
+        A reader backed by the real policy files.
+    """
+
+    def trace(parent: Path, relative: str) -> str:
+        """Observe actual reads without replacing the filesystem.
+
+        Returns
+        -------
+        str
+            Decoded policy document.
+        """
+        reads.append(relative)
+        return read_policy_file(parent, relative)
+
+    def forbidden(_path: Path) -> ProofCache:
+        """Fail on any attempt to instantiate a cache."""
+        pytest.fail("Offline and live requests must not consult the cache")
+
+    return policy_loader.PolicyReader(trace, forbidden)
+
+
+def file_state(directory: Path) -> dict[Path, tuple[int, int, bytes]]:
+    """Capture the private configuration tree before or after a review.
+
+    Returns
+    -------
+    dict[Path, tuple[int, int, bytes]]
+        Entry names, inodes, modification times and original bytes.
+    """
+    state = {}
+    for path in directory.rglob("*"):
+        info = path.stat()
+        data = path.read_bytes() if path.is_file() else b""
+        state[path] = (info.st_ino, info.st_mtime_ns, data)
+    return state

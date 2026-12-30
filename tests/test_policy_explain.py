@@ -10,7 +10,8 @@ import typing as typ
 import pytest
 from pytest_bdd import given, scenarios, then, when
 from test_authority_modes import Source
-from test_policy_file_boundary import run_installed_policy
+from test_policy_file_boundary import file_state, run_installed_policy, tracked_reader
+from test_policy_projection import assert_denials
 
 from jobsworth import policy_explain_command, policy_loader
 from jobsworth.cache_files import ProofCache
@@ -163,8 +164,10 @@ def test_pinned_explanation(config: Path, invoke: Invoke) -> None:
     ledger.write_text(
         'withdrawals = ["central:DRAFT","central:MISSING"]\n' + ledger.read_text()
     )
+    before = file_state(config.parent)
     first = invoke("--cache", str(cache))
     assert first == invoke("--cache", str(cache)), "Replay must preserve bytes"
+    assert file_state(config.parent) == before, "Review must preserve all files"
     status, out, err = first
     assert (status, err) == (0, ""), "A pinned explanation must succeed"
     result = json.loads(out)
@@ -175,20 +178,9 @@ def test_pinned_explanation(config: Path, invoke: Invoke) -> None:
     assert result["guardrails"]["max_exception_days"] == 7, "Show exact snapshot limits"
     unmatched = result["unmatched_withdrawals"]
     assert unmatched == ["central:MISSING"], "Keep unmatched withdrawals"
-    _assert_denials(result["grants"])
+    assert_denials(result["grants"])
     assert "ci.yml" not in out, "Omit the matched file path"
     assert "CKV_GHA_2" not in out, "Selectors stay private"
-
-
-def _assert_denials(grants: list[dict[str, object]]) -> None:
-    """Keep local denial independent from withdrawal and lifecycle reasons."""
-    central, local = grants
-    reasons = central["composition_reasons"]
-    assert reasons == ["withdrawn"], "Withdrawal must be explained"
-    assert central["timing_reasons"] == ["draft"], "Withdrawal cannot hide state"
-    denial = local["composition_reasons"]
-    assert denial == ["local_disabled"], "Respect local guardrails"
-    assert not local["eligible"], "The authority disabled local grants"
 
 
 @pytest.mark.parametrize("damage", ["proof", "commit", "authority", "index"])
@@ -226,12 +218,22 @@ def _assert_invalid_policy(invoke: Invoke) -> None:
     assert invoke() == _INVALID, "Return the exact invalid request diagnostic"
 
 
-def test_invalid_arguments(config: Path, invoke: Invoke) -> None:
-    """Do not reveal unknown options or infer mode from cache presence."""
-    assert invoke("--SECRET") == _INVALID, "Sanitize parser errors"
-    assert invoke("--cache", "SECRET") == _INVALID, "Local-only must reject caches"
-    _pin(config)
-    _assert_invalid_policy(invoke)
+@pytest.mark.parametrize(
+    ("mode", "args"),
+    [
+        ("local-only", ("--SECRET",)),
+        ("local-only", ("--cache", "SECRET")),
+        ("pinned", ()),
+        ("pinned", ("--cache", "")),
+    ],
+)
+def test_invalid_arguments(
+    config: Path, invoke: Invoke, mode: str, args: tuple[str, ...]
+) -> None:
+    """Reject unknown options and inconsistent cache arguments without disclosure."""
+    if mode == "pinned":
+        _pin(config)
+    assert invoke(*args) == _INVALID, "Cache arguments must match the configured mode"
 
 
 @pytest.mark.parametrize("damage", ["missing", "link", "parent", "large", "directory"])
@@ -297,22 +299,7 @@ def test_read_boundary(config: Path, invoke: Invoke) -> None:
     """Read the exact local ledger once and reject live before cache access."""
     reads: list[str] = []
 
-    def trace(parent: Path, relative: str) -> str:
-        """Observe actual reads without replacing the filesystem.
-
-        Returns
-        -------
-        str
-            Decoded policy document.
-        """
-        reads.append(relative)
-        return policy_explain_command.read_policy_file(parent, relative)
-
-    def forbidden(_path: Path) -> ProofCache:
-        """Fail on any attempt to instantiate a cache."""
-        pytest.fail("Offline and live requests must not consult the cache")
-
-    reader = policy_loader.PolicyReader(trace, forbidden)
+    reader = tracked_reader(reads)
     load = reader.configured_policy
     load(config, ".", "cargo-locked-v1", None)
     assert reads == [config.name, "policy/local.toml"], "Read policy once"
@@ -329,7 +316,14 @@ def test_metadata(invoke: Invoke, snapshot: SnapshotAssertion) -> None:
     """The review surface includes accountable metadata and no matched subject."""
     result = json.loads(eligible(invoke))
     assert result["evaluated_at"] == _BEFORE, "Preserve exact microseconds"
-    assert result["authority"]["commit"] is None, "Local policy cannot assert a pin"
+    authority = result["authority"]
+    assert authority["mode"] == "local-only", "Local mode cannot imply a pin"
+    assert authority["commit"] is None, "Local policy cannot assert a pin"
+    assert authority["revocation_unchecked"] is False, "No delayed revocation"
+    controls = result["guardrails"]
+    assert controls["allow_local_exceptions"] is True, "Local grants are permitted"
+    assert controls["max_exception_days"] is None, "No central lifetime configured"
+    assert controls["max_local_exception_days"] is None, "No local cap configured"
     grant = result["grants"][0]
     assert grant["issue"] == "https://example.invalid/1", "Retain the tracking issue"
     assert {**grant, "issue": "<tracking issue>"} == snapshot, "Review private fields"
@@ -344,7 +338,9 @@ def test_metadata(invoke: Invoke, snapshot: SnapshotAssertion) -> None:
         (OSError("SECRET"), 4),
     ],
 )
-@pytest.mark.parametrize("stage", ["decode_document", "describe_policy"])
+@pytest.mark.parametrize(
+    "stage", ["decode_document", "describe_policy", "render_review"]
+)
 def test_interrupted_or_failed(
     stage: str,
     invoke: Invoke,

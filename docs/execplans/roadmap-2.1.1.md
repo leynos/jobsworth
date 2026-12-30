@@ -176,3 +176,33 @@ example passed outside the checkout. The installed command replayed the
 original explanation. Appending a space to valid JSON caused recovery to reject
 it and the command to return two with empty standard output. See leased
 `experiments/report211` and `evidence/marathon-5037` for receipts.
+
+## Revision 6. Integrate the private dispatcher
+
+The verified recovery bundle preserves d582b41 and fbc9e43. The merge affected
+both guides where the parent clarified the private error category immediately
+before the new storage sections. Preserve each updated parent guide and append
+the original retention section byte for byte. The dispatcher is identical to
+the parent. The retention implementation and tests are identical to d582b41.
+
+All 82 focused retention and policy command cases passed, including one
+snapshot. In separate interpreters, removing each digest check again failed
+exactly the corresponding report or receipt substitution case. Requalify the
+combined wheel outside the checkout, including recovery after a change to the
+stored bytes. The parent change does not add scanner collection or qualify
+coverage.
+
+Tree `f2ee9073db4819d6860826ae5770ad97d48bf5b7` passed all nine Make gates and
+staged CodeScene. The suite and the instrumented worker each passed 725 cases
+and two snapshots. SlipCover 1.1.0 recorded 7,065 of 7,310 lines (96.65
+percent) in 82 tracked files. Including the virtual environment gave 53,269 of
+99,671 lines. The pytest branch hook warning remains unresolved. Only this plan
+differs from the tested tree.
+
+The wheel SHA-256 was
+`8748f16bc77ef5c6bf3953752770f5b13557d08cb070e4ab65764e93d28a9f3b`. All 38
+installed modules matched the candidate in a fresh offline CPython 3.14.7
+environment. The merged developer example and installed replay passed. A
+trailing space caused recovery to reject the report and the installed command
+to return two with empty standard output and `incomplete_evidence` on standard
+error. The leased receipts are in `retention211/r6`.

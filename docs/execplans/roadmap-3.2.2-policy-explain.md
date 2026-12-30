@@ -317,3 +317,41 @@ every revision 9 local and pinned output digest. Missing proof returned two.
 Malformed TOML and invalid UTF-8 returned three. Unexpected decoder failures
 returned four with empty standard output and only the internal error category
 on standard error. Native Windows and live refresh remain outside qualification.
+
+## Revision 11. Verify offline authority and privacy
+
+The recovery bundle preserves 0966f05 and db0dae0. Integrate the complete
+parent dispatcher, retaining the policy explanation import and its nested
+private registration as the only CLI differences. The verified cache remains
+read-only. Compare file contents, names, modification times and inodes across
+two installed command calls. The simulated missing platform flag is restored
+before reloading the policy file module, including on failure.
+
+The 56 focused tests passed. Each isolated mutation failed its intended test.
+The five controls forced pinned mode, delayed revocation or a local lifetime
+cap on local-only output, admitted an empty pinned cache path, or touched the
+configuration during review. The cache mutation changed status three to two.
+Moving the existing read tracer to the boundary tests preserves the real reader
+while keeping the command suite below 400 lines.
+
+The review proposed reporting exception class names. A dynamic class name
+cannot guarantee a fixed category or exclude sensitive text. Retain the
+documented private error contract and use the shared dispatcher. Inject
+OSError, ValueError, RuntimeError and interruption during JSON projection as
+well as decoding and composition. Assert exact status and both streams.
+Serialization stays in the CLI adapter, separate from the policy domain.
+
+The duplication gate identified the repeated cache assertion. One parameter
+table now covers all four invalid requests. All nine Make gates and staged
+CodeScene passed. The Make suite and one-worker SlipCover replay each passed
+687 cases and two snapshots. The report measured 6,487 of 6,721 lines in 77
+tracked files (96.52 percent). Including the local virtual environment gives
+52,684 of 99,082 lines. The pytest branch hook remains unavailable. The change
+uses 1,336 net code and test lines and 16 non-plan files against db0dae0.
+
+The fresh CPython 3.14.7 console script from wheel SHA-256
+`1aa5e375c68306dfcc3509c573df65cfd7680a57f3b253905ba80f6dd58ab99a` reproduced
+all revision 10 local and pinned output digests. Missing proof or unavailable
+file support returned two. Empty pinned cache path, invalid UTF-8 and malformed
+TOML returned three. Both injected projection errors returned four with empty
+standard output and only the fixed internal error category on standard error.

@@ -352,7 +352,8 @@ evaluates no occurrences and establishes no scan coverage. Zero means the
 explanation succeeded, even when every grant expired. Missing or unsafe files,
 unavailable proof and live mode return two with `incomplete_evidence`. Invalid
 arguments or policy return three with `invalid_request`. Unexpected errors
-return four and interruption returns 130.
+return four with only `internal_error` on standard error. Interruption returns
+130.
 
 ## Private report storage
 

@@ -142,8 +142,9 @@ installed wheel supplies the `jobsworth` command on Python 3.14. The command
 writes one JSON object to stdout with `schema_version = 1`, a `valid` boolean
 and `diagnostics`. Diagnostics contain the zero-based document position, a
 schema-owned location and a static error code. Invalid or unreadable policy
-exits with status 3. Interruption exits with status 130. No arguments produces
-a missing-document diagnostic. Valid structure exits zero and does not
+exits with status 3. Unexpected runtime failure exits with status 4 and
+publishes no policy value. Interruption exits with status 130. No arguments
+produces a missing-document diagnostic. Valid structure exits zero and does not
 authorize an exception or claim scanner coverage.
 
 Every supplied document rejects unknown fields, including nested fields. Ledger
@@ -151,7 +152,7 @@ namespace and ID pairs must be unique across the invocation. All stored states
 (`draft`, `active`, `withdrawn`) require complete metadata. Dates are quoted
 ISO-8601 offset timestamps with at most six fractional second digits. Unquoted
 TOML datetimes are rejected to avoid precision loss in TOML parsing. Temporal
-ordering and lifetime eligibility are evaluated by the separate lifecycle
+ordering and lifetime eligibility are planned for a separate lifecycle
 evaluator.
 
 An authority declaration is mandatory. Explicit local-only validation uses
@@ -171,12 +172,15 @@ binding remain separate roadmap work.
 
 Package names are checked by ecosystem. Python grants require normalized names
 such as `friendly-bard`; alternate spellings are rejected. Cargo keeps case and
-Unicode alphanumeric spelling. npm, pnpm and Bun keep exact legacy case and
-scoped names. Go keeps module path case. No codec silently merges these
-occurrence identities. Invalid names produce `invalid_name` without echoing the
-rejected value. Repository hosts require lowercase DNS labels, with no empty
-labels or leading/trailing hyphens. These are syntax checks; source identity
-and scanner coverage require separate qualification.
+Unicode identifier spelling, with hyphens and continuation joiners. npm, pnpm
+and Bun keep exact legacy case and scoped names. A scoped package may start
+with an underscore (`@scope/_pkg`) but cannot start with a period
+(`@scope/.pkg`). Go keeps module path case and rejects a leading hyphen. No
+codec silently merges these occurrence identities. Invalid names produce
+`invalid_name` without echoing the rejected value. Repository hosts require
+lowercase DNS labels, with no empty labels or leading/trailing hyphens. These
+are syntax checks; source identity and scanner coverage require separate
+qualification.
 
 ## Grant lifecycle
 

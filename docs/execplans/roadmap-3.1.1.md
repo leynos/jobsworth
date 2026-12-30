@@ -1,9 +1,10 @@
 <!-- markdownlint-disable MD012 -->
 # Resolve and validate one central authority snapshot
 
-Status M4 and review integration locally qualified: 258 tests pass, 96.34% line
-coverage and installed-wheel acceptance pass. Hosted qualification and review
-equilibrium for the new head remain pending.
+Status: local authority boundary repair verified locally. The previous
+transaction proof and 112,896-case model remain recorded below. Remote live
+transport is outside this local acquisition task. Hosted review of this proof
+follow-up remains lead-owned.
 
 Branch `roadmap-3.1.1`. Roadmap task 3.1.1.
 
@@ -65,7 +66,7 @@ port. Adapters do not call other adapters.
 
 
 Count changes against the immediate lifecycle predecessor (currently b677e205).
-ExecPlan files are excluded. Approved ceilings are 1,450 net code lines in
+ExecPlan files are excluded. Approved ceilings are 2,900 net code lines in
 source and tests, 120 net configuration lines in manifests and lockfiles, and
 220 net documentation lines. Assign each file to exactly one category. Lockfile
 lines count as configuration. Record `git diff --numstat BASE` and category
@@ -146,11 +147,54 @@ establishes complete, same-commit publication. The fake-port call-list witness
 proves one admission per document; real adapters establish the representation
 relation separately. Later replay is a distinct acquisition.
 
+The bounded transition check strengthens the named commit-pinning lemma. Let C
+be the single resolved commit, T the admitted total limit, M the per-object
+limit, and S_i the sum of lengths in the validated prefix. A successful read
+uses C and min(M, T-S_i); for ledger reads S_i must be below T. The reader
+rejects excess bytes before returning, so the next successful prefix satisfies
+S_(i+1)=S_i+L_i<=T and L_i<=M. Decoder failure stops before publication. By
+induction every returned prefix belongs to C, consumes exactly its original
+bytes and remains bounded; only the complete validated prefix is published.
+Branch movement cannot affect C. This argument assumes the immutable-object and
+admitted-decoder port contracts, not correctness of an arbitrary reader.
+
+An independent harness executes the actual public `SnapshotTransaction.collect`
+against a prefix-sum oracle rather than its private helpers. Its exhaustive
+core uses both initial commits, independent length vectors from {1,2} for each
+commit's index and two ledgers, limits 1..7, two root layouts and nine movement
+points. Those points include before/after resolution and before/after fetch
+inside each read, including the nested ledger. Seven source/decoder fault modes
+give `2 * 64 * 7 * 2 * 9 * 7 = 112896` combinations. All pass, as do 13
+separate boundary probes (12 distinct inputs; above-maximum rejection is
+checked twice). The extra initial-commit choice doubles the planned core.
+
+The oracle independently derives the chosen commit, cumulative prefix lengths
+and first violating position. It checks resolve count, each requested
+commit/path/limit, read-prefix stopping, outcome, error ordinal, original byte
+values and complete publication. Four mutants of the actual public method
+expose mixed commits, excess aggregate bytes, an oversized object and a
+partially published snapshot. This is finite exhaustion plus the conditional
+induction sketch, not an unbounded machine-checked proof. Opaque admitted bytes
+model transaction contracts; wire parsing and native Git remain separately
+qualified. The proof introduces no runtime or dependency.
+
 Git's object-addressed retrieval, TOML decoding and SHA-256 implementations are
 external axioms. Tests exercise repository-owned orchestration against actual
 Git without attempting to prove Git internals. Digest verification establishes
-byte identity and provenance rather than authentication of policy approval. No
-formal proof tool is justified for this I/O-focused task.
+byte identity and provenance. They cannot authenticate policy approval.
+
+For the commit-pinning lemma and cumulative budget induction, use the
+exhaustive Python transition checker in `tests/test_authority_model.py`. Run
+`uv run --locked pytest -q tests/test_authority_model.py` to enumerate the
+112,896 cases described above. The checker uses opaque typed documents and an
+independently moving reference. It compares actual transaction calls and
+outcomes with the same prefix-sum oracle as the Hypothesis property. The tests
+establish orchestration over these finite states. Real Git and TOML fixtures
+separately check adapter behaviour at the port boundaries. The digest and
+object-store algorithms remain external assumptions. For unbounded sizes a
+further proof could formalize the prefix-sum induction over natural numbers,
+with an explicit refinement argument connecting the transition model to the
+Python implementation.
 
 The implemented BDD feature is tests/features/authority_snapshot.feature:
 
@@ -211,6 +255,11 @@ fetch witnesses through the public API.
       the final index-ordinal assertion then passes its focused suite.
 - [x] 2026-12-29 Refresh final assertion gates and installed-wheel acceptance.
       The normal-merge repair is ready for publication.
+- [x] 2026-12-29 State the commit/budget induction and finite model bounds for
+      the property-warning follow-up; product code remains unchanged.
+- [x] 2026-12-29 Independent public-transaction model passes 112,896 core
+      combinations and 13 boundary probes; four actual-method mutants each
+      produce intended witnesses. Bounds and assumptions remain explicit.
 - [ ] Record hosted qualification and review equilibrium for the repaired head.
 
 ## Surprises & discoveries
@@ -259,6 +308,12 @@ warning/delta text rather than treating process success as clearance.
   guards/assertions. Observe successful native completion to prove prompt
   overflow rejection without a fragile wall-clock threshold.
 
+- 2026-12-29 Use an independent finite exhaustive model of the actual public
+  typed transaction plus a conditional prefix-sum induction. Bind the harness
+  and result to published source e0bcbf8 and explicit port assumptions,
+  retaining both in leased evidence. Do not claim arbitrary-size machine proof
+  or alter runtime/dependencies to obtain verification.
+
 ## Outcomes & retrospective
 
 
@@ -277,6 +332,13 @@ fresh CPython 3.14.7 wheel passes locked/hash-verified runtime provisioning, uv
 pip check, CLI help and native Git snapshot/raw digest/frozen control/ overflow
 acceptance outside the checkout. Its SHA-256 and exact receipts are recorded in
 the final revision note below.
+
+Independent exhaustive verification adds 112,896 public-transaction model
+combinations and 13 boundary probes, with four concrete actual-method mutant
+witnesses. These are qualification cases, separate from the 258 ordinary tests.
+The conditional proof assumes immutable bounded object reads and admitted
+frozen decoder values; it does not claim unbounded machine verification or
+prove TOML/native Git behaviour.
 
 Independent transaction replay establishes actual branch movement and missing
 final-blob failure on the merged runtime. Native Git 2.45.2 transport denial
@@ -801,3 +863,228 @@ serially to retain the mutation; normal suites use six workers. Final code is
 No rebase or PR mutation is performed. Final document gates, exact committed
 b677/head CodeScene delta and remote-head verification complete publication;
 new-head hosted checks and review equilibrium remain lead-owned.
+
+Revision note, 2026-12-29. Assessment 8191151829 clears code and requests
+bounded evidence for read ordering, cumulative byte budgets and the named
+lemma. The verification section records the prefix-sum induction and planned
+finite model before its result. An independent reviewer owns a harness in
+leased evidence over the actual public typed transaction, including movement
+inside nested reads and real limit endpoints. The product runtime and code
+ceiling remain unchanged; actual counts, mutation witnesses and limitations
+will be recorded rather than crediting planned checks.
+
+Revision note, 2026-12-29. Independent bounded verification executes the actual
+public typed transaction at source `e0bcbf854e40dda6dab1e71e019d825e6951e2c9`,
+whose package path and HEAD are verified before/after. It passes 112,896 core
+combinations and 13 boundary probes. Both initial source commits are
+enumerated, doubling the planned 56,448 core without exceeding the bounded-work
+allowance. Core success/failure aggregates were not emitted, so no additional
+count is claimed. The boundary phase includes six accepted and seven rejected
+checks; one above-maximum input is deliberately checked twice.
+
+Let M=OBJECT_LIMIT (1,048,576 bytes) and T=TOTAL_LIMIT (8,388,608 bytes). The
+explicit boundary probes are:
+
+| Document lengths                 | Total limit      | Outcome                                       |
+| -------------------------------- | ---------------- | --------------------------------------------- |
+| (M-1, 1, 1)                      | M+4              | Accepted                                      |
+| (M, 1, 1)                        | M+4              | Accepted                                      |
+| (M+1, 1, 1)                      | M+4              | object-limit                                  |
+| (2, 1, 1)                        | 5                | Accepted                                      |
+| (2, 1, 1)                        | 4, exact sum     | Accepted                                      |
+| (2, 1, 1)                        | 3                | snapshot-limit-or-cycle before the third read |
+| (2, 2, 2)                        | 6, exact sum     | Accepted                                      |
+| (1, 1, 1)                        | T                | Accepted                                      |
+| (1, 1, 1)                        | T+1              | invalid-acquisition before resolve/read       |
+| Not read; four additional checks | 0, -1, True, T+1 | invalid-acquisition before resolve/read       |
+
+Every core case checks the single resolved commit, requested paths and limits,
+first failing position/read prefix, static failure ordinal, original bytes and
+atomic outcome. Actual-method mutants yield concrete witnesses: head-relative
+re-resolution mixes commit bytes; omitted index accounting publishes four bytes
+under a three-byte cap; relaxed object clamping publishes an M+1 index; and
+returning from the error handler publishes a two-document prefix after the last
+ledger is missing. Mutation compilation or unrelated errors are not credited as
+witnesses.
+
+The retained harness is evidence/marathon-5037/model_authority_transaction.py,
+SHA-256 `3a6250f8bca1d8dfb48f334241460929bbd15d4afe68b2d4e952336b0fd04606`. Its
+output is model_authority_transaction.out, SHA-256
+`33d0d3906d882662904cc159a15ca9ae908955adb8a0159ee8e1c6efb4ae7778`. The
+source-bound command, compact proof and limitations are also retained in
+model_authority_transaction-summary.md and finalized context pack pk_3glenjms
+revision 4. Reproduce in a worktree at the stated source commit with its locked
+Python 3.14.7 environment:
+
+```sh
+TMPDIR=/dev/shm/jobsworth-authority-model \
+  .venv/bin/python \
+  ../../bare.git.scratch/evidence/marathon-5037/model_authority_transaction.py
+```
+
+This is finite exhaustion plus a conditional induction argument, not an
+unbounded machine-checked proof. Source reads must honour their pre-capture
+bounds and immutable commit identity; decoders must return admitted frozen
+values or reject. Opaque model bytes do not prove TOML admission or native Git
+correctness. Those remain separate receipts. No new runtime or dependency
+accompanies this result. The prior 258 ordinary tests, wheel and native Git
+qualification are separate from model-case counts. New documentation gates
+remain required before publication; no migration version or policy default is
+invented.
+
+## Revision, permanent transaction property
+
+Assessment 8192410597 requests an in-tree property over the cumulative
+transaction budget. The existing controls measure 1,448 of 1,450 code lines.
+Two remaining lines cannot express generated lengths, failure positions and an
+independent oracle. The standing owner instruction doubles this binding ceiling
+to 2,900. Keep the 120 configuration and 220 guide limits unchanged. The larger
+ceiling is headroom, not a target. Restrict changes to this plan and the
+existing transaction tests. Reuse Hypothesis, MemoryAuthority, standard mock
+call recording and the existing valid typed fixtures. Avoid a parallel
+acquisition implementation, new dependencies or copying the leased model
+harness. No changes to Git transport, authority or publication policy.
+
+For lengths L and total T, let P(i) be the sum of lengths before position i.
+Until the first failure, exactly P(i) bytes have been admitted. Therefore a
+read at i is permitted only with positive remaining capacity, and its limit is
+the smaller of one MiB and T minus P(i). An absent object fails before a size
+check. A returned object that fits advances the invariant by L(i). No later
+request is permitted after the first rejection. On success compare the complete
+ordered bytes and resolved commit. On failure require an exact code and ordinal
+with no snapshot. Generate lengths and missing positions and include explicit
+cases for zero remaining capacity, a short final read, an exact sum and a total
+above the object cap. Challenge with disposable mutations before the full
+suite. Record measurements after qualification.
+
+On 29 December 2026 UTC, the focused command
+
+```sh
+uv run --locked pytest tests/test_authority_transaction.py -k transaction_prefix --hypothesis-show-statistics -q
+```
+
+passed 100 generated cases without invalid draws and six explicit examples. The
+property uses the public acquisition entry point and real TOML decoding. A mock
+wrapping the existing in-memory source records the complete call list. The
+three document lengths vary independently through harmless trailing whitespace.
+Generated missing-object positions and exhausted or insufficient budgets
+compete for the first failure. Both commit widths are exercised.
+
+In five independent disposable copies, the focused test detected omitting the
+remaining-byte debit, requesting another commit, ignoring the per-object cap,
+replacing the failure ordinal with zero and publishing only a prefix. Each copy
+changed one expression and verified its own import origin. Logs and the numstat
+receipt are retained under the leased transaction-property evidence directory.
+
+All Make gates passed including 259 tests with two workers. The staged
+CodeScene delta was clear. SlipCover 1.1.0 reported 2,451 of 2,543 lines
+(96.38%). The pytest branch hook warning remains. No runtime or dependencies
+changed. The new property uses 78 additional test lines. Against b677e205 the
+counts are 1,526 of 2,900 code lines, 47 of 120 configuration lines and 96 of
+220 documentation lines excluding plans.
+
+## Local authority boundary review repair
+
+The review of `f0cc38bbb8cbc7c4b666b255b42b032355cb9f4d` identified repeated
+construction of Git commands, global process wiring, hidden capture and an
+underspecified public module contract. Keep the existing object port and public
+acquisition call. Bind one trusted runner per local authority, with immutable
+executable, environment and deadline settings. Preserve Cuprum catalogue
+enforcement, transport denial and the complete metadata sink. Separate pure
+reference and tree interpretation. The process adapter owns private temporary
+capture and checks exact byte counts before returning. No new provider,
+transport or runtime dependency is needed.
+
+Verify that acquisition leaves refs, object counts and working tree unchanged.
+Use injected execution faults and a recording seam around real metadata
+collection instead of patching globals. Replay the focused authority tests, all
+sequential gates, the coverage receipt and a downstream cache witness. Revert
+only this repair on failure. Existing line ceilings remain unchanged.
+
+The recording runner test initially failed because the old command port lacked
+capture. All 68 focused tests passed after the repair. Staged CodeScene and all
+local Make gates passed, including 262 tests with two workers. SlipCover
+measured 2,531 of 2,626 lines (96.38%). The pytest branch hook warning prevents
+a branch coverage claim. Against b677e205 the counts are 1,732 of 2,900 code
+lines, 47 of 120 configuration lines and 103 of 220 guide lines.
+
+The locally built wheel has SHA-256
+`e3b30485394234c7d91fe7b9213526adfda06075b26e17dcd34d1db781f1109a`. All 15
+Python modules matched the source, archive and fresh CPython 3.14.7
+installation byte for byte. Locked runtime installation, dependency checks and
+installed help passed. Overlaying the three changed modules on cache revision
+`26503c71fb5ff83957f7e4a1f6e67dac28f16c36` passed all 82 cache and authority
+mode tests in an isolated copy. Hosted checks remain pending.
+
+## Revision 6: fail closed on private capture errors
+
+Review of 9ac840d identified a missing translation outside the command runner.
+The capture adapter must redact filesystem errors before the transaction
+attaches its current document ordinal. Exercise a missing capture on the first
+ledger and verify that no later read occurs. Reuse the transaction fixture and
+assert both requested and published paths for a nested index. Retain the
+existing size mismatch and execution error codes. Run focused tests before and
+after the change, then all gates. Revert this revision alone on failure.
+
+The focused regression first exposed a raw FileNotFoundError containing a
+temporary path. A missing capture now produces the static execution error at
+position one and stops before the second ledger. An in-memory mutation dropping
+the index parent failed the new nested test with missing-blob. The real Git
+replacement control reads the substituted bytes through ordinary Git and the
+original bytes through the adapter. Explicit command-environment checks
+distinguish global configuration exclusion from lazy-fetch denial. The injected
+metadata fixture now answers by operation instead of call order. Index, path
+and behavioural errors have exact diagnostic expectations.
+
+The initial mixed gate logs were discarded. Ruff required a raw regular
+expression and Vulture prompted constructing the mock with its callback. After
+the duplication gate identified two copies of Git repository setup, the
+replacement witness joined the existing query-preservation test. This also
+verifies that the replacement ref remains unchanged. No deadline or suppression
+changed. The package initializer is byte-identical to the predecessor and
+remains outside this adapter repair.
+
+All nine Make gates passed with one worker, including 265 tests. Staged
+CodeScene passed. SlipCover 1.1.0 reran all 265 tests and measured 2,574 of
+2,673 lines (96.30 percent) on the historical scope. Branch coverage remains
+unverified. The locked CPython 3.14.7 installation passed dependency checks and
+help. All 15 modules matched wheel and source bytes. Wheel SHA-256 was
+`79461a761df6d408b935e8e684d33beb16b9ee60f9e0ebe3eb2839376f485db3`. Against
+b677e20 the revision adds 1,806 net code and feature lines of 2,900. The
+previous configuration and guide counts remain unchanged. Hosted assessment of
+this revision is pending.
+
+## Revision 7, permanent transition model
+
+Merge lifecycle revision fad4c04 into aa5c4e0 by ordinary merge. Preserve both
+heads in a verified bundle and compare the staged merge with the predicted Git
+tree before editing. Port the leased exhaustive oracle into the transaction
+suite, retaining the existing generated property. Reuse its budget oracle and
+keep all simulated state in tests. Require a separate positive and negative
+count in every movement slice. Verify the model detects a fresh ref lookup and
+a missing index debit, then run all gates. Recover from the saved heads if
+integration fails.
+
+The verified recovery bundle and predicted tree b45a00bf are retained in leased
+evidence under `authority-m7`. The first lint sweep found a repeated fixture
+assertion and a duplicate decoder call. Recording the full reference trace and
+sharing typed document admission removed both. Each of the 18 slices checked
+6,272 cases with exactly 448 publications. In-memory changes that resolved the
+branch again or omitted the index debit failed the resolution trace and
+first-error ordinal respectively. Hypothesis still exercises the original
+ranges and shares the independent prefix oracle.
+
+All nine Make gates and staged CodeScene passed, with 367 passing tests on one
+worker. SlipCover 1.1.0 measured 2,853 of 2,954 lines (96.58 percent) after
+excluding the virtual environment. A separate local replay with the hosted
+branch option and no exclusions included 464 environment files and measured
+44,600 of 87,036 lines (51.24 percent). Its tracked-file subset matched the
+first run exactly, including 947 of 967 runtime lines. This replay used one
+worker. The pytest branch hook warning prevents a branch coverage claim. Actual
+hosted results remain separate.
+
+The locked CPython 3.14.7 installation matched all 15 wheel and source modules,
+passed dependency checks and displayed installed help. Wheel SHA-256 is
+`b9aba25cbd74a77e1650e9cec4e951fb3688a2b7aeee237e45f83b75baa6183f`. Against
+fad4c04 there are 1,993 net code and feature lines, 47 configuration lines and
+103 guide lines. No runtime implementation changed in the model repair.

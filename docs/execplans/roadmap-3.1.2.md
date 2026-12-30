@@ -1,9 +1,9 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is PARTIAL. The M9 local Git candidate passed local qualification with
+Status is PARTIAL. The M10 local Git candidate passed local qualification with
 downstream candidate `672699c`. Remote live transport is unqualified and the
 roadmap remains unchecked. Hosted assessment is separate. The branch is
-`roadmap-3.1.2`, based on `6200642eac58c5321a60f16e62f72f8e7a5074a0`. The
+`roadmap-3.1.2`, based on `f82d60c870ac98a6ac3ea9ccedf6a6e4221a379c`. The
 tracked plan is `docs/execplans/roadmap-3.1.2.md`.
 
 ## Purpose and big picture
@@ -186,6 +186,7 @@ not implied implementation permission to weaken verification.
 - [x] M7 retain descriptor ownership across stream construction.
 - [x] M8 isolate the Git adapter and remove the command re-export.
 - [x] M9 protect directory ownership and preserve the first publication error.
+- [x] M10 integrate revised composition admission and authority validation.
 - [ ] Qualify bounded remote live transport.
 
 ## Surprises & discoveries
@@ -1508,3 +1509,21 @@ The fresh installation matched all 26 modules in the wheel with SHA-256
 revocation replay and 31 archived interaction tests from `672699c` passed. The
 branch uses 2,525 net code lines and 20 non-plan files against `6200642`. These
 results exclude the newer predecessor `fd9fcd9` and hosted assessment.
+
+## M10. Integrate composition and authority changes
+
+The ordinary merge of `afdeb86` and `f82d60c` produced the predicted tree
+`82fc261875625d233e1609e43083390ca4aa0332` before this receipt. The recovery
+ref retains the first parent. All 16 non-document files changed on the cache
+side and all 26 on the incoming side matched their respective parent blobs.
+Both branches already contained identical authority module documentation.
+Against the new parent this task uses 2,516 net code lines and 19 non-plan
+files.
+
+All nine Make gates, staged CodeScene, nine descriptor cases and 571 tests
+passed. SlipCover replayed 571 tests and measured 4,945 of 5,124 lines (96.51%)
+including tests. Branch coverage remains unverified. A fresh installation
+matched all 27 modules in the wheel with SHA-256
+`04d0fafe889195ba56e075c0627f27489f3f051582be075c5f545e0381defbdc`. Draft
+revocation replay and 31 interaction cases using the seven archived files from
+`672699c` passed. Hosted checks remain separate.

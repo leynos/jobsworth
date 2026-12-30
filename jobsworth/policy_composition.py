@@ -4,16 +4,17 @@ For example, withdrawing one qualified grant preserves overlapping grants.
 """
 
 import dataclasses
-import datetime as dt
+import re
 import typing as typ
 
 import jobsworth.policy_scopes as scopes
 import jobsworth.policy_values as values
+from jobsworth import composition_admission
 
 if typ.TYPE_CHECKING:
     from jobsworth import policy
 
-QUALIFIED_PARTS = 2
+QUALIFIED_NAME = re.compile(f"{values.IDENTIFIER_PATTERN}:{values.IDENTIFIER_PATTERN}")
 
 
 class CompositionError(ValueError):
@@ -105,10 +106,7 @@ def _duration_exceeds(grant: policy.Grant, limit: int | None) -> bool:
     """
     if limit is None:
         return False
-    reviewed = dt.datetime.fromisoformat(grant.reviewed_at)
-    expires = dt.datetime.fromisoformat(grant.expires_at)
-    # Ledger admission already enforces offset-aware ISO 8601 instants.
-    duration = expires - reviewed
+    duration = composition_admission.review_interval(grant)
     return (duration.days, duration.seconds, duration.microseconds) > (limit, 0, 0)
 
 
@@ -134,15 +132,12 @@ def _withdrawal_names(names: tuple[str, ...]) -> set[str]:
     Raises
     ------
     CompositionError
-        If a name lacks exactly one namespace separator.
+        If a name lacks exactly two valid identifier components.
     """
     admitted = set()
     for name in names:
-        parts = name.split(":")
-        if len(parts) != QUALIFIED_PARTS:
+        if not QUALIFIED_NAME.fullmatch(name):
             raise CompositionError(CompositionError.WITHDRAWAL_FORMAT)
-        for part in parts:
-            values.identifier(part, "/withdrawals")
         admitted.add(name)
     return admitted
 

@@ -142,15 +142,29 @@ def test_permutations_match_identity_set_oracle(
         for name in order
     )
     withdrawals = tuple("central:" + name for name in names)
-    local = fixtures.make_ledger(
-        is_local=True, grants=(), withdrawals=withdrawals, namespace="local"
+    local = tuple(
+        dataclasses.replace(
+            fixtures.LOCAL_LEDGER,
+            namespace=namespace,
+            withdrawals=withdrawals,
+            grants=tuple(
+                dataclasses.replace(fixtures.LOCAL_LEDGER.grants[0], identifier=name)
+                for name in order
+            ),
+        )
+        for namespace in ("local", "project")
     )
     context = fixtures.composition_context(
         allow_local_exceptions=allow, target=fixtures.CONTEXT
     )
-    result = compose_policy(central, (local,), context)
-    actual = {entry.qualified_id: not entry.reasons for entry in result.entries}
-    expected = {"central:" + name: name not in set(names) for name in ("A", "B", "C")}
+    result = compose_policy(central, local, context)
+    actual = {entry.qualified_id: entry.reasons for entry in result.entries}
+    expected = {
+        "central:" + name: ("withdrawn",) if name in names else ()
+        for name in ("A", "B", "C")
+    }
+    local_ids = ("local:A", "local:B", "local:C", "project:A", "project:B", "project:C")
+    expected.update(dict.fromkeys(local_ids, () if allow else ("local_disabled",)))
     assert actual == expected, (
         "Composition must match independent exact-name membership"
     )
@@ -160,7 +174,12 @@ def test_permutations_match_identity_set_oracle(
     )
     reordered = compose_policy(
         tuple(reversed(central)),
-        (dataclasses.replace(local, withdrawals=tuple(reversed(withdrawals))),),
+        tuple(
+            dataclasses.replace(
+                ledger, grants=ledger.grants[::-1], withdrawals=withdrawals[::-1]
+            )
+            for ledger in reversed(local)
+        ),
         context,
     )
     assert result == reordered, (

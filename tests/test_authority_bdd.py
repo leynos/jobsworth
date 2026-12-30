@@ -52,5 +52,5 @@ def acquire(acquisition: Acquisition) -> None:
 @then("no usable snapshot is published")
 def no_publication(acquisition: Acquisition) -> None:
     """Reject partial publication and require an explanatory diagnostic."""
-    assert acquisition.error is not None, "missing rejection"
+    assert str(acquisition.error) == "invalid-ledger", "wrong rejection"
     assert not acquisition.published, "partial publication"

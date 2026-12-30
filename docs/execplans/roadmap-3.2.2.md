@@ -1,8 +1,11 @@
 # Compose local and central grants deterministically (3.2.2)
 
-Status COMPLETE for the local pure-policy plateau. Hosted review and remaining
-roadmap integration are managed by the lead. Branch is roadmap-3.2.2, based on
-the scope implementation roadmap-3.2.1.
+The pure composer is locally verified. Roadmap task 3.2.2 remains open.
+
+- [ ] Verify composed grants, withdrawals and disabled local exceptions in the
+  occurrence decision path before the lead marks the roadmap task complete.
+
+Branch is roadmap-3.2.2, based on the scope implementation roadmap-3.2.1.
 
 ## Purpose and context
 
@@ -16,8 +19,8 @@ matcher, and the repaired schema supplies the typed records. The schema exposes
 immutable Ledger and Grant types in jobsworth/policy.py. Composition consumes
 these existing types, retaining each full Grant in its result, and calls the
 scope matcher with the caller-supplied context. No comparable completed
-composition plan exists. Initial predecessor checkpoint was 42041fc. The final
-implementation integrates published scopes
+composition plan exists. Initial predecessor checkpoint was 42041fc. The
+earlier implementation integrated published scopes
 06435041553feb36a2d0336fdd94ec18fbc6d969 through a normal merge.
 
 ## Conformance basis
@@ -389,3 +392,176 @@ in the leased composition-receipts sidecar; logs use
 /tmp/jobsworth-composition-coverage-typed-normal3.xml. Roadmap completion
 remains unchecked pending the separately assigned occurrence and scanner
 integration.
+
+## PR 72 review repair
+
+The review identified unverified propagation of group facts and known scope
+exclusions. Test central and local targets together and distinguish explicit
+group membership, non-membership and an absent group. Construct the group
+variants by replacing the immutable context. A fifth fixture parameter would
+break the repository's four-parameter limit.
+
+All four malformed identity components originally leaked document errors. Share
+the existing identifier grammar and raise a domain error without a document
+path. The earlier admitted Grant contract retains timestamp strings for replay.
+Replacing these fields with datetimes would break predecessor and dependent
+public APIs. Instead a narrow admission adapter supplies a typed interval to
+the guardrail comparison. Existing exact boundary tests continue to exercise
+offsets and microsecond precision. All 46 focused tests passed after repair.
+
+The review repair integrates published scopes at
+254396a32397093294ed281e077532cf92e71a88 by ordinary merge. The clean merge
+tree matched the preview before replay of the repair. Four isolated mutations
+failed the intended assertions for scope exclusion, group membership, group
+propagation and malformed withdrawal identifiers.
+
+CodeScene flagged the first repair at mean complexity 4.11. A single
+qualified-name match now composes the existing identifier grammar twice. This
+removed the split, count constant and component loop. The final staged delta
+reported no findings. Against 254396a, code and features total 987 net lines in
+eight files, guides 45 in two and configuration zero.
+
+The final local candidate passed formatting, lint, type checking, 472 tests,
+audit, Markdown, Mermaid and release build. SlipCover measured 3611 of 3748
+lines with the existing assertion rewrite warning. Zero recorded branches
+cannot establish branch coverage. Logs use /tmp/j72r2-*.out. An isolated
+overlay of the repaired modules on the merged scopes and cache trees passed 85
+cache and mode tests at downstream 3d0b1b7. This checks compatibility without
+modifying the downstream branch. Hosted results remain separate.
+
+## PR 72 assessment 8208929812
+
+The independent oracle now checks exact reasons for three central grants and
+six local grants across two local namespaces. Reverse ledger, grant and
+withdrawal ordering while varying permission. A separate witness changes only a
+withdrawal namespace and retains an unrelated local package. Interchange six
+and eight day caps around the same seven day grants. These limits are synthetic
+and establish no production policy.
+
+The two composition test modules passed 50 tests before and 52 after.
+Coverage.py 7.18.1 in an isolated uv environment with branch measurement
+enabled recorded 39 of 42 branches and 107 of 110 statements across
+policy_composition, policy_authority and composition_admission. All three
+misses are imports under TYPE_CHECKING. No exclusions or dependencies were
+added. The updated task uses 1038 net code lines in eight files.
+
+Integrate the scope test update b80156ee by verified ordinary merge. CodeScene
+measured complexity ten in the first oracle. Enumerate the six local identities
+independently with dict.fromkeys to remove two loops and avoid sharing the
+fixture generation algorithm.
+
+## PR 72 assessment 8209495475
+
+Extend the namespace witness in place to cover two central grants with
+identical subjects and distinct IDs alongside a local grant for an unrelated
+package. Vary only the withdrawal namespace. Compare the full ordered triples
+of qualified ID, original grant and reasons. Both survivors must retain their
+subjects and have empty reasons in both runs. Preserve the existing related
+local and duplicate withdrawal controls. Prove the witness fails without the
+second central grant before completing the fixture.
+
+The original two modules passed 52 tests. With the original single central
+grant, the new assertion failed at the missing second central entry. Adding the
+overlapping grant restored all 52 tests. Reusing the existing fixture and
+namespace loop added four net lines. This task uses 1,042 net code lines in
+eight files against `b80156ee`.
+
+Tree `3ce3b06a72d0bf4a057b9ce70422693ed31567fe` passed staged CodeScene, all
+nine Make gates and 482 tests. SlipCover replayed 482 tests and measured 3,668
+of 3,808 lines (96.32%) including tests. It reported no branch data. The
+separate focused Coverage.py run measured 107 of 110 statements and 39 of 42
+branches across the same three composition modules. This receipt changes only
+the plan. Hosted checks remain separate.
+
+## Integrate scope parent 0c886c1
+
+Preserve `986524a6cf31e93dbe517c4dcb5779512b3fc5b9` in a verified recovery
+bundle and merge `0c886c17c84d23989049b0c970b971b5691de3c2` without rewriting
+history. The staged merge matched trial
+`ac569832569660e1a370c003a2de631230fcad6e`. Replaying the composition patch from
+`b80156ee` with one line of context in an independent Git index produced the
+identical tree.
+
+The automatic merge in `policy_values.py` retained the parent's identifier
+validation notes and the composition branch's shared `IDENTIFIER_PATTERN`. All
+three composition modules, the support module, both test modules and the
+feature retained their exact bytes. Only this plan changes after qualification.
+
+Formatting, lint, type checking, audit, Markdown, Mermaid, staged CodeScene and
+release build passed. All 495 tests passed, including 52 composition tests.
+Local SlipCover replay passed 495 tests and measured 3,720 of 3,861 project
+lines across `jobsworth`, `tests` and `scripts`. The unfiltered XML also
+included 464 virtual environment files. A pytest branch hook warning prevents a
+branch coverage claim for this replay.
+
+The candidate wheel SHA-256 was
+`2bfe70f5024bab871072d7edaf92d32b10249afcc750f3d133d9056070a611ef`. A fresh
+CPython 3.14.7 installation with locked runtime dependencies passed dependency
+checks and CLI help. All 19 installed modules matched the archive and source
+bytes. Hosted checks on the merge and review remain separate.
+
+## Revision. Prepare typed intervals before composition
+
+The architecture review of `30c1bb5` exposed a dependency from guardrail
+comparison to a timestamp adapter. Preserving replay strings was appropriate.
+Calling the adapter inside the comparison left admission incomplete.
+
+Keep the public `compose_policy` signature and the existing Grant and ledger
+shapes. The façade first collects unique qualified identities and then prepares
+every grant using the same timestamp codec as document admission. Reject
+invalid direct grants as a composition error, including when no cap applies.
+Preserve document error pointers for wire inputs. The internal `PreparedGrant`
+binds origin, original evidence and typed duration. Scope and lifetime
+evaluation now use the prepared inventory. No policy limits change.
+
+The representation invariant is that each qualified key retains exactly its
+original grant and origin. Subtracting validated UTC instants preserves the
+elapsed duration across offsets. Comparing integral days, seconds and
+microseconds avoids rounding and avoids constructing an overflowing duration
+from an arbitrary cap. A focused test keeps the original grant fixed and varies
+only the typed duration by one microsecond at the cap while the timestamp
+parser is unavailable. A second test rejects an impossible direct review date.
+The first test failed before the new interface existed. All 54 composition
+tests then passed.
+
+Independent review confirmed the original grant and public signature remain
+intact. Clarify that the façade is the admission adapter. Return the UTC
+instant already calculated by `policy_values.timestamp` instead of adding a
+forwarding alias or a second timestamp grammar. The TOML adapter continues to
+validate and retain the original strings. The previous interval adapter is
+removed. Compared with `0c886c1`, this uses 1,144 net code and feature lines in
+eight files, 52 guide lines and zero configuration changes.
+
+Tree `c8360b1b45cf42bbd13243c4dba3d2f60941583d` passed formatting, lint, type
+checking, 497 tests, audit, Markdown, Mermaid, staged CodeScene and release
+build. SlipCover replayed 497 tests and measured 3,757 of 3,899 lines in
+`jobsworth`, `tests` and `scripts`. The unfiltered XML also included 464
+virtual environment files. The pytest hook warning leaves branches unverified.
+A fresh CPython 3.14.7 installation with locked dependencies passed CLI help
+and dependency checks. All 19 installed modules matched source and candidate
+wheel bytes. The wheel SHA-256 was
+`f9d8ad2c095fd76f053b8c1defe9d67da0ffdd8cf98a1d41a4ba6cb6e1b298d2`.
+
+Separate downstream archive overlays removed the old adapter and supplied the
+three revised runtime modules. The cache and mode selection passed 101 tests on
+`4d4ea3701be0b979ff1db3fb3eca959026acf8b2`. The cache, interaction and evidence
+selection passed 126 tests on `1daeff6811e4aa0fdaa8e1074125485f8cac3bf5`. These
+overlapping selections establish local compatibility. Hosted review remains
+separate. Only this plan changes after qualification.
+
+## Revision. Demonstrate the public composition interface
+
+The user documentation review on `ed35cde` requested an example and precise
+failure semantics. Reuse an acquired snapshot and a validated local ledger. The
+example decodes the remaining snapshot documents after the index, uses
+`snapshot_guardrails` and the snapshot groups, and calls `compose_policy`.
+
+Run the example against the installed candidate wheel from the preceding
+revision with test dependencies available for fixture construction. The
+existing in-memory transaction and local grant produced `local:FIX` with empty
+reasons when allowed and `local_disabled` when denied. A malformed withdrawal
+and an invalid direct review timestamp each raised `CompositionError`. Removing
+the central ceiling raised `AuthorityError` with `invalid-index`. No release
+boundary is implied by this example.
+[Earlier review](https://github.com/leynos/jobsworth/pull/64#issuecomment-8202440883)
+withdrew the inferred release pair. No previous release exists.

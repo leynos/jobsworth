@@ -27,10 +27,8 @@ def _npm_name(name: str) -> bool:
     """
     if name.startswith((".", "_")) or name.lower() in {"node_modules", "favicon.ico"}:
         return False
-    return (
-        re.fullmatch(r"(?:@[A-Za-z0-9._~!()*'-]+/)?[A-Za-z0-9._~!()*'-]+", name)
-        is not None
-    )
+    pattern = r"(?:@[A-Za-z0-9._~!()*'-]+/)?(?!\.)[A-Za-z0-9._~!()*'-]+"
+    return re.fullmatch(pattern, name) is not None
 
 
 _WINDOWS_NAMES = {"CON", "PRN", "AUX", "NUL"} | {
@@ -61,6 +59,7 @@ def _go_element(part: str, at: str) -> None:
 
 def _go_name(name: str, at: str) -> None:
     """Check native spelling, e.g. ``_go_name('gopkg.in/yaml.v2', '/')``."""
+    values.matching_text(name, r"[^-].*", at, code="invalid_name")
     for part in name.split("/"):
         _go_element(part, at)
     host = name.split("/", 1)[0]
@@ -94,7 +93,10 @@ def _name(name: str, ecosystem: str, at: str) -> None:
         case "python" | "pypi":
             valid = _python_name(name)
         case "cargo":
-            valid = re.fullmatch(r"[\w-]+", name) is not None
+            valid = (
+                name[:1].isidentifier()
+                and name.translate(str.maketrans("-\u200c\u200d", "___")).isidentifier()
+            )
         case "go":
             _go_name(name, at)
             return
@@ -155,10 +157,22 @@ def _file_subject(value: object, identifier: str, at: str) -> None:
 def decode_match(value: object, at: str) -> domain.Match:
     """Decode an exact identity, e.g. ``decode_match({}, '/match')`` rejects absence.
 
+    Parameters
+    ----------
+    value : object
+        Decoded TOML value to validate.
+    at : str
+        JSON pointer for diagnostics.
+
     Returns
     -------
     domain.Match
         A source-qualified package or complete-file identity with admitted syntax.
+
+    Notes
+    -----
+    InvalidDocumentError propagates when the subject is incomplete, violates
+    its field grammar or fails a domain invariant.
     """
     match = values.table(value, {"identifier", "subject"}, at=at)
     advisory = values.nonempty_text(match["identifier"], at + "/identifier")

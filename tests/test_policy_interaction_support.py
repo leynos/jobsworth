@@ -7,6 +7,8 @@ import dataclasses
 import datetime as dt
 import typing as typ
 
+from tests.test_policy_access_support import traced_acquisition
+
 if typ.TYPE_CHECKING:
     from pathlib import Path
 
@@ -15,16 +17,14 @@ import cuprum
 from jobsworth.authority_modes import (
     AuthorityRequest,
     AuthoritySelection,
-    acquire_authority,
 )
 from jobsworth.cache_files import ProofCache
 from jobsworth.git_authority import LocalGitAuthority
 from jobsworth.git_commands import CATALOGUE, GIT
 from jobsworth.lifecycle import LifecycleTimes, evaluate_lifecycle
 from jobsworth.policy import Ledger
-from jobsworth.policy_authority import snapshot_guardrails
-from jobsworth.policy_composition import CompositionContext, Guardrails, compose_policy
 from jobsworth.policy_scopes import ScopeContext
+from jobsworth.selected_policy import compose_selection
 from jobsworth.toml_adapter import decode_document
 
 IDENTITY = "github.com/example/policy"
@@ -112,6 +112,16 @@ class PolicyFixture:
         (self.repository / "grants.toml").write_text(HEADER + grants, encoding="utf-8")
         return self.publish()
 
+    def committed_bytes(self, revision: str, path: str) -> bytes:
+        """Read a fixture document at a fixed commit independently of the source.
+
+        Returns
+        -------
+        bytes
+            Exact UTF-8 bytes of the fixture, for example the grants ledger.
+        """
+        return git(self.repository, "show", f"{revision}:{path}").encode()
+
     def publish(self) -> str:
         """Commit current fixture documents under an explicit test identity.
 
@@ -181,8 +191,8 @@ def acquire(fixture: PolicyFixture, mode: str, ref: str) -> AuthoritySelection:
     AuthoritySelection
         Selected policy and explicit mode provenance.
     """
-    return acquire_authority(
-        AuthorityRequest(mode, IDENTITY, ref, INDEX), fixture.source, fixture.cache
+    return traced_acquisition(
+        AuthorityRequest(mode, IDENTITY, ref, INDEX), fixture.source, fixture
     )
 
 
@@ -196,24 +206,11 @@ def decisions(
     dict
         Qualified grant IDs mapped to composition and lifecycle reasons.
     """
-    snapshot = selection.snapshot
-    central = []
-    if snapshot is not None:
-        for document in snapshot.documents:
-            if document.path != INDEX:
-                ledger = decode_document(document.content.decode("utf-8"))
-                assert isinstance(ledger, Ledger), (
-                    "Snapshot bytes must decode to ledger"
-                )
-                central.append(ledger)
-    groups = () if snapshot is None else snapshot.groups
-    guardrails = (
-        Guardrails(allow_local_exceptions=selection.mode == "local-only")
-        if snapshot is None
-        else snapshot_guardrails(snapshot)
-    )
-    context = CompositionContext(CONTEXT, groups, guardrails)
-    result = compose_policy(tuple(central), local, context)
+    selected = compose_selection(selection, local, CONTEXT)
+    assert selected.selection is selection, "Preserve the original selection provenance"
+    assert selected.diagnostic is None, "A complete selection must compose"
+    result = selected.composition
+    assert result is not None, "Expected a policy composition"
     facts = {}
     for entry in result.entries:
         grant = entry.grant
@@ -259,7 +256,7 @@ class MovingAuthority:
             Original bytes from the already selected immutable commit.
         """
         if not self.moved:
-            self.fixture.commit(first=False)
+            self.fixture.commit(first=False, allow_local=False)
             self.moved = True
         return self.fixture.source.read_blob(commit, path, limit)
 

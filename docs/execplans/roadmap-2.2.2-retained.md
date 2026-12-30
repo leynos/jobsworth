@@ -234,3 +234,67 @@ callers to handle. Only retained replay maps missing and unreadable objects to
 fixed reasons. Moving that mapping into the adapter would change the
 prerequisite API and leave other implementations uncovered. Recheck the
 existing storage failure controls and full gates before publication.
+
+## Qualification and object permissions, 30 December 2026
+
+Commit `bd64f38a46be1d346e27f9e754c880b235f79db3` has the qualified tree
+`66f41c27011c08f6440eb4abdf369938b3088565`. After adding the two required
+assertion messages, all nine Make gates and staged CodeScene passed. Both runs
+passed 831 tests and two snapshots. SlipCover measured 7,724 of 7,980 lines
+across the 87 tracked files represented in the XML, including tests. Exclude
+the virtual environment. The vendored gate was unmeasured. Branch coverage
+remains unverified.
+
+Rechecked the CPython 3.14.7 installation of the wheel with SHA-256
+`0539cb798e1f390250a1193ac78579d772b21445bb6195530f2d82b44873d9dd`. All 40
+installed module hashes matched the checkout. The earlier tree
+`c8f56e759a200018585724234f524e25949e2fd5` differs from published `e035ef2`
+only in this plan. From there to `bd64f38` only documentation and tests
+changed. This is a replay of the same installed wheel.
+
+With a fixed record digest, append one space separately to each of the report,
+receipt, record, sidecar, coverage and diagnostics objects. Every installed
+invocation returned 2, empty standard output and exactly
+`incomplete_evidence damaged` with a newline on standard error. Restore each
+object before changing the next. Restored replay matched file mode byte for
+byte. The six independent removals and the six diagnostic categories also
+passed.
+
+Review of `bd64f38` correctly identified a gap in permanent tests. Changing the
+directory mode alone cannot detect removal of the object permission mapping.
+Reuse the six existing object kinds and private stream assertion. Keep the
+directory private and set one member to mode 0644. Removing only
+`object-permissions` from the reason table in an isolated interpreter failed
+all six cases. A fresh interpreter passed all six, returning 2 with empty
+standard output and `incomplete_evidence unsafe` followed by a newline.
+Requalify the new tests separately from the 831-test receipt.
+
+Child [PR #100](https://github.com/leynos/jobsworth/pull/100) at `292917e` adds
+publication from supplied package evaluations. It is separate from this replay
+milestone. Keep roadmap 2.2.2 open pending audit production.
+
+The formatted candidate tree `7b0e7275c224156495118672668742955a13dcfe` passed
+all nine Make gates. Staged CodeScene found no issues on the same test diff
+before the plan was rewrapped. Both runs passed 837 tests and two snapshots.
+SlipCover measured 7,730 of 7,986 tracked lines on the same basis as above.
+Branch coverage remains unverified. Only this plan receipt changed after the
+runs. Relative to 7cd29fe the task uses 1,289 net code and feature lines, 109
+guide and design lines and 14 non-plan files. The installed modules remain
+unchanged.
+
+## Integrate offline policy review and retained command dispatch
+
+Merge #97 at 02e72ee into 3eb9bc8. The dispatch changes retain the single
+Cyclopts parse and inject a store factory only for the historical reader. The
+predecessor now defers the cache import until a pinned request needs it. All
+121 targeted policy boundary, retained decision and record publication cases
+passed together, including startup without an owner identity operation.
+
+All ten Make gates including build-release and staged CodeScene passed. The
+single-worker suite and SlipCover replay each passed 1,047 tests and two
+snapshots. SlipCover measured 9,352 of 9,675 tracked lines including tests,
+excluding scripts/uv_gate.py. Branch coverage remains unverified. All 46
+installed modules matched on CPython 3.14.7. The isolated wheel passed 505
+tests and one snapshot. Its SHA-256 was
+`2d09ae144c8591e30e7269d620f47beaf05d81946c4610d3163dde451f9b0bff`. Only the
+plan changed after testing staged tree 05a77813.

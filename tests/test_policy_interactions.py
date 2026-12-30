@@ -27,9 +27,10 @@ from jobsworth.authority import AuthorityError
 from jobsworth.authority_modes import (
     AuthorityRequest,
     AuthoritySelection,
-    acquire_authority,
 )
+from jobsworth.authority_wiring import acquire_authority
 from jobsworth.git_authority import LocalGitAuthority
+from tests.test_policy_access_support import traced_acquisition
 
 if typ.TYPE_CHECKING:
     from pathlib import Path
@@ -48,6 +49,17 @@ def test_local_only_retains_local_policy_without_central_reads() -> None:
     ) == {"local:FIRST": ((), ())}, "Local grant must remain available"
 
 
+def _policy_bytes(repository: Path) -> dict[str, bytes]:
+    """Capture expected revision bytes independently of the acquisition port.
+
+    Returns
+    -------
+    dict
+        The fixture's original documents keyed by path, e.g. grants.toml.
+    """
+    return {path: (repository / path).read_bytes() for path in (INDEX, "grants.toml")}
+
+
 @pytest.mark.parametrize(
     "during_read", [False, True], ids=["between-requests", "during-acquisition"]
 )
@@ -57,10 +69,11 @@ def test_branch_movement_and_pin_have_distinct_policy_evidence(
     """Observe live deletion while a pin retains its historical grant and risk."""
     fixture = active_fixture(tmp_path)
     original_commit = fixture.source.resolve("main")
+    expected_a = _policy_bytes(fixture.repository)
     if during_read:
         moving = MovingAuthority(fixture)
-        original = acquire_authority(
-            AuthorityRequest("live", IDENTITY, "main", INDEX), moving, fixture.cache
+        original = traced_acquisition(
+            AuthorityRequest("live", IDENTITY, "main", INDEX), moving, fixture
         )
         assert moving.resolutions == 1, "A transaction resolves exactly once"
         assert moving.object_reads > 0, (
@@ -72,32 +85,49 @@ def test_branch_movement_and_pin_have_distinct_policy_evidence(
     assert original.snapshot.commit == original_commit, (
         "Provenance must bind revision A"
     )
-    original_digests = tuple(
-        document.digest for document in original.snapshot.documents
-    )
     replacement_commit = (
-        fixture.source.resolve("main") if during_read else fixture.commit(first=False)
+        fixture.source.resolve("main")
+        if during_read
+        else fixture.commit(first=False, allow_local=False)
     )
     assert replacement_commit != original_commit, "Branch movement must be real"
     current = acquire_committed(fixture, replacement_commit)
+    expected_b = _policy_bytes(fixture.repository)
+    assert expected_a[INDEX] != expected_b[INDEX], (
+        "Both revisions need distinct indexes"
+    )
+    assert expected_a["grants.toml"] != expected_b["grants.toml"], "Ledger must change"
+    assert current.snapshot is not None, "Revision B must be available"
+    assert {
+        doc.path: doc.content for doc in original.snapshot.documents
+    } == expected_a, "A must retain its original index and ledger bytes"
+    assert {
+        doc.path: doc.content for doc in current.snapshot.documents
+    } == expected_b, "B must use only replacement document bytes"
     pinned = retained_pin(fixture, original)
     assert not current.revocation_unchecked, "Live must observe current authority"
     assert pinned.snapshot is not None, "A retained pin must contain its snapshot"
-    assert (
-        tuple(document.digest for document in pinned.snapshot.documents)
-        == original_digests
+    assert tuple(document.digest for document in pinned.snapshot.documents) == tuple(
+        document.digest for document in original.snapshot.documents
     ), "Pinned document digests must match A"
+    _assert_movement_decisions(original, current, pinned)
+
+
+def _assert_movement_decisions(
+    original: AuthoritySelection,
+    current: AuthoritySelection,
+    pinned: AuthoritySelection,
+) -> None:
+    """Verify exact grant dispositions across live movement and historic replay."""
     instant = EXPIRY - dt.timedelta(microseconds=1)
-    assert set(decisions(original, (), instant)) == {
-        "central:FIRST",
-        "central:SECOND",
-    }, "Original overlap must be visible"
+    eligible = {"central:FIRST": ((), ()), "central:SECOND": ((), ())}
+    actual = decisions(original, (), instant)
+    assert actual == eligible, "Original overlap must be eligible"
     assert decisions(current, (), instant) == {"central:SECOND": ((), ())}, (
         "Deleting FIRST must retain SECOND"
     )
-    assert set(decisions(pinned, (), instant)) == {"central:FIRST", "central:SECOND"}, (
-        "Pin alone cannot infer later deletion"
-    )
+    retained = decisions(pinned, (), instant)
+    assert retained == eligible, "Pin alone cannot infer later deletion"
 
 
 def test_warm_cache_cannot_hide_live_resolution_outage(tmp_path: Path) -> None:
@@ -107,14 +137,14 @@ def test_warm_cache_cannot_hide_live_resolution_outage(tmp_path: Path) -> None:
     original = acquire(fixture, "live", "main")
     unavailable = LocalGitAuthority(tmp_path / "absent")
     live = AuthorityRequest("live", IDENTITY, "main", INDEX)
-    failure = acquire_authority(live, unavailable, fixture.cache)
+    failure = traced_acquisition(live, unavailable, fixture)
     assert failure.status == "incomplete", "Live outage must remain incomplete"
     assert failure.mode == "live", "An outage must retain the requested mode"
     assert failure.snapshot is None, "Live outage must not reuse stale grants"
     assert failure.commit is None, "Failed resolution has no known commit"
     assert failure.diagnostic == "git-object-unavailable", "Preserve source diagnostic"
-    pinned = acquire_authority(
-        AuthorityRequest("pinned", IDENTITY, commit, INDEX), unavailable, fixture.cache
+    pinned = traced_acquisition(
+        AuthorityRequest("pinned", IDENTITY, commit, INDEX), unavailable, fixture
     )
     assert pinned.snapshot == original.snapshot, (
         "Explicit pin may use historical proof offline"
@@ -124,6 +154,27 @@ def test_warm_cache_cannot_hide_live_resolution_outage(tmp_path: Path) -> None:
     )
     assert pinned.status == "complete", "A verified cached pin remains complete"
     assert pinned.commit == commit, "Pin provenance must retain its exact commit"
+
+
+def test_one_offline_pin_crosses_expiry(tmp_path: Path) -> None:
+    """Changing only evaluation time expires both grants without a source read."""
+    fixture = active_fixture(tmp_path)
+    live = acquire(fixture, "live", "main")
+    assert live.snapshot is not None, "A complete live snapshot must warm the cache"
+    source = mock.Mock()
+    request = AuthorityRequest("pinned", IDENTITY, live.snapshot.commit, INDEX)
+    pin = traced_acquisition(request, source, fixture)
+    assert pin.cache == "hit", "Replay must use the warm cache"
+    assert pin.snapshot == live.snapshot, "The committed evidence must be unchanged"
+    for instant, reasons in (
+        (EXPIRY - dt.timedelta(microseconds=1), ()),
+        (EXPIRY, ("expired",)),
+    ):
+        assert decisions(pin, (), instant) == {
+            "central:FIRST": ((), reasons),
+            "central:SECOND": ((), reasons),
+        }, "Both grants must respect the same instant"
+    assert not source.mock_calls, "Offline replay must never refresh the source"
 
 
 @pytest.fixture
@@ -184,8 +235,8 @@ def test_object_outage_cannot_reuse_an_older_live_snapshot(tmp_path: Path) -> No
         wraps=fixture.source,
         read_blob=mock.Mock(side_effect=AuthorityError("fixture-object-outage")),
     )
-    failure = acquire_authority(
-        AuthorityRequest("live", IDENTITY, "main", INDEX), failed, fixture.cache
+    failure = traced_acquisition(
+        AuthorityRequest("live", IDENTITY, "main", INDEX), failed, fixture
     )
     assert failure.status == "incomplete", "Object outage must stay incomplete"
     assert failure.mode == "live", "Partial reads must not change authority mode"

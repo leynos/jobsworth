@@ -206,3 +206,18 @@ environment. The merged developer example and installed replay passed. A
 trailing space caused recovery to reject the report and the installed command
 to return two with empty standard output and `incomplete_evidence` on standard
 error. The leased receipts are in `retention211/r6`.
+
+## Integrate predecessor 0694390
+
+Keep the cache capability guidance with offline policy review. Preserve the
+report retention section separately. The six report files stay unchanged.
+Exercise report replay alongside CLI startup and policy checks.
+
+The six report files matched 7cd29fe. The gate specialist ran all ten Make
+gates including build-release and staged CodeScene. The single-worker run and
+SlipCover replay each passed 935 cases and two snapshots. SlipCover measured
+8,687 of 8,999 tracked lines including tests, excluding scripts/uv_gate.py.
+Branch coverage remains unverified. All 44 modules matched the CPython 3.14.7
+installation. Its 393 targeted tests and one snapshot passed. The wheel SHA-256
+was `90fa5dc126aa52a6550a678ff8a811fd42b187f1f9ef1ffdcaa0f7fc4b95bac4`. Only
+this plan changed after testing staged tree 103fb49d.

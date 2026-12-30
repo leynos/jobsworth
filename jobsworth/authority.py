@@ -1,4 +1,13 @@
-"""Wire the TOML decoder into the public acquire_snapshot API."""
+"""Wire the TOML decoder into the public acquire_snapshot API.
+
+This public policy acquisition entry point resolves one ref and validates
+the index and every ledger at that commit. It returns one immutable
+AuthoritySnapshot through authority_transaction.SnapshotTransaction.
+The authority_types module owns limits and the AuthorityObjects port.
+git_authority.LocalGitAuthority supplies local objects. Decoding uses
+authority_index.decode_index for the index and policy models admitted
+through toml_adapter for ledger documents.
+"""
 
 from jobsworth.authority_index import decode_index
 from jobsworth.authority_transaction import SnapshotTransaction
@@ -13,7 +22,7 @@ from jobsworth.policy_values import InvalidDocumentError
 from jobsworth.toml_adapter import decode_document
 
 
-def _decode_ledger(content: bytes) -> Ledger:
+def decode_ledger(content: bytes) -> Ledger:
     """Admit a ledger once, e.g. original grants.toml bytes.
 
     Returns
@@ -42,7 +51,7 @@ class _TomlDecoder:
     """Wire both existing codecs without coupling one adapter to another."""
 
     decode_index = staticmethod(decode_index)
-    decode_ledger = staticmethod(_decode_ledger)
+    decode_ledger = staticmethod(decode_ledger)
 
 
 def acquire_snapshot(

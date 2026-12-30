@@ -533,3 +533,28 @@ recorded decision, rejected the Python-only reader option with exit 3 and
 rejected a nonzero offset with exit 2. Against a0dcb6f the change uses 1,628
 net code lines including the feature and snapshot and 20 non-plan files. Only
 this plan changed after qualification. Hosted checks remain outstanding.
+
+## Revision 21. Integrate the selected policy predecessor
+
+Merge #75 at 7224d5b into db0dae0. Retain the single Cyclopts dispatch and the
+private command boundary. Reuse the public diagnostic categories from the
+predecessor and preserve its ordered input diagnostics. The public parser
+failure test failed for all three exception categories before the repair. The
+interruption case already passed. After the repair 246 focused cases and one
+snapshot passed. The private command still returns only its fixed diagnostic.
+No additional policy authority or dependency is required.
+
+The first installed replay passed 295 tests and exposed one stale assertion. A
+public parser failure with a file named explain must emit the inherited fixed
+Exception category on standard error. Require that exact line alongside the
+existing JSON assertion and single parse check. Private failure tests continue
+to require their own fixed output.
+
+All nine Make gates and staged CodeScene passed. The six-worker run and
+SlipCover replay each passed 838 tests and one snapshot. SlipCover measured
+7,400 of 7,676 tracked lines including tests, excluding scripts/uv_gate.py.
+Branch coverage remains unverified. A fresh CPython 3.14.7 installation matched
+37 modules and passed 296 tests from the staged archive. The wheel SHA-256 was
+`3f203d50b1c9f0772a1fa485c2f6337640d4307ca895840530dd5a98910b839e`. Against
+7224d5b the diff uses 1,614 net code, feature and snapshot lines across 20
+non-plan files in total.

@@ -13,6 +13,7 @@ from pytest_bdd import given as given_step
 
 import jobsworth.authority_modes as modes
 from jobsworth import git_authority
+from tests.test_policy_access_support import traced_acquisition
 
 
 @dataclasses.dataclass(slots=True)
@@ -69,10 +70,10 @@ def interaction(tmp_path: Path) -> Interaction:
 @bdd.when("that authoritative repository is unavailable in live mode")
 def live_outage(interaction: Interaction, tmp_path: Path) -> None:
     """Exercise the authority-ref failure after warming cache."""
-    interaction.selected = modes.acquire_authority(
+    interaction.selected = traced_acquisition(
         modes.AuthorityRequest("live", support.IDENTITY, "main", support.INDEX),
         git_authority.LocalGitAuthority(tmp_path / "absent"),
-        interaction.fixture.cache,
+        interaction.fixture,
     )
     interaction.failed = interaction.selected.status == "incomplete"
 

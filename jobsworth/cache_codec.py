@@ -2,17 +2,24 @@
 
 import base64
 import binascii
+import hashlib
 import json
 
-from jobsworth.git_proof_codec import ProofError
-from jobsworth.policy_cache import MAX_OBJECTS, OBJECT_LIMIT, PROOF_LIMIT, GitProof
+from jobsworth.git_membership import MAX_OBJECTS, OBJECT_LIMIT, PROOF_LIMIT, GitProof
+from jobsworth.policy_cache import ProofError
 
 BASE64_GROUP_BYTES = 3
 BASE64_PADDING_BYTES = 2
 ENVELOPE_FIELD_COUNT = 5
 
 
-def _decode(data: bytes, authority: str, commit: str, index: str) -> GitProof:
+CACHE_FORMAT_VERSION = 1
+
+
+ENCODED_LIMIT = 32 * OBJECT_LIMIT
+
+
+def decode_envelope(data: bytes, authority: str, commit: str, index: str) -> GitProof:
     """Reject envelope substitution and malformed or excessive object data.
 
     Returns
@@ -29,12 +36,16 @@ def _decode(data: bytes, authority: str, commit: str, index: str) -> GitProof:
         value = json.loads(data, object_pairs_hook=_unique)
         match value:
             case {
-                "version": 1,
+                "version": version,
                 "authority": stored_authority,
                 "commit": stored_commit,
                 "index": stored_index,
                 "objects": records,
-            } if type(value["version"]) is int and len(value) == ENVELOPE_FIELD_COUNT:
+            } if (
+                type(version) is int
+                and version == CACHE_FORMAT_VERSION
+                and len(value) == ENVELOPE_FIELD_COUNT
+            ):
                 if (stored_authority, stored_commit, stored_index) != (
                     authority,
                     commit,
@@ -111,3 +122,44 @@ def _decode_objects(records: object) -> dict[str, tuple[str, bytes]]:
             raise ProofError("cache-total")
         objects[key] = (kind, content)
     return objects
+
+
+def cache_key(authority: str, commit: str, index: str) -> str:
+    """Return a hexadecimal cache key bound to exact request and format version.
+
+    Returns
+    -------
+    str
+    """
+    return hashlib.sha256(
+        json.dumps([CACHE_FORMAT_VERSION, authority, commit, index]).encode()
+    ).hexdigest()
+
+
+def encode_envelope(authority: str, index: str, proof: GitProof) -> bytes:
+    """Encode a verified generation, e.g. for an immutable pin.
+
+    Returns
+    -------
+    bytes
+        Canonical JSON bounded by the same limit as the file reader.
+
+    Raises
+    ------
+    ProofError
+        The encoded envelope exceeds its limit.
+    """
+    value = {
+        "version": CACHE_FORMAT_VERSION,
+        "authority": authority,
+        "commit": proof.commit,
+        "index": index,
+        "objects": {
+            key: [kind, base64.b64encode(data).decode("ascii")]
+            for key, (kind, data) in proof.objects.items()
+        },
+    }
+    data = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+    if len(data) > ENCODED_LIMIT:
+        raise ProofError("cache-size")
+    return data

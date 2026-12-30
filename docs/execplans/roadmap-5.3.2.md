@@ -33,7 +33,18 @@ existing health and failure checks unchanged.
 - [x] 2026-12-30 03:54 UTC. Verify pinned inputs and isolate worktrees.
 - [x] 2026-12-30 03:57 UTC. Compare inventory, controls and documented
       limitations.
-- [ ] Gate, publish and verify the evidence.
+- [x] 2026-12-30. Gate, publish and verify the evidence. The four ordered
+      documentation gates passed for the inventory milestone. The remote
+      branch matched `a7592905374e269ae0a4d5bfc53688b4612e7d17`.
+
+## Review follow-up
+
+[Assessment jobsworth-90-a759290](https://github.com/leynos/jobsworth/pull/90#issuecomment-8209799784)
+identified missing replay steps and stale publication status. The leased
+replay reproduced the original two projection digests and six controls. The
+witness now runs those mutations in the same process, reusing the multiset
+comparison for every accepted variant. This verifies the inventory milestone
+only. The full shadow comparison remains open.
 
 ## Surprises & discoveries
 

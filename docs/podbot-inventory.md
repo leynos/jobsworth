@@ -29,12 +29,15 @@ records cannot establish which features or platform were selected.
 
 ## Repeat the comparison
 
-Use clean detached checkouts at the linked commits. Set `PODBOT` and
-`CANDIDATE` to their absolute directories. From outside both trees, use a
-prepared CPython 3.14.7 candidate environment. Compare the tracked file list
-and byte digests with the table before reading either file.
+Use clean checkouts at the linked commits. Export `PODBOT` and `CANDIDATE` to
+their absolute directories. From outside both trees, use a prepared CPython
+3.14.7 candidate environment. Compare the tracked file list and byte digests
+with the table before reading either file.
 
 ```sh
+set -eu
+test "$(git -C "$PODBOT" rev-parse HEAD)" = 700a171b9d0d3be9fc0e64dd4e8471ca9e1a4e58
+test "$(git -C "$CANDIDATE" rev-parse HEAD)" = 2784fed26298b9c5f4be18293517e6a77936896a
 git -C "$PODBOT" ls-files -- Cargo.toml Cargo.lock '*/Cargo.toml' '*/Cargo.lock'
 sha256sum "$PODBOT/Cargo.toml" "$PODBOT/Cargo.lock"
 "$CANDIDATE/.venv/bin/python" -I -B - <<'PY'
@@ -47,15 +50,41 @@ from jobsworth import cargo_lock
 
 assert Path(cargo_lock.__file__).resolve() == root / "jobsworth/cargo_lock.py"
 raw = (Path(os.environ["PODBOT"]) / "Cargo.lock").read_bytes()
-result = cargo_lock.inventory(raw)
-assert result and result.rows and result.digest == hashlib.sha256(raw).hexdigest()
-doc = tomllib.loads(raw.decode())
-for records, rows in [(doc["package"], result.rows), (doc.get("patch", {}).get("unused", []), result.unused_patches)]:
-    expected = collections.Counter((r["name"], r["version"], r.get("source")) for r in records)
-    actual = collections.Counter((r.name, r.version, r.source) for r in rows)
-    assert actual == expected
-    data = json.dumps(sorted(actual.elements()), separators=(",", ":")).encode()
-    print(len(rows), hashlib.sha256(data).hexdigest())
+def project(data):
+    result = cargo_lock.inventory(data)
+    assert result and result.rows and result.digest == hashlib.sha256(data).hexdigest()
+    doc = tomllib.loads(data.decode())
+    unused = doc.get("patch", {}).get("unused", [])
+    for records, rows in [(doc["package"], result.rows), (unused, result.unused_patches)]:
+        expected = collections.Counter((r["name"], r["version"], r.get("source")) for r in records)
+        actual = collections.Counter((r.name, r.version, r.source) for r in rows)
+        assert actual == expected
+        if data == raw:
+            encoded = json.dumps(sorted(actual.elements()), separators=(",", ":")).encode()
+            print(len(rows), hashlib.sha256(encoded).hexdigest())
+    return result
+
+result = project(raw)
+header, *blocks = raw.split(b"[[package]]")
+assert len(blocks) == len(result.rows) == 508 and not result.unused_patches
+
+def assemble(parts):
+    return b"[[package]]".join([header, *parts])
+
+reverse = project(assemble(blocks[::-1]))
+assert reverse.rows == result.rows and reverse.digest != result.digest
+drop = project(assemble(blocks[:-1]))
+assert len(drop.rows) == 507 and drop.digest != result.digest
+assert cargo_lock.inventory(raw[:raw.rindex(b"[[package]]") + 9]) is None
+assert cargo_lock.inventory(assemble(blocks + blocks[:1])) is None
+row = next(block for block in blocks if b"registry+" in block)
+source = tomllib.loads(row.decode())["source"].encode()
+variant = row.replace(source, b"registry+https://example.invalid/index", 1)
+changed = project(raw.replace(row, variant, 1))
+assert len(changed.rows ^ result.rows) == 2
+both = project(assemble([*blocks, variant]))
+assert len(both.rows) == 509 and both.rows == result.rows | changed.rows
+print("all six controls passed")
 PY
 ```
 

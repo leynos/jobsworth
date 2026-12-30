@@ -23,14 +23,28 @@ def test_resolves_once_and_preserves_every_original_byte(
     authority: MemoryAuthority,
 ) -> None:
     """Moving refs cannot affect object reads after resolution."""
+    second = LEDGER + b"\n# retained comment\r\n"
+    authority.files["second.toml"] = second
     snapshot = acquire_snapshot(authority, "main", "index.toml")
     assert authority.resolutions == 1, "ref resolved twice"
     assert set(authority.commits) == {"a" * 40}, "mixed commits"
-    contents = tuple(document.content for document in snapshot.documents)
-    assert contents == (INDEX, LEDGER, LEDGER), "raw bytes changed"
-    expected_digest = "sha256:" + hashlib.sha256(INDEX).hexdigest()
-    assert snapshot.documents[0].digest == expected_digest, "digest changed"
+    originals = (INDEX, LEDGER, second)
+    for document, original in zip(snapshot.documents, originals, strict=True):
+        assert document.content == original, "raw bytes changed"
+        expected = "sha256:" + hashlib.sha256(original).hexdigest()
+        assert document.digest == expected, "digest does not identify original bytes"
     assert snapshot.commit == "a" * 40, "commit changed"
+
+
+@pytest.mark.parametrize("index_path", ["../index.toml", "/index.toml", "a//b"])
+def test_invalid_index_path_precedes_resolution(
+    authority: MemoryAuthority, index_path: str
+) -> None:
+    """Reject malformed acquisition coordinates before touching the source."""
+    with pytest.raises(AuthorityError, match=r"^invalid-acquisition$"):
+        acquire_snapshot(authority, "main", index_path)
+    assert authority.resolutions == 0, "invalid index path reached ref resolution"
+    assert not authority.commits, "invalid index path caused an object read"
 
 
 @pytest.mark.parametrize(

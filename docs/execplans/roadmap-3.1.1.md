@@ -1332,3 +1332,23 @@ runs passed 487 cases. SlipCover measured 3,152 of 3,275 tracked lines
 including tests, excluding the unmeasured vendored script. Branch coverage
 remains unverified. All 105 archived authority and diagnostic tests passed
 against the unchanged e3ab02f wheel.
+
+## Acquisition coordinates and document digests, 30 December 2026
+
+Review of 797cf79 identified two public boundary checks. Supply traversal,
+absolute and empty-segment index paths to acquire_snapshot with the existing
+memory witness. Require invalid-acquisition, zero ref resolutions and zero blob
+reads. Compare each published document and its SHA-256 digest with the original
+index and ledger bytes in order. A comment and CRLF terminator make the second
+ledger distinct without changing its policy.
+
+An isolated extra ref resolution before validation failed all three invalid
+path cases despite preserving the diagnostic. Stripping only the last ledger's
+trailing whitespace before hashing failed the digest control. All four cases
+passed in a fresh interpreter. Focused Ruff and duplication checks passed. Only
+the authority test and this plan changed.
+
+Both full runs passed 490 cases. All nine Make gates and staged CodeScene
+passed. SlipCover measured 3,161 of 3,284 tracked lines including tests,
+excluding the unmeasured vendored script. Branch coverage remains unverified.
+The runtime, manifest and lock are unchanged from the installed wheel check.

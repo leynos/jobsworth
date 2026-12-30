@@ -263,6 +263,10 @@ guard,[^6] Podbot's audit target,[^7] and the typos-config-builder design.[^8]
 
 ## Implemented scope matching
 
+Local scope compares the repository with the trusted `local_repository`
+binding. A missing binding leaves membership unknown. Group scope uses the
+acquired snapshot's tuple of group names paired with member repository tuples.
+
 Task 3.2.1 exposes `match_scope` over the read-only `Scope` protocol. The
 caller supplies admitted policy values, target context and coherent central
 group definitions. A known mismatch returns `unmatched` even if another

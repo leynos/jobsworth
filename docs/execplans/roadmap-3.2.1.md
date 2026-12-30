@@ -275,3 +275,24 @@ and passed dependency and help checks. Wheel SHA-256 is
 `3c8c3b69c9bbd8f3e11ea56bf255cbacc393eeea2c64eb2b877de685cb47f543`. Against
 69fbc88 this change uses 508 net code and feature lines across five files, 21
 prose lines across two guides and zero configuration lines.
+
+## Revision 4 — acquired membership and ordering
+
+Assessment 8208590698 identified an untested hand-off. As the implementer of
+the authority transaction and the scope matcher, I reconciled their shared
+contract. The transaction supplies immutable group names paired with tuples of
+canonical repositories. The matcher consumes that value directly.
+
+- [x] Generate both orders for each of two targets, two profiles and two
+  members. Pass the acquired snapshot's groups to the matcher. The independent
+  oracle contains exactly eight eligible triples in each of eight orderings. A
+  third value outside each selector set exercises nineteen exclusions per
+  ordering. All eight focused cases passed before pytest iterator cleanup.
+- [x] Reuse the authority tests' in-memory acquisition and index fixture and
+  the existing policy admission helper. Document trusted local binding and the
+  interfaces in the developer guide. No production changes are needed.
+- [ ] Verify the final candidate through local and hosted gates and review.
+
+The memory source exercises index decoding and transaction validation. It
+provides no additional evidence about Git transport. Task 3.2.1 remains
+unchecked pending occurrence integration.

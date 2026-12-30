@@ -16,6 +16,7 @@ import cyclopts
 
 from jobsworth.explain_command import explain
 from jobsworth.policy_diagnostics import Diagnostic
+from jobsworth.policy_explain_command import policy_explain
 from jobsworth.toml_adapter import check_documents
 
 app = cyclopts.App(help="Validate Jobsworth policy documents.")
@@ -88,7 +89,10 @@ def _report_policy(errors: list[Diagnostic], *, sort_keys: bool) -> None:
     )
 
 
-_PRIVATE_COMMANDS = (app.command(explain),)
+_PRIVATE_COMMANDS = (
+    app.command(explain),
+    app["policy"].command(policy_explain, name="explain"),
+)
 
 
 def _internal_error(error: Exception | SystemExit, *, private: bool) -> None:

@@ -96,7 +96,7 @@ def compose_selection(
     snapshot = selection.snapshot
     if snapshot is None:
         central = ()
-        context = CompositionContext(scope, (), Guardrails(allow_local_exceptions=True))
+        context = CompositionContext(scope, (), Guardrails.local_only())
     else:
         context = CompositionContext(
             scope, snapshot.groups, snapshot_guardrails(snapshot)

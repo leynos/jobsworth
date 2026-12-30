@@ -195,6 +195,14 @@ independently matched local manifest path. Use only a complete resolution
 filtered to the requested platform with all dependency kinds. Runtime-only
 graphs are unsupported. Paths currently require absolute POSIX spelling.
 
+The adapter checks the graph projection of format 1. Each expanded edge needs a
+nonblank name and destination ID and at least one dependency kind. Cargo
+represents a normal dependency with a null kind. Build and development edges use
+`build` and `dev`. Each kind supplies a null or nonblank target. The private
+edge reader checks every alias and kind before reducing the edge to a
+destination ID. The trusted capture producer remains responsible for target
+filtering. Fields outside the graph projection are outside this validation.
+
 A successful binding provides frozen roots and read-only adjacency including
 leaves. Resolve occurrences and approved ancestors within that capture only. An
 absent receipt, incompatible selection or malformed graph returns `None`.

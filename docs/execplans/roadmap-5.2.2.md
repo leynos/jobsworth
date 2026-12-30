@@ -181,3 +181,19 @@ SlipCover measured 867 of 901 lines (96.23 percent). Branch coverage remains
 unverified. The change uses 280 net code and feature lines across four
 implementation and test files, seven files overall. Capture and operational
 qualification remain pending.
+
+## Integrating the expanded edge contract
+
+The ordinary merge of 2b05f60 into d61f271 produced tree
+`1379cf551709e88b3ecd62c1cf4728587d9336ae`. Replaying the complete ancestry
+patch from 593d8b1 onto 2b05f60 in a separate index reproduced that tree. Both
+Weave resolutions in `tests/test_cargo_binding.py` retain the new dependency
+names, kinds and targets in the successful and dangling-edge fixtures. The
+ancestry integration test remains intact. A verified recovery bundle preserves
+both parents.
+
+All eight Make gates and staged CodeScene passed. The one-worker test run and
+separate SlipCover run each passed 117 tests. Line coverage was 967 of 1,001
+lines (96.60 percent). Branch coverage remains unverified. Only this plan
+changed after the verified merge tree. Native capture and downstream
+qualification remain separate.

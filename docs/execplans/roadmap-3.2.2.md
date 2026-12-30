@@ -578,11 +578,12 @@ spelling and diagrams before publication.
 The design now records the snapshot conversion boundary alongside composition.
 `snapshot_guardrails` projects permission and both lifetime caps from an
 acquired snapshot. It uses `authority_index.decode_index` on the original
-authority bytes. Acquisition and immutable-byte replay share that codec, so
-composition receives controls tied to the same snapshot as its ledgers. This
-adds no organization policy values. The reviewer confirmed the design
-description and found no implementation defect. Hosted CI reported 497 tests.
-The installed-wheel, mutation and downstream-overlay receipts listed earlier
-were not independently available during that assessment. Branch coverage
-remains unverified. Keep the roadmap item unchecked until its dependent scanner
-and occurrence work is qualified.
+authority bytes. Acquisition and immutable-byte replay share that codec.
+Callers must select the central ledgers, groups and guardrails from that same
+snapshot. Composition cannot enforce this association itself. This adds no
+organization policy values. The reviewer confirmed the design description and
+found no implementation defect. Hosted CI reported 497 tests. The
+installed-wheel, mutation and downstream-overlay receipts listed earlier were
+not independently available during that assessment. Branch coverage remains
+unverified. Keep the roadmap item unchecked until its dependent scanner and
+occurrence work is qualified.

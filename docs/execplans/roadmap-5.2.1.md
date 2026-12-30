@@ -16,7 +16,7 @@ opaque Cargo IDs as unique within one verified capture only.
 
 ## Tolerances (exception triggers)
 
-Allow 900 net code lines for parser, records and tests, 80 net documentation
+Allow 1,800 net code lines for parser, records and tests, 80 net documentation
 lines and zero configuration changes. Count additions minus deletions by
 extension after staging with
 `git diff --cached --numstat 560fa553 -- . ':!docs/execplans'`. Stop for scope
@@ -75,8 +75,8 @@ Map a receipt, expected selection and bytes to unknown or a finite graph.
 
 Equality with the independently supplied selection prevents context drift.
 Unique package and node keys with equal domains give one node per identity.
-Checking all destinations and selected roots against that domain proves closure
-even for cycles. No intermediate graph escapes on rejection.
+Test closure by comparing every root and edge with generated adjacency,
+including cycles. Reject the entire graph on incomplete evidence.
 
 ### Axioms (trusted, not verified here)
 
@@ -205,3 +205,32 @@ CodeScene check passed. SlipCover measured 848 of 869 lines (97.58%). Its
 branch hook remains unverified. The change against 560fa553 uses 815 code and
 feature lines and 40 guide lines. The leased `metadata-modes` evidence refers
 to the original `metadata-review` captures and the new replay script.
+
+## Revision 4. Validate matching malformed evidence
+
+Earlier negative cases could pass through receipt mismatch alone. Apply each
+malformation to both the independent expectation and the supplied bytes, then
+refresh the receipt. Confirm that canonical inputs remain admissible. Generate
+graph projections with a shared leaf and cycles and compare with the original
+adjacency. This tests binding only. Task 5.2.2 owns path traversal.
+
+The previous 900-line limit left 85 lines. The owner authorizes doubling the
+reached limit to 1,800. Reuse existing workspace fixtures and the receipt
+constructor for matched inputs. Use Hypothesis to vary records instead of
+storing a matrix of serialized documents. Use the existing public binder,
+without a second parser or a second traversal oracle. Add no dependencies.
+
+All 18 additional tests passed, including 100 examples for each of the three
+generated properties. Nine independent changes in disposable copies triggered
+the expected assertions. These rejected empty feature requests, omitted path
+validation at either boundary, accepted blank package names, versions or
+sources, admitted duplicate features, discarded adjacency or ignored unknown
+dependency kinds. All 14 joint malformed identity cases detected the relevant
+change. The leased `metadata-properties` directory holds the mutation driver,
+output and gate logs.
+
+All 145 tests passed. Local format, lint, type, audit, Markdown, Mermaid and
+staged CodeScene checks passed. SlipCover reported 957 of 992 lines (96.47%).
+Its pytest branch hook remained unavailable. The change against 560fa553 uses
+992 code and feature lines and 48 guide and design lines. Hosted checks and
+integrated capture remain separate.

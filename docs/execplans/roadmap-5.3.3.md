@@ -47,8 +47,9 @@ source patch as an authenticated graph edge.
 ## Progress
 
 - [x] 2026-12-30 03:54 UTC. Confirmed detached Axinite revision.
-- [ ] Verify available evidence and document limits.
-- [ ] Qualify and publish the comparison.
+- [x] 2026-12-30 03:59 UTC. Verified available evidence and documented limits.
+- [x] 2026-12-30 03:59 UTC. All four documentation gates passed.
+- [ ] Publish and review the comparison.
 
 ## Surprises & discoveries
 
@@ -62,7 +63,9 @@ independent implementation branches merely to record evidence.
 
 ## Outcomes & retrospective
 
-Pending comparison and review.
+The [comparison](../axinite-inventory.md) covers seven independent lock
+projections. Nine exclusions lack an adjacent lock. No consumer graph receipt
+was supplied. Keep the prescribed shadow comparison open.
 
 ## Revision note
 

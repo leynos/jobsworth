@@ -152,7 +152,7 @@ namespace and ID pairs must be unique across the invocation. All stored states
 (`draft`, `active`, `withdrawn`) require complete metadata. Dates are quoted
 ISO-8601 offset timestamps with at most six fractional second digits. Unquoted
 TOML datetimes are rejected to avoid precision loss in TOML parsing. Temporal
-ordering and lifetime eligibility are evaluated by the separate lifecycle
+ordering and lifetime eligibility are planned for a separate lifecycle
 evaluator.
 
 An authority declaration is mandatory. Explicit local-only validation uses

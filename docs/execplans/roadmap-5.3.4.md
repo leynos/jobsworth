@@ -57,7 +57,7 @@ controls.
 
 - [x] 2026-12-30 03:54 UTC. Verify detached revision and inspect existing
       policy controls.
-- [ ] Qualify the historical witness and document residual gaps.
+- [x] 2026-12-30 03:58 UTC. Compare six records and record input gaps.
 
 ## Surprises & discoveries
 
@@ -73,4 +73,6 @@ Revert only the evidence changes. No consumer rollback is needed.
 
 ## Outcomes & retrospective
 
-Pending replay. Do not mark the roadmap complete without shadow receipts.
+The [witness](../wildside-ledger-witness.md) records 36 date cases and 19
+record controls. The original lock returned a generation gap. No consumer
+policy was changed. Keep 5.3.4 open until native comparison is possible.

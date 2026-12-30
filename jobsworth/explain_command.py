@@ -23,6 +23,15 @@ from jobsworth.report_store import RetentionError, validate_key
 from jobsworth.retained_decision import replay_record
 
 _MIB = 1024 * 1024
+_REPLAY_REASONS = {
+    "object-size": "damaged",
+    "object-content": "damaged",
+    "object-permissions": "unsafe",
+    "unsafe-object": "unsafe",
+    "unsafe-root": "unsafe",
+    "decision-binding": "binding",
+    "evaluation-time": "binding",
+}
 type _Reader = cabc.Callable[[str, int], bytes]
 
 
@@ -124,6 +133,26 @@ def _resolve(occurrence: str, options: ExplainOptions, reader: _Reader) -> bytes
     return explain_record(occurrence, reader(sidecar, _MIB), reader(report, 32 * _MIB))
 
 
+def _replay_reason(error: Exception) -> str:
+    """Map private failure details to a closed set of operator actions.
+
+    Returns
+    -------
+    str
+        A fixed category, for example damaged for a digest mismatch.
+        Schema, encoding and unclassified errors share the record category.
+    """
+    match error:
+        case FileNotFoundError():
+            return "missing"
+        case OSError():
+            return "unreadable"
+        case RetentionError(args=(reason,)) if type(reason) is str:
+            return _REPLAY_REASONS.get(reason, "invalid-record")
+        case _:
+            return "invalid-record"
+
+
 def explain(
     occurrence: str = "",
     *,
@@ -144,7 +173,10 @@ def explain(
     """
     try:
         result = _resolve(occurrence, options, reader)
-    except OSError, ValueError, RecursionError, OverflowError:
-        print("incomplete_evidence", file=sys.stderr)
+    except (OSError, ValueError, RecursionError, OverflowError) as error:
+        diagnostic = "incomplete_evidence"
+        if "record" in options:
+            diagnostic += " " + _replay_reason(error)
+        print(diagnostic, file=sys.stderr)
         raise SystemExit(2) from None
     print(result.decode("ascii"))

@@ -147,3 +147,31 @@ The candidate uses 836 net code and feature lines and 67 guide and design lines
 across eleven non-plan files. No ceiling changed. The leased receipts are under
 `replay222`. Hosted checks and review remain open. No native report producer,
 consumer migration or audit-wide coverage is claimed.
+
+## Revision 2. Diagnose retained evidence failures
+
+The observability review of `31c22be` found that a missing object and an
+inconsistent decision could not be distinguished. Preserve the file-mode
+diagnostic. Add a fixed reason for retained mode only, with no interpolation of
+filesystem errors, evidence content or exception arguments. Document operator
+recovery for all six reasons. Exercise missing and damaged objects
+independently, semantic mismatch and private failure strings. Recheck the
+installed wheel and unchanged file invocation. Revert this repair to restore
+the previous single diagnostic. Publication remains a Python API.
+
+Twenty-six controls failed on the old diagnostic. The repair passed 171 focused
+tests. The first lint run requested a structural match. Tree
+`fb795e7cc6eade44aeeec6eaf3ee468688c89473` then passed all nine Make gates and
+staged CodeScene. Both test runs passed 809 cases and two snapshots. SlipCover
+measured 7,549 of 7,801 tracked lines (96.77 percent). Branch coverage remains
+unverified.
+
+The first checkout probe supplied decision bytes instead of a path for the
+unreadable-store case. The corrected probe used a regular file as the store.
+All six reason classes passed on the checkout and the fresh offline wheel
+`ea84164d62c28f72933c1affb6346dc09b7bc7efe0c89021efb309cda3405445`. All 39
+modules matched. Each individual removal reported `missing` and each changed
+object reported `damaged`. Restoring the files restored byte-identical output.
+A changed report in file mode retained the original single token. The branch
+uses 924 net code and feature lines and 89 guide and design lines in eleven
+non-plan files. Only this plan differs from the qualified tree.

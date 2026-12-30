@@ -338,6 +338,28 @@ matches file replay byte for byte. It omits the private coverage document and
 diagnostics. Check those separately before drawing conclusions about the whole
 audit.
 
+For retained replay only, exit two leaves standard output empty and prints
+`incomplete_evidence` followed by one fixed reason on standard error. File
+replay still prints only `incomplete_evidence`.
+
+- `missing` means a required directory or object is absent. Confirm the
+  original store, source root and record digest and restore missing evidence
+  from a trusted copy.
+- `unreadable` means another filesystem operation failed. Check access and
+  storage availability before retrying.
+- `damaged` means a digest or size check failed. Preserve the affected
+  store for investigation. Verify an independent copy before restoring it.
+- `unsafe` means the storage boundary rejected a location, owner, mode or
+  object type. Check the
+  [private storage requirements](#private-report-storage).
+- `binding` means the decision failed verification against its occurrence,
+  report or evaluation time. Confirm the original record with its publisher.
+- `invalid-record` covers malformed records and other evidence errors.
+  Confirm the publisher format and obtain a verified record.
+
+These reasons exclude exception text, locations and identifiers. Keep the
+original diagnostics private when investigating a failure.
+
 ## Explain configured policy
 
 Inspect grants and withdrawals at one explicit UTC instant. Supply a trusted

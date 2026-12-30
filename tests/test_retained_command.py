@@ -18,7 +18,7 @@ from jobsworth import explain_command
 from jobsworth.cli import run
 from jobsworth.explanation_json import digest, occurrence_id
 from jobsworth.report_files import ReportFiles
-from jobsworth.report_store import retain
+from jobsworth.report_store import RetentionError, retain
 from jobsworth.retained_decision import publish_record
 
 if typ.TYPE_CHECKING:
@@ -60,10 +60,10 @@ def test_invalid_mode(
 
 
 def _assert_private_failure(
-    result: object, capsys: pytest.CaptureFixture[str], expected: int
+    result: object, capsys: pytest.CaptureFixture[str], expected: int, reason: str = ""
 ) -> None:
     """Check status and both streams together so no private details escape."""
-    diagnostic = {2: "incomplete_evidence", 3: "invalid_request"}[expected]
+    diagnostic = f"incomplete_evidence {reason}" if expected == 2 else "invalid_request"
     assert (result, *capsys.readouterr()) == (
         expected,
         "",
@@ -99,7 +99,18 @@ def test_missing_store(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> No
     """A complete request cannot turn missing storage into a usage error."""
     args = ["explain", _ID, *_RETAINED]
     args[5] = str(tmp_path / "SECRET")
-    _assert_private_failure(run(args), capsys, 2)
+    _assert_private_failure(run(args), capsys, 2, "missing")
+
+
+def _directory(arguments: list[str], flag: str) -> pathlib.Path:
+    """Locate a private directory by option name for a negative control.
+
+    Returns
+    -------
+    pathlib.Path
+        The exact path supplied to the command.
+    """
+    return pathlib.Path(arguments[arguments.index(flag) + 1])
 
 
 @pytest.fixture
@@ -215,13 +226,15 @@ def test_broken_object(
     kind: str,
 ) -> None:
     """Require every member even with valid original files still present."""
-    root = pathlib.Path(retained_args[retained_args.index("--store") + 1])
+    root = _directory(retained_args, "--store")
     (path,) = root.glob(f"{kind}-*")
     if missing:
         path.unlink()
     else:
         path.write_bytes(path.read_bytes() + b"SECRET")
-    _assert_private_failure(run(retained_args), capsys, 2)
+    _assert_private_failure(
+        run(retained_args), capsys, 2, "missing" if missing else "damaged"
+    )
 
 
 @pytest.mark.parametrize(
@@ -229,7 +242,20 @@ def test_broken_object(
     [
         (KeyboardInterrupt("SECRET"), 130, ""),
         (RuntimeError("SECRET"), 4, "internal_error\n"),
-        (OSError("SECRET"), 2, "incomplete_evidence\n"),
+        (OSError("SECRET"), 2, "incomplete_evidence unreadable\n"),
+        (RetentionError("evaluation-time"), 2, "incomplete_evidence binding\n"),
+        (RetentionError("object-size"), 2, "incomplete_evidence damaged\n"),
+        (RetentionError("unsafe-object"), 2, "incomplete_evidence unsafe\n"),
+        (RetentionError("unsafe-root"), 2, "incomplete_evidence unsafe\n"),
+        (RetentionError("record-encoding"), 2, "incomplete_evidence invalid-record\n"),
+        (RetentionError("SECRET"), 2, "incomplete_evidence invalid-record\n"),
+        (RetentionError(["SECRET"]), 2, "incomplete_evidence invalid-record\n"),
+        (
+            RetentionError("object-size", "SECRET"),
+            2,
+            "incomplete_evidence invalid-record\n",
+        ),
+        (RetentionError(), 2, "incomplete_evidence invalid-record\n"),
     ],
 )
 def test_retained_failure(
@@ -262,3 +288,33 @@ def test_unknown_python_option(capsys: pytest.CaptureFixture[str]) -> None:
         )
     read.assert_not_called()
     _assert_private_failure(exc.value.code, capsys, 3)
+
+
+def test_other_occurrence(
+    retained_args: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Distinguish a valid coordinate for a different occurrence from lost bytes."""
+    retained_args[1] = occurrence_id(DIGEST, "/SECRET")
+    _assert_private_failure(run(retained_args), capsys, 2, "binding")
+
+
+def test_unsafe_store(
+    retained_args: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An existing but non-private root must not reveal its path or contents."""
+    root = _directory(retained_args, "--store")
+    root.chmod(0o750)
+    _assert_private_failure(run(retained_args), capsys, 2, "unsafe")
+
+
+def test_malformed_record(
+    retained_args: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Distinguish authentic malformed bytes from a failed digest check."""
+    root = _directory(retained_args, "--store")
+    source = _directory(retained_args, "--source-root")
+    payload = b'{"SECRET": true}'
+    key = digest(payload)
+    ReportFiles(root, source).put("record", key, payload)
+    retained_args[retained_args.index("--record") + 1] = key
+    _assert_private_failure(run(retained_args), capsys, 2, "invalid-record")

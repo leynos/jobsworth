@@ -131,7 +131,23 @@ def test_invalid_pointer(pointer: str) -> None:
 )
 def test_invalid_pair(pair: CheckPair) -> None:
     """Identical malformed keys on both sides cannot establish execution."""
-    result = reconcile_checks((pair,), (dc.replace(_PASS, pair=pair),))
+    _assert_invalid_pair(pair)
+
+
+def _aligned_result(pair: CheckPair) -> CheckResult:
+    """Supply the same pair on both sides of reconciliation.
+
+    Returns
+    -------
+    CheckResult
+        A malformed path remains incomplete despite exact agreement.
+    """
+    return reconcile_checks((pair,), (dc.replace(_PASS, pair=pair),))
+
+
+def _assert_invalid_pair(pair: CheckPair) -> None:
+    """Check that the inventory retains its malformed coordinate diagnostic."""
+    result = _aligned_result(pair)
     assert result.coverage.status == Exit.INCOMPLETE, "accepted pair"
     reasons = {item.reason for item in result.coverage.diagnostics}
     assert "invalid_pair" in reasons, "missing reason"
@@ -236,6 +252,31 @@ def test_path_admission(segment: str) -> None:
     )
     for path in (valid, *invalid):
         pair = CheckPair(path, _MAIN.rule)
-        result = reconcile_checks((pair,), (dc.replace(_PASS, pair=pair),))
+        result = _aligned_result(pair)
         status = Exit.CLEAR if path == valid else Exit.INCOMPLETE
         assert result.coverage.status == status, "path admission disagrees"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "module/./main.tf",
+        "module/main.tf/",
+        "module//main.tf",
+        "module/ .. /main.tf",
+        "module/   /main.tf",
+        "module/part:one/main.tf",
+    ],
+)
+def test_exact_component_rejection(path: str) -> None:
+    """Canonical validation must precede any normalization by pathlib."""
+    _assert_invalid_pair(CheckPair(path, _MAIN.rule))
+
+
+@pytest.mark.parametrize("path", ["module/.cache/main.tf", "module/..name/main.tf"])
+def test_literal_component(path: str) -> None:
+    """A dot prefix alone does not make an otherwise canonical name traversal."""
+    pair = CheckPair(path, _MAIN.rule)
+    result = _aligned_result(pair)
+    assert result.coverage.status == Exit.CLEAR, "Literal component rejected"
+    assert result.pairs == (pair,), "Canonical name changed"

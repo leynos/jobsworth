@@ -133,3 +133,38 @@ focused cases, 581 full tests, formatting, lint, type checking, audit and
 staged CodeScene passed. SlipCover 1.1.0 replayed 581 tests and measured 5,230
 of 5,434 lines (96.25%). Branch instrumentation remains unverified. Hosted
 review of this revision is pending.
+
+## Revision note on formal review
+
+Review 6556002751 requested structured documentation and path components from
+pathlib. Document the supplied records, input bounds and failure contract. Keep
+the existing canonical-path validator ahead of component extraction. A
+normalized alias must still leave an invalid-pair diagnostic. Exercise direct,
+repeated and trailing separators, dot aliases, padded components and literal
+colons against aligned requirements and records. Compare with the previous
+component predicate on a bounded corpus and recheck downstream integration
+without changing any dependent branch.
+
+Ruff 0.17.8 rejected private summaries without return sections and an explicit
+raises section for the exception delegated to the shared text validator.
+Preserve the single-sentence summaries and return documentation. Describe the
+propagated exception in the public validator's notes. The leased coverage-r5
+area retains both lint probes. No suppression or redundant catch and rethrow is
+required.
+
+The 45 focused tests passed before and after the component change. For path
+lengths of one to four components, the previous and current predicates agreed
+on all 69,904 combinations over a 16-element alphabet including spaces,
+separators, traversal, Unicode and literal dot prefixes. This finite comparison
+cannot establish arbitrary equivalence. The duplication gate prompted reuse of
+a shared aligned-pair fixture across the path tests.
+
+All nine Make gates and staged CodeScene passed. The ordinary two-worker run
+and one-worker SlipCover replay each passed 589 tests. The default XML measured
+5,246 of 5,450 lines (96.26 percent) across tracked modules with tests. The
+vendored gate was absent from the report. Including the environment gives
+46,955 of 89,532 lines. Branch coverage remains unverified. The runtime and
+test tree identifiers for this revision are
+`6a54e6ff4d321b0008fb4990eecd253abb1f22bb` and
+`8f3c5b6c73514a18acf78931dac5affa80b57241`. The branch uses 473 net code and
+fixture lines across the eight-file draft.

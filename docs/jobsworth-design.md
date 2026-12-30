@@ -181,6 +181,17 @@ discriminator. Collection is bounded to 1 MiB per object, 8 MiB per snapshot
 and 128 referenced ledgers. Remote transport and cache modes remain separate
 from this locally qualified adapter.
 
+### Snapshot-derived composition guardrails
+
+`snapshot_guardrails` derives local permission and both required lifetime caps
+from an acquired immutable snapshot. The adapter decodes the original index
+bytes with `authority_index.decode_index`, the same codec used during
+acquisition and immutable-byte replay. Composition therefore receives
+guardrails from the snapshot that supplied its ledgers. It performs no
+additional lookup and adds no policy values. See the
+[developer guide](developers-guide.md#policy-composition) for the adapter call
+and its exact inputs.
+
 ### Implemented policy composition
 
 The public entry point, `jobsworth.policy_composition.compose_policy`, accepts

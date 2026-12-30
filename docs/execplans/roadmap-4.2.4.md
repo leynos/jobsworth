@@ -176,3 +176,39 @@ The isolated CPython 3.14.7 installation of wheel
 leased ansible424 directory retains installed.log, guards.py, replay.sh,
 coverage XML and gate logs. Final accounting is 579 net code and fixture lines,
 48 guide lines and no configuration changes across eight files.
+
+## Revision note 3
+
+Review 8209370961 identified a missing decoded sibling case. Decode root `op`
+with `ops/site.yml` through the same adapter as the positive test. Require
+`wrong_owner` and a retained failure without identity. Replacing the ancestor
+check in memory with `path.startswith(root)` failed only this decoded case
+among the five scope examples. Production behaviour remains unchanged.
+
+Checked the retained logs against revision note 2. The two test runs passed 642
+examples each (ordinary and the successful coverage retry). Mutation failure
+counts were 1, 1, 1, 7, 1 and 1 in the order above. The installation log
+confirms the recorded wheel digest, module count and five negatives. The local
+qualification tree differs from published commit
+`ee29ba6b33ae8e9eb4389ee9717fe14222cb5791` only in this plan. The published
+tree is `421856f19ec07e5fab469517d33c62306005b9d4`. Verify shared subtrees with
+`git rev-parse ee29ba6:jobsworth ee29ba6:tests`, respectively
+`0a3fa34720142930ba37a7ebff7537b9f2592bb0` and
+`6ff6c208d889861cb8c37e0f2eb03d563ed90fda`. The hosted
+[workflow validation](https://github.com/leynos/jobsworth/actions/runs/52672836013)
+and
+[lint and tests](https://github.com/leynos/jobsworth/actions/runs/52672836054)
+succeeded at that head. Its original parent baseline was `bbc180b`. Merge the
+documentation update from 4.2.3 at `1819d14be294594179d4192e5ffee1b748304da0`
+and qualify the expanded tests.
+
+The merge candidate passed all nine Make gates and staged CodeScene. Reproduce
+the code comparison with `git rev-parse HEAD:jobsworth HEAD:tests` at the merge
+commit. The runtime subtree is unchanged. The test subtree is
+`ca3a0a969a567bdbcd1b22e99ef1c6b7b17244e6`. Only this receipt changed after
+qualification of tree `011fc6ee39d0a59e7c632a9247083bb5fc599f58`. Both ordinary
+and single-worker SlipCover runs passed 643 tests. Line coverage remained 5,664
+of 5,870. The rebuilt wheel matched the recorded digest and all 30 modules. Its
+isolated installation again verified identity, unadmitted, changed and missing
+bytes, a skip and a parsing error. The new parameter brings the total to 580
+net code and fixture lines. Task 4.2.4 remains open for native qualification.

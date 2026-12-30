@@ -33,6 +33,9 @@ bytes and strings. Missing evidence cannot imply equality.
 - [x] 2026-12-29 12:32 UTC. Wyvern and domain review completed.
 - [x] 2026-12-29 12:36 UTC. Implement the comparison and exercise 148 tests.
 - [x] 2026-12-29 12:44 UTC. Replay on e43c241 and check line coverage.
+- [x] Share domain predicates and integrate coverage at `92ae3f1`.
+- [x] Exercise decoded selectors at `bbc180b` and verify retained receipts.
+- [x] Record the predicate boundary in the design document.
 
 ## Surprises and discoveries
 
@@ -159,3 +162,32 @@ tests on two workers, nine Make gates and staged CodeScene passed. SlipCover
 measured 5,384 of 5,590 lines (96.31%) including tests. Branch coverage remains
 unverified. The rebuilt wheel's digest was unchanged. The change totals 291 net
 code lines and eight files.
+
+## Verification of published revisions
+
+The [published comparison][comparison] has the same runtime and test trees as
+the original local qualification tree. The [decoded-selector change][delta]
+adds one test and updates two documents. Verify the unchanged runtime tree and
+the added test from a checkout containing both commits.
+
+```sh
+git rev-parse 92ae3f1:jobsworth bbc180b:jobsworth
+git diff --stat 92ae3f1 bbc180b
+git rev-parse bbc180b:tests/test_file_identity.py
+```
+
+All 28 modules in wheel
+`eaa2e2887e7f8a06d6d70a1b5923812c4830ac55e2ae76bc28a16242eb38be34` matched the
+published source byte for byte. The 17 retained log and XML files matched their
+originals. The 56-entry local checksum manifest
+`filematch-m2/review-bbc180b.sha256` verified successfully. Its digest is
+`0941c8c4d48218be0f2457ef36c5a8078b465d38b58fbbfe3c831749506e0539`. The logs
+retain outcomes but lack separate numeric exit records for some steps. The
+[hosted tests][tests] and [workflow validation][actions] passed. This
+documentation update brings the change to nine files without changing the
+runtime or tests. Task 4.2.3 remains open.
+
+[comparison]: https://github.com/leynos/jobsworth/commit/92ae3f1c0496d4ba497124979b71a2c15bb6feec
+[delta]: https://github.com/leynos/jobsworth/compare/92ae3f1...bbc180b
+[tests]: https://github.com/leynos/jobsworth/actions/runs/52670574752
+[actions]: https://github.com/leynos/jobsworth/actions/runs/52670574720

@@ -1,4 +1,8 @@
-"""Exact scope matching rejects unrelated repository identities."""
+"""Check exact identities, the conjunction truth table and selector order.
+
+Admitted scope fixtures exercise missing group definitions, unreferenced
+memberships and the complete three-dimensional reason order.
+"""
 
 import dataclasses
 import itertools
@@ -149,3 +153,59 @@ def test_bridge_rejects_invalid_policy_or_decoded_type(
         monkeypatch.setattr("tests.scope_support.decode_document", lambda _: None)
     with pytest.raises(ValueError, match="Scope fixture"):
         admitted_scope(kind)
+
+
+_REPOSITORY = "github.com/a/b"
+_OTHER = "github.com/a/c"
+
+
+@pytest.mark.parametrize("kind", ["global", "repository", "local", "group"])
+def test_scope_context_product(kind: str) -> None:
+    """Compare every dimension and the ordered failure reasons independently."""
+    scope = admitted_scope(
+        kind=kind,
+        repositories=(_REPOSITORY,),
+        groups=("team",),
+        target_paths=(".",),
+        profiles=("cargo",),
+    )
+    selectors = (_REPOSITORY, ".", "cargo")
+    names = ("repository", "target", "profile")
+    for facts in itertools.product(
+        (_REPOSITORY, _OTHER, None), (".", "crate", None), ("cargo", "uv", None)
+    ):
+        result = match_scope(
+            scope, ScopeContext(*facts, _REPOSITORY), (("team", (_REPOSITORY,)),)
+        )
+        expected = []
+        for name, fact, selector in zip(names, facts, selectors, strict=True):
+            if fact is None:
+                expected.append(name + ":unknown")
+            elif fact != selector and (name, kind) != ("repository", "global"):
+                expected.append(name + ":unmatched")
+        assert result.reasons == tuple(expected), "wrong dimension order or reason"
+        veto = any(reason.endswith(":unmatched") for reason in expected)
+        status = "unmatched" if veto else "unknown" if expected else "matched"
+        assert result.status == status, "missing or contradictory evidence mishandled"
+
+
+@pytest.mark.parametrize("names", [("one",), ("two",), ("one", "two"), ("two", "one")])
+def test_referenced_membership_product(names: tuple[str, ...]) -> None:
+    """Only referenced group facts may prove membership or complete exclusion."""
+    scope = admitted_scope("group", groups=names)
+    context = ScopeContext(_REPOSITORY, ".", "cargo")
+    alternatives = (None, (_OTHER,), (_REPOSITORY,))
+    for first, second in itertools.product(alternatives, repeat=2):
+        table = {"one": first, "two": second, "outside": (_REPOSITORY,)}
+        groups = tuple((k, v) for k, v in table.items() if v is not None)
+        selected = {table[name] for name in names}
+        if (_REPOSITORY,) in selected:
+            expected = "matched"
+        elif None in selected:
+            expected = "unknown"
+        else:
+            expected = "unmatched"
+        result = match_scope(scope, context, groups)
+        assert result.status == expected, "unreferenced or undefined group mishandled"
+        reasons = () if expected == "matched" else ("repository:" + expected,)
+        assert result.reasons == reasons, "incorrect repository diagnostic"

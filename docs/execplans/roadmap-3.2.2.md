@@ -16,8 +16,8 @@ matcher, and the repaired schema supplies the typed records. The schema exposes
 immutable Ledger and Grant types in jobsworth/policy.py. Composition consumes
 these existing types, retaining each full Grant in its result, and calls the
 scope matcher with the caller-supplied context. No comparable completed
-composition plan exists. Initial predecessor checkpoint was 42041fc. The final
-implementation integrates published scopes
+composition plan exists. Initial predecessor checkpoint was 42041fc. The
+earlier implementation integrated published scopes
 06435041553feb36a2d0336fdd94ec18fbc6d969 through a normal merge.
 
 ## Conformance basis
@@ -389,3 +389,39 @@ in the leased composition-receipts sidecar; logs use
 /tmp/jobsworth-composition-coverage-typed-normal3.xml. Roadmap completion
 remains unchecked pending the separately assigned occurrence and scanner
 integration.
+
+## PR 72 review repair
+
+The review identified unverified propagation of group facts and known scope
+exclusions. Test central and local targets together and distinguish explicit
+group membership, non-membership and an absent group. Construct the group
+variants by replacing the immutable context. A fifth fixture parameter would
+break the repository's four-parameter limit.
+
+All four malformed identity components originally leaked document errors. Share
+the existing identifier grammar and raise a domain error without a document
+path. The earlier admitted Grant contract retains timestamp strings for replay.
+Replacing these fields with datetimes would break predecessor and dependent
+public APIs. Instead a narrow admission adapter supplies a typed interval to
+the guardrail comparison. Existing exact boundary tests continue to exercise
+offsets and microsecond precision. All 46 focused tests passed after repair.
+
+The review repair integrates published scopes at
+254396a32397093294ed281e077532cf92e71a88 by ordinary merge. The clean merge
+tree matched the preview before replay of the repair. Four isolated mutations
+failed the intended assertions for scope exclusion, group membership, group
+propagation and malformed withdrawal identifiers.
+
+CodeScene flagged the first repair at mean complexity 4.11. A single
+qualified-name match now composes the existing identifier grammar twice. This
+removed the split, count constant and component loop. The final staged delta
+reported no findings. Against 254396a, code and features total 987 net lines in
+eight files, guides 45 in two and configuration zero.
+
+The final local candidate passed formatting, lint, type checking, 472 tests,
+audit, Markdown, Mermaid and release build. SlipCover measured 3611 of 3748
+lines with the existing assertion rewrite warning. Zero recorded branches
+cannot establish branch coverage. Logs use /tmp/j72r2-*.out. An isolated
+overlay of the repaired modules on the merged scopes and cache trees passed 85
+cache and mode tests at downstream 3d0b1b7. This checks compatibility without
+modifying the downstream branch. Hosted results remain separate.

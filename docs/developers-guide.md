@@ -191,9 +191,11 @@ source-pointer rendering live in `jobsworth.policy_diagnostics`. Domain
 `PolicyViolationError` errors contain logical field coordinates. The adapter
 maps them to schema-owned pointers without adding document locations to models.
 These operations perform no filesystem, scanner, Git or clock operations. The
-CLI reads files and serializes diagnostic records. Static codes and
-schema-owned locations exclude arbitrary keys and parser excerpts. Authority
-adapters retain the snapshot commit alongside the decoded ledger.
+CLI reads files and serializes diagnostic records. Its private
+`_read_documents` helper preserves argument positions for unreadable files.
+Only the CLI uses placeholders to align read errors with decoder output. Static
+codes and schema-owned locations exclude arbitrary keys and parser excerpts.
+Authority adapters retain the snapshot commit alongside the decoded ledger.
 
 `make build-release` uses the development-only `build` frontend to produce
 source and wheel distributions. Install the locked development group first. The
@@ -277,6 +279,13 @@ Callers may lower the aggregate byte limit. Git replacement objects, lazy
 fetching, system/global configuration and hooks are disabled. Each plumbing
 command has a 15-second deadline. Git failures expose stable diagnostics.
 
+The local authority binds one `GitRunner` per object store. The Cuprum
+implementation uses immutable `GitSettings` supplied by trusted application
+wiring. Neither settings nor invocation callbacks come from policy. Reference
+qualification and regular tree entry parsing are pure. The runner captures
+object bytes in private temporary storage outside the checkout and rejects a
+size mismatch before returning any bytes.
+
 A snapshot contains the commit, original document paths, bytes, digests and
 normalized group membership. The caller must bind the authority identity and
 requested index path alongside it. Persistent caching, remote transport and
@@ -305,6 +314,12 @@ metadata. Output sorts by namespace-qualified identity and retains all
 independent disabling reasons. A named withdrawal affects its central grant
 only. Unmatched withdrawal names remain visible. Repeating a withdrawal name
 has no additional effect. Duplicate qualified grants invalidate composition.
+
+Composition checks each withdrawal component against the same identifier
+grammar as document admission. A malformed component raises `CompositionError`
+without a document coordinate. For capped grants,
+`composition_admission.review_interval` converts admitted instants to an exact
+duration. It leaves the original timestamp strings intact for replay.
 
 Central guardrails require explicit local permission. Optional lifetime limits
 compare expiry minus review exactly, including microseconds. An absent limit

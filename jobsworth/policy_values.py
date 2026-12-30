@@ -1,7 +1,6 @@
 """Validate text, selector, timestamp and path primitives without I/O.
 
 The TOML and match codecs apply these contracts during lexical admission.
-Policy constructors reuse pure field checks using logical field labels.
 For example, ``nonempty_text("local", "/")`` admits a namespace string.
 """
 
@@ -29,6 +28,17 @@ def table(
 ) -> dict[str, object]:
     """Check a closed table, for example ``table({}, set(), set(), '/')``.
 
+    Parameters
+    ----------
+    value : object
+        Decoded TOML value to validate.
+    required : set[str]
+        Keys that must be present.
+    optional : set[str] | frozenset[str]
+        Additional permitted keys.
+    at : str
+        JSON pointer for diagnostics.
+
     Returns
     -------
     dict[str, object]
@@ -51,6 +61,13 @@ def table(
 
 def nonempty_text(value: object, at: str) -> str:
     """Admit nonempty text, for example ``nonempty_text('local', '/')``.
+
+    Parameters
+    ----------
+    value : object
+        Decoded TOML value to validate.
+    at : str
+        JSON pointer for diagnostics.
 
     Returns
     -------
@@ -90,6 +107,15 @@ def _canonical_text(value: str, at: str) -> str:
 def choice(value: object, choices: set[str], at: str) -> str:
     """Admit a known value, for example ``choice('draft', {'draft'}, '/')``.
 
+    Parameters
+    ----------
+    value : object
+        Decoded TOML value to validate.
+    choices : set[str]
+        Permitted literal values.
+    at : str
+        JSON pointer for diagnostics.
+
     Returns
     -------
     str
@@ -109,6 +135,13 @@ def choice(value: object, choices: set[str], at: str) -> str:
 def texts(value: object, at: str) -> list[str]:
     """Admit nonempty text arrays, for example ``texts(['.'], '/')``.
 
+    Parameters
+    ----------
+    value : object
+        Selector array supplied by the ledger.
+    at : str
+        Pointer shared by the array and its elements.
+
     Returns
     -------
     list[str]
@@ -117,26 +150,43 @@ def texts(value: object, at: str) -> list[str]:
     Raises
     ------
     InvalidDocumentError
-        If a field violates its structural contract.
+        If the array is absent, empty or contains invalid text.
     """
     if not isinstance(value, list) or not value:
         raise InvalidDocumentError(at, "empty_selector")
     return [nonempty_text(item, at) for item in value]
 
 
+IDENTIFIER_PATTERN = r"[A-Za-z0-9][A-Za-z0-9_.-]*"
+
+
 def identifier(value: object, at: str) -> str:
     """Admit a qualified-ID component, for example ``identifier('local', '/')``.
+
+    Parameters
+    ----------
+    value : object
+        Decoded TOML value to validate.
+    at : str
+        JSON pointer for diagnostics.
 
     Returns
     -------
     str
         The validated namespace or grant identifier component.
     """
-    return matching_text(value, r"[A-Za-z0-9][A-Za-z0-9_.-]*", at)
+    return matching_text(value, IDENTIFIER_PATTERN, at)
 
 
 def repository(value: object, at: str) -> None:
     """Require canonical repository identity, for example github.com/owner/repo.
+
+    Parameters
+    ----------
+    value : object
+        Decoded TOML value to validate.
+    at : str
+        JSON pointer for diagnostics.
 
     Raises
     ------
@@ -155,13 +205,37 @@ def repository(value: object, at: str) -> None:
 
 
 def hostname(value: object, at: str, *, code: str = "invalid_repository") -> None:
-    """Admit DNS label and total lengths with ``hostname('github.com', '/')``."""
+    """Admit DNS label and total lengths with ``hostname('github.com', '/')``.
+
+    Parameters
+    ----------
+    value : object
+        Decoded TOML value to validate.
+    at : str
+        JSON pointer for diagnostics.
+    code : str
+        Diagnostic code for an invalid value.
+
+    Notes
+    -----
+    Invalid DNS labels or lengths propagate ``InvalidDocumentError`` from
+    ``matching_text`` with the supplied diagnostic code.
+    """
     label = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
     matching_text(value, rf"(?=.{{1,253}}\Z){label}(?:\.{label})*", at, code=code)
 
 
 def path(value: object, at: str, *, is_file: bool = False) -> None:
     """Admit a canonical relative path, for example ``path('.', '/')``.
+
+    Parameters
+    ----------
+    value : object
+        Decoded TOML value to validate.
+    at : str
+        JSON pointer for diagnostics.
+    is_file : bool
+        Whether to require a file path instead of a target root.
 
     Raises
     ------
@@ -198,6 +272,13 @@ def _relative_path(value: object, at: str) -> PurePosixPath:
 def timestamp(value: object, at: str) -> None:
     """Admit instants with ``timestamp('2026-01-01T00:00:00Z', '/')``.
 
+    Parameters
+    ----------
+    value : object
+        Decoded TOML value to validate.
+    at : str
+        JSON pointer for diagnostics.
+
     Raises
     ------
     InvalidDocumentError
@@ -222,6 +303,17 @@ def matching_text(
     value: object, expression: str, at: str, *, code: str = "invalid_field"
 ) -> str:
     """Return ``"4"`` from ``matching_text("4", r"[0-9]", "/")``, for example.
+
+    Parameters
+    ----------
+    value : object
+        Decoded TOML value to validate.
+    expression : str
+        Regular expression for the entire value.
+    at : str
+        JSON pointer for diagnostics.
+    code : str
+        Diagnostic code for an invalid value.
 
     Returns
     -------

@@ -15,7 +15,7 @@ from jobsworth import policy_values as field_values
 from jobsworth.authority_types import AuthorityError, AuthoritySnapshot
 from jobsworth.policy import Scope
 from jobsworth.policy_authority import snapshot_guardrails
-from jobsworth.policy_composition import Guardrails, compose_policy
+from jobsworth.policy_composition import CompositionError, Guardrails, compose_policy
 from tests import composition_support as fixtures
 
 
@@ -308,3 +308,51 @@ def test_review_calendar_dates_require_admission(reviewed_at: str) -> None:
     ) as error:
         field_values.timestamp(reviewed_at, "/reviewed_at")
     assert error.value.location == "/reviewed_at", "Calendar error retains location"
+
+
+def test_unmatched_targets_across_layers() -> None:
+    """Both origins retain a known mismatch, distinct from missing evidence."""
+    central = fixtures.make_ledger((
+        dataclasses.replace(fixtures.GRANT, scope=Scope("global", ("elsewhere",))),
+    ))
+    local = dataclasses.replace(
+        fixtures.LOCAL_LEDGER,
+        grants=(
+            dataclasses.replace(
+                fixtures.GRANT, scope=Scope("local", ("elsewhere",), ("cargo-v1",))
+            ),
+        ),
+        withdrawals=(),
+    )
+    result = compose_policy((central,), (local,), fixtures.composition_context())
+    assert tuple(item.reasons for item in result.entries) == (
+        ("scope_unmatched",),
+        ("scope_unmatched",),
+    ), "Both target exclusions are known"
+
+
+def test_supplied_groups_determine_membership() -> None:
+    """A missing group, a non-member and an actual member remain distinct."""
+    grant = dataclasses.replace(fixtures.GRANT, scope=Scope("group", groups=("team",)))
+    ledger = fixtures.make_ledger((grant,))
+    repository = fixtures.CONTEXT.repository
+    assert repository is not None, "Known repository witness"
+    for groups, reasons in (
+        ((("team", (repository,)),), ()),
+        ((("team", ("github.com/example/other",)),), ("scope_unmatched",)),
+        ((("unrelated", (repository,)),), ("scope_unknown",)),
+    ):
+        result = compose_policy(
+            (ledger,),
+            (),
+            dataclasses.replace(fixtures.composition_context(), groups=groups),
+        )
+        assert result.entries[0].reasons == reasons, "Only the named group may match"
+
+
+@pytest.mark.parametrize("name", ["central:", ":FIX", "central:bad name", "bad/id:FIX"])
+def test_withdrawal_failure_is_domain_only(name: str) -> None:
+    """Malformed identity components do not emit document diagnostics."""
+    ledger = dataclasses.replace(fixtures.LOCAL_LEDGER, withdrawals=(name,))
+    with pytest.raises(CompositionError, match="invalid qualified withdrawal"):
+        compose_policy((), (ledger,), fixtures.composition_context())

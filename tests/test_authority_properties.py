@@ -64,6 +64,22 @@ def test_path_identity_rejects_noncanonical_mutations(segment: str) -> None:
     assert not canonical_path(segment[0] * 4097), "byte limit bypassed"
 
 
+@pytest.mark.parametrize(
+    ("path", "size"),
+    [
+        pytest.param("é" * 2048, 4096, id="two-byte-limit"),
+        pytest.param("é" * 2049, 4098, id="two-byte-overflow"),
+        pytest.param("é" * 2047 + "/a", 4096, id="mixed-limit"),
+        pytest.param("é" * 2047 + "/ab", 4097, id="mixed-one-byte-over"),
+    ],
+)
+def test_multibyte_path_limit(path: str, size: int) -> None:
+    """Distinguish the wire byte limit from a Unicode character count."""
+    assert len(path) < 4096, "fixture exceeds the character limit"
+    assert len(path.encode("utf-8")) == size, "incorrect fixture byte length"
+    assert canonical_path(path) is (size <= 4096), "wrong UTF-8 path admission"
+
+
 @given(
     st.lists(
         st.from_regex("g[a-z]{1,6}", fullmatch=True),

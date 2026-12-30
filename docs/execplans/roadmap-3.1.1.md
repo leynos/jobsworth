@@ -1240,3 +1240,32 @@ All nine local Make gates passed after consolidation. Both runs passed 473
 tests. Staged CodeScene reported no issues. SlipCover measured 3,033 of 3,152
 tracked lines including tests. It did not measure the vendored
 `scripts/uv_gate.py`. Branch coverage remains unverified.
+
+## Multibyte path and branch controls, 30 December 2026
+
+The lead qualified the wheel from fbdc670 on CPython 3.14.7. Its SHA-256 was
+`c9efbf63c9ff39512af0e488d7d311ed6bb07f6438a317e0051dd550380f3027`. All 15
+modules matched and 91 tests passed. The following test changes leave those
+modules unchanged.
+
+The review identified an ASCII-only boundary witness. Two-byte characters and
+mixed-width relative paths now exercise the inclusive 4,096-byte limit. Every
+witness has fewer than 4,096 characters. Replacing the encoded byte length with
+a character count in an isolated interpreter failed the 4,097 and 4,098 byte
+cases while both exact-limit cases still passed. A fresh interpreter passed all
+95 authority tests.
+
+The moving branch writes malformed TOML into the second ledger. Require
+`invalid-toml` and document position two for the deliberately head-relative
+reader. The pinned reader still succeeds. Move the independent prefix oracle
+and its one MiB bound into the shared support module so the exhaustive and
+generated tests no longer import each other. No production changes or new
+dependencies were needed.
+
+Both runs passed 477 cases. All nine Make gates and staged CodeScene passed.
+SlipCover measured 3,045 of 3,164 tracked lines including tests, excluding the
+unmeasured vendored script. Branch coverage remains unverified. The runtime,
+manifest and lock match fbdc670. All 95 authority tests passed against that
+installed wheel. Isolated Python initially omitted the archived tests from its
+import path. Adding only the tests archive root resolved this collection error
+without exposing checkout modules.

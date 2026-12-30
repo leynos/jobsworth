@@ -16,7 +16,14 @@ from jobsworth.authority_types import (
     AuthorityIndex,
 )
 from jobsworth.policy import Ledger
-from tests.authority_support import INDEX, LEDGER, MemoryAuthority, git
+from tests.authority_support import (
+    INDEX,
+    LEDGER,
+    OBJECT_CAP,
+    MemoryAuthority,
+    git,
+    prefix_oracle,
+)
 
 
 @pytest.mark.parametrize("is_last_invalid", [False, True])
@@ -150,40 +157,12 @@ def test_command_faults_have_static_diagnostics(error: Exception, code: str) -> 
 
 type Lengths = tuple[int, int, int]
 _PATHS = ("index.toml", "first.toml", "second.toml")
-_OBJECT_CAP = 1 << 20
-
-
-def prefix_oracle(
-    lengths: tuple[int, ...],
-    total: int,
-    missing: int | None,
-    rejected: int | None = None,
-) -> tuple[list[int], str | None]:
-    """Predict read limits and the first rejection using independent prefixes.
-
-    Returns
-    -------
-    The attempted limits and the first error code, if any.
-    """
-    limits = []
-    for position, length in enumerate(lengths):
-        available = total - sum(lengths[:position])
-        if available <= 0:
-            return limits, "snapshot-limit-or-cycle"
-        limits.append(min(_OBJECT_CAP, available))
-        if position == missing:
-            return limits, "missing-blob"
-        if length > limits[-1]:
-            return limits, "object-limit"
-        if position == rejected:
-            return limits, "decoder-rejection"
-    return limits, None
 
 
 @given(
     padding=st.tuples(*(st.integers(0, 128) for _ in _PATHS)),
     offset=st.one_of(
-        st.integers(-len(INDEX) - 2 * len(LEDGER) - 384, 128), st.just(_OBJECT_CAP)
+        st.integers(-len(INDEX) - 2 * len(LEDGER) - 384, 128), st.just(OBJECT_CAP)
     ),
     missing=st.one_of(st.none(), st.integers(0, 2)),
     commit=st.sampled_from(("a" * 40, "b" * 64)),
@@ -193,7 +172,7 @@ def prefix_oracle(
 @example(padding=(0, 0, 0), offset=-len(LEDGER), missing=2, commit="a" * 40)
 @example(padding=(1, 0, 0), offset=0, missing=0, commit="a" * 40)
 @example(padding=(0, 1, 0), offset=0, missing=1, commit="b" * 64)
-@example(padding=(1, 2, 3), offset=_OBJECT_CAP, missing=2, commit="b" * 64)
+@example(padding=(1, 2, 3), offset=OBJECT_CAP, missing=2, commit="b" * 64)
 def test_transaction_prefix(
     padding: Lengths, offset: int, missing: int | None, commit: str
 ) -> None:

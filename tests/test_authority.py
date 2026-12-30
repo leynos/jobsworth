@@ -172,8 +172,9 @@ def test_real_git_commit_survives_branch_movement(
         git_source.read_object(commit, 1048577)
     moving = MovingAuthority(git_source.git_dir, is_head_relative=is_head_relative)
     if is_head_relative:
-        with pytest.raises(AuthorityError):
+        with pytest.raises(AuthorityError, match=r"^invalid-toml$") as caught:
             acquire_snapshot(moving, "authority-witness", "index.toml")
+        assert caught.value.document == 2, "wrong ledger rejected after branch move"
     else:
         assert (
             acquire_snapshot(moving, "authority-witness", "index.toml").commit == commit

@@ -10,6 +10,7 @@ from cuprum.context import EnvMode
 from jobsworth.authority import AuthorityError
 from jobsworth.git_commands import CATALOGUE, GIT, GitSettings
 
+OBJECT_CAP = 1 << 20
 FIXTURES = Path(__file__).parent / "fixtures"
 INDEX = (FIXTURES / "authority-index.toml").read_bytes()
 LEDGER = (FIXTURES / "authority-empty.toml").read_bytes()
@@ -84,3 +85,30 @@ def commit_changes(repository: Path, message: str) -> None:
     """Commit fixture changes to make them available through Git objects."""
     git(repository, "add", ".")
     git(repository, "commit", "-qm", message)
+
+
+def prefix_oracle(
+    lengths: tuple[int, ...],
+    total: int,
+    missing: int | None,
+    rejected: int | None = None,
+) -> tuple[list[int], str | None]:
+    """Predict read limits and the first rejection using independent prefixes.
+
+    Returns
+    -------
+    The attempted limits and the first error code, if any.
+    """
+    limits = []
+    for position, length in enumerate(lengths):
+        available = total - sum(lengths[:position])
+        if available <= 0:
+            return limits, "snapshot-limit-or-cycle"
+        limits.append(min(OBJECT_CAP, available))
+        if position == missing:
+            return limits, "missing-blob"
+        if length > limits[-1]:
+            return limits, "object-limit"
+        if position == rejected:
+            return limits, "decoder-rejection"
+    return limits, None

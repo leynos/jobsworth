@@ -242,3 +242,16 @@ or inconsistent selectors. The standard-library-only `jobsworth.policy`
 constructors protect cross-field policy constraints. Tests keep the shared
 ledger text and its mutation matrix in a declarative TOML fixture. Direct model
 tests require no serialized documents.
+
+## Lifecycle domain boundary
+
+`jobsworth.lifecycle.LifecycleTimes` is an immutable value containing the
+stored state and three timezone-aware instants. Construction normalizes UTC and
+rejects unsupported states, naive instants and UTC overflow. Policy parsing
+owns timestamp syntax and the complete grant schema.
+`evaluate_lifecycle(times, now)` performs no I/O and returns a
+`LifecycleResult`. Its reasons follow state, creation ordering, review ordering
+and expiry. Empty reasons establish temporal eligibility only. Consumers must
+supply one evaluation instant for the complete evaluation. The integer-timeline
+property oracle and exact-boundary mutation witness exercise these contracts
+without introducing a second production evaluator.

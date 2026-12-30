@@ -445,26 +445,31 @@ identifier, original digest, resolved pointer, UTC instant and grant fields. It
 uses `explanation_pointer` for resolution after shared coordinate admission.
 `explanation_grants` projects the ordered grant facts. The schema adapter
 returns a typed `VerifiedRecord` containing fields, grant outcomes and evidence
-gaps. The explanation adapter derives both status fields and renders canonical
-ASCII JSON. `explanation_json` owns strict decoding, canonical encoding,
-occurrence identifiers, digests and `EvidenceError`. No evaluator imports
-either adapter.
+gaps. Call `jobsworth.explanation.render_verified(verified)` only after
+verification and any further provenance checks. It derives both status fields
+from the supplied `VerifiedRecord` and returns canonical ASCII JSON bytes
+without reading the report again. `explanation_json` owns strict decoding,
+canonical encoding, occurrence identifiers, digests and `EvidenceError`. No
+evaluator imports either adapter.
 
 The Linux `jobsworth.explain_command` adapter owns bounded reads from regular
 file descriptors and the Cyclopts command. Python callers can supply a reader
-taking a path and byte limit. Cyclopts excludes it from parsing. The
-`jobsworth.cli.run(argv)` dispatcher accepts arguments without the executable
-name and uses Cyclopts to select the command once. Before parsing, the
-dispatcher checks the registered command prefix for privacy. This protects the
-error stream even if the sole parser invocation fails. The prefix check stops
-at the command, so policy file names cannot switch the output format. Register
-private commands in `_PRIVATE_COMMANDS` to select their sanitized error
-envelope by callable identity. It disables automatic parser diagnostics for
-this command so an unexpected option cannot be reflected. Successful rendering
-exits zero. Incomplete evidence, usage and internal errors return two, three
-and four with fixed diagnostics on standard error. Interruption exits 130
-silently. Policy commands retain their existing machine-readable failure
-envelope.
+taking a path and byte limit. Pass either `sidecar` and `report` or `record`,
+`store` and `source_root` as keywords to `explain`. Its `ExplainOptions`
+preserves the distinction between absent and empty options. Cyclopts excludes
+both the reader and the store factory from parsing. The
+`jobsworth.cli.run(argv, *, store_factory=ReportFiles)` dispatcher accepts
+arguments without the executable name and uses Cyclopts to select the command
+once. Before parsing, the dispatcher checks the registered command prefix for
+privacy. This protects the error stream even if the sole parser invocation
+fails. The prefix check stops at the command, so policy file names cannot
+switch the output format. Register private commands in `_PRIVATE_COMMANDS` to
+select their sanitized error envelope by callable identity. It disables
+automatic parser diagnostics for this command so an unexpected option cannot be
+reflected. Successful rendering exits zero. Incomplete evidence, usage and
+internal errors return two, three and four with fixed diagnostics on standard
+error. Interruption exits 130 silently. Policy commands retain their existing
+machine-readable failure envelope.
 
 The immutable decision and historical reader share the domain functions
 `GrantOutcome.is_match`, `any_grant_matches` and `evidence_complete` in
@@ -555,11 +560,13 @@ The `ReportStore` port separates publication from retrieval. Unlike the
 replaceable authority cache, a report object cannot be superseded. The
 `ReportFiles` adapter uses unnamed files, a single hard link per object and
 directory synchronization after each link. A retry verifies existing bytes and
-synchronizes again. Report and receipt filenames have distinct prefixes
-followed by the lower-case SHA-256 hex digest. Reading verifies the exact
-receipt encoding and both object digests. A missing file raises `OSError`.
-Invalid evidence raises `RetentionError`. Treat either as incomplete and retain
-other diagnostics. Do not retry with a different receipt.
+synchronizes again. Use the six `ObjectKind` namespaces for report, receipt,
+record, sidecar, coverage and diagnostics. The record index is limited to
+`RECORD_LIMIT` (1 KiB). Object filenames have distinct prefixes followed by the
+lower-case SHA-256 hex digest. Reading verifies the exact receipt encoding and
+both object digests. A missing file raises `OSError`. Invalid evidence raises
+`RetentionError`. Treat either as incomplete and retain other diagnostics. Do
+not retry with a different receipt.
 
 ### Bind the trusted decision record
 

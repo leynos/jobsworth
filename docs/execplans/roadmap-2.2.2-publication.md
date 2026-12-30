@@ -34,14 +34,14 @@ without deleting data.
 
 ## Milestones and acceptance
 
-- [ ] Commit this plan after independent challenge and documentation gates.
-- [ ] Add a typed bridge and tests. Reuse existing policy and storage
+- [x] Commit this plan after independent challenge and documentation gates.
+- [x] Add a typed bridge and tests. Reuse existing policy and storage
       fixtures. Exercise an active grant and exact expiry, missing evidence,
       overlapping grants, mismatched digest, pointer and instant. Compare
       verified rendering with retained CLI output. Change one binding at a
       time. Prove retry stability and no sidecar injection.
-- [ ] Document the trusted caller in the developer guide and design, qualify
-      the wheel and publish a draft against roadmap-2.2.2-retained.
+- [x] Document the trusted caller in the developer guide and design, qualify
+      the wheel and prepare a draft against roadmap-2.2.2-retained.
 
 From the worktree root run make fmt, check-fmt, lint, typecheck, test, audit,
 markdownlint, spelling and nixie in order, then cs delta --staged. Run the
@@ -70,3 +70,33 @@ microsecond mismatch. Across expiry keep the occurrence identifier stable,
 change the record key and recheck the original replay. Vary coverage and
 diagnostics independently to change only the key. Inject a failed write and
 require a successful deterministic retry without assuming rollback.
+
+## Qualification and integration
+
+The checkpoint at e136238 passed all nine Make gates and staged CodeScene. Both
+runs passed 842 tests including two snapshots. SlipCover measured 7,878 of
+8,151 lines in tracked measured files including tests. The vendored gate was
+absent. The pytest branch hook did not activate.
+
+The unpublished wheel has SHA-256
+`134613f86fd2285a09147bb4d3f02d24e35d61fbb98cc4f9a540320930db8c81`. All 41
+modules matched on CPython 3.14.7. Thirteen isolated tests passed with locked
+test dependencies. The installed command replayed an original acceptance, the
+rejection at exact expiry and the original acceptance again. An inherited
+directory mode failed the private store check. Setting the disposable directory
+to exactly 0700 allowed publication.
+
+The parameter limit prompted a closed typed keyword record. The checks share
+the original evaluation and retention fixtures. A single parameterized case now
+rejects time drift, naive time and sidecar injection before writes. No
+dependency or schema changed. The integration includes the additional index
+tests and documentation from #98 at bd64f38. Production sources are identical
+to the qualified wheel inputs.
+
+The integrated candidate e4a09c2119e1b527c7f1692325aa203154b217af passed all
+nine Make gates and staged CodeScene. Both runs passed 844 tests and two
+snapshots. SlipCover counted 7,919 of 8,191 measured tracked lines including
+tests. The same branch and vendored gate limitations apply. Only this plan
+changed after the runs. The delta from the parent is 369 code and feature
+lines, 30 guide and design lines, and five non-plan files. No runtime
+dependency changed. Hosted review and scanner integration remain open.

@@ -215,3 +215,22 @@ dependency options were rejected. All six reason checks and the legacy streams
 passed. The candidate uses 1,212 net code and feature lines, 102 guide and
 design lines and fourteen non-plan files. Only this receipt changed after
 testing.
+
+## Closed index review, 30 December 2026
+
+At e035ef2, the review asked for generated evidence on the index language. Use
+an independent byte grammar in the existing publication tests. Generate
+arbitrary bytes and vary field order, escapes, duplicate keys, whitespace,
+values and types around valid references. On acceptance check the four roles
+and exact round trip. Removing only the canonical comparison in memory failed
+the generated test with seed 128. A fresh interpreter passed all 17 publication
+cases with that seed. No runtime, dependency, port or format change is needed.
+
+Document the verified renderer, dispatch options and object namespaces. Clarify
+the two changed test modules. The package initializer is unchanged from
+7cd29fe. Preserve the inherited file adapter contract. Report recovery and
+publication expose operating system failures, including failed syncs, for
+callers to handle. Only retained replay maps missing and unreadable objects to
+fixed reasons. Moving that mapping into the adapter would change the
+prerequisite API and leave other implementations uncovered. Recheck the
+existing storage failure controls and full gates before publication.

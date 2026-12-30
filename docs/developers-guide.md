@@ -454,13 +454,17 @@ The Linux `jobsworth.explain_command` adapter owns bounded reads from regular
 file descriptors and the Cyclopts command. Python callers can supply a reader
 taking a path and byte limit. Cyclopts excludes it from parsing. The
 `jobsworth.cli.run(argv)` dispatcher accepts arguments without the executable
-name and uses Cyclopts to select the command once. Register private commands in
-`_PRIVATE_COMMANDS` to select their sanitized error envelope by callable
-identity. It disables automatic parser diagnostics for this command so an
-unexpected option cannot be reflected. Successful rendering exits zero.
-Incomplete evidence, usage and internal errors return two, three and four with
-fixed diagnostics on standard error. Interruption exits 130 silently. Policy
-commands retain their existing machine-readable failure envelope.
+name and uses Cyclopts to select the command once. Before parsing, the
+dispatcher checks the registered command prefix for privacy. This protects the
+error stream even if the sole parser invocation fails. The prefix check stops
+at the command, so policy file names cannot switch the output format. Register
+private commands in `_PRIVATE_COMMANDS` to select their sanitized error
+envelope by callable identity. It disables automatic parser diagnostics for
+this command so an unexpected option cannot be reflected. Successful rendering
+exits zero. Incomplete evidence, usage and internal errors return two, three
+and four with fixed diagnostics on standard error. Interruption exits 130
+silently. Policy commands retain their existing machine-readable failure
+envelope.
 
 The immutable decision and historical reader share the domain functions
 `GrantOutcome.is_match`, `any_grant_matches` and `evidence_complete` in
@@ -500,4 +504,5 @@ is true only when composition and timing reasons are both empty. Extend the
 explicit field list in `jobsworth.policy_review_json.render_review`
 deliberately to avoid disclosing new selector fields. Only the adapter renders
 the private schema and serializes UTC timestamps. Unexpected projection
-failures return 4.
+failures return 4 with empty standard output and the fixed `internal_error`
+category on standard error. Exception class names and messages are private.

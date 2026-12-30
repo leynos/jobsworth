@@ -64,10 +64,15 @@ def test_exact_limit(tmp_path: Path, size: int) -> None:
         explain_command._read(str(path), size)
 
 
+def _assert_private_error(capsys: pytest.CaptureFixture[str], code: str) -> None:
+    """Check that the fixed diagnostic is the only output on either stream."""
+    assert capsys.readouterr() == ("", code + "\n"), "Private diagnostic mismatch"
+
+
 def test_explicit_dispatch(capsys: pytest.CaptureFixture[str]) -> None:
     """Explicit arguments determine both diagnostic policy and exit status."""
     assert cli.run(["explain", "--private-value"]) == 3, "Reject unknown arguments"
-    assert capsys.readouterr() == ("", "invalid_request\n"), "Protect private arguments"
+    _assert_private_error(capsys, "invalid_request")
     policy_status = cli.run(["policy", "check"])
     assert policy_status == 3, "Reject an empty policy request"
     output = capsys.readouterr()
@@ -155,9 +160,19 @@ def test_replay_is_read_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     """Replaying the supplied bytes leaves the working directory untouched."""
     monkeypatch.chdir(tmp_path)
     raw = recorded_decision()
-    identifier = json.loads(raw)["occurrence"]
-    assert explain_record(identifier, raw, REPORT), "Expected a rendered record"
-    assert not list(tmp_path.iterdir()), "Replay persisted data"
+    record = json.loads(raw)
+    expected = json.dumps(
+        {**record, "accepted": True, "complete": True},
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode()
+    existing = tmp_path / "report"
+    existing.write_bytes(REPORT)
+    modified = existing.stat().st_mtime_ns
+    assert explain_record(record["occurrence"], raw, REPORT) == expected, "Wrong bytes"
+    assert list(tmp_path.iterdir()) == [existing], "Replay persisted data"
+    assert existing.read_bytes() == REPORT, "Replay changed evidence"
+    assert existing.stat().st_mtime_ns == modified, "Replay rewrote evidence"
 
 
 def test_supplied_reader(capsys: pytest.CaptureFixture[str]) -> None:
@@ -184,3 +199,48 @@ def test_public_option_diagnostic(capsys: pytest.CaptureFixture[str]) -> None:
     assert status == 1, "Public option errors retain the parser exit"
     assert "--explain" in output.err, "Public command lost its option diagnostic"
     assert not output.out, "Invalid syntax produced a decision"
+
+
+@pytest.mark.parametrize("failure", [RuntimeError, SystemExit])
+def test_private_parser_failure(
+    capsys: pytest.CaptureFixture[str], failure: type[BaseException]
+) -> None:
+    """A failure before command selection cannot emit the public envelope."""
+    with mock.patch.object(
+        type(cli.app), "parse_args", side_effect=failure("private-canary")
+    ) as parser:
+        status = cli.run(["explain", "private-id"])
+    parser.assert_called_once()
+    assert status == 4, "Unexpected parsing failure must report an internal error"
+    _assert_private_error(capsys, "internal_error")
+
+
+@pytest.mark.parametrize("blank", ["", " \t"])
+@pytest.mark.parametrize(
+    "field", ["reasons", "scope_reasons", "evidence_gaps", "unmatched_withdrawals"]
+)
+def test_blank_list_entries(field: str, blank: str) -> None:
+    """Reject blank list members independently of the grant consistency rule."""
+    record = json.loads(recorded_decision())
+    if field in record:
+        record[field] = [blank]
+    else:
+        grant = record["grants"][0]
+        grant["reasons"] = ["rejected"]
+        grant[field] = [blank]
+    _assert_invalid_record(record)
+
+
+def test_public_parser_failure(capsys: pytest.CaptureFixture[str]) -> None:
+    """A policy file named explain cannot change the diagnostic envelope."""
+    with mock.patch.object(
+        type(cli.app), "parse_args", side_effect=RuntimeError("private-canary")
+    ) as parser:
+        status = cli.run(["policy", "check", "explain"])
+    parser.assert_called_once()
+    assert status == 4, "Unexpected parsing failure must report an internal error"
+    output = capsys.readouterr()
+    assert not output.err, "Public error escaped its envelope"
+    assert json.loads(output.out)["diagnostics"] == [
+        {"document": 0, "location": "/", "code": "internal_error"}
+    ], "Public policy failure lost its diagnostic"

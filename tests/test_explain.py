@@ -343,8 +343,9 @@ def test_nested_duplicate(data: st.DataObject, layers: list[bool], name: str) ->
 def test_array_indices(data: st.DataObject, size: int) -> None:
     """Only canonical, in-range decimal indices reach the selected child."""
     index = data.draw(st.integers(0, size - 1))
-    raw = json.dumps([{str(i): None} for i in range(size)]).encode()
-    verify_pointer(raw, f"/{index}/{index}")
+    raw = json.dumps([{str(i): i} for i in range(size)]).encode()
+    child = verify_pointer(raw, f"/{index}/{index}")
+    assert child == index, "Resolved the wrong array member"
     for invalid in (
         f"0{index}",
         f"-{index}",

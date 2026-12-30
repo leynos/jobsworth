@@ -89,3 +89,18 @@ unverified. A fresh CPython 3.14.7 installation matched all 31 package modules
 and passed 129 cases. The wheel SHA-256 was
 `03ca6d0200d16ac648bf540a31e23fe42ee47564c931dd0ca289c3caaa5a7479`. Hosted
 review and qualification remain separate.
+
+## Hosted qualification
+
+At 3395c0d on 7224d5b, [lint and tests][ci], [Act validation][act] and
+[CodeScene][health] passed. The [plan assessment][assessment] found no
+implementation defect and identified the outdated roadmap status. The roadmap
+now records library acceptance for 3.2.2. The Git overlap case retains both
+grants after a named withdrawal and the revision test checks disabled local
+grants. No remote transport, scanner or consumer qualification is inferred.
+Formal review remains separate.
+
+[ci]: https://github.com/leynos/jobsworth/actions/runs/52711329244/job/163134029542
+[act]: https://github.com/leynos/jobsworth/actions/runs/52711329751/job/163134031243
+[health]: https://codescene.io/projects/89744/delta/results/9120148
+[assessment]: https://github.com/leynos/jobsworth/pull/102#issuecomment-8214994085

@@ -39,3 +39,31 @@ def test_fifo(tmp_path: Path) -> None:
     os.mkfifo(pipe)
     with pytest.raises(OSError, match=r"^$"):
         read_policy_file(tmp_path, pipe.name)
+
+
+def test_unavailable_flags(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Missing platform capabilities permit import but prohibit unsafe reads."""
+    import importlib
+    import os
+
+    from jobsworth import policy_files
+
+    ledger = tmp_path / "ledger"
+    ledger.write_text("example")
+    monkeypatch.delattr(os, "O_NONBLOCK", raising=False)
+    importlib.reload(policy_files)
+    with pytest.raises(OSError, match="safe policy reads unavailable"):
+        policy_files.read_policy_file(tmp_path, ledger.name)
+
+
+def test_unavailable_directory_support(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Missing descriptor support must not downgrade to ordinary opening."""
+    import os
+
+    from jobsworth import policy_files
+
+    monkeypatch.setattr(os, "supports_dir_fd", set())
+    with pytest.raises(OSError, match="safe policy reads unavailable"):
+        policy_files.read_policy_file(tmp_path, "ledger")

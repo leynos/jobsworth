@@ -361,3 +361,40 @@ def test_interrupted_or_failed(
     assert not out, "Failures cannot include a partial explanation"
     assert err == ("internal_error\n" if status == 4 else ""), "Sanitize stderr"
     assert "SECRET" not in out + err, "Raw exceptions must never be displayed"
+
+
+@given("a second grant expires tomorrow")
+def later_grant(config: "Path") -> None:
+    """Reuse the local witness with a distinct ID and later expiry."""
+    ledger = config.parent / "policy/local.toml"
+    original = ledger.read_text()
+    second = original[original.index("[[exceptions]]") :].replace("DRAFT", "LATER")
+    ledger.write_text(original + second.replace(_EXPIRY, "2026-01-03T00:00:00Z"))
+
+
+@when("I review both grants at the first expiry", target_fixture="mixed")
+def mixed_review(invoke: Invoke) -> tuple[int, str, str]:
+    """Capture a single review containing both grants.
+
+    Returns
+    -------
+    tuple[int, str, str]
+        Status and both streams.
+    """
+    return at_expiry(invoke)
+
+
+@then("only the later grant is eligible")
+def check_mixed(mixed: tuple[int, str, str]) -> None:
+    """Keep independent reasons for adjacent grants at one instant."""
+    check_expiry(mixed)
+    _, later = json.loads(mixed[1])["grants"]
+    assert later["eligible"], "The later grant remains active"
+    assert later["timing_reasons"] == [], "Expiry must not leak between grants"
+
+
+def test_duplicate_grant(config: Path, invoke: Invoke) -> None:
+    """A repeated later ID invalidates the entire explanation."""
+    later_grant(config)
+    later_grant(config)
+    _assert_invalid_policy(invoke)

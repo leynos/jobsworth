@@ -182,3 +182,12 @@ active record. Missing proof returned two and empty standard output. The first
 pinned fixture inherited a group inheritance bit, which the cache correctly
 rejected. The successful replay explicitly created the private fixture
 directory with mode 0700. No publication or consumer adoption is implied.
+
+## Revision 5 after startup review
+
+The CLI import failed with AttributeError when the host lacked O_NONBLOCK.
+Resolve flags only at read time and require descriptor-relative open support.
+The regression simulates missing flags on Linux. Native Windows execution
+remains unverified. Keep the two-instant scenario and reuse its expiry check in
+a single review of two grants with different expiry times. This exercises the
+original acceptance criterion without duplicating the ledger fixture.

@@ -562,3 +562,13 @@ the central ceiling raised `AuthorityError` with `invalid-index`. No release
 boundary is implied by this example.
 [Earlier review](https://github.com/leynos/jobsworth/pull/64#issuecomment-8202440883)
 withdrew the inferred release pair. No previous release exists.
+
+### Architecture review follow-up, 30 December 2026
+
+The review of 4f9b26e found the developer guide sufficient but requested a
+design-level description of the implemented composition boundary. Section 5 now
+records where interval admission ends, why the original grant survives
+preparation, and how an overlapping grant proceeds after a withdrawal. The
+guide remains the single source for the calling convention. This change adds no
+runtime behaviour, dependency or policy limit. Recheck formatting, Markdown,
+spelling and diagrams before publication.

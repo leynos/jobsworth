@@ -181,6 +181,24 @@ discriminator. Collection is bounded to 1 MiB per object, 8 MiB per snapshot
 and 128 referenced ledgers. Remote transport and cache modes remain separate
 from this locally qualified adapter.
 
+### Implemented policy composition
+
+The public entry point, `jobsworth.policy_composition.compose_policy`, accepts
+validated ledgers and an explicit context. It checks withdrawal names and
+prepares exact review-to-expiry intervals using the shared timestamp codec.
+Malformed intervals fail even when the policy sets no lifetime limit. The
+internal `composition_core.PreparedGrant` pairs the original grant and its
+origin with the duration. This keeps timestamp parsing out of the core and
+preserves the submitted values for explanations.
+
+The core retains every grant in qualified identifier order, together with its
+scope and guardrail reasons. A repeated withdrawal has the same effect as a
+single withdrawal. Unmatched names remain visible. For example, when a local
+ledger withdraws one of two overlapping central grants, the second still
+proceeds to lifecycle and occurrence checks. Composition alone cannot authorize
+an occurrence. See [policy composition](developers-guide.md#policy-composition)
+for the calling convention and exact limit comparisons.
+
 ## 6. Cargo ancestry
 
 Where Axinite-style exceptions need it, obtain complete source-qualified Cargo

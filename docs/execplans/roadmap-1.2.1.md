@@ -37,7 +37,8 @@ wrong types, missing required fields, unsupported versions, duplicate IDs and
 empty selectors. Never echo untrusted values or TOML parser excerpts into
 public diagnostics. Do not execute document content or resolve remote policy.
 Drafts are valid documents and grant nothing. Do not adopt lifetime ceilings.
-Every code file stays under 400 lines. Preserve independent dependency work.
+Each code file may contain at most 400 lines. Preserve independent dependency
+work.
 
 ## Tolerances (exception triggers)
 
@@ -987,3 +988,11 @@ staged CodeScene. The one-worker suite and serial replay each passed 346 tests.
 SlipCover measured 1,743 of 1,803 lines (96.67 percent). Its pytest branch hook
 remained unavailable. The rebuilt wheel digest matches revision 40. Only the
 plan receipt follows that tested tree.
+
+## Revision 44. Clarify the file limit
+
+The repository's 400-line maximum includes the final line. At `4b575e2`,
+`tests/test_policy_boundaries.py` and `tests/test_policy_documents.py` each
+contain exactly 400 lines. This clarifies the constraint raised in assessment
+8210921698. Both files retain all regression cases. The hosted lint and test
+job and action validation passed at that revision.

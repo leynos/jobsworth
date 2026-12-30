@@ -475,3 +475,47 @@ locations to errors. The comparison constructs a domain match with the SHA-256
 digest of all bytes, including line endings. Malformed or missing observations
 yield `FileComparison.UNKNOWN`. Compare explicitly with `FileComparison.SAME`
 for identity. Scope, lifecycle and coverage remain separate obligations.
+
+## Bind supplied configuration evidence to files
+
+Use `jobsworth.ansible_profile.reconcile_playbooks` with a
+`configuration_profile.ProfileInput`. The caller verifies the capture revision,
+pointer resolution, admission and rule selection for one target. Bound the
+product of declared files and selected rules before calling. Supply each
+`SourceFile` with the exact path, complete bytes or `None`, the original
+`sha256:` digest and an admission boolean. Do not recalculate the expected
+digest from untrusted replacement bytes. Keep source captures, file paths and
+raw records private.
+
+The profile wrapper supplies a fixed profile name, capability and ownership
+predicate to `reconcile_profile`. Callers cannot select these through policy.
+The shared operation hashes each complete capture once using
+`file_identity.file_digest`, independently of the rule count.
+`check_coverage.executed_pairs` interprets the private pair keys at their point
+of definition, keeping invalid, unexpected and ambiguous coordinates out of
+attribution. A failure's `identity` is a `policy.Match` or `None`. Use the
+independent `compare_file` operation to compare a grant selector against the
+original bytes. Scope and lifecycle still apply separately.
+
+Read `ProfileResult.complete` for combined file and check evidence, including
+the case where pair coverage alone is clear but source admission failed. Retain
+`checks.records`, `checks.coverage.diagnostics`, `gaps` and `findings`. A
+complete result can contain failed checks. Treat the result as supplied
+evidence only until native execution and inventory integration are qualified.
+
+## Supplied workflow evidence
+
+Pass a bounded `configuration_profile.ProfileInput` to
+`workflow_profile.reconcile_workflows`. The caller must independently verify
+the target inventory, selected rules, report pointers, full file bytes, capture
+digests and schema admission. Set `SourceFile.admitted` only with positive
+evidence for that definition. A missing or rejected schema receipt cannot be
+inferred from a passing record.
+
+The wrapper fixes the profile and capability and tests direct ownership of
+canonical paths. It delegates the file and rule product, evidence binding and
+attribution to `configuration_profile.reconcile_profile`. Inspect
+`result.complete` before using any coverage claim. The pair summary alone
+cannot see a rejected schema. Preserve findings for separate evaluation even
+when an unrelated workflow is missing. No YAML loader, workflow executor or
+file discovery pass is part of this interface.

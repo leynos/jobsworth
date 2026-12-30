@@ -1,7 +1,8 @@
 # Attribute supplied Ansible playbook evidence (4.2.4)
 
-Status is approved after expert review on branch `roadmap-4.2.4`, based on #71
-at `bbc180b`. The owner authorized execution after expert challenge.
+Status is locally verified for supplied evidence on branch `roadmap-4.2.4`,
+based on #71 at `bbc180b`. The owner authorized execution after expert
+challenge.
 
 ## Purpose and context
 
@@ -110,7 +111,9 @@ valid identity. A clear pair summary alone cannot certify admission.
 - [x] 2026-12-30 03:24 UTC. Reconciled #71, the design and both reusable
       evidence boundaries.
 - [x] 2026-12-30 03:26 UTC. Incorporated both expert reviews and approval.
-- [ ] Implement and verify the supplied playbook milestone.
+- [x] 2026-12-30 03:27 UTC. Published plan checkpoint `d154e6f` and
+      confirmed the expected missing-module failure.
+- [x] 2026-12-30 03:37 UTC. Verified the supplied playbook milestone.
 
 ## Surprises and discoveries
 
@@ -143,3 +146,33 @@ Keep the checkpoint and test receipts. Revert only this branch's changes on
 regression. Requalify dependants after interface changes. No consumer policy,
 required gate or production exception changes. Native execution, consumer
 parity and publication remain outstanding.
+
+## Revision note 2
+
+A decoded target confirmed the `ansible-v1` profile and `configuration`
+capability. The initial focused run passed 35 cases. The final candidate
+includes four further checks for non-boolean admission, malformed pointers and
+unexpected rules. Split target-wide and capture-specific gaps after CodeScene
+identified nested control flow. Keep check ordinals within the existing check
+adapter. Extract the shared file digest calculation instead of implementing a
+second identity codec.
+
+Tree `c6db803ca8a966ddaf5c2eec02840f6840a8cc72` passed the nine Make gates with
+642 tests and a clear staged CodeScene delta. The first coverage run failed the
+inherited documentation refresh deadline at 405.51 ms. A private temporary
+directory and one worker retained the 200 ms deadline and passed all 642 tests.
+SlipCover measured 5,664 of 5,870 lines (96.49 percent) including tests. Branch
+coverage remains unverified.
+
+All six isolated mutations triggered the intended failures. Weakening
+admission, removing digest verification, attributing shared pointers, ignoring
+ownership, dropping capability checks and allowing two captures all changed the
+expected decisions. The last two controls specifically caught a missing
+wrong-profile gap and false completeness.
+
+The isolated CPython 3.14.7 installation of wheel
+`0f5e4c4a20826c22e8349b061d1cb6a13e92b28033a8ff0f8478ae9533efbf68` matched all
+30 source modules. Verified exact identity and five negative controls. The
+leased ansible424 directory retains installed.log, guards.py, replay.sh,
+coverage XML and gate logs. Final accounting is 579 net code and fixture lines,
+48 guide lines and no configuration changes across eight files.

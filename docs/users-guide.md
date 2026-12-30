@@ -304,3 +304,53 @@ observations yield `FileComparison.UNKNOWN`. A different rule, path or SHA-256
 digest yields `FileComparison.DIFFERENT`. The digest covers every byte,
 including line endings. `FileComparison.SAME` establishes identity only. Check
 coverage, scope, lifecycle and authorization separately.
+
+## Supplied Ansible playbook evidence
+
+The library accepts an explicit `ansible-v1` target with only the
+`configuration` capability. Declare each admitted playbook by repository path,
+for example `ops/site.yml` or `ops/roles/setup.yaml` under `ops`. A file suffix
+cannot identify playbooks on its own. Supply independent positive playbook
+admission, the complete captured bytes and their original qualified SHA-256
+digest for every file. GitHub workflow definitions, pnpm lockfiles and pnpm
+workspace files are outside this profile.
+
+Each selected rule must have one passed or failed record for every playbook. An
+admitted failure retains its report pointer and exact rule, file and digest.
+Missing or ambiguous evidence can leave a failure visible with unknown
+identity. A skipped check, parser error or missing file prevents completeness
+even when another check has an exact identity. Neither a complete profile nor a
+file match grants an exception.
+
+This library operation does not discover playbooks or invoke Checkov. The
+discovery CLI does not yet admit this profile. It provides no Galaxy dependency
+or managed-host coverage and never runs a playbook.
+
+## Local workflow definitions
+
+The library accepts supplied check records for explicitly declared files
+directly under `.github/workflows`. Include local reusable definitions in the
+same inventory even if a caller refers to them. For example, this target
+fragment declares an ordinary workflow and a local reusable definition.
+
+```toml
+[[targets]]
+id = "workflows"
+path = ".github/workflows"
+inputs = [".github/workflows/ci.yml", ".github/workflows/shared.yaml"]
+profile = "github-actions-v1"
+required_capabilities = ["workflow-configuration"]
+```
+
+Only lower-case `.yml` and `.yaml` suffixes qualify. A nested file, a
+mixed-case suffix or the ambiguous `pnpm-lock.yaml` leaves coverage incomplete.
+Discovery may report a candidate that this stricter profile cannot admit.
+
+If both checks ran but the reusable definition failed schema admission,
+coverage remains incomplete. The ordinary workflow retains its own report
+pointer and exact file identity. A native skip or an omitted observation also
+leaves a gap. A failed rule still needs a policy decision.
+
+This library operation consumes supplied evidence. It does not run workflows,
+expand remote calls, assess third-party action dependencies or inspect
+repository settings. Native report qualification remains outstanding.

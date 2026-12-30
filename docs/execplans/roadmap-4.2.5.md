@@ -36,8 +36,11 @@ absent. The producer must supply complete bytes and schema outcomes.
 
 - [x] 2026-12-30 03:23 UTC. Reconcile #71, #84 and #82 with the design.
 - [x] 2026-12-30 03:26 UTC. Incorporate domain and architecture review.
-- [ ] Implement the profile, exercise adverse evidence and update guides.
-- [ ] Replay gates and record candidate-specific receipts.
+- [x] 2026-12-30 03:31 UTC. Implement the profile and exercise adverse
+  evidence against an isolated staged preview of 4.2.4.
+- [x] 2026-12-30 03:38 UTC. Integrate the 4.2.4 implementation and update both
+      guides.
+- [x] 2026-12-30 03:46 UTC. Replay gates and record candidate receipts.
 
 ## Surprises and discoveries
 
@@ -117,7 +120,7 @@ qualification claim from these tests.
 
 ## Outcomes and retrospective
 
-Pending the implementation and independent replay.
+EP-M1 passed the local checks below. Native qualification remains open.
 
 ## Revision note
 
@@ -125,3 +128,37 @@ Two reviewers requested independent witnesses for path collisions, schema
 attestation, capability and changed content. These are included above and must
 pass before publishing implementation results. The fixed capability argument to
 the shared reconciler prevents accidental use of the playbook contract.
+
+## Revision note 2
+
+The isolated 4.2.4 preview passed eleven workflow tests. Removing direct parent
+ownership admitted a nested file. Overriding schema admission to true
+incorrectly cleared a reusable definition alongside an ordinary failure. The
+property and behaviour tests detected the respective changes. Focused CodeScene
+gave both Python files 10.00. These results concern a staged preview. Repeat
+the checks against the committed predecessor before delivery.
+
+## Revision note 3
+
+Integrated [PR 87](https://github.com/leynos/jobsworth/pull/87) by ordinary
+merge. Reused the rejected-definition fixture for the failed identity case and
+extracted a single-definition helper after the duplication gate flagged
+repeated property setup. No suppression was added. This revision adds 279 code
+and fixture lines and 46 guide lines in five non-plan files.
+
+Tree `691b7dbe72cfa4bd1aa62cea9faf08bb8da37c9e` passed the nine Make targets
+and direct staged CodeScene check. Both one and two workers passed 654 tests.
+The isolated mutations for root, direct parent, suffix case, lockfile conflict
+and schema rejection each failed the intended test. The installed CPython
+3.14.7 wheel with SHA-256
+`854b795d24ea1ac3ad883a35a0efeffe3bc08b968cf827404edc6bb44eb7d4ad` matched all
+31 source modules. One complete case and three incomplete controls passed.
+
+Both SlipCover runs passed 654 tests. Default instrumentation recorded 5,800 of
+6,007 lines (96.55 percent) over tracked modules in the XML, including tests.
+The unexecuted vendored gate was absent from that report. Including the
+environment gives 47,523 of 90,089 lines. Explicit source selection across
+jobsworth, tests and scripts included the vendored gate and additional
+inherited statements, giving 5,800 of 6,563 lines. Workflow profile runtime
+coverage was 16 of 16. Branch coverage remains unverified. The leased
+workflow425 area retains both XML reports and replay logs.

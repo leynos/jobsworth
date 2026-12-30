@@ -191,9 +191,11 @@ source-pointer rendering live in `jobsworth.policy_diagnostics`. Domain
 `PolicyViolationError` errors contain logical field coordinates. The adapter
 maps them to schema-owned pointers without adding document locations to models.
 These operations perform no filesystem, scanner, Git or clock operations. The
-CLI reads files and serializes diagnostic records. Static codes and
-schema-owned locations exclude arbitrary keys and parser excerpts. Authority
-adapters retain the snapshot commit alongside the decoded ledger.
+CLI reads files and serializes diagnostic records. Its private
+`_read_documents` helper preserves argument positions for unreadable files.
+Only the CLI uses placeholders to align read errors with decoder output. Static
+codes and schema-owned locations exclude arbitrary keys and parser excerpts.
+Authority adapters retain the snapshot commit alongside the decoded ledger.
 
 `make build-release` uses the development-only `build` frontend to produce
 source and wheel distributions. Install the locked development group first. The

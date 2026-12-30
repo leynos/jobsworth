@@ -154,8 +154,11 @@ _PATHS = ("index.toml", "first.toml", "second.toml")
 _OBJECT_CAP = 1 << 20
 
 
-def _prefix_oracle(
-    lengths: tuple[int, ...], total: int, missing: int | None
+def prefix_oracle(
+    lengths: tuple[int, ...],
+    total: int,
+    missing: int | None,
+    rejected: int | None = None,
 ) -> tuple[list[int], str | None]:
     """Predict read limits and the first rejection using independent prefixes.
 
@@ -173,6 +176,8 @@ def _prefix_oracle(
             return limits, "missing-blob"
         if length > limits[-1]:
             return limits, "object-limit"
+        if position == rejected:
+            return limits, "decoder-rejection"
     return limits, None
 
 
@@ -202,7 +207,7 @@ def test_transaction_prefix(
     }
     lengths = tuple(map(len, files.values()))
     total = max(1, sum(lengths) + offset)
-    limits, code = _prefix_oracle(lengths, total, missing)
+    limits, code = prefix_oracle(lengths, total, missing)
     if missing is not None:
         del files[_PATHS[missing]]
     source = mock.Mock(wraps=MemoryAuthority(files, commit=commit))

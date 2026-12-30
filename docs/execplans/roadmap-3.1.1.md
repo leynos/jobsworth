@@ -181,8 +181,20 @@ qualified. The proof introduces no runtime or dependency.
 Git's object-addressed retrieval, TOML decoding and SHA-256 implementations are
 external axioms. Tests exercise repository-owned orchestration against actual
 Git without attempting to prove Git internals. Digest verification establishes
-byte identity and provenance rather than authentication of policy approval. No
-formal proof tool is justified for this I/O-focused task.
+byte identity and provenance. They cannot authenticate policy approval.
+
+For the commit-pinning lemma and cumulative budget induction, use the
+exhaustive Python transition checker in `tests/test_authority_model.py`. Run
+`uv run --locked pytest -q tests/test_authority_model.py` to enumerate the
+112,896 cases described above. The checker uses opaque typed documents and an
+independently moving reference. It compares actual transaction calls and
+outcomes with the same prefix-sum oracle as the Hypothesis property. The tests
+establish orchestration over these finite states. Real Git and TOML fixtures
+separately check adapter behaviour at the port boundaries. The digest and
+object-store algorithms remain external assumptions. For unbounded sizes a
+further proof could formalize the prefix-sum induction over natural numbers,
+with an explicit refinement argument connecting the transition model to the
+Python implementation.
 
 The implemented BDD feature is tests/features/authority_snapshot.feature:
 
@@ -1041,3 +1053,38 @@ help. All 15 modules matched wheel and source bytes. Wheel SHA-256 was
 b677e20 the revision adds 1,806 net code and feature lines of 2,900. The
 previous configuration and guide counts remain unchanged. Hosted assessment of
 this revision is pending.
+
+## Revision 7, permanent transition model
+
+Merge lifecycle revision fad4c04 into aa5c4e0 by ordinary merge. Preserve both
+heads in a verified bundle and compare the staged merge with the predicted Git
+tree before editing. Port the leased exhaustive oracle into the transaction
+suite, retaining the existing generated property. Reuse its budget oracle and
+keep all simulated state in tests. Require a separate positive and negative
+count in every movement slice. Verify the model detects a fresh ref lookup and
+a missing index debit, then run all gates. Recover from the saved heads if
+integration fails.
+
+The verified recovery bundle and predicted tree b45a00bf are retained in leased
+evidence under `authority-m7`. The first lint sweep found a repeated fixture
+assertion and a duplicate decoder call. Recording the full reference trace and
+sharing typed document admission removed both. Each of the 18 slices checked
+6,272 cases with exactly 448 publications. In-memory changes that resolved the
+branch again or omitted the index debit failed the resolution trace and
+first-error ordinal respectively. Hypothesis still exercises the original
+ranges and shares the independent prefix oracle.
+
+All nine Make gates and staged CodeScene passed, with 367 passing tests on one
+worker. SlipCover 1.1.0 measured 2,853 of 2,954 lines (96.58 percent) after
+excluding the virtual environment. A separate local replay with the hosted
+branch option and no exclusions included 464 environment files and measured
+44,600 of 87,036 lines (51.24 percent). Its tracked-file subset matched the
+first run exactly, including 947 of 967 runtime lines. This replay used one
+worker. The pytest branch hook warning prevents a branch coverage claim. Actual
+hosted results remain separate.
+
+The locked CPython 3.14.7 installation matched all 15 wheel and source modules,
+passed dependency checks and displayed installed help. Wheel SHA-256 is
+`b9aba25cbd74a77e1650e9cec4e951fb3688a2b7aeee237e45f83b75baa6183f`. Against
+fad4c04 there are 1,993 net code and feature lines, 47 configuration lines and
+103 guide lines. No runtime implementation changed in the model repair.

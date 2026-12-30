@@ -446,3 +446,26 @@ Integrate the scope test update b80156ee by verified ordinary merge. CodeScene
 measured complexity ten in the first oracle. Enumerate the six local identities
 independently with dict.fromkeys to remove two loops and avoid sharing the
 fixture generation algorithm.
+
+## PR 72 assessment 8209495475
+
+Extend the namespace witness in place to cover two central grants with
+identical subjects and distinct IDs alongside a local grant for an unrelated
+package. Vary only the withdrawal namespace. Compare the full ordered triples
+of qualified ID, original grant and reasons. Both survivors must retain their
+subjects and have empty reasons in both runs. Preserve the existing related
+local and duplicate withdrawal controls. Prove the witness fails without the
+second central grant before completing the fixture.
+
+The original two modules passed 52 tests. With the original single central
+grant, the new assertion failed at the missing second central entry. Adding the
+overlapping grant restored all 52 tests. Reusing the existing fixture and
+namespace loop added four net lines. This task uses 1,042 net code lines in
+eight files against `b80156ee`.
+
+Tree `3ce3b06a72d0bf4a057b9ce70422693ed31567fe` passed staged CodeScene, all
+nine Make gates and 482 tests. SlipCover replayed 482 tests and measured 3,668
+of 3,808 lines (96.32%) including tests. It reported no branch data. The
+separate focused Coverage.py run measured 107 of 110 statements and 39 of 42
+branches across the same three composition modules. This receipt changes only
+the plan. Hosted checks remain separate.

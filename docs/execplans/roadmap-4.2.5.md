@@ -96,16 +96,18 @@ of the invariants above. No compiler dependency is justified.
 
 Run the following sequentially on CPython 3.14.
 
-    make fmt
-    make check-fmt
-    make lint
-    make typecheck
-    make test PYTEST_XDIST_WORKERS=2
-    make audit
-    make markdownlint
-    make nixie
-    make build-release
-    cs delta --staged --error-on-warnings
+```sh
+make fmt
+make check-fmt
+make lint
+make typecheck
+make test PYTEST_XDIST_WORKERS=2
+make audit
+make markdownlint
+make nixie
+make build-release
+cs delta --staged --error-on-warnings
+```
 
 Replay complete and incomplete cases from the installed wheel. Distinguish line
 coverage from branch instrumentation. Keep logs in the leased workflow425

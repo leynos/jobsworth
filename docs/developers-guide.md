@@ -92,6 +92,9 @@ future contributors need to follow.
 The generated repository includes GitHub Actions workflows and local composite
 actions under `.github/`.
 
+- `.github/workflows/discovery-shadow.yml` provides an opt-in reusable
+  diagnostic for pull requests. See
+  [shadow isolation](#verify-discovery-shadow-isolation).
 - `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. It
   sets up the selected `python_version` baseline (at least 3.12), installs
   `uv`, validates the generated `Makefile` with `mbake`, installs CLI tools,
@@ -550,3 +553,41 @@ specific reason `non_regular`, `oversized`, `size_changed`, `io`, `parse` or
 `wrong_kind`. Check the result type before use. The command maps every
 rejection to the same `invalid_configuration` gap and status
 3. Do not expose details of the private authority document.
+
+## Verify discovery shadow isolation
+
+The reusable inventory workflow installs the pinned candidate under `tool`
+before checking out either consumer revision. It uses the event's base and head
+commit IDs in separate directories. All checkouts disable persistent
+credentials, submodules and large file storage (LFS). The checking step runs
+only the installed entry point from the runner workspace, with safe Python path
+handling. Keep the runner ephemeral and the workflow unprivileged.
+
+When updating the tool revision, verify its lock and installation separately.
+Run `uv run --frozen pytest tests/test_discovery_shadow.py` on Linux. These
+tests exercise the literal checking step with an installed command and confirm
+that a proposed configuration would mask a new input if substituted for the
+base. They cannot establish GitHub event provenance, protected branch
+enforcement, evidence access or actual hosted invocation.
+
+The authority property samples eight examples per run. Each uses a fresh
+workspace, a subset of Cargo manifests, lockfiles and Go module declarations,
+and independent proposed document bytes up to 64 bytes each. A leading NUL
+makes the selected base document invalid regardless of its generated suffix.
+Two literal replays per example retain their individual 30-second timeouts. The
+example deadline allows 65 seconds for both calls and setup. This bounds the
+exercise without claiming exhaustive coverage of every input ecosystem.
+
+The project test environment exercises the current branch. To verify the actual
+shadow pin separately, archive its exact Git revision into an empty tool
+directory and run the workflow's frozen installation there. Point the replay
+workspace at that installation. Check the installed Python modules against the
+archive before comparing exit statuses, fixed status lines and the proposed
+executable sentinel. Repeat for the proposed replacement revision before
+considering any pin change.
+
+Redirect each tool command separately. Preserve its exit status immediately,
+stop before discovery on a base failure and map the result to one fixed
+message. Do not retain a descriptor to the job log in the child process. The
+test double writes private markers to both streams. The assertions require
+exactly one approved line on standard output and empty standard error.

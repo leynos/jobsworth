@@ -248,6 +248,23 @@ findings. Preserve all diagnostics even when only one exit code is returned.
 `jobsworth policy explain`, `jobsworth audit` and
 `jobsworth explain OCCURRENCE` remain proposed.
 
+### Optional discovery shadow
+
+The reusable [discovery shadow](../.github/workflows/discovery-shadow.yml)
+implements a read-only diagnostic within the boundary of
+[ADR 0001](adrs/adr-0001-scanner-and-policy-boundary.md). It is opt-in and
+leaves required gates unchanged. Install the independent Jobsworth candidate
+`d8f94cf98ccac5edc7a561697307e4b5cced5335` before checking out the consumer
+trees. This prevents a proposed tool or dependency change from selecting the
+checker. Only the protected base supplies authority documents. Treat proposed
+files as data so that a proposal cannot admit its own new inputs or run its own
+checker.
+
+The checking step emits one fixed outcome and withholds both tool streams. Any
+non-zero result fails the job with the first failing status. Success
+establishes inventory agreement and base syntax only. A caller can omit the
+workflow, so enforcement and evidence access require separate controls.
+
 ## 8. Verification and migration
 
 Use Hypothesis to test expiry boundaries, independent selector mismatches,
@@ -381,6 +398,9 @@ marker is ambiguous. Preserve missing optionality evidence independently from a
 definite required-edge failure. Traverse every present optional edge.
 
 ### Local inventory milestone
+
+The [optional discovery shadow](#optional-discovery-shadow) runs this
+comparison against proposed files with separate base authority.
 
 The local `jobsworth discover ROOT --config FILE` command reconciles accepted
 paths with observed candidate names. Linux traversal is descriptor-relative and

@@ -511,3 +511,20 @@ coverage remains unverified. All 32 installed modules matched the CPython
 3.14.7 wheel from 634ccb7. SHA-256 was
 `6409493fb5536a3cdf6c863c79b10eae649f3bb948ca1ec991e80c434c3fb923`. All 111
 installed JavaScript cases passed with compatible dependencies.
+
+## Native replay after the path and ownership repair
+
+The sole difference between 634ccb7 and 031c25b is this plan. The wheel digest
+recorded above verified again. All 32 installed modules matched the tracked
+source hashes at 031c25b. Recreate the two synthetic workspaces using the
+native comparison commands above. With scripts disabled and offline mode
+enabled, npm 10.9.9 and pnpm 10.33.2 each reproduced all four expected owner,
+category, name and version tuples. The npm comparison used manifest categories.
+The pnpm comparison used the native dependency groups. Both included shared
+version 1.0.0 once in each category for apps/web.
+
+The sorted arrays of four tuples serialized with Python json.dumps and no
+trailing newline both had SHA-256
+`306d62cfd0b2bd3881ff387026844b209e48f8a0f0ceb08bb7cf14d92a9652ac`. This
+establishes fixture inventory agreement only. Branch coverage remains
+unverified.

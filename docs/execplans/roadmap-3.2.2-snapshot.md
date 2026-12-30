@@ -41,7 +41,7 @@ introduce defaults, modify live policy or add dependencies.
   interaction cases to the production path. Keep independent expected facts.
 - [x] M3. Verify and prepare the candidate with the exact base and receipts.
 
-Allow 650 net code lines in six files, 120 guide lines in three files and no
+Allow 650 net code lines in six files, 120 guide lines in six files and no
 configuration changes against ab52251. Exclude this plan. Record reuse and any
 approved expansion before exceeding a limit. Escalate any new trust assumption.
 Revert the implementation commit to restore the previous helper.
@@ -138,3 +138,13 @@ change produced wheel SHA-256
 `a4c7826c1ad6729ced828f0c607e4ae6c96aa1079d763f57a3bffcf990147c8c`. All 29
 installed modules matched. Dependency compatibility and 41 installed selection
 and policy interaction cases passed on CPython 3.14.7.
+
+## Roadmap reconciliation
+
+Keep task 3.2.2 open. The local composer and the single-selection application
+boundary have verification receipts. Occurrence-level integration remains an
+explicit follow-up in the parent plan and roadmap. The developer, user and
+design guides already use the three-file prose allowance. Apply the standing
+doubling approval to permit six prose files. This adds just one roadmap note
+and reuses the parent plan's status section instead of adding another guide. No
+code or configuration allowance changes.

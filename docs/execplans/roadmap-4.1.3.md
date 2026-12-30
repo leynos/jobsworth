@@ -329,9 +329,29 @@ slots, plus 23 uncertain peers. The root-name mismatch and unknown registry
 remain visible. The supplied patch digest changed when its bytes changed. This
 is inventory evidence only.
 
-All 77 focused cases passed. The one-worker Make sequence passed all eight
-gates with 526 tests. Staged CodeScene was clear. The separate SlipCover run
-passed 526 tests and measured 5,307 of 5,517 lines (96.19 percent). Branch
-coverage remains unverified. The change uses 1,483 net code and feature lines
-across seven files and ten non-plan files in all. The leased `bun-recheck`
-receipts include the isolated mutations and the pilot replay.
+All 77 focused cases passed. The one-worker test suite passed 526 cases. The
+local lint gate failed on duplication. Staged CodeScene was clear. The separate
+SlipCover run passed 526 tests and measured 5,307 of 5,517 lines (96.19
+percent). Branch coverage remains unverified. The change uses 1,483 net code
+and feature lines across seven files and ten non-plan files in all. The leased
+`bun-recheck` receipts include the isolated mutations and the pilot replay.
+
+## Revision note 14
+
+The initial summary overstated the local result. The raw local lint log for
+383ebfd and
+[hosted run 52670821171](https://github.com/leynos/jobsworth/actions/runs/52670821171)
+both reported the same repeated operation and assertions. The hosted checkout
+was 2e2b0e0, merging head 383ebfd into b571fdf. A local merge-tree calculation
+reproduced its tree 99daefb1. Both trees contained the same test blob 88e4bc7.
+
+The lock, tuple and malformed-name tests now share one document rejection
+helper. It also checks that no missing-edge or uncertain-peer observations
+escape rejection. The 77 focused cases passed and each of the six isolated
+guard removals still failed its intended case. No suppression was added.
+
+The repair passed all eight sequential Make gates. The lint log explicitly
+records the Nose 0.20.0 duplication pass. Staged CodeScene was clear. Both the
+one-worker test run and the separate coverage run passed 526 cases. SlipCover
+measured 5,304 of 5,514 lines (96.19 percent). Branch coverage remains
+unverified. The revised total is 1,482 net code and feature lines.

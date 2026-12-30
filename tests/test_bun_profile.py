@@ -84,13 +84,18 @@ def check_classes(graph: bytes) -> None:
 )
 def test_bad_lock(key: str, value: object, reason: str) -> None:
     """Reject malformed input atomically."""
+    _reject_document(_lock() | {key: value}, _ROOT, reason)
+
+
+def _reject_document(lock: object, manifest: object, reason: str) -> None:
+    """Require one exact rejection and no derived inventory or edge evidence."""
     result = inventory(
-        "bun.lock",
-        json.dumps(_lock() | {key: value}).encode(),
-        json.dumps(_ROOT).encode(),
+        "bun.lock", json.dumps(lock).encode(), json.dumps(manifest).encode()
     )
     assert result.gaps == (reason,), "wrong admission diagnostic"
     assert not result.slots, "partial inventory leaked"
+    assert not result.missing_edges, "rejected document produced missing edges"
+    assert not result.uncertain_peers, "rejected document produced uncertain peers"
 
 
 def _closure(bits: list[bool]) -> list[list[bool]]:
@@ -308,11 +313,7 @@ def test_invalid_record(field: int, value: object, reason: str) -> None:
     record = _slot("a")
     record[field] = value
     data = _lock() | {"packages": {"a": record}}
-    result = inventory(
-        "bun.lock", json.dumps(data).encode(), json.dumps(_ROOT).encode()
-    )
-    assert result.gaps == (reason,), "incorrect tuple diagnostic"
-    assert not result.slots, "incorrect tuple diagnostic"
+    _reject_document(data, _ROOT, reason)
 
 
 def test_unreferenced_patch() -> None:
@@ -332,6 +333,4 @@ def test_invalid_root_name(name: object) -> None:
     """Matching declarations cannot make a malformed root identity valid."""
     root = _ROOT | {"name": name}
     lock = _lock() | {"workspaces": {"": root}}
-    result = inventory("bun.lock", json.dumps(lock).encode(), json.dumps(root).encode())
-    assert result.gaps == ("manifest",), "matching root names escaped validation"
-    assert not result.slots, "invalid root published a partial graph"
+    _reject_document(lock, root, "manifest")

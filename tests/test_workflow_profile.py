@@ -147,13 +147,28 @@ def test_incomplete(change: str) -> None:
 
 
 def test_capture_binding() -> None:
-    """Distinguish stale report evidence from a new complete capture."""
+    """A single appended newline invalidates the original workflow digest."""
     data = _request()
+    content = data.files[0].content
+    assert content is not None, "Missing control bytes"
+    _assert_changed_capture(data, content + b"\n")
+
+
+@hp.given(changed=st.binary(max_size=2048))
+@hp.example(changed=b"")
+@hp.example(changed=b"\x00\xff")
+def test_generated_capture(changed: bytes) -> None:
+    """Vary raw bytes independently of the supplied schema attestation."""
+    data = _request()
+    hp.assume(changed != data.files[0].content)
+    _assert_changed_capture(data, changed)
+
+
+def _assert_changed_capture(data: profile.ProfileInput, changed: bytes) -> None:
+    """Distinguish stale evidence from a fresh capture of changed bytes."""
     original = reconcile_workflows(data)
     assert original.complete, "Ordinary and reusable files must be admitted"
     first, second = data.files
-    assert first.content is not None, "Missing control bytes"
-    changed = first.content + b"\n"
     invalid = reconcile_workflows(
         dc.replace(data, files=(dc.replace(first, content=changed), second))
     )
@@ -168,7 +183,10 @@ def test_capture_binding() -> None:
     evidence = file_identity.FileEvidence(_RULE, _CI, changed)
     comparison = file_identity.compare_file(identity, evidence)
     assert comparison is file_identity.FileComparison.DIFFERENT, "Old identity survived"
-    assert updated.findings[0].identity != identity, "New identity unchanged"
+    fresh = updated.findings[0].identity
+    assert fresh is not None, "Lost changed workflow identity"
+    assert fresh != identity, "New identity unchanged"
+    assert fresh.content_digest == _source(_CI, changed).digest, "Wrong fresh digest"
 
 
 def _single_definition(

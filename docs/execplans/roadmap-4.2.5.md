@@ -198,7 +198,7 @@ lines. Branch instrumentation remains unverified.
 Verify the published inputs from a checkout with the following command.
 
 ```sh
-git rev-parse HEAD:jobsworth HEAD:tests HEAD:docs/developers-guide.md
+git rev-parse 0d0213f:jobsworth 0d0213f:tests 0d0213f:docs/developers-guide.md
 ```
 
 The expected runtime tree, test tree and guide blob respectively are
@@ -222,3 +222,29 @@ The leased local log manifest has SHA-256
 `17f5b46465bbbff9c66405b7887e46387fefe5bbe5b4f93a98937ada220930a8`. These local
 logs are separate from hosted verification. The branch now adds 309 code and
 fixture lines and 82 guide lines in five non-plan files.
+
+## Revision note 6
+
+Integrate the generated playbook properties from PR 87 and address the workflow
+review's two follow-ups. Name the library entry point in the users' guide. Keep
+the one-byte newline control and reuse its comparison assertions for generated
+changed bytes up to 2,048 bytes, including explicit empty and non-text cases.
+Schema admission is held fixed to isolate byte identity. These synthetic bytes
+establish no claim of valid workflow syntax. Require the stale capture to
+remain incomplete and unattributable and the new capture to carry the
+independently computed digest. No release has been selected.
+
+All 14 focused tests passed. Removing only digest validation in an isolated
+copy made the generated property report a stale digest as accepted. The
+integrated parent is `53cdbbc`. The updated test tree is
+`7c51c51cca36e8508c84873c975e5ea5971c568e`. Runtime and developer guide objects
+remain unchanged. Revision 5 now names its historical head explicitly.
+
+All nine Make gates and staged CodeScene passed. The two-worker test and
+one-worker coverage replay each passed 659 tests. The default XML recorded
+5,898 of 6,108 tracked lines (96.56 percent) including tests, excluding the
+unexecuted vendored gate. Including the environment gives 47,644 of 90,190
+lines. Branch coverage remains unverified. The wheel digest remained unchanged.
+Its installed example and four replay cases passed again. The branch adds 327
+code and fixture lines and 83 guide lines in five non-plan files. Native
+qualification remains outstanding.

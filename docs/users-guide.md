@@ -328,10 +328,11 @@ or managed-host coverage and never runs a playbook.
 
 ## Local workflow definitions
 
-The library accepts supplied check records for explicitly declared files
-directly under `.github/workflows`. Include local reusable definitions in the
-same inventory even if a caller refers to them. For example, this target
-fragment declares an ordinary workflow and a local reusable definition.
+Call `jobsworth.workflow_profile.reconcile_workflows` with supplied check
+records for explicitly declared files directly under `.github/workflows`.
+Include local reusable definitions in the same inventory even if a caller
+refers to them. For example, this target fragment declares an ordinary workflow
+and a local reusable definition.
 
 ```toml
 [[targets]]

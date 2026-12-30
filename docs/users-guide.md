@@ -627,3 +627,13 @@ when its observation says complete and there are no rows. A withheld row has no
 decision. The original evidence and inventory can contain private paths, so
 keep both out of public logs. This pre-release library addition needs no
 migration of existing policy files.
+
+Use `jobsworth.package_outcomes.evaluate_batch` only when you already have
+trusted requirements and bound rows. Use `summarize_packages` in that module
+when decisions are already available. Neither call reconciles files. For
+file-backed review, follow the
+[inventory integration guide](developers-guide.md#bind-inventory-to-package-outcomes).
+
+The existing pre-release package interfaces remain available. This addition
+changes neither their call signatures nor the policy format. There is no
+released predecessor to migrate and no release version has been selected.

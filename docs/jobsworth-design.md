@@ -434,11 +434,18 @@ admitted ecosystem before passing a row to the selected evaluator. An
 unsupported or missing capability contributes an independent gap even for an
 empty report. Withheld rows still participate in coordinate checks.
 
-Authority conflicts prevent package evaluation. The caller must verify the
-origin and reference of the authority and the mapping from report to inputs.
-Discovery alone cannot establish those facts. The aggregate outcome keeps
-inventory, authority and coverage failures alongside package decisions. This
-implements the existing evidence boundary without changing scanner ownership.
+Before evaluation, compare the selected mode with the configured mode, the
+pinned commit with the requested revision in pinned mode, and the local policy
+repository with the configured repository. Any mismatch withholds evaluation.
+See the
+[inventory integration guide](developers-guide.md#bind-inventory-to-package-outcomes)
+for the result and diagnostic contracts.
+
+The caller must verify the origin and reference of the authority and the
+mapping from report to inputs. Discovery alone cannot establish those facts.
+The aggregate outcome keeps inventory, authority and coverage failures
+alongside package decisions. This implements the existing evidence boundary
+without changing scanner ownership.
 
 ### Bind selected policy to retained package decisions
 

@@ -166,3 +166,27 @@ build wheel had SHA-256
 installed modules matched. The same selection with the generated key property
 and both empty report cases passed 723 tests with one snapshot. Verify that
 only this receipt differs from the next hosted merge.
+
+## Documentation reconciliation
+
+Response 8218013195 accepted both test changes. Name the calling and called
+modules, private evidence boundary, batch alternatives, prior coordinates and
+three authority comparisons. Link both guides to the same developer section.
+The repository had zero tags and releases at verification. Keep the existing
+pre-release compatibility statement. No release selection follows from this
+work. Before wrapping, the totals are 667 net code and fixture lines and 96
+guide and design lines against c6160c5. The module docstring changes the wheel.
+Repeat the installed selection against the new bytes.
+
+The only retained initial failure log has SHA-256
+`9b2dcd8760680945f4a13dc8e876cf88204d6de047079d068552931c82d652b6`. Collection
+stopped at the missing inventory module before any assertion ran. No earlier
+individual failing assertion is evidenced.
+
+After formatting, the documentation total is 97 lines. Tree fbc0c69e passed the
+sequential Make gates and staged CodeScene. Both runs passed 1,270 tests with
+two snapshots and the same tracked line count and warning. The combined tree
+before this receipt is `ba7ef42c2c54502a0c3780e6a86478b46da4f035`. The fresh
+wheel SHA-256 is
+`9437d2227eff1b6898dbf2759b4c3c6a8dba8cf74e33ba6de248d6780a9c99b9`. All 54
+installed modules matched and 723 cases passed with one snapshot.

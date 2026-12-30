@@ -902,3 +902,11 @@ requires exact grant identity. Configuration checks need separate evidence and
 stay incomplete here. Use the shared withheld-reason calculation for cross-row
 duplicates, unobserved keys and missing identities. Never treat a withheld row
 as an evaluated rejection.
+
+The returned `InventoryResult` separates the original evidence, reconciled
+inventory and package batch result. Call
+`package_outcomes.withheld_reasons(batch, prior)` with withheld rows in `batch`
+and bound rows in `prior`. The latter seeds the set of observation key, report
+digest and pointer triples. Reusing one across the two sets produces a
+duplicate diagnostic without evaluating the bound rows again. The default empty
+tuple applies when the entire batch is withheld.

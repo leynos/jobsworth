@@ -1,9 +1,13 @@
 """Combine evaluated package occurrences and withheld evidence into diagnostics.
 
-The inventory boundary supplies keyed requirements and facts. This module
-uses the selected policy evaluator for eligible rows and passes independent
-coverage and decision diagnostics to the shared exit status calculation.
-Withheld rows retain their evidence gaps without a fabricated rejection.
+The inventory_outcomes caller supplies keyed requirements and facts.
+package_admission validates report coordinates. package_evaluation applies
+the selected policy to eligible rows. outcomes.summarize combines coverage
+and decision diagnostics into one exit status. Withheld rows retain their
+evidence gaps without a fabricated rejection.
+
+Keep raw reports, pointers and package facts private. Diagnostic keys and
+reasons must be safe to disclose before the caller publishes any summary.
 """
 
 import dataclasses as dc

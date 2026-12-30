@@ -338,23 +338,6 @@ def test_shared_manifest() -> None:
     assert result.state is State.UNKNOWN, "Local manifest alias admitted"
 
 
-@pytest.mark.parametrize(
-    "source",
-    [
-        "registry+https:///",
-        "registry+https://.invalid/repo",
-        "registry+https://example.org:invalid/x",
-        "registry+https://example.org:0/x",
-        "registry+https://example.org:/x",
-        "registry+https://" + ".".join(["a" * 63] * 3 + ["b" * 62]) + "/x",
-        "git+https:///#" + "1" * 40,
-    ],
-)
-def test_bad_source(source: str) -> None:
-    """An empty or malformed authority must invalidate the full inventory."""
-    assert inventory(_LOCK + _row(source).encode()) is None, "Malformed source accepted"
-
-
 def test_unused_patch() -> None:
     """An unused patch has a separate identity and never joins selection."""
     patch = (
@@ -386,3 +369,20 @@ def test_unused_patch() -> None:
 def test_bad_patch(suffix: str) -> None:
     """Reject malformed or contradictory patch evidence atomically."""
     assert inventory(_LOCK + suffix.encode()) is None, "Unsupported patch table"
+
+
+@pytest.mark.parametrize("switch", ["all_features", "no_default_features"])
+def test_feature_switch(switch: str) -> None:
+    """Matching switch settings bind even when both projections have identical bytes."""
+    raw, receipt = _capture()
+    selection = receipt.selection
+    enabled = dataclasses.replace(selection, **{switch: True})
+    changed = dataclasses.replace(receipt, selection=enabled)
+    ref = Reference("lib", "1.0.0", _A)
+    for expected, capture in ((selection, receipt), (enabled, changed)):
+        evidence = Evidence(_LOCK, raw, capture)
+        other = enabled if expected is selection else selection
+        assert bind_reference(ref, expected, evidence).state is State.SELECTED, (
+            "Matching flag"
+        )
+        assert bind_reference(ref, other, evidence).state is State.UNKNOWN, "Flag drift"

@@ -49,7 +49,7 @@ between both Cargo edge representations.
 
 ## Outcomes & retrospective
 
-The pure binding plateau passes 92 tests. No consumer qualification claimed.
+The pure binding plateau passes 127 tests. No consumer qualification claimed.
 
 ## Context and orientation
 
@@ -149,3 +149,59 @@ measured 722 of 741 lines (97.44%). Its pytest hook could not activate branch
 instrumentation, so branch coverage remains unverified. CodeScene found no
 issues in the staged delta. Dependency auditing was not run locally. The pure
 adapter remains separate from audit capture and consumer evidence.
+
+## Revision 2. Expanded dependency evidence
+
+Review of 593d8b1 found that the expanded edges omitted names and kinds.
+Thirteen malformed records passed admission before the correction. Require each
+edge to carry a nonblank alias, destination and at least one kind record. Check
+every record before destination deduplication. Repeated aliases can therefore
+share an ID without allowing a malformed later record through. Validate fields
+required by the graph projection only. The caller still proves the platform
+selection, feature flags, provenance and complete capture. Independent tests
+now include two local roots sharing a leaf and a back edge. Exercise an offline
+path-only Cargo workspace outside the repository as an additional format
+witness. No consumer integration is claimed.
+
+### Local verification of revision 2
+
+The 78 focused cases and all 109 tests passed. Every Make gate for this change,
+including the dependency audit, passed. The staged CodeScene check was clear.
+SlipCover measured 822 of 841 lines (97.74%). Its pytest hook warning leaves
+branch coverage unverified. The change against 560fa553 uses 773 net code and
+feature lines and 31 guide lines.
+
+Cargo 1.101.0 produced format 1 metadata from a disposable path-only workspace
+using `--offline --locked --filter-platform x86_64-unknown-linux-gnu`. The two
+selected roots shared a leaf. Normal and development edges formed a cycle. A
+build edge used `cfg(unix)`. The lock digest was
+`2eba1fbcd681d027e4f4785c79e0bb847b5dd545302b4ab0dd6e7239d7c64f26`. The default
+and `--no-default-features` invocations produced identical bytes with digest
+`873cb76967a5cb0c4f26283de017b7ff0fbecb56fcd1995ca33c717f907e5d6a`. Exchanging
+invocation receipts still returned unknown. The `--all-features` invocation
+activated one additional feature and produced
+`a0a7800d43a15c5c76ac8e11ffb7b47edcff474194c3b89faf1176a007525a5b`. All three
+matched independently constructed workspace identities and adjacency. The leased
+`metadata-review` directory preserves the manifests, bytes and replay script.
+This local format witness does not qualify consumer capture.
+
+## Revision 3. Distinguish invocation choices from feature names
+
+Review 8208790815 identified that the earlier offline replay encoded invocation
+modes in a name set. Those strings could also be explicit feature names. Keep
+requested names, two switch booleans and observed package activations separate.
+Receipt equality must compare all three dimensions, including when identical
+metadata results from different feature choices. Require booleans on both sides
+because Python compares integer zero equal to false. Compare all sixteen
+ordered pairs of flag combinations with the same literal names and bytes.
+Replay the previous path-only captures without changing the bytes.
+
+All 18 additional tests failed before the new interface and passed afterwards.
+The 35 focused tests and all 127 repository tests passed. Replaying all three
+revision 2 captures with empty explicit names and independent switch values
+preserved the expected graphs. The default request still rejected the
+no-default receipt despite identical bytes. The local Make gates and staged
+CodeScene check passed. SlipCover measured 848 of 869 lines (97.58%). Its
+branch hook remains unverified. The change against 560fa553 uses 815 code and
+feature lines and 40 guide lines. The leased `metadata-modes` evidence refers
+to the original `metadata-review` captures and the new replay script.

@@ -136,5 +136,29 @@ def test_authority_boundaries(kind: str, width: int, prefix: str, port: int) -> 
 )
 def test_bad_version(version: str) -> None:
     """One invalid version invalidates all otherwise valid rows."""
-    extra = f'[[package]]\nname="alias"\nversion="{version}"\n'
-    assert inventory(_lock("lib") + extra.encode()) is None, "Malformed SemVer accepted"
+    _reject_alias(version)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "registry+https:///",
+        "registry+https://.invalid/repo",
+        "registry+https://example.org:invalid/x",
+        "registry+https://example.org:0/x",
+        "registry+https://example.org:/x",
+        "registry+https://" + ".".join(["a" * 63] * 3 + ["b" * 62]) + "/x",
+        "git+https:///#" + "1" * 40,
+    ],
+)
+def test_bad_source(source: str) -> None:
+    """An empty or malformed authority must invalidate the full inventory."""
+    _reject_alias("1.0.0", source)
+
+
+def _reject_alias(version: str, source: str | None = None) -> None:
+    """Reject the entire inventory when a second package has invalid coordinates."""
+    row = f'[[package]]\nname="alias"\nversion="{version}"\n'
+    if source is not None:
+        row += f'source="{source}"\n'
+    assert inventory(_lock("lib") + row.encode()) is None, "Malformed alias accepted"

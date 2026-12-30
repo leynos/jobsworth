@@ -85,8 +85,23 @@ check returned witnesses. Exercise incomplete adjacency separately.
 
 ### Formal verification decision
 
-Use executable exhaustive checks and the argument above. A Rust bridge would
-add a packaging boundary without verifying the executing Python code.
+The exhaustive model checks the public Python decision against permutations
+through three vertices. Sample four to eight vertices with Hypothesis and
+retain explicit cyclic, disconnected and equal-length examples. The concrete
+model exercises Python set subtraction, sorting, queue operations and witness
+tuples directly. Symbolic exploration of variable-size permutations would
+multiply the path choices without giving a bound beyond the model. The argument
+above is a proof sketch, not a machine-checked proof.
+
+Treat termination, cycle erasure, deletion equivalence and ordered parent
+reconstruction as tested assumptions. In the finite model each run must finish,
+even on a self-loop. A simple route must exist exactly when a walk exists
+because erasing a repeated segment preserves its endpoints. Filtering the
+oracle's proper prefixes by disjointness therefore tests deletion without using
+the production traversal. Queue order visits shorter prefixes first, then
+ordered roots and ordered children choose the least prefix on a tie. First
+discovery fixes that prefix. Compare the entire returned witness to the first
+surviving permutation to test reconstruction and ordering.
 
 ### Suggested BDD features
 
@@ -149,3 +164,69 @@ qualification depend on task 2.1.2 and remain outside this milestone.
 
 The integrated case verifies an exact surviving source, a proven root cut and
 an unknown result after a platform mismatch using the same supplied bytes.
+
+## Larger graph checks
+
+On 9abf60f, retain the exhaustive comparison of 98,824 combinations and reuse
+its permutation oracle for larger inputs. The focused run generated 100 passing
+graphs and exercised four fixed examples, including an eight-vertex cycle, a
+disconnected component, a self-loop and ties between roots and between
+children. Compare three approval choices on each graph. The new property
+detected three isolated mutations that reversed root order, reversed child
+order or deleted an approved target. Each produced the wrong witness on a fixed
+example. No production code changed.
+
+All eight Make gates passed with one test worker, including 100 tests.
+SlipCover measured 867 of 901 lines (96.23 percent). Branch coverage remains
+unverified. The change uses 280 net code and feature lines across four
+implementation and test files, seven files overall. Capture and operational
+qualification remain pending.
+
+## Integrating the expanded edge contract
+
+The ordinary merge of 2b05f60 into d61f271 produced tree
+`1379cf551709e88b3ecd62c1cf4728587d9336ae`. Replaying the complete ancestry
+patch from 593d8b1 onto 2b05f60 in a separate index reproduced that tree. Both
+Weave resolutions in `tests/test_cargo_binding.py` retain the new dependency
+names, kinds and targets in the successful and dangling-edge fixtures. The
+ancestry integration test remains intact. A verified recovery bundle preserves
+both parents.
+
+All eight Make gates and staged CodeScene passed. The one-worker test run and
+separate SlipCover run each passed 117 tests. Line coverage was 967 of 1,001
+lines (96.60 percent). Branch coverage remains unverified. Only this plan
+changed after the verified merge tree. Native capture and downstream
+qualification remain separate.
+
+## Selection switch integration and review
+
+The leased ledger entry for 3311153 matches the prior parent, plan blob and
+117-test receipt. Integrating schema parent 70d86b2 produced a8af04b9, also
+reproduced by applying the complete ancestry patch in a separate index. The
+adapter now checks both captured and expected feature switches. This revision
+moves the existing frozen graph value into the domain. The adapter retains its
+public constructor by re-exporting that value. This removes a type-checking
+dependency without adding a provider abstraction or converting graph records
+twice.
+
+The bounded check now enumerates walks of zero to four edges, including
+repeated vertices, for each directed graph through three vertices. Compare the
+least surviving walk after deleting approved vertices other than the target
+with the first simple path avoiding approved proper ancestors. A shortest walk
+cannot repeat a vertex because removing the intervening cycle would shorten it.
+On three vertices it therefore needs at most two edges. The longer walks
+explicitly exercise cycle erasure. The public decision and reconstructed
+witness must match the independent permutation oracle. For four to eight
+vertices the comparison remains sampled. These bounds are explicit because a
+symbolic search timeout would not establish exhaustion. The only external
+assumption is correct producer binding. Beyond the finite model the lemmas
+remain a proof sketch.
+
+The reviewed implementation tree `1ef092108a4732f25e02bf59e42ee6c2fa532c2b`
+passed all eight Make gates and staged CodeScene. The focused run passed 104
+tests. The one-worker test and separate coverage runs each passed 135 tests.
+SlipCover measured 1,008 of 1,044 lines (96.55 percent). Branch coverage
+remains unverified. An isolated import confirmed the domain loads without the
+adapter and both public constructors refer to the same value class. The change
+uses 311 net code and feature lines across five files and eight files in all.
+This receipt changes only the plan.

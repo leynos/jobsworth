@@ -12,7 +12,7 @@ another source's identity.
 
 ## Constraints
 
-Build on #68 at 9abf60f. Follow ADR 0001, design sections 4 and 6, terms G4 and
+Build on #68 at d195988. Follow ADR 0001, design sections 4 and 6, terms G4 and
 G5. Keep 2.1.2 open for 2.1.1 and native integration. No scanner, consumer
 execution, resolution, dependency changes or authorization. Use pure Python
 3.14 and the existing bind_metadata receipt boundary.
@@ -37,6 +37,7 @@ projection only. No raw evidence in diagnostics.
 - [x] 2026-12-30. Address assessment 8202806143 at 33910dd.
 - [x] 2026-12-30. Repair the name grammar for 8203017426 at a2e63e4.
 - [x] 2026-12-30. Verify domain isolation and generated identity checks.
+- [x] 2026-12-30. Exercise independent feature switches on identical bytes.
 
 ## Surprises & discoveries
 
@@ -247,3 +248,30 @@ separate 2b05f60 runtime with named dependency edges and explicit dependency
 kinds. This was an isolated overlay, not a restack. The Axinite lock projection
 still matched all 999 identities. The candidate uses 1,075 net code and feature
 lines, 72 guide lines and eight non-plan files.
+
+## Feature switch integration
+
+Preserve the two independent Cargo feature switches added in 70d86b2. The
+parent validates each selection and compares it with the authenticated capture
+before package projection. Reuse that boundary. Duplicating the switches on the
+domain value would let two representations diverge. Hold metadata and lock
+bytes constant, vary each switch independently and check both directions of
+disagreement. Matching captures must still select the package. Move the seven
+malformed authority cases beside the other inventory controls to keep the
+binding suite below 400 lines.
+
+The earlier parent rejected both new constructor arguments. An isolated preview
+against 70d86b2 passed all 90 focused tests. The initial mutation harness used
+a missing module. After correcting that import, omitting either switch from
+equality made exactly its own disagreement case select the package incorrectly.
+A verified bundle preserves both merge parents.
+
+The ordinary merge of d195988 preserved both guide additions byte for byte. The
+duplication gate caught repeated alias construction in the relocated tests. A
+shared test assertion now builds the unrelated package for both malformed
+versions and sources. All eight Make gates and staged CodeScene passed.
+SlipCover repeated the 225 tests with one assertion rewriting warning and
+recorded 1,577 of 1,631 lines (96.69%). Branch coverage remains unverified. The
+offline Axinite replay matched the same 999 identities. Feature selection on
+real consumer graphs remains unverified. The candidate uses 1,099 code and
+feature lines, 78 guide lines and eight non-plan files.

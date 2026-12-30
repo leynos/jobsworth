@@ -12,16 +12,7 @@ import typing as typ
 from pathlib import PurePosixPath
 from types import MappingProxyType
 
-if typ.TYPE_CHECKING:
-    import collections.abc as cabc
-
-
-@dc.dataclass(frozen=True, slots=True)
-class CargoGraph:
-    """Selected roots and complete outgoing edges, including empty leaves."""
-
-    roots: frozenset[str]
-    edges: cabc.Mapping[str, frozenset[str]]
+from jobsworth.ancestry import DependencyGraph as CargoGraph
 
 
 @dc.dataclass(frozen=True, slots=True)
@@ -47,6 +38,8 @@ class CargoSelection:
     lock_digest: str
     packages: frozenset[CargoPackage]
     kinds: str = "all"
+    no_default_features: bool = False
+    all_features: bool = False
 
 
 @dc.dataclass(frozen=True, slots=True)
@@ -217,6 +210,27 @@ def _package(package: dict[str, object], node: dict[str, object]) -> CargoPackag
     )
 
 
+def _dependency_id(value: object) -> str:
+    """Bind one expanded edge, including renamed dependencies such as aliases.
+
+    Returns
+    -------
+    str
+        The opaque destination ID after every kind record is validated.
+    """
+    edge = _fields(value)
+    _text(edge["name"])
+    kinds = _items(edge["dep_kinds"])
+    _require(condition=bool(kinds))
+    for raw in kinds:
+        record = _fields(raw)
+        kind = record["kind"]
+        _require(condition=kind is None or _text(kind) in {"dev", "build"})
+        if record["target"] is not None:
+            _text(record["target"])
+    return _text(edge["pkg"])
+
+
 def _destinations(node: dict[str, object]) -> frozenset[str]:
     """Check both edge lists, allowing multiple aliases for one package.
 
@@ -226,7 +240,7 @@ def _destinations(node: dict[str, object]) -> frozenset[str]:
         The set of outgoing package IDs.
     """
     targets = _names(node["dependencies"])
-    expanded = {_text(_fields(dep)["pkg"]) for dep in _items(node["deps"])}
+    expanded = {_dependency_id(dep) for dep in _items(node["deps"])}
     _require(condition=targets == expanded)
     return targets
 
@@ -258,6 +272,8 @@ def _validate_context(selection: CargoSelection) -> None:
     """Admit only explicit all-kind selections, for example a workspace build."""
     _require(condition=bool(selection.roots))
     _require(condition=selection.kinds == "all")
+    _require(condition=isinstance(selection.no_default_features, bool))
+    _require(condition=isinstance(selection.all_features, bool))
     _text(selection.platform)
     _require(condition=re.fullmatch(r"[0-9a-f]{64}", selection.lock_digest) is not None)
     for feature in selection.features:
@@ -283,7 +299,9 @@ def bind_metadata(
     if hashlib.sha256(raw).hexdigest() != capture.digest:
         return None
     try:
+        # Equality alone admits integer flags because 0 == False and 1 == True.
         _validate_context(expected)
+        _validate_context(capture.selection)
         document = json.loads(
             raw.decode("utf-8"),
             object_pairs_hook=_record,

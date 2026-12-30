@@ -296,3 +296,27 @@ canonical repositories. The matcher consumes that value directly.
 The memory source exercises index decoding and transaction validation. It
 provides no additional evidence about Git transport. Task 3.2.1 remains
 unchecked pending occurrence integration.
+
+## Revision 5 — direct member ordering
+
+Revision 4 passed 430 local tests and all local gates. Hosted checks passed for
+`b80156ee6a3c958e676cab1dcd78fdd99a8fc5fb`.
+
+- [Lint and tests](https://github.com/leynos/jobsworth/actions/runs/52671443088)
+- [Validation](https://github.com/leynos/jobsworth/actions/runs/52671442938)
+- [CodeScene](https://codescene.io/projects/89744/delta/results/9116931)
+
+Assessment 8209029260 correctly distinguished the canonical order produced by
+acquisition from the tuple order accepted by the matcher.
+
+- [x] Reuse all eight permutations and 27 triples per permutation. Compare
+  both acquired groups and the original member tuples to the same independent
+  `ScopeResult`. The expected status follows the eligible set. Each excluded
+  input contributes its exact reason in repository, target and profile order.
+- [x] All eight focused tests passed. Two temporary in-memory replacements
+  changed only unsorted inputs. One dropped the second member and one reversed
+  diagnostics without changing status. Both passed canonical inputs and failed
+  the new direct assertion on reversed inputs.
+- [x] Format checks, lint, type checking, 430 tests and audit passed.
+- [ ] Finish documentation checks, CodeScene and hosted review. Integration
+  remains outside this matcher milestone.

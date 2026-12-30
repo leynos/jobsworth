@@ -1,8 +1,8 @@
 # Bind Cargo lock identities to selected packages (2.1.2)
 
-Status: The name grammar repair at a2e63e4 passed hosted checks. Domain
-boundary checks passed locally. Hosted recheck and native integration remain
-open.
+Status is locally verified for supplied identities. Hosted checks passed at
+`2784fed`. The documentation revision needs its own hosted checks. Native
+capture, consumer graph qualification and full task acceptance remain open.
 
 ## Purpose / big picture
 
@@ -38,6 +38,8 @@ projection only. No raw evidence in diagnostics.
 - [x] 2026-12-30. Repair the name grammar for 8203017426 at a2e63e4.
 - [x] 2026-12-30. Verify domain isolation and generated identity checks.
 - [x] 2026-12-30. Exercise independent feature switches on identical bytes.
+- [x] 2026-12-30 04:27 UTC. Verify the hosted checks and retained receipts for
+  the supplied-identity implementation. Clarify library usage and release scope.
 
 ## Surprises & discoveries
 
@@ -275,3 +277,26 @@ recorded 1,577 of 1,631 lines (96.69%). Branch coverage remains unverified. The
 offline Axinite replay matched the same 999 identities. Feature selection on
 real consumer graphs remains unverified. The candidate uses 1,099 code and
 feature lines, 78 guide lines and eight non-plan files.
+
+## Revision note on supplied identities
+
+Assessment 8209496200 identified stale hosted status. At head `2784fed` on
+`d195988`, [lint and tests][tests79], [workflow validation][act79] and
+[CodeScene][cs79] passed. These receipts apply to the assessed head. The stored
+pre-merge documentation check was inconclusive about release signposting. The
+owner has not selected a release for this additive library milestone. It
+changes no published contract and calls for no migration at this stage.
+
+The retained test and SlipCover logs each report 225 passes. The XML records
+1,577 of 1,631 lines and no branch measurement. The two switch mutation logs
+each show one failure and one pass. The offline projection receipt records 991
+registry, three Git and five local identities for lock SHA-256
+`32dbad33c331bb1c2fe40111de2f138f180f284fa612987da30a7af375db3168`. This review
+checked the stored results. It did not rerun Axinite or establish that any
+particular consumer graph had been selected.
+
+[tests79]: https://github.com/leynos/jobsworth/actions/runs/52674347706
+
+[act79]: https://github.com/leynos/jobsworth/actions/runs/52674347709
+
+[cs79]: https://codescene.io/projects/89744/delta/results/9117161

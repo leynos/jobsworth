@@ -159,3 +159,19 @@ positions also allow hyphens and Unicode join controls. Names retain their
 exact spelling. A malformed name in any row invalidates admission. Use only
 metadata receipts from a trusted caller. Digest equality alone cannot identify
 the producer of a receipt.
+
+Call `jobsworth.cargo_lock.inventory` on the original lock bytes to inspect the
+inventory. For binding, supply a package reference, an independently chosen
+`CargoSelection` and authenticated `Evidence` containing the lock, metadata and
+capture receipt. For example, with those inputs already in hand:
+
+```python
+from jobsworth.cargo_lock import bind_reference, inventory
+
+lock = inventory(evidence.lock)
+binding = bind_reference(reference, selection, evidence)
+```
+
+If `lock` is `None`, binding returns `UNKNOWN`. Only `SELECTED` supplies an
+identifier. Keep it with the capture that established it. A different feature
+switch can invalidate that capture even when the bytes are unchanged.

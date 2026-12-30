@@ -339,3 +339,96 @@ map every rejection to unknown in the original API. The diagnostic query
 accepts the same arguments and returns a graph or one of six strings. Never
 treat a nonempty reason as success. All 120 focused cases passed. The earlier
 1,150-line count describes the integration before these review changes.
+
+### Combined qualification, 30 December 2026
+
+Commit `4b246f64f05645d3598cc4f8a0e8575b1af37c79` on main `1eee26a` has tree
+`2bbcb49006590afbb21b5609fdd21a5cf4f92f38`. Local formatting, format checks,
+lint, type checking, tests, audit, Markdown, spelling and Nixie passed. The
+`make nixie` transcript lists 22 Markdown inputs and ends with all diagrams
+validated successfully. Staged CodeScene reported no issues. Both the ordinary
+and SlipCover runs passed 466 tests. Instrumentation covered 2,346 of 2,440
+measured lines in 24 tracked files including tests. This excludes the virtual
+environment and does not establish branch coverage. Hosted CI run 52695922624
+and Act Validation run 52695922627 passed.
+
+Build the wheel with `uv build --wheel --offline`. Export locked runtime
+requirements without development tools or the project, install offline with
+hash checks in a fresh CPython 3.14.7 environment and install the wheel with
+`--no-deps`. The wheel SHA-256 was
+`f341c937a314c3afd6cd02842a1c3a3ffff914e9f28aa9aeec511701184f8f10`. All ten
+installed Python modules matched both archive and source. Package compatibility
+and installed CLI help passed.
+
+An isolated interpreter loaded the supplied workspace fixture outside the
+checkout. Both queries agreed on the graph, selected roots, source twins, empty
+leaves and read-only adjacency. Missing capture, selection mismatch, changed
+bytes, blank feature, malformed JSON and a disconnected extra node each
+produced their distinct diagnostic. All six returned unknown through
+`bind_metadata`. The leased `69-wheel-4b246f6` evidence contains the probe,
+checksums and gate transcripts. This local wheel remains unpublished.
+
+### Lifecycle integration, 30 December 2026
+
+The new base is main 1cf1732. Both guide edits appended to the same original
+bytes. Keeping the main text followed by the Cargo section retained both
+contracts. The first combined run passed 502 tests but measured 2,583 of 2,691
+tracked lines, below the line floor. The revised diagnostic table now checks
+both public queries for every reason. The precedence test combines malformed
+JSON with a missing capture, a different platform or a stale digest. None may
+fall through to parsing.
+
+Tree `6d7233313523f2abf2892fe4935bdc30a99763c6` passed all nine Make gates
+including Nixie, staged CodeScene and 503 tests twice. Excluding untracked
+environment files, SlipCover measured 2,598 of 2,702 lines including tests. The
+vendored gate was absent. Branch coverage remains unverified. Only this receipt
+changed after the full run.
+
+The unpublished wheel from the first combined tree has SHA-256
+`388e847589f8ea4931b769c4303aa70acaa4c52de22a399d7431341989e60327`. All eleven
+modules matched the installed files and final source. The offline CPython
+3.14.7 installation passed dependency checks and CLI help. The read-only graph,
+source twins and all six diagnostic and compatibility cases passed again. This
+verifies supplied observations only.
+
+### Domain separation, 30 December 2026
+
+The architecture review at `dfc857c` found that importing a graph record also
+loaded the capture decoder. Move the four existing records and graph invariants
+to `cargo_domain`. Preserve the original class objects through imports in
+`cargo_graph`. Keep digest, text, path and JSON validation at the adapter. The
+caller must enforce the byte limit before either query. No new decoder, record
+hierarchy or dependencies are needed.
+
+For a typed selection and unique decoded package IDs, compare the exact
+identities and adjacency keys, check workspace membership and reject any edge
+outside those keys. Snapshot the adapter dictionary before exposing a read-only
+view. A new test mutates that dictionary after construction and then checks
+rejection of an extra node with no expected identity.
+
+The focused suite passed 122 cases. In CPython 3.14 with `-I -S`, importing the
+domain alone loaded none of `cargo_graph`, `cargo_json`, `json`, `hashlib` or
+`pathlib`. The four original imports returned the very same classes. Two
+disposable downstream previews moved the existing ancestry alias into the
+domain in place of its graph declaration. Cargo and ancestry tests passed at
+`0a84d7a` (129) and `ffadc52` (223). Those previews do not qualify a merged
+downstream branch.
+
+Count this change against the integrated base `1cf1732`, which excludes the
+inherited policy and lifecycle work. The original task limits still apply.
+Reuse the existing selection checks for early diagnostics and final graph
+validation.
+
+CodeScene flagged the combined selection and graph check. Separate workspace
+admission from identity comparison. Keep the node inventory and destination
+closure check private to graph construction, with no second representation.
+
+All nine Make gates passed after extracting the inventory closure check. Staged
+CodeScene reported no issues. Both runs passed 504 cases. SlipCover measured
+2,625 of 2,729 tracked lines including tests, excluding the unmeasured vendored
+script. Branch coverage remains unverified.
+
+An offline CPython 3.14.7 installation from 362f97c matched all 12 modules. The
+unpublished wheel SHA-256 was
+`613d8ba0098e194634ba81c2ef1b8596707701014e447c0589963bded7d891dd`. All 122
+archived Cargo cases and the dependency compatibility check passed.

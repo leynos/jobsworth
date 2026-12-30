@@ -16,7 +16,8 @@ from fixtures.cargo_workspace import (
     receipt,
 )
 
-from jobsworth.cargo_graph import CargoPackage, bind_metadata
+from jobsworth.cargo_domain import CargoPackage
+from jobsworth.cargo_graph import bind_metadata
 
 
 @pytest.mark.parametrize(

@@ -1760,3 +1760,66 @@ but no longer intercepted object capture. Updating only those child tests in a
 disposable copy to use the specific diagnostic and the typed execution port
 passed all 31 against the same installation. Preserve both logs in `cache-m16`.
 Task 3.2.3 must integrate that change before claiming parity.
+
+## M17. Explain the proof decoder boundary
+
+Assessment 8219756999 verified the M16 receipt and identified a documentation
+gap. Describe how the membership verifier checks objects without trusting
+storage. Its imports are internal helpers. The cache types supply the object
+source and failure category. Reuse the two authority fixture descriptions from
+`6cbf0ff` and document the composition witnesses. No executable statement or
+policy rule changes. Hosted lint-test, act-validation and CodeScene passed for
+`d7518d0`. The updated child `82081a9` passed 34 cases against that wheel.
+
+The three requested fixture descriptions bring the count to 25 non-plan files.
+Under the owner's standing instruction double the file ceiling from 24 to 48.
+All three are existing support modules. Copy the two reviewed docstring changes
+exactly to avoid conflicting guidance across branches. Keep the third
+description beside its fixture, with no new helper, module, dependency or
+configuration. The totals are 2,826 net code lines and 166 net documentation
+lines relative to `95751d5`.
+
+Tree `e7592035788397c56b878685e8ccad7110827b3d` passed the local gates, release
+build and staged CodeScene. Both runs passed 767 tests. SlipCover measured
+5,618 of 5,826 tracked lines with the existing rewrite warning. All 28 modules
+matched the installed wheel with SHA-256
+`612ec5d697b964b715550e57ab782b276d0ff78de2586a9e88f20df5a9181d5d`. The four
+stream-failure records matched M16 byte for byte. The revocation replay matched
+after excluding only the fixture directory and label. All 34 interaction and
+property tests from `82081a9` passed on this wheel.
+
+## M18. Observe completed acquisitions
+
+The observability review requests outcome counts, elapsed times and safe
+diagnostics. CodeGraph located one final application boundary in
+`acquire_authority`. The read-only query may return pending evidence and the
+store has no request mode. Counting either would double-count a cold
+publication or mislabel the outcome. The design review confirmed that a
+returned failure can contain arbitrary exception text. Use closed labels, a
+short commit fingerprint and no raw inputs. Only the logging call may suppress
+handler exceptions. Interruptions propagate.
+
+An acquisition returning one selection must attempt one final event, after
+publication if required. The observer must neither change the selection nor
+call a policy port. Count only mode and cache outcome. Retain the existing Git
+timing boundary and distinguish successful execution from admission of captured
+bytes. Do not introduce fallback, a telemetry service or callbacks inside
+publication. Check red and green cases for failure, privacy, pinned reuse, cold
+publication, broken handlers and Git command timing. Requalify the wheel and
+replay downstream tests. Reverting the observation changes must leave the
+underlying commands and selections unchanged.
+
+Nine cases failed before implementation. The duplication gate identified four
+overlapping test families. Parameterizing the existing Git cases and sharing
+the cold selection setup removed those overlaps without suppressions. Tree
+`91128e745c45d60c8318ed46d29d64ee5aef7ddf` passed the sequential gates, release
+build and staged CodeScene. Both runs passed 777 tests. SlipCover measured
+5,734 of 5,942 tracked lines with the existing rewrite warning. The wheel
+SHA-256 was `1282100ddc7113e7d829bd29df58af990fd50d642bf68321126881c05da9b2d3`.
+All 28 installed modules matched. Revocation decisions and four cache failure
+records remained stable. All 34 downstream cases from `82081a9` passed.
+
+The owner selected direct retrieval by Jobsworth from a named HTTPS Git host
+with enforced transfer and storage limits. The local Git store remains a
+fixture for this milestone. Live transport qualification still requires
+evidence that both limits apply during retrieval and before publication.

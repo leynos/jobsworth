@@ -1,4 +1,12 @@
-"""Supply immutable document fixtures and a recording authority test double."""
+"""Supply recording doubles, policy bytes and independent accounting for tests.
+
+MemoryAuthority and the index and ledger bytes drive test_authority,
+test_authority_bdd, test_authority_properties and test_authority_transaction.
+The git helper builds objects for test_authority and test_authority_properties
+and selects branches in test_policy_entrypoint. Both conftest and test_authority
+use commit_changes to publish disposable revisions. The prefix_oracle predicts
+read budgets for test_authority_model and test_authority_transaction.
+"""
 
 import dataclasses
 from pathlib import Path

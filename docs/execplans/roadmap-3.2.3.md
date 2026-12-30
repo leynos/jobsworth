@@ -685,3 +685,20 @@ Only plan formatting differs from the initial staged tree `d3e2d9a`. The
 runtime, manifest and lockfile match `d7518d0`. All 34 interaction and property
 tests passed against its installed wheel, including the two repaired failure
 controls. These results cover local Git and disposable test policy.
+
+## M13. Integrate the acquisition observer
+
+Merge parent `b57c9f1` into `82081a9`. Both branches appended guidance to the
+same paragraph. Preserve the parent monitoring section followed by the child
+freshness section. Keep the 34 interaction and property tests unchanged. They
+passed against the installed parent wheel before integration. Compare the
+runtime tree and rerun the six-worker suite and coverage checks. Direct HTTPS
+retrieval remains outside this local Git witness. If integration fails, restore
+the child by reverting the merge relative to its first parent.
+
+Tree `d620c2e14a66b64030629ff185a3b106790dc5f9` built a wheel identical to the
+M18 parent wheel. Both runs passed 811 tests and SlipCover measured 6,364 of
+6,615 tracked lines with the existing rewrite warning. The first runner dropped
+several Make target names. Only the six-worker test, coverage and staged
+CodeScene results were usable. Formatting changed this plan alone. Explicit
+invocations of the remaining gates then passed.

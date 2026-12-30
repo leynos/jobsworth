@@ -19,7 +19,9 @@ changes. Do not mark the roadmap complete.
 
 ## Tolerances (exception triggers)
 
-Escalate beyond 1,900 net code lines, 16 non-plan files or new dependencies.
+Allow 1,900 net code lines and 32 non-plan files under the standing owner
+direction. Revision 20 records the development dependency and file limit
+change. Escalate any further dependency change.
 
 ## Risks
 
@@ -478,3 +480,33 @@ passed. Both ordinary and instrumented runs passed 703 tests. SlipCover
 measured 7,080 of 7,367 lines across 79 tracked files including tests. Branch
 coverage remains unverified. The change uses 1,790 net code and feature lines
 and 14 non-plan files against d1cc2b0.
+
+## Revision note 20
+
+The owner requested focused Syrupy contracts. The independent Bun parent lacks
+the version used in pull request 78. Reuse its development requirement and lock
+Syrupy 8.0.2. The manifest, lock and snapshot bring the change to 17 non-plan
+files, exceeding 16. Apply the standing direction to double the file allowance
+to 32. Keep the 1,900 line ceiling. Reuse the shared package scenario, semantic
+assertions and pytest fixture. No new test module, helper, serializer or
+runtime dependency is needed. The projection uses slot paths and records both
+classes, edges and gap evidence. Omit URLs, versions, registries, integrity
+strings and patch digests.
+
+Install wheel
+`79e37c1f498dbed2422cce25f57dab8b43e3f55bb6c5614d1ade2f35d346c011` with the
+locked development group in a fresh offline CPython 3.14.7 environment. All 36
+installed modules matched. The wheel metadata excludes Syrupy. All 101 selected
+tests passed outside the source tree, including the new snapshot. Seven
+separate duplicate probes confirmed empty results and exact diagnostics across
+manifests, locks and the pnpm workspace file. No release endpoints or migration
+claims follow from these checks.
+
+The formatted candidate at `d14e99e88cc33c6a89d8efec200ace82d40a1cd1` passed
+all nine Make gates and CodeScene. Both runs passed 703 tests and one snapshot.
+SlipCover measured 7,091 of 7,378 tracked lines including tests and excluding
+the vendored scripts/uv_gate.py. Branch coverage remains unverified. Replaying
+all 101 installed cases on the formatted candidate passed. Omitting edges from
+the projection alone failed the snapshot in isolation. Restoring the projection
+passed. The full change uses 1,856 net lines including code, features, snapshot
+and configuration.

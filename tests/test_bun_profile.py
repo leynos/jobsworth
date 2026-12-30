@@ -1,8 +1,6 @@
-"""Exercise Bun root admission and source gaps independently.
+"""Test bun_profile.inventory class membership, root admission and source gaps.
 
-Exercise bun_profile.inventory on a shared graph in the Bun feature
-and compare class membership against an independent closure. The companion
-reconciliation suite checks manifest and lock agreement.
+Compare the shared graph with an independent closure and a bounded snapshot.
 """
 
 import base64
@@ -64,7 +62,7 @@ def shared_input() -> bytes:
 
 
 @then("both classes include c and only development includes b")
-def check_classes(graph: bytes) -> None:
+def check_classes(graph: bytes, snapshot: object) -> None:
     """Check missing source retains class evidence."""
     result = inventory("bun.lock", graph, json.dumps(_ROOT).encode())
     assert [(s.path, s.runtime, s.development) for s in result.slots] == [
@@ -73,6 +71,19 @@ def check_classes(graph: bytes) -> None:
         ("c", True, True),
     ], "wrong runtime or development class"
     assert result.gaps == ("unknown-registry",), "source gap lost"
+    assert {
+        "slots": {
+            s.path: {
+                "runtime": s.runtime,
+                "development": s.development,
+                "edges": s.edges,
+            }
+            for s in result.slots
+        },
+        "gaps": result.gaps,
+        "missing_edges": result.missing_edges,
+        "uncertain_peers": result.uncertain_peers,
+    } == snapshot, "shared dependency evidence changed"
 
 
 @pytest.mark.parametrize(

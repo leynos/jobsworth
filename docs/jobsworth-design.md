@@ -182,7 +182,10 @@ and 128 referenced ledgers. Remote transport remains unsupported.
 
 ### Implemented authority modes and cache
 
-The application service `acquire_authority` takes an explicit
+The application edge in `jobsworth/authority_wiring.py` selects policy
+admission and Git membership services and translates filesystem errors. The
+query and publication functions in `jobsworth/authority_modes.py` require
+explicit services. The command `acquire_authority` takes an explicit
 `AuthorityRequest` and domain-owned source and cache ports. Live mode resolves
 the authoritative local Git store once before cache lookup. An unavailable live
 source fails even with a warm cache. Pinned mode selects one full immutable
@@ -192,6 +195,13 @@ Local-only mode accesses neither port. Expected evidence or filesystem failures
 return a structured incomplete selection with no snapshot and a stable
 diagnostic; interruption and programming failures propagate. No failure changes
 the mode.
+
+Use `jobsworth.selected_policy.compose_selection` at the application boundary.
+Independent ledger and control arguments could mix a new grant with a stale
+permission. Derive ledgers, groups and guardrails from one acquired selection
+and retain its provenance. Pending publication, an acquisition diagnostic or
+inconsistent evidence yields no policy. Only explicit `local-only` selection
+omits central policy. The pure composer remains independent of Git.
 
 `ProofCache` binds authority identity, commit and canonical index path in a
 versioned JSON envelope. Base64-encoded raw commit, tree and blob objects
@@ -289,6 +299,21 @@ guard,[^6] Podbot's audit target,[^7] and the typos-config-builder design.[^8]
 [^6]: <https://github.com/leynos/axinite/blob/fff22f8a137bcd01cba2b5729ae698afe41c2461/scripts/verify_audit_ignore_paths.py>
 [^7]: <https://github.com/leynos/podbot/blob/6e46a97fd0640bc7608674a31d5e05398da1afca/Makefile>
 [^8]: <https://github.com/leynos/typos-config-builder/blob/ed29c47f3308a6197ebd5fe6be34e25442105963/docs/typos-config-builder-design.md>
+
+## Implemented scope matching
+
+Local scope compares the repository with the trusted `local_repository`
+binding. A missing binding leaves membership unknown. Group scope uses the
+acquired snapshot's tuple of group names paired with member repository tuples.
+
+Task 3.2.1 exposes `match_scope` over the read-only `Scope` protocol. The
+caller supplies admitted policy values, target context and coherent central
+group definitions. A known mismatch returns `unmatched` even if another
+dimension is `unknown`. Only complete positive evidence returns `matched`.
+Within a group selector, one known member suffices. Without a known member, an
+undefined referenced group leaves membership unknown. See
+[exact scope evaluation](developers-guide.md#exact-scope-evaluation) for the
+ordered diagnostics. Occurrence authorization is a separate decision.
 
 ## Implemented structural policy admission
 

@@ -18,7 +18,7 @@ stored in the verified cache. Never silently omit the local ledger.
 
 ## Tolerances (exception triggers)
 
-Allow 1,600 net code and feature lines, 16 non-plan files and 180 prose lines
+Allow 1,600 net code and feature lines, 32 non-plan files and 180 prose lines
 relative to integrated #78. Escalate new dependencies, changed upstream
 contracts or wider trust assumptions.
 
@@ -388,3 +388,27 @@ stayed unchanged. All five files in the leased
 `policy-explain/r11/reason-controls` manifest verified. The SHA-256 of
 `SHA256SUMS` was
 `2d5de04990fea109ba9f1739b5f2357cc981dfd155ea69390f90f1ea98ca3ab5`.
+
+## Integrate the current explanation dispatcher
+
+Merge #78 at c4fe996 into b755f95. The predecessor moved Guardrails to
+composition_core. Keeping only the new façade broke seven focused cases. Move
+the existing local-only constructor to the class definition. Use it from both
+selection and offline explanation so that the permission default has one
+implementation. Decode pinned central documents through the existing authority
+decoder. Local documents still go through their own shape check. All 67 focused
+cases and the snapshot passed after the repair.
+
+Apply the standing owner direction to double the 16-file allowance to 32. The
+seventeenth file replaces a literal permission setting in selected_policy with
+the same constructor used for offline explanation. The change introduces no new
+module for the merge, no dependency, and no new acquisition route. The actual
+totals against c4fe996 are 1,336 net code, feature and snapshot lines and 72
+net prose lines across 17 non-plan files.
+
+All nine Make gates and staged CodeScene passed. Both runs passed 896 tests and
+two snapshots. SlipCover measured 8,086 of 8,386 tracked lines including tests,
+excluding scripts/uv_gate.py. Branch coverage remains unverified. The isolated
+CPython 3.14.7 installation matched all 42 package modules and passed 354 tests
+with one snapshot. The wheel SHA-256 was
+`fcfd93a8325a0091b45d2a09c2641fd9073e149fdf93e90c24686a515566cf89`.

@@ -1,11 +1,10 @@
 # Verify policy authority and lifecycle interactions (3.2.3)
 
-Status COMPLETE for the assigned local verification plateau after ordinary
-integration of published cache predecessor
-`3e4ca38de9e62f643785b49d544fc5c2d7fa2d89`. The previously qualified child head
-`260e6c8e61bcdee081acc26c2926ca48cab24569` remains a preserved parent. Both
-histories and prior receipts survive. Full gates qualify the combined candidate
-described below.
+Local Git policy interaction qualification is complete through M11. The tested
+M11 tree is `64c9bb442311870e335d8a0f2d3cfe9b9f7bbfd2`, formed by integrating
+cache predecessor `c35b4cd` into `1daeff6`. M10 history is recorded below.
+Hosted checks passed for the published candidate. Remote authority and consumer
+qualification remain open.
 
 ## Purpose and context
 
@@ -16,14 +15,13 @@ composition idea. Its success criterion requires documented status and
 provenance for branch movement, expiry, outage and revocation.
 
 The published predecessor contains typed admission, immutable Git acquisition,
-cache modes, scope matching, composition and lifecycle APIs. This task adds
-five test modules, a BDD feature and guide sections. It adds no production
-module or dependency. At the initial survey there was no comparable completed
-interaction plan. Revision notes retain prototypes and qualification evidence
-for their actual source scope. Source modules begin with
-`tests/test_policy_interaction`. Failure boundaries are in
-`tests/test_policy_evidence_failures.py`, and seeded faults are in
-`tests/test_policy_probe_mutations.py`.
+cache modes, scope matching, composition and lifecycle APIs. This task adds six
+test modules, a BDD feature and guide sections. It adds no production module or
+dependency. At the initial survey there was no comparable completed interaction
+plan. Revision notes retain prototypes and qualification evidence for their
+actual source scope. Source modules begin with `tests/test_policy_interaction`.
+Failure boundaries are in `tests/test_policy_evidence_failures.py`, and seeded
+faults are in `tests/test_policy_probe_mutations.py`.
 
 ## Conformance basis
 
@@ -45,7 +43,7 @@ policy-stage eligibility only.
 
 ## Tolerances (exception triggers)
 
-Compared with the frozen 3.2.2 implementation, allow 1,000 net code lines in
+Compared with the frozen 3.2.2 implementation, allow 1,125 net code lines in
 seven files, 180 net documentation lines in four files and zero configuration
 lines. Count additions minus deletions with git diff --numstat PREDECESSOR.
 Source, executable fixtures and tests count as code. Guides count as prose.
@@ -85,7 +83,8 @@ Invariant I1 binds every selected ledger to one commit. I2 requires a live
 outage to yield no policy result even with warm cache. I3 makes historical
 revocation risk visible under a pin. I4 requires exact expiry to invalidate
 temporal eligibility independently of cache age. I5 makes withdrawals apply
-only to their named qualified grant. Composition order cannot change results.
+only to their named qualified grant. Composition permutation invariance belongs
+to the separate composition suite.
 
 The Git object model, stdlib UTC arithmetic and private local filesystem are
 external interface axioms. Test them through actual Git commits and cache
@@ -150,6 +149,22 @@ sources and the exact candidate delta. Reuse valid exact predecessor receipts.
 - [x] M1 checkpoint 8f4d438 pushed and remote verified.
 - [x] M2 public-stage tests and deny-local negative control recorded.
 - [x] M3 local gates, coverage and CodeScene receipts recorded.
+- [x] 2026-12-29. Structured incomplete results on `e712f4b` passed 405
+  tests in `260e6c8`.
+- [x] 2026-12-29. Typed predecessor `3e4ca38` merged in `cb6e745` with 449
+  tests passing.
+- [x] 2026-12-30. M6 observer and digest controls in `29829df` passed 462
+  tests, including the selected-document and grant disposition checks.
+- [x] 2026-12-30. M7 replayed one offline pin across expiry in `b571fdf`.
+  Tree `24b10117d7413736923e84b71bc7be5e259aa7d9` passed 465 tests.
+- [x] 2026-12-30. M8 integrated the application wiring and Git membership
+  split from `5aeba5e`. The local receipt below covers the merged tree.
+- [x] 2026-12-30. M9 integrated cache directory ownership and the revised
+  composition checks without changing the seven interaction files.
+- [x] 2026-12-30. M10 replayed all interaction witnesses against the revised
+  policy runtime and cache envelope controls.
+- [x] 2026-12-30. M11 replayed all 31 interaction cases against the typed
+  composition and cache integration in `c35b4cd`.
 
 ## Surprises & discoveries
 
@@ -165,19 +180,69 @@ cache adapters so mock-only success cannot stand for this boundary.
 
 ## Outcomes & retrospective
 
-All 30 task-specific cases pass, including actual Git/cache interactions,
-bounded failure injection and seeded faults proving probe non-vacuity. The full
-395-test suite passes using ephemeral private tmpfs test data and six workers.
-Formatting, lint, type checking and audit pass. Coverage improves from
-3818/3991 lines to 3989/4151 lines, or 96.10 percent, above the unchanged 96.04
-floor. Branch coverage remains unverified because of the recorded SlipCover
-pytest hook limitation.
+M11 merged `c35b4cd` into `1daeff6`. Reproduce the initial tree with
+`git merge-tree --write-tree 1daeff6 c35b4cd`. The result was
+`423c5137d7ce423b4b3500ce883a793c35c6edb9`. All 31 focused tests passed on that
+tree. All seven interaction files match the first parent and production modules
+match the second parent byte for byte. Only this plan changes after the merge.
+Reuse the existing acquisition and disposition witnesses to test the typed
+boundary without duplicating the predecessor's validation tests.
 
-The shared-disk Hypothesis timing failures remain retained with their faster
-replays. No deadline or assertion changed. Final documentation and CodeScene
-qualification also pass. The gated milestone can now be published. The roadmap
-checkbox stays unchecked because this assigned policy-only plateau does not
-qualify remote authority transport or scanner/audit integration.
+M10 integrated `ac83495` by ordinary merge. The verified bundle in leased
+`e2e-draft/cache-m10` preserves both parents. All seven interaction files match
+`0a8d8e0` and every production module matches `ac83495`. Each guide retains its
+complete incoming content followed by the unchanged local interaction section.
+The task still adds 1,116 code lines across seven files and 31 guide lines.
+
+All code and documentation Make gates and staged CodeScene passed. The
+two-worker suite passed 621 tests, including 31 interaction cases. SlipCover
+replayed all 621 tests and measured 5,665 of 5,887 lines (96.23 percent)
+including tests. Both runs used private tmpfs for temporary files. Branch
+coverage remains unverified.
+
+[Assessment 8210228314](https://github.com/leynos/jobsworth/pull/74#issuecomment-8210228314)
+found no confirmed local implementation gap on M9 but could not compare the
+tested tree. Local comparison of `9ebc1807e9fa14053c0c430e8f0cab5a0e4c8ae6`
+against `0a8d8e0` found only this plan changed. For M10, run
+`git merge-tree --write-tree 0a8d8e0 ac83495` to recreate the tested tree from
+published parents. Compare that tree to the merge commit with
+`git diff --name-only`. Only this plan should differ.
+
+M9 preserves every production module from `e0df119` and every interaction test
+and feature from `672699c` byte for byte. The verified recovery bundle in leased
+`e2e-draft/cache-m9` holds both parents. Resolve the developer guide conflict
+by retaining the complete incoming guide, including directory ownership, then
+appending the exact interaction section. The user guide merged automatically
+with the same ordering. The task adds 1,116 code lines across seven files and
+31 guide lines.
+
+All Make gates for code and documentation passed, including 602 tests with two
+workers. The staged CodeScene check exited successfully. The first SlipCover
+replay on shared storage exceeded the 200 ms deadline for
+`test_refresh_converges` (1,006.87 ms and then 0.85 ms on the same input).
+Direct the temporary environment variables and pytest base directory to private
+tmpfs. With this correction both the isolated property and all 602 tests passed
+under SlipCover. It measured 5,528 of 5,747 lines (96.19 percent) including
+tests. No deadline or assertion changed. Branch coverage remains unverified.
+
+The M8 merge preserves all seven interaction test and feature files from
+`b571fdf` and the production modules from `5aeba5e` byte for byte. The
+interaction suite imports `acquire_authority` from `authority_wiring` and
+exercises the mode service without its former command re-export. The verified
+recovery bundle in leased `e2e-draft/cache-m8` holds both parents. The ordinary
+merge matched the predicted tree. The final receipt changes only this plan.
+
+The M7 run passed 465 tests and covered 4,901 of 5,098 lines (96.14 percent).
+The M8 run passed 465 tests, including all 31 interaction cases. SlipCover
+replayed the full suite and measured 4,913 of 5,111 lines (96.13 percent)
+including tests. Branch coverage remains unverified. Formatting, lint, type
+checking, audit, documentation checks and staged CodeScene passed. No test
+deadline or assertion changed.
+
+Roadmap task 3.2.3 remains unchecked. The local Git and cache witnesses do not
+establish remote authority transport, scanner integration or consumer parity.
+
+## Historical receipts
 
 Revision note, 2026-12-29. Initial draft sets the integration boundary and
 non-vacuous freshness, expiry and revocation witnesses. Exact APIs and frozen
@@ -435,3 +500,138 @@ size limit. The fresh private tmpfs test inputs use six workers and the same
 Hypothesis deadline. Prior parent and child receipts remain intact, scoped to
 their respective candidates. Final plan formatting, Markdown and Mermaid gates
 precede the ordinary merge commit and push. No PR metadata is changed.
+
+Revision note, 2026-12-30. Integrate the published cache boundary repair
+eb7d9554aec1ea515e3d5c7b262871a75807b35a by ordinary merge. The verified
+recovery bundle in leased e2e-draft/cache-m3 preserves the previous child
+cb6e7451bf81f221c3c962051f18688f820de011. Both guides now contain the exact
+parent followed by the unchanged child additions. The six child test files
+remain unchanged. Recheck all gates with two workers, private memory-backed
+test inputs and the existing deadlines. Keep earlier receipts historical.
+
+The integrated repair passes 457 tests, including the 30 policy cases, with two
+workers. All sequential Make gates passed. Both Pylint runs scored 10.00,
+including DF12. The staged CodeScene delta reported no issues. SlipCover
+measured 4,624 of 4,802 lines (96.29 percent). The pytest hook warning leaves
+branch coverage unverified. Logs use /tmp/*-jobsworth-74-m3.out. The child
+delta remains 955 code and feature lines and 31 non-plan prose lines. No
+configuration changed. Hosted review and remote transport remain outstanding.
+
+Revision note, 2026-12-30. Merge the reviewed parent
+4ab282675413101f6aaf9d6311c13e7a526b41a1 and retain the original child guide
+additions after the parent text. A verified bundle in leased e2e-draft/cache-m4
+preserves the previous child. Review 8203009793 identified that identical index
+bytes concealed mixed revisions. Capture expected index and ledger bytes from
+the disposable repository at A and B independently of the acquisition API. Both
+movement cases initially failed because the index was unchanged. Changing B's
+local permission alongside the grant deletion makes both cases pass. Both
+documents must differ, and both actual snapshots must match their expected
+document maps. The broader per-scenario port trace remains outstanding under
+the current line allowance.
+
+The integrated candidate passes all 461 tests with two workers and private
+memory-backed test inputs. Extracting the expected-document reader cleared the
+initial complexity warning. All five child modules score 10.00. The staged
+delta and sequential Make gates pass, including DF12. SlipCover measured 4,700
+of 4,883 lines (96.25 percent), with branch instrumentation unverified. The
+child contains 977 net code and feature lines and 31 non-plan prose lines.
+Leased e2e-draft/cache-m4 holds the red and green controls and gate receipts.
+
+Revision note, 2026-12-30. The owner approved 1,125 net code lines in seven
+files. Reuse the public acquisition and decision helpers and real fixture
+ports. Add one shared assertion boundary to trace ordered source and cache
+calls, prove request provenance and compare each document digest against the
+repository at its selected commit. Avoid duplicating mock setup or expected
+event tables in every scenario. Preserve existing grant, instant and failure
+checks. Verify a successful resolution precedes lookup and an outage cannot
+touch the cache. Distinguish an unavailable source from a failed object read.
+
+Revision note, 2026-12-30. Checkpoint 9aa455a retains the exact A and B
+document controls. Integrate the new cache composition defaults by ordinary
+merge. The shared observer wraps the real ports and verifies the requested
+mode, authority, ref, index, commit, revocation warning and document digests.
+It asserts ordered access and exact publication counts on cold and warm paths.
+Local-only retains its independent zero-call witness. The first run showed a
+stale-result mutation still patching the former direct call. Moving the
+injection to the shared observer restored the same expected rejection. All four
+original mutation tests pass. A separate disposable probe injected an extra
+lookup before resolution and reversed the observed first two calls without
+changing counts. Each intervention failed its intended assertion.
+
+The integrated candidate passes all 461 tests with two workers. All sequential
+Make gates passed, including DF12. The staged CodeScene delta is clear.
+SlipCover measured 4,774 of 4,966 lines (96.13 percent), with branch coverage
+unverified. The child uses 1,078 net code lines in seven files, 31 guide lines
+in two files and zero configuration lines. Leased e2e-draft/cache-m5 holds the
+probes, XML and gate receipts.
+
+Revision note, 2026-12-30. Review 8203654173 found that a returned digest could
+agree with incorrect bytes. At every successful selection, compare each
+document and digest with a separate Git read of the fixture at the selected
+commit. The observer uses the existing fixture catalogue outside the traced
+ports. No additional cache calls occur. Compare exact composition and lifecycle
+reason tuples for both grants before branch movement and after pinned replay.
+
+The property review recommends generated lifetime and withdrawal inputs. Keep
+these as domain-level checks. This integration test uses immutable, already
+reviewed fixture bytes. The last representable instant before expiry and the
+exact boundary distinguish the two sides of the transition without changing the
+pin. The exact qualified name and each single-field mismatch test whether the
+namespace and ID are each required. This table covers the named transitions
+only. It cannot establish arbitrary lifetime arithmetic or composition
+permutation invariance. Generate those combinations against the pure functions
+rather than committing a repository for every example.
+
+The ordinary merge matched the predicted tree before the test edits. A verified
+bundle and logs are in leased e2e-draft/cache-m6. A disposable probe first
+patched a duplicate import and missed the observed call. Targeting the observer
+imported by the fixture caught altered bytes with a matching altered digest.
+Two independent changes to the first grant's lifecycle disposition failed the
+original and pinned assertions respectively without changing IDs. The first
+full run passed 462 tests but measured 95.95 percent line coverage. Explicit
+intermediate values and shorter assertion diagnostics preserved each predicate
+and removed multiline failure-only expressions.
+
+Tree `38ec6e5427b2d671a6457d8c787f517b0f1c5b32` passed the sequential Make
+gates with two workers, staged CodeScene and all 462 tests. SlipCover passed
+462 cases and measured 4,861 of 5,056 lines (96.14 percent). Its pytest hook
+warning leaves branch coverage unverified. The seven code and feature files use
+1,098 lines. Two guides use 31 lines. This final receipt changes only the plan.
+Hosted checks remain separate.
+
+Revision note, 2026-12-30. Review 8203654173 showed that parametrized expiry
+cases receive separate fixture instances. Keep both cases and their
+inclusive-expiry mutation. Also replay one real cached pin at both instants in
+the same test. Require a cache hit, unchanged committed evidence, both grant
+dispositions and zero calls on the supplied offline source. An injected stale
+evaluation and a fresh resolution attempt each failed the new assertion. Reuse
+the existing traced acquisition and decisions helpers. Import the public
+acquisition entry point at its application wiring boundary. The ordinary merge
+preserves the complete parent developer guide followed by the exact interaction
+section. The verified bundle and fault probes live in leased e2e-draft/cache-m7.
+
+The wiring change made the request and selection imports type-only. After
+moving them into the type-checking block, all Make gates and staged CodeScene
+passed. Tree `24b10117d7413736923e84b71bc7be5e259aa7d9` passed 465 tests with
+two workers and all 465 again under SlipCover. It measured 4,901 of 5,098 lines
+(96.14 percent). The pytest hook warning leaves branch coverage unverified.
+Both additional faults failed their intended assertions. The seven code and
+feature files use 1,116 lines. Guide changes remain 31 lines. This receipt
+changes only the plan. Hosted checks remain separate.
+
+Revision note, 2026-12-30. M8 retained the cache descriptor ownership repair
+from M7. The 31 downstream cases passed after the command moved to the
+application boundary. The merge receipt appears under Outcomes.
+
+## Review reconciliation, 2026-12-30
+
+M11 replayed all 31 interaction cases against the typed composition and cache
+integration. Both full test runs passed 646 tests. The qualified tree
+`64c9bb442311870e335d8a0f2d3cfe9b9f7bbfd2` passed the sequential Make gates,
+staged CodeScene delta and SlipCover. SlipCover measured 5,805 of 6,031 lines
+(96.25 percent). Its pytest hook warning leaves branch coverage unverified. The
+archived evidence bundle is in the leased marathon evidence area under
+`marathon-5037/74-m11`. Hosted checks passed on the published head. No scanner,
+remote authority, or consumer qualification is established by these local
+interaction tests. Keep the roadmap item unchecked pending those dependent
+tasks.

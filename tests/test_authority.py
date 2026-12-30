@@ -3,7 +3,6 @@
 import dataclasses
 import hashlib
 from pathlib import Path
-from unittest import mock
 
 import pytest
 from cuprum import ExecutionContext, scoped, sh
@@ -127,7 +126,9 @@ def test_unsafe_ledger_paths_fail_before_read(
 ) -> None:
     """Ledger paths never escape the authority or alias its index."""
     authority.files["index.toml"] = INDEX.replace(b"first.toml", path.encode())
-    code = "snapshot-limit-or-cycle" if path == "index.toml" else None
+    code = "invalid-index" if path in {"", r"a\b"} else "index-path"
+    if path == "index.toml":
+        code = "snapshot-limit-or-cycle"
     with pytest.raises(AuthorityError, match=code):
         acquire_snapshot(authority, "main", "index.toml")
     assert len(authority.commits) == 1, "unsafe path fetched"
@@ -142,22 +143,23 @@ def test_aggregate_bound_includes_index(authority: MemoryAuthority) -> None:
 
 
 @pytest.mark.parametrize(
-    "change",
+    ("old", "new", "code"),
     [
-        (b'"second.toml"', b'"first.toml"'),
+        (b'"second.toml"', b'"first.toml"', "duplicate-path"),
         (
             b'"github.com/example/product"',
             b'"github.com/example/product", "github.com/example/product"',
+            "group-members",
         ),
-        (b'namespace = "central"', b'namespace = "other"'),
+        (b'namespace = "central"', b'namespace = "other"', "ledger-namespace"),
     ],
 )
 def test_duplicate_paths_members_and_namespace_rejected(
-    authority: MemoryAuthority, change: tuple[bytes, bytes]
+    authority: MemoryAuthority, old: bytes, new: bytes, code: str
 ) -> None:
     """Index and ledger relationships are validated as one transaction."""
-    authority.files["index.toml"] = INDEX.replace(*change)
-    with pytest.raises(AuthorityError):
+    authority.files["index.toml"] = INDEX.replace(old, new)
+    with pytest.raises(AuthorityError, match=code):
         acquire_snapshot(authority, "main", "index.toml")
 
 
@@ -328,7 +330,7 @@ def test_aggregate_limit_cannot_be_raised(
 
 @pytest.mark.parametrize("permit_transport", [False, True])
 def test_promisor_missing_object_cannot_run_transport(
-    git_repository: Path, monkeypatch: pytest.MonkeyPatch, *, permit_transport: bool
+    git_repository: Path, *, permit_transport: bool
 ) -> None:
     """A configured transport marker stays absent during missing-object reads."""
     command = git_repository / "transport"
@@ -341,13 +343,16 @@ def test_promisor_missing_object_cannot_run_transport(
         str(FIXTURES / "authority-promisor.config"),
     )
     git(git_repository, "config", "core.sshCommand", f'"{command}"')
-    environment = dict(git_commands.GIT_ENVIRONMENT)
+    environment = dict(git_commands.GitSettings().environment)
     environment.pop("GIT_NO_LAZY_FETCH")
     if permit_transport:
         environment.pop("GIT_ALLOW_PROTOCOL")
-    monkeypatch.setattr(git_commands, "GIT_ENVIRONMENT", environment)
+    settings = git_commands.GitSettings(environment=tuple(environment.items()))
+    runner = git_commands.GitCommands(git_repository / ".git", settings)
     with pytest.raises(AuthorityError, match="git-object-unavailable"):
-        LocalGitAuthority(git_repository / ".git").read_object("1" * 40, 1024)
+        LocalGitAuthority(git_repository / ".git", runner=runner).read_object(
+            "1" * 40, 1024
+        )
     assert command.with_suffix(".called").exists() == permit_transport, (
         "transport guard was vacuous"
     )
@@ -364,9 +369,7 @@ def test_invalid_resolved_commit_never_reads(
     assert not authority.commits, "invalid resolution read policy bytes"
 
 
-def test_duplicate_tree_entries_are_bounded(
-    git_repository: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_duplicate_tree_entries_are_bounded(git_repository: Path) -> None:
     """Malformed repeated paths cannot expand retained metadata past its cap."""
     path = git_repository / "object"
     path.write_bytes(b"x")
@@ -376,11 +379,22 @@ def test_duplicate_tree_entries_are_bounded(
         git_repository, "hash-object", "--literally", "-t", "tree", "-w", str(path)
     )
     commit = git(git_repository, "commit-tree", tree, "-m", "Repeated paths")
-    completion = mock.create_autospec(
-        git_commands.MetadataSink.validate_completion,
-        side_effect=git_commands.MetadataSink.validate_completion,
-    )
-    monkeypatch.setattr(git_commands.MetadataSink, "validate_completion", completion)
+    outcomes: list[bool] = []
+
+    def observe(invocation: git_commands.GitInvocation) -> bool:
+        """Observe actual process completion before validating metadata.
+
+        Returns
+        -------
+        bool
+        """
+        successful = git_commands.execute_git(invocation)
+        outcomes.append(successful)
+        return successful
+
+    runner = git_commands.GitCommands(git_repository / ".git", execute=observe)
     with pytest.raises(AuthorityError, match="metadata-limit"):
-        LocalGitAuthority(git_repository / ".git").read_blob(commit, "index.toml", 1024)
-    completion.assert_called_once_with(mock.ANY, is_successful=True)
+        LocalGitAuthority(git_repository / ".git", runner=runner).read_blob(
+            commit, "index.toml", 1024
+        )
+    assert outcomes == [True], "Git completed once before metadata refusal"

@@ -1,8 +1,11 @@
 # Compose local and central grants deterministically (3.2.2)
 
-Status COMPLETE for the local pure-policy plateau. Hosted review and remaining
-roadmap integration are managed by the lead. Branch is roadmap-3.2.2, based on
-the scope implementation roadmap-3.2.1.
+The pure composer is locally verified. Roadmap task 3.2.2 remains open.
+
+- [ ] Verify composed grants, withdrawals and disabled local exceptions in the
+  occurrence decision path before the lead marks the roadmap task complete.
+
+Branch is roadmap-3.2.2, based on the scope implementation roadmap-3.2.1.
 
 ## Purpose and context
 

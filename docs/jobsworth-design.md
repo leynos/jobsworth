@@ -196,6 +196,13 @@ return a structured incomplete selection with no snapshot and a stable
 diagnostic; interruption and programming failures propagate. No failure changes
 the mode.
 
+Use `jobsworth.selected_policy.compose_selection` at the application boundary.
+Independent ledger and control arguments could mix a new grant with a stale
+permission. Derive ledgers, groups and guardrails from one acquired selection
+and retain its provenance. Pending publication, an acquisition diagnostic or
+inconsistent evidence yields no policy. Only explicit `local-only` selection
+omits central policy. The pure composer remains independent of Git.
+
 `ProofCache` binds authority identity, commit and canonical index path in a
 versioned JSON envelope. Base64-encoded raw commit, tree and blob objects
 retain original bytes. Public cache reads verify object hashes and exact

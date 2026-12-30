@@ -23,9 +23,8 @@ from jobsworth.git_authority import LocalGitAuthority
 from jobsworth.git_commands import CATALOGUE, GIT
 from jobsworth.lifecycle import LifecycleTimes, evaluate_lifecycle
 from jobsworth.policy import Ledger
-from jobsworth.policy_authority import snapshot_guardrails
-from jobsworth.policy_composition import CompositionContext, Guardrails, compose_policy
 from jobsworth.policy_scopes import ScopeContext
+from jobsworth.selected_policy import compose_selection
 from jobsworth.toml_adapter import decode_document
 
 IDENTITY = "github.com/example/policy"
@@ -207,24 +206,11 @@ def decisions(
     dict
         Qualified grant IDs mapped to composition and lifecycle reasons.
     """
-    snapshot = selection.snapshot
-    central = []
-    if snapshot is not None:
-        for document in snapshot.documents:
-            if document.path != INDEX:
-                ledger = decode_document(document.content.decode("utf-8"))
-                assert isinstance(ledger, Ledger), (
-                    "Snapshot bytes must decode to ledger"
-                )
-                central.append(ledger)
-    groups = () if snapshot is None else snapshot.groups
-    guardrails = (
-        Guardrails(allow_local_exceptions=selection.mode == "local-only")
-        if snapshot is None
-        else snapshot_guardrails(snapshot)
-    )
-    context = CompositionContext(CONTEXT, groups, guardrails)
-    result = compose_policy(tuple(central), local, context)
+    selected = compose_selection(selection, local, CONTEXT)
+    assert selected.selection is selection, "Preserve the original selection provenance"
+    assert selected.diagnostic is None, "A complete selection must compose"
+    result = selected.composition
+    assert result is not None, "Expected a policy composition"
     facts = {}
     for entry in result.entries:
         grant = entry.grant

@@ -22,7 +22,7 @@ from jobsworth.policy_values import InvalidDocumentError
 from jobsworth.toml_adapter import decode_document
 
 
-def _decode_ledger(content: bytes) -> Ledger:
+def decode_ledger(content: bytes) -> Ledger:
     """Admit a ledger once, e.g. original grants.toml bytes.
 
     Returns
@@ -51,7 +51,7 @@ class _TomlDecoder:
     """Wire both existing codecs without coupling one adapter to another."""
 
     decode_index = staticmethod(decode_index)
-    decode_ledger = staticmethod(_decode_ledger)
+    decode_ledger = staticmethod(decode_ledger)
 
 
 def acquire_snapshot(

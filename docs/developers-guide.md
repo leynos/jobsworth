@@ -481,3 +481,29 @@ authoritative Git adapter. Remote fetching and audit occurrence evaluation need
 their own qualification evidence. Explicit local-only selection reads no
 central ports and leaves the caller's supplied local ledgers available to
 composition.
+
+### Compose a selected policy
+
+Call `jobsworth.selected_policy.compose_selection(selection, local, scope)`
+after acquisition. Supply admitted local ledgers and the trusted scope for the
+repository. The function takes the central ledgers, group membership and limits
+from the same selected snapshot. Keep the returned selection with the result so
+an explanation can distinguish a current revision from a pin with unchecked
+revocation.
+
+Check the diagnostic before using the composition. An incomplete selection
+provides no policy, even when a local ledger contains an otherwise eligible
+grant. Finish any pending cache publication through the acquisition path. Never
+substitute a local-only request after a failed live selection. Explicit
+local-only mode uses no central ledgers or groups.
+
+The function consumes trusted acquisition results. It cannot authenticate a
+selection constructed from arbitrary data. It does not evaluate expiry. Use the
+same explicit UTC instant for every lifecycle decision after scanning.
+
+See [composition semantics](users-guide.md#composition-semantics) for the
+public call. The adapter reuses `jobsworth.authority.decode_ledger` to admit
+each central document. `SelectedPolicy.diagnostic` preserves an acquisition
+diagnostic, reports `publication-pending` for unfinished publication or
+`invalid-selection` for inconsistent provenance, and is `None` on success.
+`CompositionError` and `AuthorityError` propagate to the caller.

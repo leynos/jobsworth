@@ -64,13 +64,13 @@ port. Adapters do not call other adapters.
 ## Tolerances (exception triggers)
 
 
-Count changes against the immediate lifecycle predecessor (currently b677e205).
-ExecPlan files are excluded. Approved ceilings are 2,900 net code lines in
-source and tests, 120 net configuration lines in manifests and lockfiles, and
-220 net documentation lines. Assign each file to exactly one category. Lockfile
-lines count as configuration. Record `git diff --numstat BASE` and category
-totals before each commit. The scaffold survey supports these budgets. Stop and
-report if any ceiling or accepted trust boundary is exceeded.
+Count changes against the landed lifecycle predecessor (1cf17324). ExecPlan
+files are excluded. Approved ceilings are 2,900 net code lines in source and
+tests, 120 net configuration lines in manifests and lockfiles, and 220 net
+documentation lines. Assign each file to exactly one category. Lockfile lines
+count as configuration. Record `git diff --numstat BASE` and category totals
+before each commit. The scaffold survey supports these budgets. Stop and report
+if any ceiling or accepted trust boundary is exceeded.
 
 ## Risks
 
@@ -1399,3 +1399,17 @@ including tests, excluding scripts/uv_gate.py. Branch coverage remains
 unverified. A fresh CPython 3.14.7 installation matched all 15 package modules
 and passed 148 authority and Git cases. The wheel SHA-256 was
 `9fb1922347c4df4ae427bf6337891c884c71c38e71491f8064253e7847f20a61`.
+
+## Accounting after the lifecycle squash
+
+The immediate predecessor #65 landed at
+`1cf17324fa4b77d03fe0967a6b795f9baab8c9dd`. This is the merge base of 8beceb6
+and main. Comparing against the earlier b677e205 checkpoint also counts
+lifecycle work incorporated by #65. The task budget follows the immediate
+predecessor and its limits are unchanged.
+
+The output of `git diff --numstat 1cf17324 8beceb6` gives 2,758 net Python and
+feature lines plus 44 test fixture lines, or 2,802 net code lines. The manifest
+and lockfile add three lines. The guides and design add 134 lines and the
+roadmap has no net change. The ExecPlan is excluded. This clarification changes
+only the plan and leaves all tested inputs unchanged.

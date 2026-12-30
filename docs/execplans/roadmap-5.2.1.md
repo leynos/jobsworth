@@ -49,7 +49,10 @@ between both Cargo edge representations.
 
 ## Outcomes & retrospective
 
-The pure binding plateau passes 127 tests. No consumer qualification claimed.
+All 145 tests passed on the revision 4 implementation. SlipCover measured 957
+of 992 lines (96.47%). Branch coverage remains unverified. The new assertions
+detected all nine mutations in disposable copies. Task 5.2.1 stays unchecked
+until task 2.1.2 capture integration and consumer qualification are complete.
 
 ## Context and orientation
 

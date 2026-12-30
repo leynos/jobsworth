@@ -567,3 +567,36 @@ Merge JavaScript admission revision `a6a2e20` into `8195de0`. Preserve the
 shared decoder's parameter and return documentation and the Bun note about
 duplicate keys. The only decoder difference from the parent is that note. Weave
 checked 21 files against the merge stages.
+
+The integration at `032dbfa` passed the sequential Make gates, release build
+and staged CodeScene check. Both runs passed 743 tests and one snapshot.
+SlipCover measured 7,313 of 7,612 tracked lines with the existing rewrite
+warning. Branch coverage remains unverified. Hosted lint-test, act-validation
+and CodeScene passed. CodeRabbit and Sourcery skipped their review checks.
+
+## Patch identity follow-up
+
+[Assessment 8218946980](https://github.com/leynos/jobsworth/pull/77#issuecomment-8218946980)
+requested three independent checks. The two original patch test modules each
+use all 400 lines. Keep their empty and ambiguous cases unchanged. Reuse the
+Bun properties module's integrity fixture and the public inventory adapter. The
+only varying input is the locked version of package `a`. With a matching
+version its slot must carry the SHA-256 digest of the entire patch. With
+version 2.0.0 the declaration for 1.0.0 must leave a patch gap and no digest.
+Neither sibling may carry a digest in either case.
+
+The first fixture omitted the required root name and reached manifest rejection
+instead of patch binding. After supplying the name, 92 Bun tests and one
+snapshot passed. Three isolated mutations each failed one new case. Matching
+only the name failed the version change. Substituting SHA-512 and copying the
+digest to siblings each failed the matching case. The tests add 34 lines,
+bringing the total against `a6a2e20` to 1,891 net code, fixture and
+configuration lines in 17 non-plan files. No runtime change was needed.
+
+Tree `335bfee1024b093027f8347365df90e80d07969e` passed the local gates, release
+build and staged CodeScene. Both runs passed 745 tests. SlipCover measured
+7,340 of 7,640 tracked lines with the existing rewrite warning. All 39
+installed module digests matched. The first replay omitted the users' guide,
+failing six example cases. Adding the guide from the same tree gave 92 passing
+Bun cases and one snapshot against the unchanged wheel with SHA-256
+`1687b733ad9d42db6c6a4ed820bffa33654ba48c0dfaeffcdb821f1caa5976b7`.

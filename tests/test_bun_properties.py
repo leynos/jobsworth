@@ -9,8 +9,10 @@ examples in test_bun_profile and the reconciliation cases.
 """
 
 import base64
+import hashlib
 import json
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -97,3 +99,35 @@ def test_scoped_ancestor(levels: list[bool], invalid: str) -> None:
     rejected = inventory("bun.lock", json.dumps(lock).encode(), manifest)
     assert rejected.gaps == ("slot",), "invalid slot admitted"
     assert not rejected.slots, "partial output"
+
+
+@pytest.mark.parametrize("version", ["1.0.0", "2.0.0"])
+def test_patch_slot_identity(version: str) -> None:
+    """Bind the entire patch only to the uniquely selected name and version."""
+    root = {"name": "demo", "dependencies": dict.fromkeys(("a", "b", "c"), "*")}
+    options = {"patchedDependencies": {"a@1.0.0": "fix.patch"}}
+    lock = {
+        "lockfileVersion": 1,
+        "configVersion": 1,
+        "workspaces": {"": root},
+        "packages": {
+            "a": [f"a@{version}", "", {}, _DIGEST],
+            "b": ["b@1.0.0", "", {}, _DIGEST],
+            "c": ["c@1.0.0", "", {}, _DIGEST],
+        },
+        **options,
+    }
+    result = inventory(
+        "bun.lock",
+        json.dumps(lock).encode(),
+        json.dumps(root | options).encode(),
+        {"fix.patch": b"one"},
+    )
+    matches = version == "1.0.0"
+    assert ("patch" in result.gaps) is not matches, "wrong patch coverage"
+    expected = hashlib.sha256(b"one").hexdigest() if matches else None
+    assert {s.path: s.patch_digest for s in result.slots} == {
+        "a": expected,
+        "b": None,
+        "c": None,
+    }, "patch identity leaked or changed"

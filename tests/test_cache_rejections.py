@@ -10,7 +10,8 @@ from test_policy_cache import make_cache, make_proof, object_id
 
 from jobsworth import cache_files
 from jobsworth.cache_files import FileOperations, ProofCache
-from jobsworth.policy_cache import GitProof, ProofError
+from jobsworth.git_membership import GitProof
+from jobsworth.policy_cache import ProofError
 
 type AuthorityFields = tuple[str, str, str, str]
 
@@ -166,7 +167,8 @@ def test_mode_rejects_invalid_requests(
     """Invalid mode inputs fail before authority acquisition."""
     from test_authority_modes import Source
 
-    from jobsworth.authority_modes import AuthorityRequest, acquire_authority
+    from jobsworth.authority_modes import AuthorityRequest
+    from jobsworth.authority_wiring import acquire_authority
 
     source = Source()
     monkeypatch.setattr(
@@ -356,10 +358,12 @@ def test_public_load_requires_every_policy_blob(tmp_path: Path, missing: str) ->
 
 def test_public_load_refuses_fifo_without_waiting(tmp_path: Path) -> None:
     """Nonblocking admission rejects a FIFO before any read or writer wait."""
-    from jobsworth.cache_codec import _key
+    from jobsworth.cache_codec import cache_key
 
     cache = make_cache(tmp_path)
-    cache_files.os.mkfifo(cache.root / _key("authority", "a" * 40, "index.toml"), 0o600)
+    cache_files.os.mkfifo(
+        cache.root / cache_key("authority", "a" * 40, "index.toml"), 0o600
+    )
     with pytest.raises(ProofError, match="unsafe-cache-entry"):
         cache.load("authority", "a" * 40, "index.toml")
 

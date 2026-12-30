@@ -6,8 +6,9 @@ The file adapter and in-memory tests supply the same opaque byte operations.
 import dataclasses
 import typing as typ
 
-from jobsworth.cache_codec import _decode, _encode, _key
-from jobsworth.policy_cache import GitProof, ProofError
+from jobsworth.cache_codec import cache_key, decode_envelope, encode_envelope
+from jobsworth.git_membership import GitProof
+from jobsworth.policy_cache import ProofError
 
 if typ.TYPE_CHECKING:
     import collections.abc as cabc
@@ -43,10 +44,10 @@ class VerifiedCache:
         ProofError, OSError and AuthorityError propagate for malformed
         evidence, failed file access and rejected policy respectively.
         """
-        data = self._storage.read(_key(authority, commit, index))
+        data = self._storage.read(cache_key(authority, commit, index))
         if data is None:
             return None
-        proof = _decode(data, authority, commit, index)
+        proof = decode_envelope(data, authority, commit, index)
         self._admit(proof, commit, index)
         return proof
 
@@ -62,5 +63,5 @@ class VerifiedCache:
             raise ProofError("unsupported-membership")
         proof.verify()
         self._admit(proof, proof.commit, index)
-        data = _encode(authority, index, proof)
-        self._storage.write(_key(authority, proof.commit, index), data)
+        data = encode_envelope(authority, index, proof)
+        self._storage.write(cache_key(authority, proof.commit, index), data)

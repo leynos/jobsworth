@@ -1,4 +1,8 @@
-"""Exact scope matching rejects unrelated repository identities."""
+"""Check exact identities, the conjunction truth table and selector order.
+
+Admitted scope fixtures exercise missing group definitions, unreferenced
+memberships and the complete three-dimensional reason order.
+"""
 
 import dataclasses
 import itertools
@@ -7,7 +11,13 @@ import hypothesis
 import pytest
 from hypothesis import strategies as st
 
-from jobsworth.policy_scopes import ScopeContext, combine_statuses, match_scope
+from jobsworth.policy_scopes import (
+    ScopeContext,
+    ScopeResult,
+    combine_statuses,
+    match_scope,
+)
+from tests import test_authority, test_authority_properties
 from tests.scope_support import admitted_scope
 
 
@@ -149,3 +159,99 @@ def test_bridge_rejects_invalid_policy_or_decoded_type(
         monkeypatch.setattr("tests.scope_support.decode_document", lambda _: None)
     with pytest.raises(ValueError, match="Scope fixture"):
         admitted_scope(kind)
+
+
+_REPOSITORY = "github.com/a/b"
+_OTHER = "github.com/a/c"
+
+
+@pytest.mark.parametrize("kind", ["global", "repository", "local", "group"])
+def test_scope_context_product(kind: str) -> None:
+    """Compare every dimension and the ordered failure reasons independently."""
+    scope = admitted_scope(
+        kind=kind,
+        repositories=(_REPOSITORY,),
+        groups=("team",),
+        target_paths=(".",),
+        profiles=("cargo",),
+    )
+    selectors = (_REPOSITORY, ".", "cargo")
+    names = ("repository", "target", "profile")
+    for facts in itertools.product(
+        (_REPOSITORY, _OTHER, None), (".", "crate", None), ("cargo", "uv", None)
+    ):
+        result = match_scope(
+            scope, ScopeContext(*facts, _REPOSITORY), (("team", (_REPOSITORY,)),)
+        )
+        expected = []
+        for name, fact, selector in zip(names, facts, selectors, strict=True):
+            if fact is None:
+                expected.append(name + ":unknown")
+            elif fact != selector and (name, kind) != ("repository", "global"):
+                expected.append(name + ":unmatched")
+        assert result.reasons == tuple(expected), "wrong dimension order or reason"
+        veto = any(reason.endswith(":unmatched") for reason in expected)
+        status = "unmatched" if veto else "unknown" if expected else "matched"
+        assert result.status == status, "missing or contradictory evidence mishandled"
+
+
+@pytest.mark.parametrize("names", [("one",), ("two",), ("one", "two"), ("two", "one")])
+def test_referenced_membership_product(names: tuple[str, ...]) -> None:
+    """Only referenced group facts may prove membership or complete exclusion."""
+    scope = admitted_scope("group", groups=names)
+    context = ScopeContext(_REPOSITORY, ".", "cargo")
+    alternatives = (None, (_OTHER,), (_REPOSITORY,))
+    for first, second in itertools.product(alternatives, repeat=2):
+        table = {"one": first, "two": second, "outside": (_REPOSITORY,)}
+        groups = tuple((k, v) for k, v in table.items() if v is not None)
+        selected = {table[name] for name in names}
+        if (_REPOSITORY,) in selected:
+            expected = "matched"
+        elif None in selected:
+            expected = "unknown"
+        else:
+            expected = "unmatched"
+        result = match_scope(scope, context, groups)
+        assert result.status == expected, "unreferenced or undefined group mishandled"
+        reasons = () if expected == "matched" else ("repository:" + expected,)
+        assert result.reasons == reasons, "incorrect repository diagnostic"
+
+
+@pytest.mark.parametrize("targets", list(itertools.permutations((".", "crate"))))
+@pytest.mark.parametrize("profiles", list(itertools.permutations(("cargo", "uv"))))
+@pytest.mark.parametrize("members", list(itertools.permutations((_REPOSITORY, _OTHER))))
+def test_acquired_scope_order(
+    targets: tuple[str, ...], profiles: tuple[str, ...], members: tuple[str, ...]
+) -> None:
+    """Compare every ordering with a fixed set of eligible identity triples."""
+    literal = ", ".join(f'"{member}"' for member in members).encode()
+    snapshot = test_authority_properties.snapshot_for_index(
+        test_authority.INDEX.replace(b'"github.com/example/product"', literal)
+    )
+    scope = admitted_scope(
+        "group", groups=("products",), target_paths=targets, profiles=profiles
+    )
+    eligible = set(
+        itertools.product((_REPOSITORY, _OTHER), (".", "crate"), ("cargo", "uv"))
+    )
+    for facts in itertools.product(
+        (*members, "github.com/example/outside"),
+        (*targets, "elsewhere"),
+        (*profiles, "bun"),
+    ):
+        context = ScopeContext(*facts)
+        reasons = tuple(
+            reason
+            for excluded, reason in (
+                (facts[0] == "github.com/example/outside", "repository:unmatched"),
+                (facts[1] == "elsewhere", "target:unmatched"),
+                (facts[2] == "bun", "profile:unmatched"),
+            )
+            if excluded
+        )
+        expected = ScopeResult("matched" if facts in eligible else "unmatched", reasons)
+        # Acquisition sorts members. Also pass each permutation unchanged.
+        direct = match_scope(scope, context, (("products", members),))
+        acquired = match_scope(scope, context, snapshot.groups)
+        assert direct == expected, "member order changed the matcher result"
+        assert acquired == expected, "index order changed the acquired result"

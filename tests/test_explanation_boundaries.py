@@ -240,7 +240,7 @@ def test_public_parser_failure(capsys: pytest.CaptureFixture[str]) -> None:
     parser.assert_called_once()
     assert status == 4, "Unexpected parsing failure must report an internal error"
     output = capsys.readouterr()
-    assert not output.err, "Public error escaped its envelope"
+    assert output.err == "Exception\n", "Only the fixed public category is safe"
     assert json.loads(output.out)["diagnostics"] == [
         {"document": 0, "location": "/", "code": "internal_error"}
     ], "Public policy failure lost its diagnostic"

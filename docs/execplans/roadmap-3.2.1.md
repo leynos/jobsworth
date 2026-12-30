@@ -1,7 +1,7 @@
 # Match exact policy scopes (3.2.1)
 
-Status IN PROGRESS under owner execution authorization. Branch `roadmap-3.2.1`
-will stack directly on task 3.1.1.
+Status LOCALLY QUALIFIED for the pure scope matcher. Branch `roadmap-3.2.1`
+integrates task 3.1.1 at af643e2. Hosted checks on the merge remain pending.
 
 ## Purpose and context
 
@@ -11,16 +11,15 @@ necessary for later acceptance. Missing context produces an unknown result.
 This plateau supplies pure scope logic while task 2.1.3 integration remains
 pending. The roadmap checkbox stays unchecked.
 
-The scaffold has no matching implementation. CodeGraph scope search identifies
-schema helpers in another worktree, which validate structural fields. This
-module consumes immutable domain values and never decodes TOML.
+The matcher consumes immutable domain values admitted by the structural
+validator. It never decodes TOML.
 
 ## Conformance basis
 
 Design revision 0.3 sections 4 and 5, ToR G2 and G4, ADR 0001, and roadmap
-3.2.1 govern this work. Predecessor interfaces will be reconciled before final
-integration. Scope selectors use exact strings and OR within each dimension,
-with AND between repository, target and profile dimensions.
+3.2.1 govern this work. The integrated authority supplies the group facts.
+Scope selectors use exact strings and OR within each dimension, with AND
+between repository, target and profile dimensions.
 
 ## Constraints
 
@@ -64,7 +63,16 @@ fact. Generated selector permutations compare against an independent set
 membership oracle with positive and negative witnesses. Changing a selected
 repository, root or profile must turn a positive result into mismatch.
 
-Proposed tests/features/policy_scope.feature has the following scenario.
+The finite Python checker `test_scope_context_product` exercises I1 and I3 for
+all four scope kinds and the exact, different and absent values of each context
+dimension. `test_referenced_membership_product` checks the group axiom by
+varying defined membership, defined exclusion and absent definitions for two
+groups, with an unrelated group containing the repository. This exhausts these
+partitions. Upstream canonicalization and unique group names remain
+assumptions. The existing ordering property and the 27 conjunction cases remain
+independent checks.
+
+The file tests/features/policy_scope.feature has the following scenario.
 
 ```gherkin
 Feature: Match policy scope
@@ -85,11 +93,19 @@ after implementation. No machine checked proof is claimed.
 - [x] 2026-12-29 surveyed requirements and isolated branch.
 - [x] M1 reviewed plan checkpoint.
 - [x] M2 pure implementation and local qualification.
-- [ ] Task 2.1.3 occurrence integration and hosted review.
+- [x] 2026-12-29 Integrated e0bcbf8 in 0643504. Six workers passed 305 tests,
+  with 96.41 percent line coverage and unverified branch metrics. Final
+  Markdown lint and Nixie logs confirmed both checks passed.
+- [x] 2026-12-30 Integrated 69fbc88 after saving both heads in a verified
+  recovery bundle. The ordinary merge matched predicted tree fcc11a2b.
+- [x] 2026-12-30 Verified the two finite products, both negative controls,
+  all nine Make gates, CodeScene and installed-wheel replay.
+- [x] Integrate af643e2 and verify the installed wheel in revision 6.
+- [ ] Task 2.1.3 occurrence integration and hosted review of the merge.
 
 ## Surprises & discoveries
 
-Task 2.1.3 is unavailable. The plateau explicitly retains that integration gap.
+Task 2.1.3 integration is outside this scope-only qualification.
 
 ## Decision log
 
@@ -98,9 +114,10 @@ a tri-state result to distinguish missing facts from excluded scope.
 
 ## Outcomes & retrospective
 
-The pure scope plateau is implemented on authority 06898db. Full local gates
-pass with 197 tests. Task 2.1.3 occurrence integration remains pending, so the
-roadmap stays unchecked.
+The pure matcher previously integrated authority 69fbc88 with 422 passing tests
+and 96.67 percent project line coverage. The original 197 tests on 06898db and
+the later 305 tests on e0bcbf8 are historical. The roadmap stays unchecked
+pending task 2.1.3 occurrence integration.
 
 Revision note, 2026-12-29. Both reviewers requested explicit missing-context
 and truth-table semantics. Every evaluation requires known canonical
@@ -235,5 +252,106 @@ JSON reports seven modified files, four eligible files and four checked files,
 with no issues. Coverage reports 2605/2702 lines (96.41 percent), above the
 unchanged 96.04 floor; branch metrics remain unverified due to the pytest hook
 warning. Logs and XML use /tmp/*jobsworth-scopes-e0bcbf8*. No scope production
-compatibility changes were needed. The merge will preserve both published
-parent histories and use an ordinary SSH push after final docs gates.
+compatibility changes were needed. The merge preserved both published parent
+histories. Final documentation gates passed before the SSH push.
+
+## Revision 3, exhaustive scope evidence
+
+The context product covers 108 combinations. A separate 36-case product varies
+two group definitions and four ordered selector choices while keeping the
+repository in an unreferenced group. The tests detected both in-memory mutants,
+one accepting unreferenced membership and the other treating a partially
+defined group list as complete. The original property tests and truth table
+remain unchanged. The production change is documentation only.
+
+All nine Make gates and staged CodeScene passed. The one-worker test run and
+both SlipCover replays passed 422 tests. Version 1.1.0 measured 3,105 of 3,212
+project lines after excluding the virtual environment. The local branch-mode
+replay included environment files and measured 44,856 of 87,294 lines (51.38
+percent). Its tracked subset agreed exactly with the project run. The branch
+hook warning prevents a branch coverage claim.
+
+The locked CPython 3.14.7 installation matched all 16 source and wheel modules
+and passed dependency and help checks. Wheel SHA-256 is
+`3c8c3b69c9bbd8f3e11ea56bf255cbacc393eeea2c64eb2b877de685cb47f543`. Against
+69fbc88 this change uses 508 net code and feature lines across five files, 21
+prose lines across two guides and zero configuration lines.
+
+## Revision 4 — acquired membership and ordering
+
+Assessment 8208590698 identified an untested hand-off. As the implementer of
+the authority transaction and the scope matcher, I reconciled their shared
+contract. The transaction supplies immutable group names paired with tuples of
+canonical repositories. The matcher consumes that value directly.
+
+- [x] Generate both orders for each of two targets, two profiles and two
+  members. Pass the acquired snapshot's groups to the matcher. The independent
+  oracle contains exactly eight eligible triples in each of eight orderings. A
+  third value outside each selector set exercises nineteen exclusions per
+  ordering. All eight focused cases passed before pytest iterator cleanup.
+- [x] Reuse the authority tests' in-memory acquisition and index fixture and
+  the existing policy admission helper. Document trusted local binding and the
+  interfaces in the developer guide. No production changes are needed.
+- [x] Verify local and hosted checks on b80156e. Revision 5 addresses review.
+
+The memory source exercises index decoding and transaction validation. It
+provides no additional evidence about Git transport. Task 3.2.1 remains
+unchecked pending occurrence integration.
+
+## Revision 5 — direct member ordering
+
+Revision 4 passed 430 local tests and all local gates. Hosted checks passed for
+`b80156ee6a3c958e676cab1dcd78fdd99a8fc5fb`.
+
+- [Lint and tests](https://github.com/leynos/jobsworth/actions/runs/52671443088)
+- [Validation](https://github.com/leynos/jobsworth/actions/runs/52671442938)
+- [CodeScene](https://codescene.io/projects/89744/delta/results/9116931)
+
+Assessment 8209029260 correctly distinguished the canonical order produced by
+acquisition from the tuple order accepted by the matcher.
+
+- [x] Reuse all eight permutations and 27 triples per permutation. Compare
+  both acquired groups and the original member tuples to the same independent
+  `ScopeResult`. The expected status follows the eligible set. Each excluded
+  input contributes its exact reason in repository, target and profile order.
+- [x] All eight focused tests passed. Two temporary in-memory replacements
+  changed only unsorted inputs. One dropped the second member and one reversed
+  diagnostics without changing status. Both passed canonical inputs and failed
+  the new direct assertion on reversed inputs.
+- [x] Format checks, lint, type checking, 430 tests and audit passed.
+- [x] Finish documentation checks, CodeScene and hosted review. Integration
+  remains outside this matcher milestone.
+
+### Revision 5 qualification
+
+The 430 tests, Markdown, Mermaid and staged CodeScene checks passed locally.
+Assessment 8209476714 found no remaining pure matcher gap at
+`2617d7c27fd33b45933eaf3789b439a87198f774` against `69fbc88`. Hosted checks
+passed for that head.
+
+- [Lint and tests](https://github.com/leynos/jobsworth/actions/runs/52674237496)
+- [Validation](https://github.com/leynos/jobsworth/actions/runs/52674237071)
+- [CodeScene](https://codescene.io/projects/89744/delta/results/9117153)
+
+## Revision 6 — integrate the qualified authority parent
+
+Save `2617d7c` in a verified recovery bundle. Merge
+`af643e2e964194d0a1239267feb97bce7651e0ef` without rewriting history. The
+staged tree matched trial `da17038e9ce89dc5dfc195fcb6ffd3a4b00cab30`. Only this
+plan changes after qualification. The package and test trees are
+`bb2ea5a2a56f377b4beff54a68561c5ff0171f10` and
+`8273314d2e375b0cf6d0aa5614c85be070317899` respectively.
+
+- [x] Compare the changes relative to each parent. Both stable patch IDs were
+  `4b420d719988a7119aca649ce96a7e12e89ec2ee` before updating this plan.
+- [x] Format checks, lint, type checking, 443 tests, audit, Markdown, Mermaid,
+  staged CodeScene and release build passed. Local SlipCover replay passed 443
+  tests. It covered 3,176 of 3,284 lines in `jobsworth`, `tests` and `scripts`.
+  The unfiltered XML also included 464 virtual environment files. The pytest
+  branch hook warning prevents a branch coverage claim.
+- [x] Install the candidate wheel with SHA-256
+  `b3110046de3cbbe74b32c2bb8ec2e232163aea001e933db3c657d794876e7893` and locked
+  runtime dependencies in fresh CPython 3.14.7. Dependency checks and CLI help
+  passed. All 16 modules matched wheel and source bytes.
+- [ ] Verify hosted checks and review on the published merge. Task 3.2.1
+  remains unchecked pending task 2.1.3 occurrence integration.

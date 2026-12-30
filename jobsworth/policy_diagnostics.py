@@ -30,6 +30,11 @@ class Diagnostic:
 def at(prefix: str) -> cabc.Generator[None]:
     """Attach source provenance, e.g. ``with at('/authority'): Authority(...)``.
 
+    Parameters
+    ----------
+    prefix : str
+        JSON pointer to the enclosing table, prepended to the failing field.
+
     Yields
     ------
     None

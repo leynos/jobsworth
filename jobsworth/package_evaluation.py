@@ -181,10 +181,39 @@ def _compose(
     return composition.compose_policy(policy_input.central, policy_input.local, context)
 
 
+@dataclasses.dataclass(frozen=True, slots=True, init=False)
+class _PackageAdmission:
+    """Bind derived facts to their original inputs before the domain decision.
+
+    For example, a caller cannot substitute valid coordinates for a malformed
+    pointer or attach a different grant's expiry to an entry.
+    """
+
+    occurrence: PackageOccurrence
+    validity: package_admission.CoordinateValidity
+    entries: tuple[tuple[composition.CompositionEntry, lifecycle.LifecycleTimes], ...]
+    unmatched_withdrawals: tuple[str, ...]
+
+    def __init__(self, facts: PackageOccurrence, policy_input: PackagePolicy) -> None:
+        """Translate exactly once, including when there are no grants."""
+        object.__setattr__(self, "occurrence", facts)
+        validity = package_admission.coordinates(facts.report_digest, facts.pointer)
+        composed = _compose(facts, policy_input)
+        entries = tuple(
+            (entry, package_admission.grant_times(entry.grant))
+            for entry in composed.entries
+        )
+        object.__setattr__(self, "validity", validity)
+        object.__setattr__(self, "entries", entries)
+        object.__setattr__(
+            self, "unmatched_withdrawals", composed.unmatched_withdrawals
+        )
+
+
 def evaluate_package(
     occurrence: PackageOccurrence, policy_input: PackagePolicy, now: dt.datetime
 ) -> PackageDecision:
-    """Assess one occurrence at one instant without collapsing overlapping grants.
+    """Admit one occurrence and its grants before evaluating the typed evidence.
 
     For example, a withdrawn grant remains visible alongside a matching one.
     Unknown scope disables the affected grant and leaves a separate evidence gap.
@@ -203,33 +232,7 @@ def evaluate_package(
         msg = "evaluation requires an aware instant"
         raise ValueError(msg)
     instant = now.astimezone(dt.UTC)
-    composed = _compose(occurrence, policy_input)
-    validity = package_admission.coordinates(
-        occurrence.report_digest, occurrence.pointer
-    )
-    gaps = _evidence_gaps(occurrence, validity)
-    assessments = tuple(
-        GrantAssessment(
-            entry,
-            entry.reasons
-            + lifecycle.evaluate_lifecycle(
-                package_admission.grant_times(entry.grant), instant
-            ).reasons
-            + gaps
-            + _mismatches(occurrence, entry.grant.match),
-        )
-        for entry in composed.entries
-    )
-    # A known mismatch decides scope but does not restore missing evidence.
-    if any(
-        reason.endswith(":unknown")
-        for entry in composed.entries
-        for reason in entry.scope.reasons
-    ):
-        gaps += ("scope_unknown",)
-    return PackageDecision(
-        occurrence, instant, assessments, gaps, composed.unmatched_withdrawals
-    )
+    return _decide(_PackageAdmission(occurrence, policy_input), instant)
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -243,6 +246,38 @@ class GrantOutcome:
     def is_match(self) -> bool:
         """Exclude an unmatched target even in the absence of other reasons."""
         return self.scope_matched and not self.reasons
+
+
+def _decide(admitted: _PackageAdmission, instant: dt.datetime) -> PackageDecision:
+    """Evaluate bound evidence at a single UTC instant.
+
+    Returns
+    -------
+    PackageDecision
+        Every assessment, including withdrawn and overlapping grants.
+    """
+    occurrence = admitted.occurrence
+    gaps = _evidence_gaps(occurrence, admitted.validity)
+    assessments = tuple(
+        GrantAssessment(
+            entry,
+            entry.reasons
+            + lifecycle.evaluate_lifecycle(times, instant).reasons
+            + gaps
+            + _mismatches(occurrence, entry.grant.match),
+        )
+        for entry, times in admitted.entries
+    )
+    # A known mismatch decides scope but does not restore missing evidence.
+    if any(
+        reason.endswith(":unknown")
+        for entry, _ in admitted.entries
+        for reason in entry.scope.reasons
+    ):
+        gaps += ("scope_unknown",)
+    return PackageDecision(
+        occurrence, instant, assessments, gaps, admitted.unmatched_withdrawals
+    )
 
 
 def any_grant_matches(matches: tuple[GrantOutcome, ...]) -> bool:

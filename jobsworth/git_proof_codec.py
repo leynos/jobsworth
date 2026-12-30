@@ -3,6 +3,7 @@
 import typing as typ
 
 from jobsworth.authority_types import canonical_path
+from jobsworth.policy_cache import ProofError
 
 if typ.TYPE_CHECKING:
     import collections.abc as cabc
@@ -15,10 +16,6 @@ REGULAR_GIT_MODES = {b"100644", b"100755"}
 
 GIT_SHA1_NAME = "sha1"
 SHA1_HEX_LENGTH = hashlib.new(GIT_SHA1_NAME).digest_size * 2
-
-
-class ProofError(ValueError):
-    """Reject corrupt, incomplete or excessive Git membership evidence."""
 
 
 def _verify_object_identity(

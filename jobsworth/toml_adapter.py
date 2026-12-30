@@ -300,6 +300,11 @@ def _decode(text: str) -> dict[str, object]:
 def decode_document(text: str) -> domain.Configuration | domain.Ledger:
     """Decode TOML; ``schema_version = true`` raises a static schema error.
 
+    Parameters
+    ----------
+    text : str
+        TOML source for one configuration or ledger.
+
     Returns
     -------
     domain.Configuration | domain.Ledger
@@ -326,6 +331,11 @@ def decode_document(text: str) -> domain.Configuration | domain.Ledger:
 
 def check_documents(documents: list[str]) -> tuple[Diagnostic, ...]:
     """Return sorted diagnostics, e.g. ``check_documents(['bad ='])``.
+
+    Parameters
+    ----------
+    documents : list[str]
+        TOML sources in diagnostic document order.
 
     Returns
     -------

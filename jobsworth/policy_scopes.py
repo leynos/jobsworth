@@ -1,5 +1,7 @@
 """Match immutable policy scopes against exact, trusted target context.
 
+The read-only Scope protocol accepts validated values from jobsworth.policy.
+
 For example, ``match_scope(scope, context)`` reports scope eligibility.
 """
 

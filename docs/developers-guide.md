@@ -440,20 +440,24 @@ snapshot updates with the semantic assertions in the behaviour test.
 Treat `jobsworth.explanation` as the private output adapter. Its public
 `explain_record(occurrence, sidecar, report)` entry point accepts an occurrence
 ID and two immutable byte strings. The implementation in
-`jobsworth.explanation_json` checks the closed envelope and version,
+`jobsworth.explanation_schema` checks the closed envelope and version,
 identifier, original digest, resolved pointer, UTC instant and grant fields. It
-uses `package_admission.coordinates` for pointer syntax before resolution. It
+uses `explanation_pointer` for resolution after shared coordinate admission.
+`explanation_grants` projects the ordered grant facts. The schema adapter
 returns a typed `VerifiedRecord` containing fields, grant outcomes and evidence
 gaps. The explanation adapter derives both status fields and renders canonical
-ASCII JSON. The JSON adapter owns strict decoding, canonical encoding,
+ASCII JSON. `explanation_json` owns strict decoding, canonical encoding,
 occurrence identifiers, digests and `EvidenceError`. No evaluator imports
 either adapter.
 
 The Linux `jobsworth.explain_command` adapter owns bounded reads from regular
-file descriptors and the Cyclopts command. The `jobsworth.cli.run(argv)`
-dispatcher accepts arguments without the executable name and uses Cyclopts to
-select the command. It disables automatic parser diagnostics for this command
-so an unexpected option cannot be reflected. Successful rendering exits zero.
+file descriptors and the Cyclopts command. Python callers can supply a reader
+taking a path and byte limit. Cyclopts excludes it from parsing. The
+`jobsworth.cli.run(argv)` dispatcher accepts arguments without the executable
+name and uses Cyclopts to select the command once. Register private commands in
+`_PRIVATE_COMMANDS` to select their sanitized error envelope by callable
+identity. It disables automatic parser diagnostics for this command so an
+unexpected option cannot be reflected. Successful rendering exits zero.
 Incomplete evidence, usage and internal errors return two, three and four with
 fixed diagnostics on standard error. Interruption exits 130 silently. Policy
 commands retain their existing machine-readable failure envelope.

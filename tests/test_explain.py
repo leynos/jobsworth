@@ -24,8 +24,8 @@ from jobsworth.explanation_json import (
     decode_json,
     digest,
     occurrence_id,
-    verify_pointer,
 )
+from jobsworth.explanation_pointer import verify_pointer
 from jobsworth.package_evaluation import (
     GrantOutcome,
     any_grant_matches,
@@ -199,7 +199,10 @@ def test_read_failure(
     )
 
 
-@pytest.mark.parametrize("arguments", [[], ["--private-canary"], ["id", "--report"]])
+@pytest.mark.parametrize(
+    "arguments",
+    [[], ["--private-canary"], ["id", "--report"], ["id", "--reader", "fake"]],
+)
 def test_cli_usage(
     arguments: list[str],
     monkeypatch: pytest.MonkeyPatch,
@@ -384,9 +387,11 @@ def test_fifo_rejected_before_stream_open(
     """Empty reads from a nonblocking pipe must never reach the decoder."""
     fifo = tmp_path / "private-pipe"
     os.mkfifo(fifo)
-    with mock.patch.object(os, "fdopen", wraps=os.fdopen) as stream:
-        with pytest.raises(SystemExit) as caught:
-            explain_command.explain("id", sidecar=str(fifo), report="unused")
-        stream.assert_not_called()
+    with pytest.raises(EvidenceError):
+        explain_command._read(str(fifo), 1024)
+    reader = mock.Mock(side_effect=EvidenceError)
+    with pytest.raises(SystemExit) as caught:
+        explain_command.explain("id", sidecar=str(fifo), report="unused", reader=reader)
+    reader.assert_called_once_with(str(fifo), 1024 * 1024)
     assert caught.value.code == 2, "A pipe cannot supply complete evidence"
     assert not capsys.readouterr().out, "A pipe cannot produce an explanation"

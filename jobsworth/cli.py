@@ -62,8 +62,10 @@ def check(*files: str) -> None:
         sys.exit(3)
 
 
-app.command(explain)
-app["policy"].command(policy_explain, name="explain")
+_PRIVATE_COMMANDS = (
+    app.command(explain),
+    app["policy"].command(policy_explain, name="explain"),
+)
 
 
 def _internal_error(*, private: bool) -> None:
@@ -80,19 +82,20 @@ def _internal_error(*, private: bool) -> None:
     )
 
 
-def _invoke(argv: list[str], *, private: bool) -> None:
-    """Let Cyclopts display public errors but suppress private argument values.
+def _usage_error(error: cyclopts.CycloptsError, *, private: bool) -> None:
+    """Apply command privacy even when parsing fails before selection.
 
     Raises
     ------
     SystemExit
-        For example, private invalid arguments exit with status three.
+        For example, an unknown private option returns three without its value.
     """
-    try:
-        app(argv, print_error=not private, exit_on_error=not private)
-    except cyclopts.CycloptsError as error:
+    target = error.app.default_command if error.app is not None else None
+    if private or target in _PRIVATE_COMMANDS:
         print("invalid_request", file=sys.stderr)
         raise SystemExit(3) from error
+    print(error, file=sys.stderr)
+    raise SystemExit(1) from error
 
 
 def _dispatch(argv: list[str]) -> None:
@@ -105,9 +108,11 @@ def _dispatch(argv: list[str]) -> None:
     """
     private = False
     try:
-        commands, _, _ = app.parse_commands(argv)
-        private = "explain" in commands
-        _invoke(argv, private=private)
+        command, bound, _ = app.parse_args(argv, print_error=False, exit_on_error=False)
+        private = command in _PRIVATE_COMMANDS
+        command(*bound.args, **bound.kwargs)
+    except cyclopts.CycloptsError as error:
+        _usage_error(error, private=private)
     except SystemExit as error:
         if not isinstance(error.code, str):
             raise

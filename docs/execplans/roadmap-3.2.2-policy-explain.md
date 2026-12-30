@@ -41,6 +41,7 @@ root and profile pair. Ignore display IDs for scope.
 - [x] Revision 6 integrated the dispatcher and passed 610 local tests.
 - [x] Revisions 7 and 8 verified projection and decoder failures separately.
 - [x] Revision 9 integrated 8c2afd0 and separated loading and rendering.
+- [x] Revision 10 integrated both private commands on 0c0a3de.
 
 ## Surprises & discoveries
 
@@ -291,3 +292,28 @@ The fresh CPython 3.14.7 console script from wheel SHA-256
 the previous local and pinned output digests and the same missing proof,
 invalid document and unexpected error statuses. Native Windows and live refresh
 remain outside qualification.
+
+## Revision 10. Preserve private command dispatch
+
+The verified recovery bundle retains ea7599c. Integrate 0c0a3de, which includes
+the evaluator at 99d17e6. Its subsequent revision a0dcb6f changes only tests
+and the evaluation plan. The only conflict was the command registration. Extend
+the parent's private command tuple with the registered policy explanation
+command. Do not duplicate its error handler. Keeping the command outside this
+tuple failed seven existing cases covering invalid arguments and unexpected
+decoder and projection failures. Both registered commands together passed all
+62 focused tests including two snapshots.
+
+All nine Make gates and staged CodeScene passed. The Make suite and isolated
+SlipCover 1.1.0 replay each passed 663 cases. The XML records 6,392 of 6,623
+lines across the 77 tracked files it measured (96.51 percent). Including the
+virtual environment gives 51,753 of 97,344 lines. The pytest hook warning
+leaves branch coverage unverified. The change uses 1,277 net code and test
+lines across 16 non-plan files against 0c0a3de.
+
+The fresh CPython 3.14.7 console script from wheel SHA-256
+`72f7848a2bc7ec9a0c80e50b5fff8fc2475cbdb506cf458f3b67e379487e583e` preserved
+every revision 9 local and pinned output digest. Missing proof returned two.
+Malformed TOML and invalid UTF-8 returned three. Unexpected decoder failures
+returned four with empty standard output and only the internal error category
+on standard error. Native Windows and live refresh remain outside qualification.

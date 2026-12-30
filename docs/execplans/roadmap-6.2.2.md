@@ -41,11 +41,11 @@ and measured costs. Keep local measurements distinct from portfolio costs.
 ## Progress
 
 - [x] 2026-12-30 04:04 UTC. Review scope and predecessor.
-- [ ] Verify the pilot evidence and publish the recommendation.
+- [x] 2026-12-30 04:09 UTC. Verify inputs and record the recommendation.
 
 ## Surprises & discoveries
 
-Pending review.
+Pilot counts establish inventory size only.
 
 ## Decision log
 
@@ -53,4 +53,6 @@ Keep the evidence assessment separate from roadmap acceptance.
 
 ## Outcomes & retrospective
 
-Pending verification.
+Verified the three pinned pilot notes. No portfolio cost or named retirement
+function is measured. Both options remain deferred. Hosted checks remain
+separate.

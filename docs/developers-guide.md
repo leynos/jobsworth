@@ -352,11 +352,12 @@ The output describes availability for later lifecycle and occurrence checks.
 `jobsworth.policy_authority.snapshot_guardrails(snapshot)` converts the
 acquired snapshot's original index controls into composition guardrails. It
 reuses the index codec and performs no additional lookup. Pass those controls
-and the snapshot's group facts to `CompositionContext`. A disabled local
-permission therefore comes from the same immutable authority snapshot as the
-ledgers. Positive lifetime limits retain arbitrary integer precision.
-Comparisons use integer day, second and microsecond components, so a large
-ceiling does not overflow a platform duration constructor.
+and the snapshot's group facts to `CompositionContext`. Supply the central
+ledgers from that same snapshot. The caller must enforce this association. A
+disabled local permission therefore comes from the same immutable authority
+snapshot as the ledgers. Positive lifetime limits retain arbitrary integer
+precision. Comparisons use integer day, second and microsecond components, so a
+large ceiling does not overflow a platform duration constructor.
 
 The snapshot conversion adapter uses `authority_index.decode_index` to obtain a
 frozen `AuthorityIndex` from original authority bytes. It projects explicit

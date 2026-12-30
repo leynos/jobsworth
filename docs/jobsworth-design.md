@@ -186,9 +186,10 @@ from this locally qualified adapter.
 `snapshot_guardrails` derives local permission and both required lifetime caps
 from an acquired immutable snapshot. The adapter decodes the original index
 bytes with `authority_index.decode_index`, the same codec used during
-acquisition and immutable-byte replay. Composition therefore receives
-guardrails from the snapshot that supplied its ledgers. It performs no
-additional lookup and adds no policy values. See the
+acquisition and immutable-byte replay. Callers must supply the central ledgers,
+groups and guardrails from one snapshot. The composition API accepts the
+context and ledgers separately and cannot detect a mix of snapshots. The
+adapter performs no additional lookup and adds no policy values. See the
 [developer guide](developers-guide.md#policy-composition) for the adapter call
 and its exact inputs.
 

@@ -1,6 +1,6 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is PARTIAL. The M13 local Git candidate passed local qualification with
+Status is PARTIAL. The M14 local Git candidate passed local qualification with
 downstream candidate `1daeff6`. Remote live transport is unqualified and the
 roadmap remains unchecked. Hosted assessment is separate. The branch is
 `roadmap-3.1.2`, based on `30c1bb5b6c99db4c04a33ce44f25490627ab5335`. The
@@ -190,6 +190,7 @@ not implied implementation permission to weaken verification.
 - [x] M11 exercise generated envelope identities and exact byte limits.
 - [x] M12 integrate updated authority, scope and composition controls.
 - [x] M13 discriminate pin rejections and isolate Linux cache storage.
+- [x] M14 isolate request admission and replay current C4 stream faults.
 - [ ] Qualify bounded remote live transport.
 
 ## Surprises & discoveries
@@ -1627,3 +1628,80 @@ matched all 28 modules of wheel SHA-256
 `50fa9f1d665c180d25ee54693f7476693aedb0de97984dbb3fc1b5d46d539eff`. Draft
 revocation replay and 31 interaction cases using the seven archived files from
 `1daeff6` passed. Hosted checks remain separate.
+
+## M14. Separate request validation from replay failure
+
+On `4d4ea37` the saved testing assessment identified a real discrimination gap.
+A temporary copy with only the query validation call omitted still passed all
+four original invalid-request examples. The valid live request and changed
+ledger belong in a separate replay test. For both live and pinned requests,
+change only the authority identity or index path. Use a valid source and
+counting cache. Require `invalid-authority-mode` and zero reads, resolutions,
+loads and stores. Preserve distinct diagnostics for contradictory local-only
+fields and malformed pins. Replay the omitted call and check the specific
+failed assertions before qualifying the clean candidate. No runtime or consumer
+change is intended.
+
+### C4 replay on the current adapter
+
+[Assessment 8211250408](https://github.com/leynos/jobsworth/pull/73#issuecomment-8211250408)
+correctly distinguished the earlier module patch from the current injection
+point. The M13 replay used CPython 3.14.7 and archived `jobsworth` and `tests`
+from `4d4ea3701be0b979ff1db3fb3eca959026acf8b2`. The storage blob was
+`07bc82bdeb826289871d6487f8b037ee19fbba5a`. The initial scratch parent
+propagated its set-group-ID bit. The adapter correctly refused that directory.
+Create a disposable cache with exact mode 0700 before replay.
+
+Use `make_central_authority_proof()` and retain an additional blob containing
+`b"distinct retained object"` under its Git ID for the replacement proof. Use
+authority `github.com/example/policy`, index `index.toml` and the same commit.
+Successfully publish and reload the distinct replacement, then restore the
+original and record its inode and bytes. Inject through
+`ProofCache(directory, operations=FileOperations(...))`. The `fdopen` callback
+wraps a real binary stream with `closefd=False`. Write half the candidate and
+raise `EIO`, or complete the write and raise `EIO` at flush. Delegate context
+exit to the real stream. Repeat both cases with a denied unlink.
+
+| Staging fault | Unlink  | Remaining entries            | Previous generation | Closed descriptors |
+| ------------- | ------- | ---------------------------- | ------------------- | ------------------ |
+| Partial write | Success | Original only                | Intact              | Both               |
+| Flush         | Success | Original only                | Intact              | Both               |
+| Partial write | EACCES  | Original and private staging | Intact              | Both               |
+| Flush         | EACCES  | Original and private staging | Intact              | Both               |
+
+All four cases preserved the original exception object, inode, bytes and
+verified reload. Replacement calls were zero. There was one unlink attempt. The
+stream closed and the staging and directory descriptors each closed once. Both
+failed subsequent `fstat` with `EBADF`. With unlink denied the staging file had
+mode 0600 and contained only the expected partial or complete bytes. The
+temporary directory removed it after observation.
+
+Repeated runs produced identical receipts. Leased `c4-4d4ea37/replay.py` has
+SHA-256 `db0465a0e2a1d0c1ed814406c440e156de49c74e82b0cbcf85a86bf9ba4ad626`. Its
+four-record `replay.jsonl` has SHA-256
+`434a2821de2482f94026be1e2b10e647cc95d4bf40619637f0a6d673a1e5c101`.
+
+### M14 qualification
+
+The existing rejection module had 395 lines. Move the request cases and the
+publication witness together to `tests/test_authority_requests.py`. Share the
+counting source and cache from the mode suite and assert exact refusal and zero
+port calls in one helper. This keeps the original malformed pins, contradictory
+local request and publication substitutions. The valid live request now changes
+only the ledger bytes. It reaches the source and rejects publication with
+`proof-snapshot-mismatch`.
+
+In a disposable copy remove only the call to `_validate_central_request` inside
+`query_authority`. All 18 live and pinned identity and path cases now fail at
+the intended assertion. Twelve malformed identities returned complete and six
+malformed paths returned `invalid-acquisition` instead of the early
+`invalid-authority-mode` diagnostic. The other six controls passed. Leased
+`cache-m14` retains both omission logs.
+
+Tree `e8c63a443a52741b5ab38bcb9c988490562ec990` passed the 87 focused cases,
+staged CodeScene, all nine Make gates and 613 tests. SlipCover replayed 613
+tests and measured 5,187 of 5,370 lines (96.59%) including tests. Branch
+coverage remains unverified. Only the tests and plan changed, so the M13 wheel
+and downstream receipts still apply to this runtime. Against `30c1bb5` the task
+uses 2,800 net code lines in 22 non-plan files. The newer predecessor `ed35cde`
+and hosted checks are outside this receipt.

@@ -1,4 +1,8 @@
-"""Exercise coherent authority acquisition with disposable Git evidence."""
+"""Exercise jobsworth.authority with memory and disposable Git sources.
+
+These tests check atomic acquisition, exact diagnostics, byte preservation, and
+rejection before publication.
+"""
 
 import dataclasses
 import hashlib
@@ -55,6 +59,7 @@ def test_invalid_index_path_precedes_resolution(
         (b"x = [", "invalid-toml"),
         (b"\xff", "invalid-toml"),
         (None, "missing-blob"),
+        ((FIXTURES / "policy-config.toml").read_bytes(), "ledger-namespace"),
         (
             LEDGER.replace(b"central-exceptions", b"local-exceptions"),
             "ledger-namespace",
@@ -343,3 +348,44 @@ def test_duplicate_tree_entries_are_bounded(git_repository: Path) -> None:
             commit, "index.toml", 1024
         )
     assert outcomes == [True], "Git completed once before metadata refusal"
+
+
+@pytest.mark.parametrize(
+    ("document", "code"),
+    [
+        (b"unrecognized = true\n" + INDEX, "invalid-index"),
+        (INDEX + b"\nunrecognized = true\n", "invalid-index"),
+        (
+            INDEX.replace(b"schema_version = 1", b"schema_version = true"),
+            "index-version",
+        ),
+        (
+            INDEX.replace(b"schema_version = 1", b'schema_version = "1"'),
+            "index-version",
+        ),
+        (INDEX.replace(b'"second.toml"', b"1"), "invalid-index"),
+        (INDEX.replace(b'"github.com/example/product"', b"1"), "invalid-index"),
+        (INDEX.replace(b'"github.com/example/product"', b"false"), "invalid-index"),
+        (INDEX.replace(b'"central"', b"1"), "invalid-index"),
+    ],
+    ids=[
+        "extra-index",
+        "extra-guardrail",
+        "boolean-version",
+        "string-version",
+        "file",
+        "integer-member",
+        "boolean-member",
+        "namespace",
+    ],
+)
+def test_invalid_index_wire(
+    authority: MemoryAuthority, document: bytes, code: str
+) -> None:
+    """Reject extra keys and wrong TOML types before any ledger access."""
+    authority.files["index.toml"] = document
+    with pytest.raises(AuthorityError) as failure:
+        acquire_snapshot(authority, "main", "index.toml")
+    assert str(failure.value) == code, "Identify the wire violation"
+    assert failure.value.document == 0, "Identify the invalid index"
+    assert len(authority.commits) == 1, "Do not fetch a ledger after rejection"

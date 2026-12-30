@@ -2,8 +2,11 @@
 # Resolve and validate one central authority snapshot
 
 Local acquisition passed qualification against the landed lifecycle base
-1cf1732. Hosted checks on this integration and formal review remain pending.
-Remote transport is outside this task.
+1cf1732. Hosted lint-test, act-validation and CodeScene passed on `7d9df75`.
+Review 6559392017 requested wire-type tests and module documentation. The
+roadmap records the implemented acquisition behaviour. Final hosted
+verification and review equilibrium on the follow-up remain open. Remote
+transport is outside this task.
 
 Branch `roadmap-3.1.1`. Roadmap task 3.1.1.
 
@@ -65,7 +68,7 @@ port. Adapters do not call other adapters.
 
 
 Count changes against the landed lifecycle predecessor (1cf17324). ExecPlan
-files are excluded. Approved ceilings are 2,900 net code lines in source and
+files are excluded. Approved ceilings are 5,800 net code lines in source and
 tests, 120 net configuration lines in manifests and lockfiles, and 220 net
 documentation lines. Assign each file to exactly one category. Lockfile lines
 count as configuration. Record `git diff --numstat BASE` and category totals
@@ -217,6 +220,11 @@ before merge. Independent verification replays branch movement and partial
 fetch witnesses through the public API.
 
 ## Progress
+
+- [x] 2026-12-30 Verified the hosted integration at `7d9df75`. Both local
+  runs passed 548 tests and the hosted workflow passed after isolating
+  inherited Make flags. Requested the formal review in comment 8219198116.
+- [x] 2026-12-30 Added index wire-type controls from assessment 8219195161.
 
 
 - [x] 2026-12-29 Read governing design and roadmap task.
@@ -1179,7 +1187,7 @@ plan changes after qualification. The package and test trees are
   runtime dependencies in a fresh CPython 3.14.7 environment. Dependency checks
   and installed CLI help passed. All 15 modules matched the wheel and source
   bytes.
-- [ ] Verify hosted checks and refresh review against the published merge.
+- [x] Verify hosted checks and request renewed review on the published merge.
 
 The bounded model simulates ports. It cannot prove native Git or TOML
 behaviour. The pytest branch hook warning prevents a branch coverage claim.
@@ -1438,3 +1446,120 @@ excluding scripts/uv_gate.py. Branch coverage remains unverified. A fresh
 CPython 3.14.7 installation matched all 15 package modules and passed 149
 authority and Git tests. The wheel SHA-256 was
 `14bdeaf4821e7a801eec09facee807a078b60519bc48d0910c24e71d8aca6138`.
+
+## Published examples review repair
+
+
+Review 8217340283 confirmed that this additive API needs no release migration.
+It identified a missing executable contract for the guide. The remaining 70
+code lines cannot accommodate both the shared loader and integration controls.
+Apply the owner's doubling rule from 2,900 to 5,800 net code lines. Retain the
+configuration and documentation limits. Use the already locked Markdown parser
+as a direct development dependency instead of writing a fence parser. Reuse the
+committed Git fixture, installed wheel, bounded runner and offline archive
+double. Exercise Make variable propagation in a disposable target to avoid
+recursive tests or starting workflows. Check rejection of malformed fences and
+missing or repeated identifiers before repeating the full gates. Revert this
+repair together if its guide and loader cease to agree.
+
+Before adding the markers, the workflow scenario and refresh preview failed at
+the first unmarked fence. The nine focused checks then passed. Nested Make
+initially added directory messages, so the runner now excludes inherited Make
+settings. The installed Python example printed the exact disposable commit.
+Separate marker and delimiter validation removed the complexity finding. Tree
+f39c649 passed the sequential Make gates including release build, staged
+CodeScene and 539 tests twice. SlipCover recorded 3,337 of 3,463 tracked lines
+with the existing rewrite warning and missing vendored gate. Against 1cf17324
+the totals are 2,977 code and fixture lines, six configuration lines and 156
+guide and design lines. Hosted qualification and renewed review remain open.
+
+## Closing fence correction
+
+Review 5097062354 identified valid longer closers rejected by exact equality.
+The red run also exposed a false close on an indented code line. Retain the
+parser's token boundaries. Check the last line for up to three leading spaces,
+the complete opening delimiter, optional repetitions of its character and
+optional horizontal whitespace. Two longer examples and the indented
+counterexample failed before this change. Preserve rejection of mismatched
+characters, short closers and missing terminators.
+
+All eleven focused loader cases passed. Tree a698f621 passed the sequential
+Make gates including release build, staged CodeScene and 544 tests twice.
+SlipCover measured 3,345 of 3,471 tracked lines with the existing rewrite
+warning and unmeasured vendored gate. Against 1cf17324 the totals are 2,989
+code and fixture lines, six configuration lines and 157 documentation lines.
+
+## Unknown index fields
+
+Assessment 8218468298 requested separate unknown-key checks without removing
+any required field. Reuse the valid two-ledger index. Add a key before the
+first table or inside the final guardrails table. Both cases report
+`invalid-index` at document zero and read no ledger. In isolated copies,
+allowing the extra key at only one boundary failed exactly the corresponding
+test. The other boundary still rejected it. No decoder change was required. The
+extra 13 test lines bring the code and fixture total to 3,002.
+
+Tree a6a65355 passed the sequential Make gates including release build, staged
+CodeScene and 546 tests twice. SlipCover measured 3,354 of 3,480 tracked lines
+with the existing exclusions and rewrite warning. Only this receipt follows the
+formatted test tree.
+
+## Verification follow-up on 30 December 2026
+
+Assessment 8218766641 identified two weak controls. Reuse the valid policy
+configuration fixture in both slots of the existing ledger rejection matrix.
+Each position must raise `ledger-namespace` with its document ordinal before
+returning a snapshot. Replace the disposable Makefile with a dry run of the
+repository recipe. Only the published opt-in may set `RUN_ACT_VALIDATION=1` on
+the pytest invocation. Neither expansion launches a workflow.
+
+All 15 focused cases passed. In an isolated archive removing the ledger type
+guard caused both configuration cases to raise an attribute error. Changing the
+Make assignment to zero failed the workflow scenario. The other 12 cases
+passed. Reusing the matrix and the existing command runner adds 15 net code
+lines and no dependency or fixture.
+
+A direct probe of `execute_git` with the locked Cuprum 0.2.0b2 and
+`git --version` sent all 19 bytes to the metadata sink with echo enabled. With
+a file destination the sink stayed empty and the file matched those bytes
+exactly. This checks both output modes on the installed version.
+
+Tree `46b269f8ed8e40f34b0d06f1541af998c20cf02b` passed the sequential Make
+gates, release build and staged CodeScene. Both runs passed 548 tests.
+SlipCover measured 3,361 of 3,486 tracked lines with the existing rewrite
+warning. This receipt corrects the net count above to include the six lines of
+return documentation required by lint.
+
+Hosted act-validation job 163222882939 on `7e5275b` failed the default control.
+The parent Make exported its opt-in. Setting both workflow flags to one
+reproduced the observed pair of true results locally. Exclude both flags only
+from the isolated child command environment alongside the existing Make
+variables. With the same parent environment the published command now opts in
+and its flag-free control stays off. The outer workflow is unchanged.
+
+## Revision on 30 December 2026, index wire types
+
+At `7d9df75ba778222f4b55d7dbacfbb4db9cc2e48e` the local gates, release build
+and staged CodeScene passed. SlipCover measured 3,362 of 3,487 tracked lines
+with the existing rewrite warning. Hosted act-validation job 163225778423,
+lint-test job 163225778561 and CodeScene result 9122748 passed. The review
+request and the plan assessment are separate from approval.
+
+Reuse the unknown-key matrix to reject a Boolean version, integer namespace,
+integer ledger path and Boolean group member at document zero. Require the
+specific error and only the index read. All six cases passed. Removing only the
+exact version type check failed the Boolean case because Python compares true
+equal to one. The other five passed. No runtime rule changed.
+
+Review 6559393112 extended the matrix to include the string version and an
+integer group member. The mixed ledger array now has a valid first element. All
+eight cases passed. The same mutation failed only the Boolean version. The ten
+requested test module descriptions now identify their boundaries, fixtures and
+consumers. The testing and documentation review requests remain open until
+reassessed.
+
+Tree `342b1657b700d0860bc5cba75d01e5b84b21ce3d` passed the sequential local
+gates, release build and staged CodeScene. Both runs passed 554 tests.
+SlipCover measured 3,377 of 3,501 tracked lines with the existing rewrite
+warning. Rewrapping five module descriptions then reduced the cumulative change
+outside docs from 3,112 to 3,109 net lines.

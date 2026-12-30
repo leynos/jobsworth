@@ -104,6 +104,7 @@ The generated Makefile supports optional local workflow validation using
 [`act`](https://github.com/nektos/act). When `act` is installed and Docker is
 available, pass `WITH_ACT=1` to the `test` target:
 
+<!-- tested-example: local-workflow -->
 ```bash
 make test WITH_ACT=1
 ```
@@ -117,6 +118,7 @@ suite runs unchanged.
 
 Preview updates to existing reference documents with:
 
+<!-- tested-example: refresh-preview -->
 ```bash
 uv run --script scripts/docs_refresh.py --dry-run
 ```
@@ -200,6 +202,21 @@ become eligible. Lifecycle evaluation retains every failed condition in
 deterministic order. Eligibility still requires complete evidence and exact
 occurrence matching in the audit evaluator.
 
+## Scope matching
+
+Call `jobsworth.policy_scopes.match_scope` with a validated `Scope`, a
+`ScopeContext` and the group definitions from `AuthoritySnapshot.groups`. A
+result of `matched` means every dimension matches. A known mismatch returns
+`unmatched` even if another dimension is unknown. Otherwise incomplete evidence
+returns `unknown`. Failed dimensions appear in repository, target and profile
+order.
+
+Local membership is unknown without a trusted `local_repository` binding. An
+undefined group leaves membership unknown unless another referenced group
+establishes membership. Scope eligibility alone cannot authorize an occurrence.
+See the [caller contract](developers-guide.md#exact-scope-evaluation) for the
+required facts.
+
 ## Local authority library
 
 `jobsworth.authority.acquire_snapshot` reads an existing local Git object store
@@ -207,14 +224,18 @@ through `jobsworth.git_authority.LocalGitAuthority`. It resolves the supplied
 reference once and validates the index and every referenced ledger before
 returning a snapshot. It does not fetch remote objects or invoke a scanner.
 
+Run this example from the policy repository root with an index at `index.toml`
+on its `main` branch.
+
+<!-- tested-example: local-authority -->
 ```python
 from pathlib import Path
 
 from jobsworth.authority import acquire_snapshot
 from jobsworth.git_authority import LocalGitAuthority
 
-source = LocalGitAuthority(Path("policy-repository/.git"))
-snapshot = acquire_snapshot(source, "refs/heads/main", "policy/index.toml")
+source = LocalGitAuthority(Path(".git"))
+snapshot = acquire_snapshot(source, "refs/heads/main", "index.toml")
 print(snapshot.commit)
 ```
 
@@ -256,6 +277,7 @@ Read the central ledgers, groups and guardrails from that same snapshot.
 Replace the example repository, target and profile with trusted values. Bind
 `local_repository` to the repository that owns the local ledger.
 
+<!-- tested-example: compose-policy -->
 ```python
 from jobsworth.policy import Ledger
 from jobsworth.policy_authority import snapshot_guardrails

@@ -4,6 +4,8 @@ Scenarios call the composition service with existing immutable policy records.
 """
 
 import dataclasses
+import importlib.util
+import typing as typ
 
 import pytest
 import pytest_bdd as bdd
@@ -14,6 +16,10 @@ from pytest_bdd import given as given_step
 from jobsworth.policy import Ledger, Scope
 from jobsworth.policy_composition import CompositionResult, compose_policy
 from tests import composition_support as fixtures
+from tests.guide_examples import example
+
+if typ.TYPE_CHECKING:
+    from pathlib import Path
 
 
 @bdd.scenario("features/policy_composition.feature", "Withdraw one overlapping grant")
@@ -282,3 +288,22 @@ def test_lifetime_limits_match_elapsed_microseconds(
         assert tuple(entry.reasons for entry in result.entries) == expected, (
             "Each origin must compare the exact elapsed time against its own ceiling"
         )
+
+
+@pytest.mark.parametrize("allow_local", [True, False])
+def test_published_composition(tmp_path: Path, *, allow_local: bool) -> None:
+    """The published example preserves the permission in the acquired index."""
+    script = tmp_path / "composition.py"
+    script.write_text(example("compose-policy"), encoding="utf-8")
+    (local,) = local_grant()
+    snapshot = fixtures.acquired_snapshot(allow_local=allow_local)
+    spec = importlib.util.spec_from_file_location("composition", script)
+    assert spec is not None, "No module specification for the guide"
+    assert spec.loader is not None, "No loader for the guide"
+    module = importlib.util.module_from_spec(spec)
+    vars(module).update(snapshot=snapshot, local_ledger=local)
+    spec.loader.exec_module(module)
+    (entry,) = module.result.entries
+    assert entry.qualified_id == "local:FIX", "The local identity changed"
+    expected = () if allow_local else ("local_disabled",)
+    assert entry.reasons == expected, "The guide lost the central guardrail"

@@ -424,6 +424,22 @@ repository before composing policy. It accepts no separate target, group list
 or replacement central controls. Only an admitted composition can reach package
 evaluation.
 
+### Implemented inventory boundary for supplied package evidence
+
+The inventory evaluator derives obligations from trusted configuration and
+preserves the original evidence separately from its decisions. A versioned
+digest binds repository, root, profile, sorted input paths and capability.
+Display labels do not select policy. Require a unique root and profile and an
+admitted ecosystem before passing a row to the selected evaluator. An
+unsupported or missing capability contributes an independent gap even for an
+empty report. Withheld rows still participate in coordinate checks.
+
+Authority conflicts prevent package evaluation. The caller must verify the
+origin and reference of the authority and the mapping from report to inputs.
+Discovery alone cannot establish those facts. The aggregate outcome keeps
+inventory, authority and coverage failures alongside package decisions. This
+implements the existing evidence boundary without changing scanner ownership.
+
 ### Bind selected policy to retained package decisions
 
 The selected publisher derives the effective policy reference independently of

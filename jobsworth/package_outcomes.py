@@ -1,4 +1,10 @@
-"""Map evaluated package evidence to independent coverage diagnostics."""
+"""Combine evaluated package occurrences and withheld evidence into diagnostics.
+
+The inventory boundary supplies keyed requirements and facts. This module
+uses the selected policy evaluator for eligible rows and passes independent
+coverage and decision diagnostics to the shared exit status calculation.
+Withheld rows retain their evidence gaps without a fabricated rejection.
+"""
 
 import dataclasses as dc
 import typing as typ

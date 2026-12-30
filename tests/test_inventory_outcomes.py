@@ -112,18 +112,27 @@ def test_unbound_row(facts: PackageOccurrence) -> None:
     assert not result.packages.decisions, "Do not grant on mismatched evidence"
 
 
+@pytest.mark.parametrize("has_row", [False, True])
 @pytest.mark.parametrize("capabilities", [(), ("workflow-configuration",)])
-def test_unsupported_capability(capabilities: tuple[str, ...]) -> None:
-    """The package boundary cannot certify unrelated work."""
+def test_unsupported_capability(
+    capabilities: tuple[str, ...], *, has_row: bool
+) -> None:
+    """Isolate capability gaps on empty reports and withhold unrelated rows."""
     target = dc.replace(_TARGET, required_capabilities=capabilities)
     config = dc.replace(_CONFIG, targets=(target,))
     key = coverage_key(cases.REPOSITORY, target, "workflow-configuration")
-    evidence = dc.replace(
-        _CLEAN,
-        observations=(Observation(key, Coverage.COMPLETE),),
-        rows=((key, cases.FACTS),),
+    observations = (
+        (Observation(key, Coverage.COMPLETE),) if capabilities or has_row else ()
     )
+    rows = ((key, cases.FACTS),) if has_row else ()
+    evidence = dc.replace(_CLEAN, observations=observations, rows=rows)
     result = evaluate_inventory(config, evidence, _POLICY, cases.NOW)
+    expected = (
+        Diagnostic(Exit.INCOMPLETE, "unsupported_capability", key)
+        if capabilities
+        else Diagnostic(Exit.INCOMPLETE, "missing_capability")
+    )
+    assert expected in result.packages.outcome.diagnostics, "Preserve capability cause"
     assert result.packages.outcome.status is Exit.INCOMPLETE, "Unsupported coverage"
     assert not result.packages.decisions, "Wrong capability must withhold evaluation"
 

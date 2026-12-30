@@ -36,7 +36,8 @@ acceptance cannot clear any inventory discrepancy.
 
 - [x] Reconcile the contracts and checkpoint the reviewed plan.
 - [x] Exercise missing and extra inputs, duplicate ownership, empty reports,
-  bad row coordinates and authority substitution before implementation.
+  bad row coordinates and authority substitution. Only collection failure was
+  recorded before implementation.
 - [x] Implement the integration and verify permutation and negative controls.
 - [x] Document assumptions and validate the installed package on #106.
 
@@ -131,3 +132,37 @@ leaked its temporary index into Git fixtures. Discard that run. With the index
 unset the combined installed selection passed 833 cases and one snapshot. Help
 succeeded for discovery, policy check, policy explain and historical explain.
 This preview still lacks the audit command.
+
+## Pre-merge controls
+
+Assessment 8217725227 correctly distinguished a failed collection from
+individual failing assertions. Qualify the milestone accordingly. GitHub merge
+commit d166a5d3 has tree 9f6a6252. Its tests and runtime match preview 1864e5e6
+apart from the additional package matrix in that preview. Keep its 833 cases
+separate from a direct replay of the current merge.
+
+For the pre-merge findings, isolate the two capability causes on empty reports.
+Replacing either diagnostic independently failed both corresponding cases.
+Removing input sorting failed the generated key property. All 35 focused checks
+passed without mutations. Reuse the public key constructor and the existing
+evidence fixture. Document the supplied evidence boundary, result handling and
+relationship between batch evaluation and exit selection. The repair uses 663
+net code and fixture lines in five files and 72 guide and design lines in three
+files against c6160c5. Rebuild the wheel because the package module
+documentation changed.
+
+The direct installed replay on the previous GitHub merge tree 9f6a6252 passed
+720 cases without the extra package matrix. PR 93 records the separate runtime
+checks. On this repair, combine the existing unsupported capability test with
+the empty report case to avoid duplicate setup. Both runs passed 1,270 tests
+with two snapshots. All Make gates, release build and staged CodeScene passed.
+SlipCover reported 11,832 of 12,263 tracked lines with the same warning and
+exclusions.
+
+The staged tree d1c7a0a2 overlaid on 9f6a6252 produced
+`940764b452c3c06d5a37488d87c63f126211eef4` before this receipt. The release
+build wheel had SHA-256
+`4f1796c7729705b634bbe0b0e7836d8a56d9fbc81dbe0f67b203adf3134e9333`. All 54
+installed modules matched. The same selection with the generated key property
+and both empty report cases passed 723 tests with one snapshot. Verify that
+only this receipt differs from the next hosted merge.

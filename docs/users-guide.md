@@ -609,3 +609,21 @@ details remain private.
 This library relies on trusted report mappings and complete observations. The
 discovery command continues to report unverified coverage. The library does not
 run checks or change existing workflow requirements.
+
+#### Evaluate a supplied inventory
+
+Call
+`jobsworth.inventory_outcomes.evaluate_inventory(config, evidence, policy, now)`
+after verifying the authority request and the report mapping. Pass the
+admitted configuration, immutable `Evidence`, selected package policy and one
+timezone-aware UTC instant in that order. Use
+`coverage_key(repository, target, capability)` for the observation and every
+package row it supports. A display name change leaves this key unchanged.
+Changing the accepted inputs requires a new observation.
+
+Read `result.packages.outcome.status` and all its diagnostics before using
+`result.packages.decisions`. An unsupported capability remains incomplete even
+when its observation says complete and there are no rows. A withheld row has no
+decision. The original evidence and inventory can contain private paths, so
+keep both out of public logs. This pre-release library addition needs no
+migration of existing policy files.

@@ -432,3 +432,31 @@ An offline CPython 3.14.7 installation from 362f97c matched all 12 modules. The
 unpublished wheel SHA-256 was
 `613d8ba0098e194634ba81c2ef1b8596707701014e447c0589963bded7d891dd`. All 122
 archived Cargo cases and the dependency compatibility check passed.
+
+### Permanent installed boundary check, 30 December 2026
+
+Assessment 8214250368 could not resolve the local wheel source through GitHub.
+The source `362f97cec045581c61e0af57ed1769bebf8710e4` is a Git tree, not a
+published commit. Comparing it with commit
+`f842d232c204e8ff5a476005ee48111b6297835e` using `git diff --numstat` showed
+just ten added lines in this plan. Both use package tree
+`d33475d7d95f570d61d062a48bf67eba1502375e` and test tree
+`da0477d9530eda1ce5360a2574f40a25fddb3403`. The wheel evidence therefore covers
+the same package and the same original 122 Cargo cases.
+
+Reuse the installed wheel fixture and bounded Cuprum runner in
+`tests/test_policy_entrypoint.py`. A fresh interpreter with `-I -S` loads only
+its installed package directory in addition to the isolated standard library.
+Check the domain imports before importing the adapter and require the four
+class objects to match by identity. This also permits the shared ancestry graph
+alias. All four installed tests passed. A separate archive probe accepted both
+the unmodified package and downstream tree
+`8922e53726bf840734d8d249ed1883575d6fe3d6`. Adding a hashing import or
+replacing the adapter's capture class each failed the corresponding check. The
+archive probes substituted the extracted package directory for the wheel
+directory. They supplement the installed test.
+
+Both runs passed 505 tests. All nine Make gates and staged CodeScene passed.
+SlipCover measured 2,630 of 2,734 tracked lines including tests, excluding the
+unmeasured vendored script. Branch coverage remains unverified. Only the
+installed entry-point tests and this plan changed.

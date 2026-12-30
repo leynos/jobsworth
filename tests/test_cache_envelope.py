@@ -111,3 +111,17 @@ def test_file_boundary_admits_exact_encoded_limit(tmp_path: Path) -> None:
         stream.write(b" ")
     with pytest.raises(ProofError, match=r"^unsafe-cache-entry$"):
         cache.load("authority", proof.commit, INDEX)
+
+
+@pytest.mark.parametrize("field", ["version", "unexpected"])
+def test_envelope_rejects_repeated_or_unknown_field(field: str) -> None:
+    """Only the inserted member distinguishes each rejection from a valid proof."""
+    proof = fixtures.make_tree_proof({INDEX: b"index"})
+    data = encode_envelope(AUTHORITY, INDEX, proof)
+    restored = decode_envelope(data, AUTHORITY, proof.commit, INDEX)
+    assert restored.objects == proof.objects, "The original proof must be admissible"
+    version = json.loads(data)["version"]
+    member = json.dumps({field: version}).encode()
+    changed = member[:-1] + b"," + data[1:]
+    with pytest.raises(ProofError, match=r"^invalid-cache$"):
+        decode_envelope(changed, AUTHORITY, proof.commit, INDEX)

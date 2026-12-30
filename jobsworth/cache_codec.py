@@ -1,4 +1,8 @@
-"""Decode strict proof-cache envelopes before Git membership validation."""
+"""Encode Git proofs and decode strict cache envelopes.
+
+The verified cache binds each record to its authority, commit and index.
+GitProof verifies object membership before decoded evidence leaves the codec.
+"""
 
 import base64
 import binascii

@@ -2,8 +2,9 @@
 
 Status is PARTIAL. M16 integrated the composition parent. M17 clarified module
 responsibilities. M18 qualified observation of completed acquisitions and M19
-checks a failed cold collection. M20 isolates the observation adapter. Remote
-live transport is unqualified and the roadmap remains unchecked. Branch
+checks a failed cold collection. M20 isolates the observation adapter. M21
+integrates the composition parent. M22 isolates envelope checks. Remote live
+transport is unqualified and the roadmap remains unchecked. Branch
 `roadmap-3.1.2` builds on `2d0b4409f604d2fcf5ce65b11c58b3b6d07de44a`. The
 tracked plan is `docs/execplans/roadmap-3.1.2.md`.
 
@@ -198,6 +199,8 @@ not implied implementation permission to weaken verification.
 - [x] M18 observe completed acquisitions and verify logging isolation.
 - [x] M19 verify a failed cold collection and align counter guidance.
 - [x] M20 isolate observation and inject the elapsed clock.
+- [x] M21 integrate landed authority and composition changes.
+- [x] M22 isolate duplicate and unexpected cache fields.
 - [ ] Qualify bounded remote live transport.
 
 ## Surprises & discoveries
@@ -1888,3 +1891,16 @@ SlipCover reported the existing rewrite warning and covered 5,903 of 6,113
 reported tracked lines. A fresh CPython 3.14.7 installation matched all 29
 modules and passed 249 cache, composition, scope and lifecycle cases. The wheel
 SHA-256 was `fd31186d8d3a01e4415606feca0a96037479db54fd2a24c5af06763d4280b9b1`.
+
+## M22. Isolate strict envelope admission
+
+Accept the original encoded proof before inserting one extra field. Repeat the
+version with its correct value so ordinary JSON decoding would silently accept
+it. Insert a new field with the same value to exercise the exact field count
+independently. Preserve the public `invalid-cache` diagnostic. Remove one guard
+at a time in disposable copies to check that each case discriminates.
+
+Both controls passed on the candidate. Removing the JSON pairs hook failed only
+the repeated version case. Removing the exact member count failed only the
+unexpected field case. Both failures were missing rejections. Neither mutation
+touched the candidate checkout.

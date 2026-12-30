@@ -12,7 +12,7 @@ policy edits, publication or scanner execution.
 
 ## Constraints and tolerances
 
-Allow two non-plan Markdown files and 320 guide lines. Reuse existing commands,
+Allow two non-plan Markdown files and 640 guide lines. Reuse existing commands,
 fixtures and build tooling. No tracked runtime changes here. Keep temporary
 integration and its patch in leased evidence. Never install consumer code.
 Report failed checks, unresolved conflicts and unknowns.
@@ -125,3 +125,19 @@ covered all thirteen users of the fixture. The fresh runtime matched the wheel
 before and after the replay. Every case passed. This closes the measured wheel
 question for the recorded digest only. Release and complete preview
 qualification remain open.
+
+## Selection and publication integration
+
+The third preview tests the intersection of retained evidence, offline
+explanations and occurrence decisions. It uses a different module set from the
+discovery preview. Keep the two measurements distinct. Apply the standing
+doubling rule from 320 to 640 guide lines to preserve the original receipts and
+append reconstruction details. Reuse existing test modules and the isolated
+wheel procedure without adding a harness, dependency or runtime code. Preserve
+the patch under the evidence lease.
+
+A preliminary merge of #100 and #85 passed 351 targeted tests with two
+snapshots. Adding the #102 selection changes and the #70 and #83 outcome tests
+passed 693 cases and one snapshot each from source and an installed wheel. The
+check compares all installed Python modules against the staged archive. There
+is no claim of discovery coverage in this third wheel.

@@ -300,3 +300,34 @@ All thirteen passed with fifteen unrelated tests deselected. Eleven calls used
 the console script. The discovery failure injection and standalone import used
 its interpreter. No wheel was rebuilt. Exact repetition depends on retaining
 the wheel and replay materials. Audit remains absent.
+
+## Selection and publication preview
+
+This separate CPython 3.14.7 preview checks that policy selection, package
+decisions, retained reports and offline explanation coexist. It excludes
+discovery. The selected evaluator and the publisher still have separate entry
+points. No consumer ran this wheel as a required gate.
+
+Reconstruct the tree in a private Git index. Start with the clean result of
+`git merge-tree --write-tree 292917e 62f5e97` (#100 and #85), tree
+`c3bd90a3a242f180329938475314dcd7e786e6be`. Apply binary full-index diffs
+restricted to jobsworth and tests, in order.
+
+- Apply 7224d5b to 650f6fa (#102) with `git apply --cached --3way`.
+  Weave 0.7.1 combined both changes to package_evaluation.py.
+- Apply 8bebe5b to fcdb064 (#70) and 5664cf9 to 034da30 (#83) with
+  `git apply --cached`.
+
+The resulting tree was `ad01436368ac5715f28ac075166a62f4c55002d0`. Replaying
+the full binary diff from 62f5e97 in another index produced the same tree. The
+leased patch SHA-256 was
+`2840115631baeb723024d585f23194c81d32e85a529c597a89c9317faf0bfcf8`.
+
+Build the archived tree offline. Install the hashed development export and then
+the wheel without dependency resolution. The wheel SHA-256 was
+`634d7643e0591d853005240f45a49f0fa838c381bbf8a35f25801bab384ba3a0`. All 49
+installed module hashes matched the archive. From source and then from isolated
+Python with the archived tests, 693 cases and one snapshot passed in each run.
+Selection included the selected policy, package, report, retained record,
+outcome, explanation and policy interaction suites. These are targeted tests.
+No hosted matrix, release or scanner result follows from this preview.

@@ -339,3 +339,31 @@ map every rejection to unknown in the original API. The diagnostic query
 accepts the same arguments and returns a graph or one of six strings. Never
 treat a nonempty reason as success. All 120 focused cases passed. The earlier
 1,150-line count describes the integration before these review changes.
+
+### Combined qualification, 30 December 2026
+
+Commit `4b246f64f05645d3598cc4f8a0e8575b1af37c79` on main `1eee26a` has tree
+`2bbcb49006590afbb21b5609fdd21a5cf4f92f38`. Local formatting, format checks,
+lint, type checking, tests, audit, Markdown, spelling and Nixie passed. The
+`make nixie` transcript lists 22 Markdown inputs and ends with all diagrams
+validated successfully. Staged CodeScene reported no issues. Both the ordinary
+and SlipCover runs passed 466 tests. Instrumentation covered 2,346 of 2,440
+measured lines in 24 tracked files including tests. This excludes the virtual
+environment and does not establish branch coverage. Hosted CI run 52695922624
+and Act Validation run 52695922627 passed.
+
+Build the wheel with `uv build --wheel --offline`. Export locked runtime
+requirements without development tools or the project, install offline with
+hash checks in a fresh CPython 3.14.7 environment and install the wheel with
+`--no-deps`. The wheel SHA-256 was
+`f341c937a314c3afd6cd02842a1c3a3ffff914e9f28aa9aeec511701184f8f10`. All ten
+installed Python modules matched both archive and source. Package compatibility
+and installed CLI help passed.
+
+An isolated interpreter loaded the supplied workspace fixture outside the
+checkout. Both queries agreed on the graph, selected roots, source twins, empty
+leaves and read-only adjacency. Missing capture, selection mismatch, changed
+bytes, blank feature, malformed JSON and a disconnected extra node each
+produced their distinct diagnostic. All six returned unknown through
+`bind_metadata`. The leased `69-wheel-4b246f6` evidence contains the probe,
+checksums and gate transcripts. This local wheel remains unpublished.

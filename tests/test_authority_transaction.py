@@ -371,3 +371,28 @@ def test_trusted_environment(tmp_path: Path) -> None:
     env = dict(execute.call_args.args[0].settings.environment)
     assert env["GIT_CONFIG_GLOBAL"] == "/dev/null", "ambient global configuration"
     assert env["GIT_NO_LAZY_FETCH"] == "1", "lazy fetch is enabled"
+
+
+def test_object_guards_bound_runner_calls(tmp_path: Path) -> None:
+    """Reject invalid requests locally and stop at an unsupported object kind."""
+    from jobsworth.git_authority import LocalGitAuthority
+
+    runner = mock.Mock(spec=git_commands.GitCommands)
+    source = LocalGitAuthority(tmp_path, runner=runner)
+    oid = "a" * 40
+    with pytest.raises(AuthorityError, match=r"^invalid-git-name$"):
+        source.resolve("HEAD:index.toml")
+    with pytest.raises(AuthorityError, match=r"^invalid-git-name$"):
+        source.read_object("not-an-object", 1)
+    with pytest.raises(AuthorityError, match=r"^invalid-object-request$"):
+        source.read_blob(oid, "../index.toml", 1)
+    with pytest.raises(AuthorityError, match=r"^invalid-object-request$"):
+        source.read_blob(oid, "index.toml", -1)
+    assert not runner.mock_calls, "invalid input reached Git"
+
+    runner.run = mock.Mock(return_value="tag")
+    with pytest.raises(AuthorityError, match=r"^unsupported-object-kind$"):
+        source.read_object(oid, 1)
+    assert runner.mock_calls == [mock.call.run("cat-file", "-t", oid)], (
+        "requested size or content for an unsupported object"
+    )

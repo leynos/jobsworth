@@ -1,7 +1,7 @@
 # Match exact policy scopes (3.2.1)
 
 Status LOCALLY QUALIFIED for the pure scope matcher. Branch `roadmap-3.2.1`
-integrates task 3.1.1 at 69fbc88.
+integrates task 3.1.1 at af643e2. Hosted checks on the merge remain pending.
 
 ## Purpose and context
 
@@ -100,7 +100,8 @@ after implementation. No machine checked proof is claimed.
   recovery bundle. The ordinary merge matched predicted tree fcc11a2b.
 - [x] 2026-12-30 Verified the two finite products, both negative controls,
   all nine Make gates, CodeScene and installed-wheel replay.
-- [ ] Task 2.1.3 occurrence integration and hosted review.
+- [x] Integrate af643e2 and verify the installed wheel in revision 6.
+- [ ] Task 2.1.3 occurrence integration and hosted review of the merge.
 
 ## Surprises & discoveries
 
@@ -113,10 +114,10 @@ a tri-state result to distinguish missing facts from excluded scope.
 
 ## Outcomes & retrospective
 
-The pure matcher now integrates authority 69fbc88 with 422 passing tests and
-96.67 percent project line coverage. The original 197 tests on 06898db and the
-later 305 tests on e0bcbf8 are historical. The roadmap stays unchecked pending
-task 2.1.3 occurrence integration.
+The pure matcher previously integrated authority 69fbc88 with 422 passing tests
+and 96.67 percent project line coverage. The original 197 tests on 06898db and
+the later 305 tests on e0bcbf8 are historical. The roadmap stays unchecked
+pending task 2.1.3 occurrence integration.
 
 Revision note, 2026-12-29. Both reviewers requested explicit missing-context
 and truth-table semantics. Every evaluation requires known canonical
@@ -291,7 +292,7 @@ canonical repositories. The matcher consumes that value directly.
 - [x] Reuse the authority tests' in-memory acquisition and index fixture and
   the existing policy admission helper. Document trusted local binding and the
   interfaces in the developer guide. No production changes are needed.
-- [ ] Verify the final candidate through local and hosted gates and review.
+- [x] Verify local and hosted checks on b80156e. Revision 5 addresses review.
 
 The memory source exercises index decoding and transaction validation. It
 provides no additional evidence about Git transport. Task 3.2.1 remains
@@ -318,5 +319,39 @@ acquisition from the tuple order accepted by the matcher.
   diagnostics without changing status. Both passed canonical inputs and failed
   the new direct assertion on reversed inputs.
 - [x] Format checks, lint, type checking, 430 tests and audit passed.
-- [ ] Finish documentation checks, CodeScene and hosted review. Integration
+- [x] Finish documentation checks, CodeScene and hosted review. Integration
   remains outside this matcher milestone.
+
+### Revision 5 qualification
+
+The 430 tests, Markdown, Mermaid and staged CodeScene checks passed locally.
+Assessment 8209476714 found no remaining pure matcher gap at
+`2617d7c27fd33b45933eaf3789b439a87198f774` against `69fbc88`. Hosted checks
+passed for that head.
+
+- [Lint and tests](https://github.com/leynos/jobsworth/actions/runs/52674237496)
+- [Validation](https://github.com/leynos/jobsworth/actions/runs/52674237071)
+- [CodeScene](https://codescene.io/projects/89744/delta/results/9117153)
+
+## Revision 6 — integrate the qualified authority parent
+
+Save `2617d7c` in a verified recovery bundle. Merge
+`af643e2e964194d0a1239267feb97bce7651e0ef` without rewriting history. The
+staged tree matched trial `da17038e9ce89dc5dfc195fcb6ffd3a4b00cab30`. Only this
+plan changes after qualification. The package and test trees are
+`bb2ea5a2a56f377b4beff54a68561c5ff0171f10` and
+`8273314d2e375b0cf6d0aa5614c85be070317899` respectively.
+
+- [x] Compare the changes relative to each parent. Both stable patch IDs were
+  `4b420d719988a7119aca649ce96a7e12e89ec2ee` before updating this plan.
+- [x] Format checks, lint, type checking, 443 tests, audit, Markdown, Mermaid,
+  staged CodeScene and release build passed. Local SlipCover replay passed 443
+  tests. It covered 3,176 of 3,284 lines in `jobsworth`, `tests` and `scripts`.
+  The unfiltered XML also included 464 virtual environment files. The pytest
+  branch hook warning prevents a branch coverage claim.
+- [x] Install the candidate wheel with SHA-256
+  `b3110046de3cbbe74b32c2bb8ec2e232163aea001e933db3c657d794876e7893` and locked
+  runtime dependencies in fresh CPython 3.14.7. Dependency checks and CLI help
+  passed. All 16 modules matched wheel and source bytes.
+- [ ] Verify hosted checks and review on the published merge. Task 3.2.1
+  remains unchecked pending task 2.1.3 occurrence integration.

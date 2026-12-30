@@ -563,3 +563,16 @@ was clear. The leased evidence directory `lifecycle-receipts/refresh-38e`
 records the recovery bundle, predicted and qualified trees, gate logs and
 coverage XML. Record the independent verdict against the exact final tree and
 plan blob there before publication. This avoids changing the plan after review.
+
+## Schema integration on 31e3cd3
+
+The ordinary merge of 31e3cd3 into fad4c04 reproduced the predicted tree
+`841315d8a66824e498d8d47db5f3ef5db293732e`. All five lifecycle source and test
+paths matched the first parent byte for byte. The full recovery bundle passed
+verification. All eight sequential Make gates passed, including DF12 and 290
+tests with one worker and private memory-backed test inputs. SlipCover
+independently passed 290 tests and measured 1,865 of 1,932 lines (96.53
+percent). Branch coverage remains unverified. The CodeScene delta against the
+exact schema parent was clear. This receipt changes only the plan. The leased
+evidence directory `lifecycle-receipts/refresh-fad` retains the verification
+records and final independent review. Hosted acceptance remains separate.

@@ -168,6 +168,11 @@ def decode_match(value: object, at: str) -> domain.Match:
     -------
     domain.Match
         A source-qualified package or complete-file identity with admitted syntax.
+
+    Notes
+    -----
+    InvalidDocumentError propagates when the subject is incomplete, violates
+    its field grammar or fails a domain invariant.
     """
     match = values.table(value, {"identifier", "subject"}, at=at)
     advisory = values.nonempty_text(match["identifier"], at + "/identifier")

@@ -847,3 +847,28 @@ preserved the deadline and all 242 tests passed. SlipCover measured 1,606 of
 `103c2179e66311d5d4c8d85c30b6c2f78cc67c07a198512c9b11d318797ba2b3` matched all
 module bytes. Its metadata admits the locked versions and excludes the next
 major versions. Hosted review remains separate.
+
+## Revision 39, propagated diagnostics
+
+Formal follow-up on 409123a identified two public validators whose delegated
+failure contracts were implicit, a missing pointer parameter description, and a
+verbose private text-validator docstring. Document delegated failures in NumPy
+Notes so they remain distinct from direct raises. Keep the helper summary
+concise subject to the enforced documentation rules. Verify the executable
+syntax trees are unchanged and run the complete local gates.
+
+CodeGraph confirmed that both validators delegate their rejection paths. The
+exact reviewed source and this revision have identical executable syntax trees
+after removing docstrings. The one-line private helper alone failed Ruff's
+required return and exception documentation checks. Its single summary now
+carries only the minimum required Returns and Raises sections. No dependencies,
+runtime statements or diagnostic fields changed. Against 560fa553 the totals
+are 2,365 net code and feature lines, 150 configuration lines and 145 guide
+lines across 20 non-plan files.
+
+All local Make gates and staged CodeScene passed. Both one-worker runs passed
+242 tests. SlipCover measured 1,606 of 1,658 lines (96.86 percent). Branch
+coverage remains unverified. The rebuilt wheel matched the source module bytes
+and retained dependency bounds. Its SHA-256 is
+`880894d61ca01485221116159810693215170dab9a94fa05217e69d72f9c199c`. Hosted
+verification remains separate.

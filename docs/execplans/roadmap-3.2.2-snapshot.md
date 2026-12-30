@@ -36,10 +36,10 @@ introduce defaults, modify live policy or add dependencies.
 ## Milestones and tolerances
 
 - [x] M1. Review the boundary and commit the plan before implementation.
-- [ ] M2. Add the application function and behaviour tests. Reuse existing
+- [x] M2. Add the application function and behaviour tests. Reuse existing
   codecs and composition without a second TOML parser. Switch the successful
   interaction cases to the production path. Keep independent expected facts.
-- [ ] M3. Verify and publish the candidate with the exact base and receipts.
+- [x] M3. Verify and prepare the candidate with the exact base and receipts.
 
 Allow 650 net code lines in six files, 120 guide lines in three files and no
 configuration changes against ab52251. Exclude this plan. Record reuse and any
@@ -60,3 +60,31 @@ CodeScene and SlipCover, then check an installed wheel. For documentation alone
 run formatting, Markdown, spelling and diagram checks. Stop publication on a
 failed gate. Keep the predecessor available until verified. No hosted
 enforcement or remote transport is part of this milestone.
+
+## Progress and review
+
+The plan checkpoint c4be4a2 passed all five documentation gates. Independent
+review clarified that trusted scope excludes central group membership. Include
+pending publication, local-only requests with authority fields and local-only
+selections carrying a snapshot as separate negative controls. Promote the
+existing ledger decoder for reuse instead of duplicating its type validation.
+
+M2 replaced the interaction helper's assembly with `compose_selection`. The
+original selection travels alongside either composition or a diagnostic. A
+pending publication yields no policy. Invalid local ledgers continue to raise
+the existing composition error. The application adds no new ports. The first
+lint run rejected a redundant future import. Removing it and adding the group
+control left 219 net code lines in five files and 19 guide lines.
+
+M3 qualified tree `724bd2cc09d5158e0ab1bd00bbf06ed7894897e2` on ab52251. All
+nine Make gates and staged CodeScene passed. Both runs passed 652 tests.
+SlipCover measured 5,925 of 6,153 tracked lines including tests, excluding the
+unmeasured vendored script. Branch coverage remains unverified.
+
+An offline CPython 3.14.7 installation of the unpublished wheel with SHA-256
+`72890f940bbf917a060407308366c1e236a1c3f79e3823785d10f1850fe9d47e` matched all
+29 modules. Dependency compatibility and 37 archived tests passed. A
+process-local mutation returned the first revision's controls for the next
+revision in that installation. The test failed because the fixed local grant
+lost its required `local_disabled` reason. Dropping group membership also broke
+the positive witness. No external authority was contacted.

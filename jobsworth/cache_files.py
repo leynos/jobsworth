@@ -41,28 +41,15 @@ def _is_safe_cache_file(info: os.stat_result) -> bool:
     return is_regular_owned and has_private_mode and is_size_bounded
 
 
-def _directory(root: Path) -> int:
-    """Pin a private directory inode before accessing relative entries.
+def _open_directory(root: Path) -> int:
+    """Open the final component without following links, e.g. a cache root.
 
     Returns
     -------
     int
-        An open descriptor for the verified directory.
-
-    Raises
-    ------
-    ProofError
-        The directory is owned by another user or has unsafe permissions.
+        A descriptor requiring ownership and validation before use.
     """
-    descriptor = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    info = os.fstat(descriptor)
-    if (
-        info.st_uid != os.getuid()
-        or stat.S_IMODE(info.st_mode) != PRIVATE_DIRECTORY_MODE
-    ):
-        os.close(descriptor)
-        raise ProofError("unsafe-cache-directory")
-    return descriptor
+    return os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -74,27 +61,43 @@ class FileOperations:
     fsync: cabc.Callable[[int], None] = os.fsync
     inspect_entry: cabc.Callable[[os.stat_result], bool] = _is_safe_cache_file
     fdopen: cabc.Callable[..., typ.BinaryIO] = os.fdopen
+    fstat: cabc.Callable[[int], os.stat_result] = os.fstat
+    unlink: cabc.Callable[..., None] = os.unlink
 
 
 @contextmanager
-def _borrow_stream(
-    operations: FileOperations, descriptor: int, mode: str
-) -> cabc.Generator[typ.BinaryIO]:
-    """Own the descriptor across stream construction, use and teardown.
-
-    For example, an exception opening a staged write still releases the
-    descriptor. A partially constructed stream must never close it first.
+def _owned_descriptor(descriptor: int) -> cabc.Generator[int]:
+    """Close exactly once, including after a failed stream or metadata check.
 
     Yields
     ------
-    BinaryIO
-        A buffered stream borrowing the descriptor for this scope.
+    int
+        The owned descriptor. Any stream must borrow it with closefd=False.
     """
     try:
-        with operations.fdopen(descriptor, mode, closefd=False) as stream:
-            yield stream
-    finally:
-        os.close(descriptor)
+        yield descriptor
+    except BaseException:
+        # A secondary close failure must not mask a failure or interruption.
+        with suppress(OSError):
+            os.close(descriptor)
+        raise
+    os.close(descriptor)
+
+
+def _check_directory(descriptor: int, operations: FileOperations) -> None:
+    """Check the pinned directory before access, e.g. before a staging write.
+
+    Raises
+    ------
+    ProofError
+        The directory is owned by another user or has unsafe permissions.
+    """
+    info = operations.fstat(descriptor)
+    if (
+        info.st_uid != os.getuid()
+        or stat.S_IMODE(info.st_mode) != PRIVATE_DIRECTORY_MODE
+    ):
+        raise ProofError("unsafe-cache-directory")
 
 
 def _read_envelope(root: Path, key: str, operations: FileOperations) -> bytes | None:
@@ -111,10 +114,11 @@ def _read_envelope(root: Path, key: str, operations: FileOperations) -> bytes | 
         Unsafe entry or size.
     """
     try:
-        directory = _directory(root)
+        directory = _open_directory(root)
     except FileNotFoundError:
         return None
-    try:
+    with _owned_descriptor(directory):
+        _check_directory(directory, operations)
         try:
             descriptor = os.open(
                 key,
@@ -123,7 +127,10 @@ def _read_envelope(root: Path, key: str, operations: FileOperations) -> bytes | 
             )
         except FileNotFoundError:
             return None
-        with _borrow_stream(operations, descriptor, "rb") as stream:
+        with (
+            _owned_descriptor(descriptor),
+            operations.fdopen(descriptor, "rb", closefd=False) as stream,
+        ):
             info = os.fstat(stream.fileno())
             if not operations.inspect_entry(info):
                 raise ProofError("unsafe-cache-entry")
@@ -131,8 +138,6 @@ def _read_envelope(root: Path, key: str, operations: FileOperations) -> bytes | 
             if len(data) > ENCODED_LIMIT:
                 raise ProofError("cache-size")
         return data
-    finally:
-        os.close(directory)
 
 
 def _write_envelope(
@@ -140,29 +145,31 @@ def _write_envelope(
 ) -> None:
     """Replace one generation atomically, e.g. a verified envelope."""
     root.mkdir(mode=PRIVATE_DIRECTORY_MODE, exist_ok=True)
-    directory = _directory(root)
+    with _owned_descriptor(_open_directory(root)) as directory:
+        _check_directory(directory, operations)
+        _publish(directory, key, data, operations)
+
+
+def _publish(directory: int, key: str, data: bytes, operations: FileOperations) -> None:
+    """Stage bytes relative to the verified directory, then replace one entry."""
     temporary = None
     try:
-        # The pinned directory is used for publication and temporary creation.
         descriptor, path = operations.mkstemp(dir=f"/proc/self/fd/{directory}")
-        temporary = Path(path).name
-        with _borrow_stream(operations, descriptor, "wb") as stream:
-            stream.write(data)
-            stream.flush()
-            operations.fsync(stream.fileno())
-        operations.replace(
-            temporary,
-            key,
-            src_dir_fd=directory,
-            dst_dir_fd=directory,
-        )
+        with _owned_descriptor(descriptor):
+            temporary = Path(path).name
+            with operations.fdopen(descriptor, "wb", closefd=False) as stream:
+                stream.write(data)
+                stream.flush()
+                operations.fsync(stream.fileno())
+        operations.replace(temporary, key, src_dir_fd=directory, dst_dir_fd=directory)
         temporary = None
         operations.fsync(directory)
     finally:
         if temporary is not None:
-            with suppress(FileNotFoundError):
-                os.unlink(temporary, dir_fd=directory)
-        os.close(directory)
+            # Publication already failed. Preserve the original failure even
+            # when the filesystem refuses to remove the private staging file.
+            with suppress(OSError):
+                operations.unlink(temporary, dir_fd=directory)
 
 
 class ProofCache(VerifiedCache):

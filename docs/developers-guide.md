@@ -411,8 +411,10 @@ codec's `cache_key`, `encode_envelope` and `decode_envelope` functions. Import
 `acquire_authority` from `jobsworth.authority_wiring` when migrating callers of
 the earlier draft re-export.
 
-The private cache file adapter owns each entry descriptor until its single
-close in `_borrow_stream`. Its binary stream borrows the descriptor with
-`closefd=False`, including during construction. A replacement stream factory in
-`FileOperations` must honour that contract so failure never leaves two owners
-racing to close the same descriptor number.
+The private cache adapter owns each directory and entry descriptor in
+`_owned_descriptor` before reading metadata or wrapping a stream. The stream
+borrows its descriptor with `closefd=False`. Never retry a failed close on a
+descriptor number that the kernel can reuse. Unlinking a failed staging file is
+best effort. A cleanup error must preserve the initial publication error or
+interruption. If the filesystem refuses cleanup, a private staging file can
+remain. It is never read as the keyed generation.

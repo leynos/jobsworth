@@ -5,9 +5,9 @@ import typing as typ
 
 import hypothesis
 import pytest
+import test_selected_policy as selections
 from hypothesis import strategies as st
 from pytest_bdd import given, scenario, then, when
-from test_selected_policy import pending_selection
 
 from jobsworth import discovery, policy
 from jobsworth.authority_modes import AuthoritySelection
@@ -189,16 +189,19 @@ def test_mixed_rows(order: list[int]) -> None:
     )
 
 
-def _active_policy() -> SelectedPackagePolicy:
+def _active_policy(
+    profile: str = "cargo-locked-v1", ecosystem: str = "cargo"
+) -> SelectedPackagePolicy:
     """Admit an exact local grant for the test repository.
 
     Returns
     -------
     SelectedPackagePolicy
-        One grant restricted to the root Cargo target.
+        One grant restricted to an exact ecosystem and root profile.
     """
-    scope = policy.Scope("local", (".",), ("cargo-locked-v1",))
-    grant = dc.replace(cases.GRANT, scope=scope)
+    scope = policy.Scope("local", (".",), (profile,))
+    match = dc.replace(cases.GRANT.match, ecosystem=ecosystem)
+    grant = dc.replace(cases.GRANT, scope=scope, match=match)
     local = make_ledger((grant,), namespace="local", is_local=True)
     return SelectedPackagePolicy(_SELECTION, LocalPolicy((local,), cases.REPOSITORY))
 
@@ -273,8 +276,90 @@ def test_mode_with_rows() -> None:
 
 def test_pending(tmp_path: Path) -> None:
     """Even a clean package report cannot consume an unpublished proof."""
-    policy_input = SelectedPackagePolicy(pending_selection(tmp_path), _LOCAL)
+    policy_input = SelectedPackagePolicy(selections.pending_selection(tmp_path), _LOCAL)
     result = evaluate_inventory(_CONFIG, _CLEAN, policy_input, cases.NOW)
     assert result.packages.outcome.status is Exit.INCOMPLETE, (
         "Pending proof cannot pass"
     )
+
+
+@pytest.mark.parametrize(
+    ("profile", "inputs", "ecosystem"),
+    [
+        ("uv-locked-v1", ("pyproject.toml", "uv.lock"), "python"),
+        ("uv-locked-v1", ("pyproject.toml", "uv.lock"), "pypi"),
+        ("go-mod-v1", ("go.mod",), "go"),
+        ("go-mod-v1", ("go.mod", "go.sum"), "go"),
+        ("npm-locked-v1", ("package.json", "package-lock.json"), "npm"),
+        ("pnpm-locked-v1", ("package.json", "pnpm-lock.yaml"), "pnpm"),
+        ("pnpm-locked-v1", ("package.json", "pnpm-lock.yaml"), "npm"),
+        ("bun-locked-v1", ("package.json", "bun.lock"), "bun"),
+        ("bun-locked-v1", ("package.json", "bun.lock"), "npm"),
+    ],
+)
+def test_profile_binding(profile: str, inputs: tuple[str, ...], ecosystem: str) -> None:
+    """Profile admission does not authorize an ecosystem substitution."""
+    target = dc.replace(_TARGET, profile=profile, inputs=inputs)
+    config = dc.replace(_CONFIG, targets=(target,))
+    key = coverage_key(cases.REPOSITORY, target, _CAP)
+    facts = dc.replace(cases.FACTS, profile=profile, ecosystem=ecosystem)
+    evidence = Evidence(
+        inputs, (), (Observation(key, Coverage.COMPLETE),), ((key, facts),)
+    )
+    supplied = _active_policy(profile, ecosystem)
+    result = evaluate_inventory(config, evidence, supplied, cases.NOW)
+    assert result.packages.outcome.status is Exit.CLEAR, "Supported ecosystem"
+    assert result.packages.decisions[0][1].is_accepted, "Exact identity eligible"
+    other = _active_policy(profile, "pypi" if ecosystem == "python" else "cargo")
+    rejected = evaluate_inventory(config, evidence, other, cases.NOW)
+    assert not rejected.packages.decisions[0][1].is_accepted, "Exact spelling"
+    changed = dc.replace(evidence, rows=((key, dc.replace(facts, ecosystem="cargo")),))
+    _assert_withheld(config, changed, supplied, "unbound_occurrence")
+
+
+def _assert_withheld(
+    config: policy.Configuration,
+    evidence: Evidence,
+    supplied: SelectedPackagePolicy,
+    reason: str,
+) -> None:
+    """Keep the original row while withholding both acceptance and rejection."""
+    result = evaluate_inventory(config, evidence, supplied, cases.NOW)
+    assert result.evidence is evidence, "Retain the original observations"
+    assert not result.packages.decisions, "Do not evaluate a withheld occurrence"
+    assert result.packages.outcome.status is Exit.INCOMPLETE, "Authority veto"
+    reasons = [item.reason for item in result.packages.outcome.diagnostics]
+    assert reasons == [reason], "Isolate the requested cause"
+
+
+def test_wrong_pin_with_rows(tmp_path: Path) -> None:
+    """A verified selection from a different revision cannot authorize rows."""
+    _, current, pinned = selections.revision_selections(tmp_path)
+    assert pinned.commit, "Verified pin"
+    assert current.commit != pinned.commit, "Two distinct revisions"
+    authority = policy.Authority("pinned", "org/policy", pinned.commit, "index.toml")
+    config = dc.replace(_CONFIG, authority=authority)
+    supplied = SelectedPackagePolicy(pinned, _active_policy().local)
+    result = evaluate_inventory(config, _ONE, supplied, cases.NOW)
+    assert result.packages.outcome.status is Exit.CLEAR, "Correct pin permits grant"
+    assert result.packages.decisions[0][1].is_accepted, "Matching local grant"
+    wrong = dc.replace(config, authority=dc.replace(authority, ref=current.commit))
+    _assert_withheld(wrong, _ONE, supplied, "authority_pin_mismatch")
+
+
+def test_wrong_repository_with_rows() -> None:
+    """Only the trusted local ledger binding changes."""
+    supplied = _active_policy()
+    local = dc.replace(supplied.local, repository="github.com/other/project")
+    _assert_withheld(
+        _CONFIG, _ONE, dc.replace(supplied, local=local), "local_repository_mismatch"
+    )
+
+
+def test_live_outage_with_rows() -> None:
+    """A failed live selection cannot fall back to an exact local grant."""
+    authority = policy.Authority("live", "org/policy", "main", "index.toml")
+    config = dc.replace(_CONFIG, authority=authority)
+    selection = AuthoritySelection("live", None, diagnostic="git-object-unavailable")
+    supplied = SelectedPackagePolicy(selection, _active_policy().local)
+    _assert_withheld(config, _ONE, supplied, "git-object-unavailable")

@@ -104,3 +104,30 @@ measured 11,749 of 12,180 tracked lines including tests. Its pytest rewrite
 warning remains and the vendored gate is absent from that report. The later PR
 106 head fba4014 changes tests and plans only. Verify combined results
 separately on the draft.
+
+## Review verification
+
+The combined tree 828f6241 passed 708 installed checks before this repair.
+Assessment 8217390777 identified matrix gaps. Reuse the active local grant and
+the two-revision Git fixture. Check nine combinations covering Python, Go with
+and without a sum file, npm, pnpm and Bun. Change the grant spelling and then
+the occurrence ecosystem independently. With a matching row, verify a changed
+pin, a different local repository and an unavailable live selection each retain
+the evidence, emit only the expected cause and withhold the decision. All 32
+focused tests passed. These additions follow implementation. The original
+collection failure cannot establish a prior failing assertion for each case.
+The revised change uses 605 net code and feature lines across four files.
+
+Tree ff4ed38c passed the sequential Make gates including release build and
+staged CodeScene. Both test runs passed 1,267 cases with two snapshots.
+SlipCover measured 11,799 of 12,230 tracked lines with the same exclusions and
+warning. The shared selection fixture module is imported once by name after the
+duplication gate rejected repeating the individual imports.
+
+Preview 1864e5e6364ae6a586a7703c64526dce40cb5678 overlays this test and plan on
+828f6241 with the package matrix and supporting documents from 22093a1. The
+recorded wheel digest and all 54 installed modules matched. An initial harness
+leaked its temporary index into Git fixtures. Discard that run. With the index
+unset the combined installed selection passed 833 cases and one snapshot. Help
+succeeded for discovery, policy check, policy explain and historical explain.
+This preview still lacks the audit command.

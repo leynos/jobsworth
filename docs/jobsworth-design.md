@@ -351,3 +351,14 @@ selector tracks visited package, group and extra combinations. This preserves
 overlap and terminates on cycles. Only a complete traversal can publish an
 inventory. Permission to accept a finding never derives from inventory
 membership. Scanner reconciliation remains pending.
+
+### Supplied JavaScript workspace data
+
+The inventory boundary accepts explicitly supplied npm generation 3 or pnpm
+generation 9 documents. Retain installed location separately from package
+identity to distinguish nested copies. Ownership is checked against the
+complete manifest map before traversal. Missing evidence remains a diagnostic
+even when known packages are reachable. The adapters share category traversal
+and immutable output only after format-specific binding. PyYAML 6.0.3 moves
+from the development group into the runtime lock for bounded pnpm node parsing.
+This library introduces no new policy authority or native report capability.

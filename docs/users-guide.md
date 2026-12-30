@@ -312,3 +312,39 @@ requested extra consumes one unit of the 65,536-unit traversal budget. Overflow
 returns `work_limit` without a partial inventory. Exclusion counts in the
 Ghillie pilot compare the inventory with the original lock. The library returns
 selected records only.
+
+## npm and pnpm workspace inventories
+
+The Python library accepts supplied npm package-lock generation 3 and pnpm lock
+generation 9. Use `jobsworth.js_inventory.admit_npm(manifests, lock)` or
+`admit_pnpm(manifests, lock, workspace)`. Supply bytes for the lock and pnpm
+workspace YAML. Map each directory, including `.` for the root, to its
+package.json bytes. The caller must supply the complete manifest inventory. For
+example, a single package can use `{".": manifest_bytes}` and omit the pnpm
+workspace argument.
+
+npm may omit an empty root workspace list. An omitted workspace name in a
+non-root lock record means the directory basename. It must still match the
+manifest name and linked path. An explicit conflicting name rejects the
+inventory. Only a complete `node_modules` path component marks an installation.
+For example, `apps/my-node_modules/web` can still be a workspace.
+
+Rows retain the workspace, category, installed slot, package name, exact
+version, declared tarball URL and integrity string. A package reached from both
+development and runtime dependencies has two rows. A nonempty `errors` tuple
+means the result is incomplete. Missing sources, integrity declarations,
+orphaned slots and missing edges permit inspection of known rows. Malformed
+documents, stale declarations, ambiguous owners and unsupported versions reject
+the inventory atomically.
+
+The admitted subset permits literal directories and terminal single-level
+wildcards such as `apps/*`. Direct selectors support full SemVer versions,
+caret or tilde followed by a full version, and `*`. Peer contexts, aliases,
+local dependency selectors, overrides, optional or platform-dependent packages
+and registry URLs with credentials or queries are unsupported. Even on plain
+snapshot keys, pnpm rejects `transitivePeerDependencies` and manifest
+`peerDependenciesMeta` with `unsupported-feature`. npm workspace links
+establish ownership only. Missing explicit pnpm tarball URLs remain unknown
+even when integrity metadata is present. No registry is inferred. The library
+does not install dependencies, verify downloaded bytes or supply an audit
+verdict.

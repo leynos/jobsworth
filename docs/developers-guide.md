@@ -411,3 +411,49 @@ requested extra before marker evaluation. This also bounds unique states.
 Validate each direct declaration against root metadata, including unselected
 groups. Reject unsupported input atomically. A digest identifies the supplied
 bytes, without attesting to their origin.
+
+## JavaScript inventory admission
+
+The `js_inventory` boundary takes complete, caller-selected bytes. It does not
+discover paths. The `js_wire` adapter checks duplicate keys and uses PyYAML
+6.0.3 as a locked runtime dependency. YAML events reject aliases, anchors and
+explicit tags before node composition. The adapter projects ordinary scalars as
+text and never constructs application objects. Bound the aggregate to 4 MiB and
+each document to depth 48 and 100,000 values. YAML also has a 100,000-event
+ceiling.
+
+The `js_ownership` module reconciles directory owners. The `js_workspace`
+module checks simple ranges with semantic_version. The npm adapter walks
+installed ancestor paths. The pnpm adapter checks each importer specifier and
+resolves exact snapshot keys. Keep these rules separate. The common `js_graph`
+reducer receives exact slots and propagates runtime and development seeds
+independently. Its 20,000-edge and 50,000-state limits yield an explicit limit
+diagnostic. Test with `uv run --locked pytest tests/test_js*.py`. The library
+is independent of policy grants, native findings and CLI status selection.
+
+The shared `js_manifest` adapter translates manifest fields for both locks.
+Workspace reconciliation indexes each supplied owner by its immediate parent
+once. Literal selectors and one-level wildcards must cover each non-root owner
+exactly once. The root owner is implicit. Do not select it with a literal `.`.
+The npm adapter partitions the raw lock keys before binding slots. Preserve
+empty path components until validation so repeated separators cannot silently
+change the installation path.
+
+The npm adapter checks the raw slot spelling before using `PurePosixPath`. Only
+named parents contribute wildcard buckets. Treat `Graph.inventory()` as a
+query. It derives empty and orphan diagnostics without modifying the evidence
+gaps retained by the builder. Both edge insertion and inventory projection raise
+`InventoryError` with code `limit` on budget exhaustion.
+
+Registry syntax, integrity and typed dependency declarations live in
+`js_values`. Both lock adapters reuse these checks. The graph receives opaque
+identifiers and supplies the rejection contract without importing the decoders.
+In pnpm documents, reject peer-qualified snapshot keys as unsupported before
+checking metadata key equality.
+
+The public inventory error codes distinguish decoding failures (`malformed`,
+`duplicate-key`), exhausted budgets (`limit`), unsupported formats and features
+(`unsupported-version`, `unsupported-feature`), and inconsistent evidence
+(`ownership`, `conflict`). The graph also reports `missing-source`,
+`missing-integrity`, `missing-edge`, `orphan-slot` and `empty` independently of
+known rows.

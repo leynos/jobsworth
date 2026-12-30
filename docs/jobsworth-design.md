@@ -181,6 +181,12 @@ discriminator. Collection is bounded to 1 MiB per object, 8 MiB per snapshot
 and 128 referenced ledgers. Remote transport and cache modes remain separate
 from this locally qualified adapter.
 
+The immutable `AuthorityIndex` constructor owns path, count, group and
+guardrail invariants. The TOML adapter translates wire values. Before
+requesting ledger bytes, the transaction calls `validated_contents` to enforce
+the same invariants independently of decoder behaviour. This does not attest
+that an arbitrary decoder represented the original bytes faithfully.
+
 ## 6. Cargo ancestry
 
 Where Axinite-style exceptions need it, obtain complete source-qualified Cargo

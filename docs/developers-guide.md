@@ -269,17 +269,25 @@ data, and the sample lifetime limits have not been ratified as defaults.
 
 The public acquisition function is the composition root. The pure transaction
 receives object and document-decoder ports; it imports neither Git execution
-nor TOML codecs. The concrete decoder admits each document once per acquisition
+nor TOML codecs. The concrete decoder parses each document once per acquisition
 into an immutable `AuthorityIndex` or policy `Ledger`. Cross-document checks
 use typed grant identifiers and group selectors. All three central guardrail
 fields are required explicitly. Original byte evidence remains unchanged in the
-snapshot. A later replay may decode that immutable evidence separately; this is
-distinct from repeated admission inside one acquisition.
+snapshot.
 
-`jobsworth.authority_index` is the dedicated authority-index TOML adapter. It
-owns UTF-8/TOML parsing and the closed section-5 wire schema, returning a frozen
-`AuthorityIndex` from `decode_index`. The separate ledger wire shape is owned
-by `jobsworth.toml_adapter.decode_document`. The composition root connects both
+`jobsworth.authority_index` owns UTF-8/TOML parsing and the closed section-5
+wire schema. Its `decode_index` constructs
+`jobsworth.authority_types.AuthorityIndex`. Use this domain constructor for
+every decoder. It enforces distinct canonical ledger paths, the 128-ledger
+bound, positive lifetime limits, Boolean permission and exact group membership.
+The constructor and transaction both call `AuthorityIndex.validated_contents`.
+This method returns the namespace, declared paths and sorted groups as
+immutable values before any ledger read. This checks even a decoder that
+skipped initialization, without parsing the index bytes twice. Invalid values
+fail at document zero. Ledger declaration order is preserved.
+
+The separate ledger wire shape is owned by
+`jobsworth.toml_adapter.decode_document`. The composition root connects both
 codecs; the index adapter does not invoke the ledger adapter. Parsing and
 wire-field validation belong to these adapters; grant authorization and
 snapshot-wide relationships do not. This division does not require relocating

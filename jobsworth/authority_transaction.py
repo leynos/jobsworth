@@ -16,8 +16,10 @@ from jobsworth.authority_types import (
     TOTAL_LIMIT,
     AuthorityDocumentDecoder,
     AuthorityError,
+    AuthorityIndex,
     AuthorityObjects,
     AuthoritySnapshot,
+    IndexContents,
     PolicyDocument,
     canonical_path,
 )
@@ -74,6 +76,9 @@ class SnapshotTransaction:
     ) -> AuthoritySnapshot:
         """Return a complete snapshot, e.g. for ``main`` and ``index.toml``.
 
+        Enforce the ledger count, distinct paths, groups and guardrails
+        before the first ledger read, regardless of the supplied decoder.
+
         Parameters
         ----------
         ref : str
@@ -100,8 +105,7 @@ class SnapshotTransaction:
                 commit, index_path, min(OBJECT_LIMIT, total_limit)
             )
             remaining = total_limit - len(index)
-            admitted = self.decoder.decode_index(index)
-            paths, groups = admitted.exception_files, admitted.groups
+            namespace, paths, groups = _admit_index(self.decoder.decode_index(index))
             documents = [PolicyDocument(index_path, index)]
             seen: set[str] = set()
             for position in range(1, len(paths) + 1):
@@ -115,7 +119,7 @@ class SnapshotTransaction:
                 remaining -= len(content)
                 _ledger_records(
                     self.decoder.decode_ledger(content),
-                    admitted.namespace,
+                    namespace,
                     frozenset(name for name, _ in groups),
                     seen,
                 )
@@ -124,6 +128,27 @@ class SnapshotTransaction:
         except AuthorityError as error:
             error.document = position
             raise
+
+
+def _admit_index(decoded: AuthorityIndex) -> IndexContents:
+    """Recheck the domain invariants before reading any ledger.
+
+    Returns
+    -------
+    IndexContents
+        Immutable values independent of the decoder's instance.
+
+    Raises
+    ------
+    AuthorityError
+        For example, an injected decoder may skip initialization.
+    """
+    if type(decoded) is not AuthorityIndex:
+        raise AuthorityError("invalid-index")
+    try:
+        return decoded.validated_contents()
+    except AttributeError:
+        raise AuthorityError("invalid-index") from None
 
 
 def _resolve_request(

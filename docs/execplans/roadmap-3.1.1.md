@@ -1352,3 +1352,50 @@ Both full runs passed 490 cases. All nine Make gates and staged CodeScene
 passed. SlipCover measured 3,161 of 3,284 tracked lines including tests,
 excluding the unmeasured vendored script. Branch coverage remains unverified.
 The runtime, manifest and lock are unchanged from the installed wheel check.
+
+## Domain admission at the decoder boundary, 30 December 2026
+
+At 58e876f, 19 invalid inputs passed construction and bypassed early
+transaction rejection through an injected decoder. All 38 corresponding tests
+failed before repair. The frozen index now enforces the count bound, canonical
+and distinct ledger paths, immutable group shape, exact repository membership,
+unique names, namespace and typed guardrails. Ledger order survives admission.
+The shared repository validator already checks DNS labels and lengths, so
+remove the adapter's duplicate hostname expression. The domain retains the Git
+suffix rule. Existing TOML error codes remain observable at the public boundary.
+
+Skylos could not trace validation through implicit dataclass construction.
+Share the explicit validated_contents method between construction and the
+transaction. Returning only immutable namespace, path and group values rechecks
+a value that skipped construction and isolates the transaction from subsequent
+changes to the decoder's instance. Reject an absent index or missing slots at
+position zero. A valid object is still insufficient to establish the decoder's
+fidelity to its source. No generic decoder framework or additional dependency
+is needed.
+
+All 40 boundary cases passed. Omitting the transaction check in an isolated
+interpreter failed all 19 injected corruptions. The 148 focused authority and
+Git cases passed, as did 63 downstream scope cases using the five scope files
+from 0c886c1 in a disposable archive. Focused Ruff, type, DF12 and duplication
+checks passed. The previous installed wheel predates the constructor change.
+Rebuild before claiming installed behaviour.
+
+The explicit method passed the pinned Skylos gate without suppressions.
+Repeating the transaction bypass with an unchecked tuple failed all 19 injected
+cases. The restored 148 focused cases passed.
+
+Both full runs on the explicit admission candidate passed 530 cases. CodeScene
+then identified four complex functions and high mean complexity in
+authority_types. Share immutable sequence and uniqueness checks between ledger
+paths and group members. Keep uniqueness after string validation so invalid
+entries cannot cause hashing failures. Separate guardrail checks from group
+pair admission. Staged CodeScene, Ruff, Skylos, duplication and 70 focused
+index and transaction tests passed after the repair. Requalify the revised tree
+before publication.
+
+The revised candidate passed all nine Make targets and staged CodeScene. Both
+pytest runs passed 530 cases. SlipCover measured 3257 of 3382 tracked lines
+including tests, excluding scripts/uv_gate.py. Branch coverage remains
+unverified. A fresh CPython 3.14.7 installation matched all 15 package modules
+and passed 148 authority and Git cases. The wheel SHA-256 was
+`9fb1922347c4df4ae427bf6337891c884c71c38e71491f8064253e7847f20a61`.

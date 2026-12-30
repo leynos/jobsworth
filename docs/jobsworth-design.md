@@ -293,6 +293,21 @@ guard,[^6] Podbot's audit target,[^7] and the typos-config-builder design.[^8]
 [^7]: <https://github.com/leynos/podbot/blob/6e46a97fd0640bc7608674a31d5e05398da1afca/Makefile>
 [^8]: <https://github.com/leynos/typos-config-builder/blob/ed29c47f3308a6197ebd5fe6be34e25442105963/docs/typos-config-builder-design.md>
 
+## Implemented scope matching
+
+Local scope compares the repository with the trusted `local_repository`
+binding. A missing binding leaves membership unknown. Group scope uses the
+acquired snapshot's tuple of group names paired with member repository tuples.
+
+Task 3.2.1 exposes `match_scope` over the read-only `Scope` protocol. The
+caller supplies admitted policy values, target context and coherent central
+group definitions. A known mismatch returns `unmatched` even if another
+dimension is `unknown`. Only complete positive evidence returns `matched`.
+Within a group selector, one known member suffices. Without a known member, an
+undefined referenced group leaves membership unknown. See
+[exact scope evaluation](developers-guide.md#exact-scope-evaluation) for the
+ordered diagnostics. Occurrence authorization is a separate decision.
+
 ## Implemented structural policy admission
 
 Task 1.2.1 defines consumer and ledger validation through

@@ -191,9 +191,11 @@ source-pointer rendering live in `jobsworth.policy_diagnostics`. Domain
 `PolicyViolationError` errors contain logical field coordinates. The adapter
 maps them to schema-owned pointers without adding document locations to models.
 These operations perform no filesystem, scanner, Git or clock operations. The
-CLI reads files and serializes diagnostic records. Static codes and
-schema-owned locations exclude arbitrary keys and parser excerpts. Authority
-adapters retain the snapshot commit alongside the decoded ledger.
+CLI reads files and serializes diagnostic records. Its private
+`_read_documents` helper preserves argument positions for unreadable files.
+Only the CLI uses placeholders to align read errors with decoder output. Static
+codes and schema-owned locations exclude arbitrary keys and parser excerpts.
+Authority adapters retain the snapshot commit alongside the decoded ledger.
 
 `make build-release` uses the development-only `build` frontend to produce
 source and wheel distributions. Install the locked development group first. The
@@ -277,6 +279,13 @@ Callers may lower the aggregate byte limit. Git replacement objects, lazy
 fetching, system/global configuration and hooks are disabled. Each plumbing
 command has a 15-second deadline. Git failures expose stable diagnostics.
 
+The local authority binds one `GitRunner` per object store. The Cuprum
+implementation uses immutable `GitSettings` supplied by trusted application
+wiring. Neither settings nor invocation callbacks come from policy. Reference
+qualification and regular tree entry parsing are pure. The runner captures
+object bytes in private temporary storage outside the checkout and rejects a
+size mismatch before returning any bytes.
+
 A snapshot contains the commit, original document paths, bytes, digests and
 normalized group membership. The caller must bind the authority identity and
 requested index path alongside it. The
@@ -289,6 +298,22 @@ uses it for controlled Git plumbing; the pin and its resolved dependency graph
 are recorded in `pyproject.toml` and `uv.lock`.
 
 ## Exact scope evaluation
+
+Callers supply validated policy values implementing the read-only `Scope`
+protocol. Its members are `kind`, `repositories`, `groups`, `target_paths` and
+`profiles`. Supply canonical facts in `ScopeContext` through `repository`,
+`target_path`, `profile` and `local_repository`. A value of `None` means the
+fact is missing. Bind `local_repository` to the trusted repository identity for
+the local ledger, independently of the proposed source.
+
+A `global` scope allows any known repository. A `repository` scope lists exact
+repositories. A `local` scope requires equality with `local_repository`. A
+missing local binding yields unknown membership. For a `group` scope, pass
+`AuthoritySnapshot.groups` as the `groups` argument. Its type is
+`tuple[tuple[str, tuple[str, ...]], ...]`, pairing each group name with its
+member repositories. An undefined referenced group leaves membership unknown
+unless another referenced group establishes membership. A matched `ScopeResult`
+has an empty `reasons` tuple.
 
 `jobsworth.policy_scopes.match_scope` consumes immutable, validated scope
 values, canonical repository and target context, and central group facts. Its
@@ -306,6 +331,12 @@ metadata. Output sorts by namespace-qualified identity and retains all
 independent disabling reasons. A named withdrawal affects its central grant
 only. Unmatched withdrawal names remain visible. Repeating a withdrawal name
 has no additional effect. Duplicate qualified grants invalidate composition.
+
+Composition checks each withdrawal component against the same identifier
+grammar as document admission. A malformed component raises `CompositionError`
+without a document coordinate. For capped grants,
+`composition_admission.review_interval` converts admitted instants to an exact
+duration. It leaves the original timestamp strings intact for replay.
 
 Central guardrails require explicit local permission. Optional lifetime limits
 compare expiry minus review exactly, including microseconds. An absent limit
@@ -411,11 +442,13 @@ codec's `cache_key`, `encode_envelope` and `decode_envelope` functions. Import
 `acquire_authority` from `jobsworth.authority_wiring` when migrating callers of
 the earlier draft re-export.
 
-The private cache file adapter owns each entry descriptor until its single
-close in `_borrow_stream`. Its binary stream borrows the descriptor with
-`closefd=False`, including during construction. A replacement stream factory in
-`FileOperations` must honour that contract so failure never leaves two owners
-racing to close the same descriptor number.
+The private cache adapter owns each directory and entry descriptor in
+`_owned_descriptor` before reading metadata or wrapping a stream. The stream
+borrows its descriptor with `closefd=False`. Never retry a failed close on a
+descriptor number that the kernel can reuse. Unlinking a failed staging file is
+best effort. A cleanup error must preserve the initial publication error or
+interruption. If the filesystem refuses cleanup, a private staging file can
+remain. It is never read as the keyed generation.
 
 ## Policy interaction verification
 

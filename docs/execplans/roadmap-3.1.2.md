@@ -1,9 +1,9 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is PARTIAL. The M8 local Git candidate passed local qualification with
-downstream candidate `b571fdf`. Remote live transport is unqualified and the
+Status is PARTIAL. The M10 local Git candidate passed local qualification with
+downstream candidate `672699c`. Remote live transport is unqualified and the
 roadmap remains unchecked. Hosted assessment is separate. The branch is
-`roadmap-3.1.2`, based on `6200642eac58c5321a60f16e62f72f8e7a5074a0`. The
+`roadmap-3.1.2`, based on `f82d60c870ac98a6ac3ea9ccedf6a6e4221a379c`. The
 tracked plan is `docs/execplans/roadmap-3.1.2.md`.
 
 ## Purpose and big picture
@@ -185,6 +185,8 @@ not implied implementation permission to weaken verification.
 - [x] M6 isolate application wiring and consolidate the envelope codec.
 - [x] M7 retain descriptor ownership across stream construction.
 - [x] M8 isolate the Git adapter and remove the command re-export.
+- [x] M9 protect directory ownership and preserve the first publication error.
+- [x] M10 integrate revised composition admission and authority validation.
 - [ ] Qualify bounded remote live transport.
 
 ## Surprises & discoveries
@@ -1475,3 +1477,53 @@ The downstream owner migrated the command imports in `b571fdf`. Its seven
 archived test and feature files matched that commit and all 31 interaction
 tests passed. The branch now uses 2,464 net code lines and 19 non-plan files.
 Hosted assessment is pending.
+
+## M9. Directory admission and staging cleanup
+
+[Review 8208788686](https://github.com/leynos/jobsworth/pull/73#issuecomment-8208788686)
+identified two unprotected cleanup paths. Four cases failed before repair. On
+both read and write, a failing directory metadata operation left a live
+descriptor. A failed unlink replaced either the initial I/O failure or an
+interruption. Retain the five earlier generation controls and share their
+fixture and descriptor checks in a single test module.
+
+Own each open descriptor before fallible processing. Keep the stream a
+borrower. Check the directory under ownership and distinguish absence at open
+from a metadata error. Close once on normal return and once on an exceptional
+path. Never retry a close or let an unlink error displace the original
+exception. If removal is refused, leave the prior keyed generation intact and
+report the primary failure. The private transient file can remain. Verify both
+descriptors with `fstat` and compare the raised object by identity.
+
+### M9 qualification
+
+All nine descriptor cases passed after repair. A shared generation helper
+reuses the existing policy fixtures and removes duplicate setup. The staged
+CodeScene check and all nine Make gates passed, including 438 tests. SlipCover
+replayed 438 tests with one assertion rewrite warning for the already loaded
+plugin. It measured 4,360 of 4,521 lines (96.44%) including tests. Branch
+coverage remains unverified.
+
+The fresh installation matched all 26 modules in the wheel with SHA-256
+`ab616c76554792d8c144f945ba4246cfa89b646d5ce9679d6f140bb3e675e4a8`. Draft
+revocation replay and 31 archived interaction tests from `672699c` passed. The
+branch uses 2,525 net code lines and 20 non-plan files against `6200642`. These
+results exclude the newer predecessor `fd9fcd9` and hosted assessment.
+
+## M10. Integrate composition and authority changes
+
+The ordinary merge of `afdeb86` and `f82d60c` produced the predicted tree
+`82fc261875625d233e1609e43083390ca4aa0332` before this receipt. The recovery
+ref retains the first parent. All 16 non-document files changed on the cache
+side and all 26 on the incoming side matched their respective parent blobs.
+Both branches already contained identical authority module documentation.
+Against the new parent this task uses 2,516 net code lines and 19 non-plan
+files.
+
+All nine Make gates, staged CodeScene, nine descriptor cases and 571 tests
+passed. SlipCover replayed 571 tests and measured 4,945 of 5,124 lines (96.51%)
+including tests. Branch coverage remains unverified. A fresh installation
+matched all 27 modules in the wheel with SHA-256
+`04d0fafe889195ba56e075c0627f27489f3f051582be075c5f545e0381defbdc`. Draft
+revocation replay and 31 interaction cases using the seven archived files from
+`672699c` passed. Hosted checks remain separate.

@@ -1,7 +1,6 @@
 """Reject malformed cache envelopes and incomplete Git object witnesses."""
 
 import base64
-import dataclasses
 import json
 import typing as typ
 
@@ -293,49 +292,6 @@ def test_cache_detects_growth_after_metadata_admission(tmp_path: Path) -> None:
         cache.load("authority", proof.commit, "policy.toml")
 
 
-@pytest.mark.parametrize(
-    ("stage", "operation"),
-    [
-        ("mkstemp", "write"),
-        ("fsync", "write"),
-        ("replace", "write"),
-        ("fdopen", "read"),
-        ("fdopen", "write"),
-    ],
-)
-def test_cache_failure_retains_previous_generation(
-    tmp_path: Path, stage: str, operation: str
-) -> None:
-    """Preserve the previous generation on read and publication failures."""
-    import functools
-    from unittest import mock
-
-    proof = make_proof()
-    cache = make_cache(tmp_path, proof)
-    entry = next(cache.root.iterdir())
-    before = entry.read_bytes()
-    updated = GitProof(
-        proof.commit, proof.objects | {object_id("blob", b"extra"): ("blob", b"extra")}
-    )
-
-    failure = mock.Mock(side_effect=OSError("injected cache failure"))
-    operations = dataclasses.replace(FileOperations(), **{stage: failure})
-    broken = ProofCache(cache.root, operations=operations)
-    attempt = (
-        functools.partial(broken.load, "authority", proof.commit, "policy.toml")
-        if operation == "read"
-        else functools.partial(broken.store, "authority", "policy.toml", updated)
-    )
-    with pytest.raises(OSError, match="injected cache failure"):
-        attempt()
-    if stage == "fdopen":
-        _assert_descriptor_closed(
-            failure.call_args.args[0], closefd=failure.call_args.kwargs["closefd"]
-        )
-    assert entry.read_bytes() == before, "Keep the previous complete generation"
-    assert list(cache.root.iterdir()) == [entry], "Remove unpublished staging files"
-
-
 @pytest.mark.parametrize("missing", ["index.toml", "ledger.toml"])
 def test_public_load_requires_every_policy_blob(tmp_path: Path, missing: str) -> None:
     """Valid retained hashes cannot hide a missing required policy document."""
@@ -366,14 +322,3 @@ def test_public_load_refuses_fifo_without_waiting(tmp_path: Path) -> None:
     )
     with pytest.raises(ProofError, match="unsafe-cache-entry"):
         cache.load("authority", "a" * 40, "index.toml")
-
-
-def _assert_descriptor_closed(descriptor: int, *, closefd: bool) -> None:
-    """For example, stream construction failure leaves no usable descriptor."""
-    import errno
-    import os
-
-    with pytest.raises(OSError, match=os.strerror(errno.EBADF)) as caught:
-        os.fstat(descriptor)
-    assert caught.value.errno == errno.EBADF, "descriptor still open"
-    assert closefd is False, "double ownership"

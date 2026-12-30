@@ -1,8 +1,8 @@
 # Verify policy authority and lifecycle interactions (3.2.3)
 
-Local Git policy interaction qualification is complete for the M8 merge of
-`b571fdf` with cache predecessor `5aeba5e`. The tested tree before this plan
-update was `2861c7ea1325322ff5f843655fda51f112ad6a90`. Hosted checks on the
+Local Git policy interaction qualification is complete for the M9 merge of
+`672699c` with cache predecessor `e0df119`. The tested tree before this plan
+update was `9ebc1807e9fa14053c0c430e8f0cab5a0e4c8ae6`. Hosted checks on the
 merge, remote authority and consumer qualification remain open.
 
 ## Purpose and context
@@ -158,6 +158,8 @@ sources and the exact candidate delta. Reuse valid exact predecessor receipts.
   Tree `24b10117d7413736923e84b71bc7be5e259aa7d9` passed 465 tests.
 - [x] 2026-12-30. M8 integrated the application wiring and Git membership
   split from `5aeba5e`. The local receipt below covers the merged tree.
+- [x] 2026-12-30. M9 integrated cache directory ownership and the revised
+  composition checks without changing the seven interaction files.
 
 ## Surprises & discoveries
 
@@ -172,6 +174,23 @@ Keep audit-dependent roadmap claims pending. Exercise actual local Git and
 cache adapters so mock-only success cannot stand for this boundary.
 
 ## Outcomes & retrospective
+
+M9 preserves every production module from `e0df119` and every interaction test
+and feature from `672699c` byte for byte. The verified recovery bundle in leased
+`e2e-draft/cache-m9` holds both parents. Resolve the developer guide conflict
+by retaining the complete incoming guide, including directory ownership, then
+appending the exact interaction section. The user guide merged automatically
+with the same ordering. The task adds 1,116 code lines across seven files and
+31 guide lines.
+
+All Make gates for code and documentation passed, including 602 tests with two
+workers. The staged CodeScene check exited successfully. The first SlipCover
+replay on shared storage exceeded the 200 ms deadline for
+`test_refresh_converges` (1,006.87 ms and then 0.85 ms on the same input).
+Direct the temporary environment variables and pytest base directory to private
+tmpfs. With this correction both the isolated property and all 602 tests passed
+under SlipCover. It measured 5,528 of 5,747 lines (96.19 percent) including
+tests. No deadline or assertion changed. Branch coverage remains unverified.
 
 The M8 merge preserves all seven interaction test and feature files from
 `b571fdf` and the production modules from `5aeba5e` byte for byte. The

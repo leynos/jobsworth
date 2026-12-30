@@ -371,3 +371,9 @@ Branch coverage remains unverified. All 16 installed modules matched on CPython
 `d53a3f96340515589a6119514bc5faab3b3c198e460844c8d499d6bbb471c10a`. Applying
 the jobsworth and tests diff from 0c886c1 to e55ed74 in a separate index
 yielded tree 951675ca. Its 118 scope and composition cases passed.
+
+## Parent integration on 30 December 2026
+
+Merge authority revision `dadbcf9` into `a8ae480`. Preserve the parent guide in
+full before appending the existing scope section. The scope implementation and
+its tests remain unchanged. The new guide checks run alongside them.

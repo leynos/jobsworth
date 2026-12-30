@@ -1,10 +1,9 @@
 <!-- markdownlint-disable MD012 -->
 # Resolve and validate one central authority snapshot
 
-Status: local authority boundary repair verified locally. The previous
-transaction proof and 112,896-case model remain recorded below. Remote live
-transport is outside this local acquisition task. Hosted review of this proof
-follow-up remains lead-owned.
+Local acquisition and the permanent transaction model passed local and hosted
+checks on 69fbc88. Review equilibrium remains pending. Remote live transport is
+outside this local acquisition task.
 
 Branch `roadmap-3.1.1`. Roadmap task 3.1.1.
 
@@ -260,7 +259,25 @@ fetch witnesses through the public API.
 - [x] 2026-12-29 Independent public-transaction model passes 112,896 core
       combinations and 13 boundary probes; four actual-method mutants each
       produce intended witnesses. Bounds and assumptions remain explicit.
-- [ ] Record hosted qualification and review equilibrium for the repaired head.
+- [x] 2026-12-30 Commit the transaction property in f0cc38b. It exercised
+      100 generated cases and six deterministic examples. Five independent
+      mutations triggered the expected failures.
+- [x] 2026-12-30 Inject the Git runner and separate capture from parsing in
+      9ac840d. Normalize capture errors and verify nested ledgers in aa5c4e0.
+- [x] 2026-12-30 Merge lifecycle fad4c04 in revision 7 at 69fbc88. The
+      permanent model checked 18 slices of 6,272 cases using the shared
+      prefix oracle. Each slice published exactly 448 snapshots.
+- [x] 2026-12-30 Pass all nine Make gates and staged CodeScene. All 367
+      tests passed. SlipCover measured 2,853 of 2,954 project lines (96.58
+      percent). Branch coverage remains unverified.
+- [x] 2026-12-30 Verify all 15 modules in the locked CPython 3.14.7 wheel
+      installation, including dependencies and installed help. Wheel SHA-256
+      was `b9aba25cbd74a77e1650e9cec4e951fb3688a2b7aeee237e45f83b75baa6183f`.
+- [x] 2026-12-30 Confirm hosted checks on 69fbc88. The
+      [lint and test run](https://github.com/leynos/jobsworth/actions/runs/52668706669),
+      [action validation](https://github.com/leynos/jobsworth/actions/runs/52668706697)
+      and CodeScene passed.
+- [ ] Verify hosted checks and review equilibrium for the checklist revision.
 
 ## Surprises & discoveries
 
@@ -1088,3 +1105,13 @@ passed dependency checks and displayed installed help. Wheel SHA-256 is
 `b9aba25cbd74a77e1650e9cec4e951fb3688a2b7aeee237e45f83b75baa6183f`. Against
 fad4c04 there are 1,993 net code and feature lines, 47 configuration lines and
 103 guide lines. No runtime implementation changed in the model repair.
+
+
+## Revision 8, qualification checklist
+
+Assessment 8208449751 identified missing progress entries. Reconcile the
+checklist with the dated implementation, model, wheel and hosted receipts
+without changing code. No release has been selected, and the repository has no
+published releases or tags at this review. A migration guide naming 0.1.0 and
+0.2.0 would imply an unverified release boundary. Revisit the guide when the
+release and its predecessor are known.

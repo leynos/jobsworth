@@ -270,3 +270,24 @@ passed all nine Make gates and staged CodeScene. The suite and SlipCover replay
 each passed 653 tests. SlipCover measured 5,745 of 5,951 tracked lines
 including tests. It omitted the unexecuted vendored gate. Branch coverage
 remains unverified. Only this receipt changed after qualification.
+
+## Integrated wheel verification, 30 December 2026
+
+Build the archive of 23ca840 with uv build --offline --wheel. Install the
+unpublished wheel without dependency resolution into a fresh CPython 3.14.7
+environment with the offline, hash-checked development export. The wheel
+SHA-256 was `b38974ba7af85b8f0dab42d2677698795a88ba8286266b2fadcfff6d0953cc07`.
+The package check passed. All 30 installed Python modules matched the archive
+byte for byte. Run the archived coverage and playbook tests outside the
+checkout. Import the package from site-packages before adding the isolated test
+directory. All 87 tests passed, including attribution, missing bytes, stale
+digests and an unrelated finding retained when a file is missing.
+
+Rechecking the nine gate logs and staged CodeScene output confirmed both
+653-test runs. Only this plan differed between the qualified tree and 23ca840.
+The archived overlay matched the package and test blobs in e86d8ec, and its log
+recorded 101 passes. The verified manifest in the leased experiment
+integrated87-88/87 has SHA-256
+`0625eeb04f79b58bccaf0f7520dcbdbc2e01e69682b5972d5650725e90225ecf`. These
+checks establish supplied evidence behaviour only. Branch coverage and native
+qualification remain unverified.

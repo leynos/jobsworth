@@ -1,7 +1,7 @@
 # Bind Cargo lock identities to selected packages (2.1.2)
 
-Status is locally verified for supplied identities. Hosted checks passed at
-`cd87a6a`. The integration revision needs its own hosted checks. Native
+Status is verified for the supplied-identity milestone. Hosted lint and tests,
+Act validation and CodeScene passed at `7c3ec64` against `e9f5491`. Native
 capture, consumer graph qualification and full task acceptance remain open.
 
 ## Purpose / big picture

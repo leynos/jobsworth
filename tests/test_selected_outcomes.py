@@ -159,3 +159,18 @@ def test_partial_coverage() -> None:
     result = evaluate_batch(batch, _LOCAL, _POLICY, NOW)
     assert result.decisions[0][1].is_accepted, "Acceptance control"
     assert result.outcome.status is Exit.INCOMPLETE, "Partial observation survives"
+
+
+def test_empty_policy_blocks_observed_occurrence() -> None:
+    """A valid empty policy cannot silently discard a complete package row."""
+    result = evaluate_batch(_ONE, _LOCAL, _EMPTY, NOW)
+    assert result.outcome.status is Exit.BLOCKING, "This is a finding, not an outage"
+    assert result.outcome.diagnostics == (
+        Diagnostic(Exit.BLOCKING, "unaccepted", "packages"),
+    ), "Report exactly one blocking occurrence"
+    ((key, decision),) = result.decisions
+    assert key == "packages", "Preserve the observed capability"
+    assert decision.occurrence is FACTS, "Retain the occurrence"
+    assert decision.is_complete, "Complete evidence"
+    assert not decision.is_accepted, "No grant applies"
+    assert not decision.assessments, "No grants were supplied"

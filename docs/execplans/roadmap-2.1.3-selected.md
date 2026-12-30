@@ -77,4 +77,15 @@ The wheel built at c28b0806 had SHA-256
 imports and decorator spelling changed afterwards. All 49 installed modules
 matched, and 604 installed checks passed again on CPython 3.14.7. The later PR
 103 repair at ff3e299 changes tests and the plan only. The draft uses the
-original 3d36997 parent. Check the combined tree in hosted CI.
+original 3d36997 parent. Hosted results follow below.
+
+## Review follow-up
+
+Assessment 8216721741 confirmed the implementation and requested a direct
+non-empty batch control. At 61fc3b8 over ff3e299 all three hosted checks
+passed. The combined tree f274df7f passed 607 installed checks, including the
+legacy replay fixture, with all 49 module hashes verified. Integrate that
+parent and check that one complete occurrence under an empty policy yields one
+blocking diagnostic, the original occurrence and no grant assessments. The only
+uncovered package outcome branch in the earlier focused measurement was the
+type-checking import block. Leave it unexecuted at runtime.

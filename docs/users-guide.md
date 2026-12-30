@@ -379,5 +379,9 @@ diagnostic. Interruption returns 130 silently.
   outside this vocabulary cannot be inferred.
 - Symlinks, special files, inaccessible directories, unsafe names and limits
   make the inventory incomplete. Only a regular root .git file or directory is
-  excluded. Unsafe paths are withheld from diagnostics. Keep paths private.
-  This command makes no atomic snapshot guarantee.
+  excluded. Unsafe paths are withheld from diagnostics. Keep paths private. An
+  inspection failure preserves readable siblings and adds `unreadable` for the
+  affected path. If listing the root fails, its diagnostic uses an empty path.
+  A partial listing can omit unseen files. Exceeding the entry or path-byte
+  limit still discards the entire partial inventory. This command makes no
+  atomic snapshot guarantee.

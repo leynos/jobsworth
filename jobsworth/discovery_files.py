@@ -101,7 +101,11 @@ def _admit(parent: int, name: str, path: str) -> str:
     """
     if discovery.unsafe_name(name):
         return "unsafe_name"
-    mode = os.stat(name, dir_fd=parent, follow_symlinks=False).st_mode
+    try:
+        mode = os.stat(name, dir_fd=parent, follow_symlinks=False).st_mode
+    except OSError:
+        # Count inaccessible entries against the same traversal limits.
+        return "unreadable"
     if stat.S_IFMT(mode) not in {stat.S_IFDIR, stat.S_IFREG}:
         return "unsafe_entry"
     if name == discovery.ROOT_METADATA:
@@ -166,11 +170,14 @@ class _Walk:
         if depth >= _DEPTH:
             self.gaps.append(discovery.Gap("depth_limit", path))
             return
-        child = self.opener(name, _DIRECTORY, dir_fd=parent)
         try:
-            self.visit(child, path + "/", depth + 1)
-        finally:
-            os.close(child)
+            child = self.opener(name, _DIRECTORY, dir_fd=parent)
+            try:
+                self.visit(child, path + "/", depth + 1)
+            finally:
+                os.close(child)
+        except OSError:
+            self.gaps.append(discovery.Gap("unreadable", path))
 
 
 def enumerate_inputs(
@@ -193,5 +200,5 @@ def enumerate_inputs(
     except _LimitError:
         return (), (discovery.Gap("inventory_limit"),)
     except OSError:
-        return (), (discovery.Gap("unreadable"),)
+        walk.gaps.append(discovery.Gap("unreadable"))
     return tuple(sorted(walk.paths)), tuple(sorted(walk.gaps))

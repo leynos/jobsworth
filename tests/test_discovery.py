@@ -246,3 +246,39 @@ def test_configuration_ownership(profile: str, root: str, path: str) -> None:
     target = dataclasses.replace(TARGET, path=root, inputs=(path,), profile=profile)
     actual = result(path, targets=(target,))
     assert actual.diagnostics == (d.Gap("wrong_owner", path),), "owner accepted"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "bun.lockb",
+        "go.work",
+        "go.work.sum",
+        "yarn.lock",
+        "pnpm-workspace.yaml",
+        "npm-shrinkwrap.json",
+        "poetry.lock",
+        "Pipfile.lock",
+    ],
+)
+def test_unsupported_names(name: str) -> None:
+    """An unsupported lock or workspace marker needs its own diagnostic."""
+    expected = (d.Gap("unexpected", name), d.Gap("unsupported", name))
+    assert result(*PAIR, name).diagnostics == expected, (
+        "unsupported input misclassified"
+    )
+
+
+@pytest.mark.parametrize(
+    ("path", "kind"),
+    [(".github/workflows/CI.YML", "github-actions-v1"), ("ci.YAML", "unsupported")],
+)
+def test_uppercase_yaml(path: str, kind: str) -> None:
+    """Recognize YAML regardless of suffix case without changing path identity."""
+    assert d.candidate(path) == kind, "upper-case YAML ignored"
+
+
+def test_workspace_marker_in_workflows() -> None:
+    """The workspace marker takes precedence over workflow suffix detection."""
+    path = ".github/workflows/pnpm-workspace.yaml"
+    assert d.candidate(path) == "unsupported", "Workspace marker became a workflow"

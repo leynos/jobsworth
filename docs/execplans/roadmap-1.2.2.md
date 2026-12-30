@@ -45,7 +45,8 @@ lines in three files, with the ExecPlan excluded.
 The basis is roadmap task 1.2.2 in `docs/roadmap.md`, design section 4 in
 `docs/jobsworth-design.md`, G1 and G3 in `docs/terms-of-reference.md`, and
 accepted ADR 0001 in `docs/adrs/adr-0001-scanner-and-policy-boundary.md`. The
-current conformance base is `4b575e2d00d12b717b69f41fdc0d910f32e00f93`. G3 and
+earlier local qualification used `4b575e2d00d12b717b69f41fdc0d910f32e00f93`.
+The assessed main base is `1eee26a6c8a45578b5ce1c01a09b4be85c7b5816`. G3 and
 design section 4 map to milestone M1 and tests of the exact exclusive expiry
 boundary. G1 requires the caller to retain the original validated grant,
 including its identity and owner, alongside the lifecycle result.

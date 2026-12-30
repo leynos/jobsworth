@@ -1,4 +1,8 @@
-"""Generate exact authority identities and declaration-order witnesses."""
+"""Generate inputs to check jobsworth.authority invariants.
+
+Hypothesis cases verify exact identities, ordering, group membership and
+bounded reads across varied inputs.
+"""
 
 import typing as typ
 

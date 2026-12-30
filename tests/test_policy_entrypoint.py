@@ -1,4 +1,9 @@
-"""Exercise the installed wheel's public policy command outside the source tree."""
+"""Verify installed policy commands and guide examples.
+
+Build and install a wheel, run the published authority example against a
+disposable commit and dry-run the repository Make recipe to verify the
+workflow opt-in without executing a workflow.
+"""
 
 import json
 import os

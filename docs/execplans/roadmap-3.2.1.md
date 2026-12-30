@@ -1,8 +1,8 @@
 # Match exact policy scopes (3.2.1)
 
 Status LOCALLY QUALIFIED for the pure scope matcher. Branch `roadmap-3.2.1`
-passed hosted implementation checks at `d64948e` with authority `dadbcf9`. The
-follow-up integrates authority `7d9df75`. Occurrence integration remains
+integrates the authority squash on main at `22ef474`. The previous head
+`155e1a8` passed hosted implementation checks. Occurrence integration remains
 outstanding.
 
 ## Purpose and context
@@ -92,6 +92,9 @@ clear. Focused red evidence must fail because the module is missing, then pass
 after implementation. No machine checked proof is claimed.
 
 ## Progress
+
+- [x] 2026-12-30 Verified the scope patch after the authority squash. Tree
+  `20b748176f7f71cd8d5c45c3562641946b491ed1` passed 625 tests twice.
 
 - [x] 2026-12-30 Integrated `dadbcf9` into `a8ae480`. The parent added
   `tests/features/guide.feature`, `tests/guide_examples.py` and
@@ -436,3 +439,15 @@ Tree `e75af3ecc4aec5b7421c5098134aa7257f31eff0` passed the sequential local
 gates, release build and staged CodeScene. Both runs passed 619 tests.
 SlipCover measured 3,655 of 3,786 tracked lines with the existing rewrite
 warning. These results cover the exact matcher and its guide.
+
+## Integrate the authority squash
+
+The original merge base with the final authority branch was `7d9df75`. The
+landed tree at `22ef474` matches `6cbf0ff` exactly. Resolve the apparent
+duplicate additions by using the clean merge of `155e1a8` with that original
+parent. Before adding this receipt, the binary patch against main matched the
+original scope patch byte for byte. The sequential gates, release build and
+staged CodeScene passed. SlipCover measured 3,670 of 3,800 tracked lines with
+the existing rewrite warning. The wheel SHA-256 was
+`d53a3f96340515589a6119514bc5faab3b3c198e460844c8d499d6bbb471c10a`. The
+original child remains the first parent for recovery.

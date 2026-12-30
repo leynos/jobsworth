@@ -1,4 +1,8 @@
-"""Verify document refresh boundaries against an in-memory upstream archive."""
+"""Exercise scripts/docs_refresh.py and shared guide examples.
+
+These tests check preview and refresh behaviour against disposable
+documentation snapshots and ensure examples remain discoverable.
+"""
 
 import io
 import tempfile

@@ -2,8 +2,11 @@
 # Resolve and validate one central authority snapshot
 
 Local acquisition passed qualification against the landed lifecycle base
-1cf1732. Hosted checks on this integration and formal review remain pending.
-Remote transport is outside this task.
+1cf1732. Hosted lint-test, act-validation and CodeScene passed on `7d9df75`.
+Review 6559392017 requested wire-type tests and module documentation. The
+roadmap records the implemented acquisition behaviour. Final hosted
+verification and review equilibrium on the follow-up remain open. Remote
+transport is outside this task.
 
 Branch `roadmap-3.1.1`. Roadmap task 3.1.1.
 
@@ -217,6 +220,11 @@ before merge. Independent verification replays branch movement and partial
 fetch witnesses through the public API.
 
 ## Progress
+
+- [x] 2026-12-30 Verified the hosted integration at `7d9df75`. Both local
+  runs passed 548 tests and the hosted workflow passed after isolating
+  inherited Make flags. Requested the formal review in comment 8219198116.
+- [x] 2026-12-30 Added index wire-type controls from assessment 8219195161.
 
 
 - [x] 2026-12-29 Read governing design and roadmap task.
@@ -1179,7 +1187,7 @@ plan changes after qualification. The package and test trees are
   runtime dependencies in a fresh CPython 3.14.7 environment. Dependency checks
   and installed CLI help passed. All 15 modules matched the wheel and source
   bytes.
-- [ ] Verify hosted checks and refresh review against the published merge.
+- [x] Verify hosted checks and request renewed review on the published merge.
 
 The bounded model simulates ports. It cannot prove native Git or TOML
 behaviour. The pytest branch hook warning prevents a branch coverage claim.
@@ -1528,3 +1536,30 @@ reproduced the observed pair of true results locally. Exclude both flags only
 from the isolated child command environment alongside the existing Make
 variables. With the same parent environment the published command now opts in
 and its flag-free control stays off. The outer workflow is unchanged.
+
+## Revision on 30 December 2026, index wire types
+
+At `7d9df75ba778222f4b55d7dbacfbb4db9cc2e48e` the local gates, release build
+and staged CodeScene passed. SlipCover measured 3,362 of 3,487 tracked lines
+with the existing rewrite warning. Hosted act-validation job 163225778423,
+lint-test job 163225778561 and CodeScene result 9122748 passed. The review
+request and the plan assessment are separate from approval.
+
+Reuse the unknown-key matrix to reject a Boolean version, integer namespace,
+integer ledger path and Boolean group member at document zero. Require the
+specific error and only the index read. All six cases passed. Removing only the
+exact version type check failed the Boolean case because Python compares true
+equal to one. The other five passed. No runtime rule changed.
+
+Review 6559393112 extended the matrix to include the string version and an
+integer group member. The mixed ledger array now has a valid first element. All
+eight cases passed. The same mutation failed only the Boolean version. The ten
+requested test module descriptions now identify their boundaries, fixtures and
+consumers. The testing and documentation review requests remain open until
+reassessed.
+
+Tree `342b1657b700d0860bc5cba75d01e5b84b21ce3d` passed the sequential local
+gates, release build and staged CodeScene. Both runs passed 554 tests.
+SlipCover measured 3,377 of 3,501 tracked lines with the existing rewrite
+warning. Rewrapping five module descriptions then reduced the cumulative change
+outside docs from 3,112 to 3,109 net lines.

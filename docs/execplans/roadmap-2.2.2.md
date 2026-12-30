@@ -375,3 +375,24 @@ still needs its own merge and qualification.
 
 The separate SlipCover run passed 571 tests and measured 5,497 of 5,712 lines
 (96.24 percent). Branch coverage remains unverified. Hosted review is pending.
+
+## Revision 16. Verify the complete gate sequence
+
+The gate specialist replayed the clean implementation at
+`06915e726fa3e2003bf4dc7b7247a3a768d5a3ff`, tree
+`c5d434d53cb855ab4290f014d3110591f9a140d9`. The independent six-worker test
+passed 571 cases and one snapshot in 13.29 seconds. Its log SHA-256 is
+`9b272276646eb28692eefcdcd9346e6a207502eb87b46a05a72428c6cdb86d38`.
+
+An earlier sequential run lacked a retained formatting log. On 30 December 2026
+the specialist therefore repeated all nine Make targets in order. Each passed.
+The order was `fmt`, `check-fmt`, `lint`, `typecheck`,
+`test PYTEST_XDIST_WORKERS=6`, `audit`, `markdownlint`, `nixie` and
+`build-release`. With private memory-backed test inputs and unchanged
+deadlines, six workers passed all 571 tests and one snapshot in 18.95 seconds.
+The test log SHA-256 is
+`4f83653b3bb3c099b56c7ac80b20e7a14477a5d271c5447de8ced5bb50265182`. All nine
+logs verified against the leased evidence manifest
+`78-06915e7-qualification/gates.sha256`, whose SHA-256 is
+`47de256da7020f1cf04b10720973bd7e325bc1ac02cae025aab5b42ac7bc2284`. This
+receipt changes only the plan. Branch coverage remains unverified.

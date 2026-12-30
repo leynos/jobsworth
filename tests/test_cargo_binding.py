@@ -1,4 +1,9 @@
-"""Check the binding boundary independently of Cargo or any external tool."""
+"""Check the binding boundary independently of Cargo or any external tool.
+
+Use tests/fixtures/cargo_workspace.py to exercise jobsworth.cargo_graph
+through bind_metadata and inspect_binding. Vary evidence independently to
+check that mismatched captures cannot yield a trusted graph.
+"""
 
 import dataclasses as dc
 import json
@@ -124,6 +129,16 @@ def test_incompatible_context(
     raw = cargo_metadata
     proof = receipt(raw, receipt_selection)
     assert bind_metadata(raw, selection, proof) is None, "Invalid context admitted"
+
+
+@pytest.mark.parametrize("digest", ["A" * 64, "a" * 63, "a" * 65])
+def test_noncanonical_lock_digest(cargo_metadata: bytes, digest: str) -> None:
+    """Matching receipt and request cannot make a malformed lock digest valid."""
+    selection = dc.replace(SELECTION, lock_digest=digest)
+    proof = receipt(cargo_metadata, selection)
+    reason = inspect_binding(cargo_metadata, selection, proof)
+    assert reason == "invalid_context", "Reject the shared malformed context"
+    assert bind_metadata(cargo_metadata, selection, proof) is None, "Graph published"
 
 
 def test_missing_capture(cargo_metadata: bytes) -> None:

@@ -1,4 +1,11 @@
-"""Cargo identity and graph invariants independent of capture and decoding."""
+"""Cargo identity and graph invariants independent of capture and decoding.
+
+Frozen, slotted records describe Cargo packages, selections, captures and
+graphs. The cargo_graph adapter checks the capture and uses cargo_json to
+decode the wire input before supplying graph facts. require_context validates
+the selection. selected_graph checks the inventory and edge closure. For
+example, a missing dependency node prevents publication of a partial graph.
+"""
 
 import dataclasses as dc
 import re

@@ -16,7 +16,7 @@ opaque Cargo IDs as unique within one verified capture only.
 
 ## Tolerances (exception triggers)
 
-Allow 1,800 net code lines for parser, records and tests, 80 net documentation
+Allow 1,800 net code lines for parser, records and tests, 160 net documentation
 lines and zero configuration changes. Count additions minus deletions by
 extension after staging with
 `git diff --cached --numstat 560fa553 -- . ':!docs/execplans'`. Stop for scope
@@ -514,3 +514,34 @@ SlipCover measured 2,656 of 2,760 tracked lines with the existing rewrite
 warning. The fresh CPython 3.14.7 installation matched all 12 module digests
 and passed 125 Cargo cases. The wheel SHA-256 was
 `04e768b2b36ae312219ef9d94695568aec86524c6ff8d26692b327783a256523`.
+
+## Explain the supplied metadata API on 30 December 2026
+
+The refreshed review of `c65a816` requested module relationships and consumer
+guidance. Use the actual domain operation `require_context`, which replaced
+`admits_context`. Explain the independent capture, caller byte limit, unknown
+result and six stable diagnostics. Link to the developer contract for the
+detailed field rules. This pre-release library adds no invocation or stored
+data migration. No release or tag establishes a version transition.
+
+The existing 79 guide lines leave one line under the previous ceiling. Under
+the owner's standing instruction double that ceiling from 80 to 160. Reuse the
+existing API section in the developer guide by reference. Keep the compact
+diagnostic list in the users' guide, without duplicating implementation code, a
+second example workspace or a new document. The test documentation names the
+existing fixture. No executable statement, dependency or schema changes.
+
+Review 6559723402 requested matching receipt and selection controls for the
+digest syntax. Reuse the valid Cargo metadata and receipt factory, changing
+only the lock digest. Each case must return `invalid_context` and no graph. All
+70 binding tests passed. In a disposable copy admitting uppercase letters
+failed one new case. Allowing arbitrary lengths failed both length cases. This
+brings the cumulative change to 1,447 code and feature lines and 103 guide
+lines relative to `1cf1732`.
+
+Tree `dbd76bf736c3b8417ea56b5d9a98d6e93ab17e8f` passed the sequential local
+gates, release build and staged CodeScene. Both runs passed 511 tests.
+SlipCover measured 2,663 of 2,767 tracked lines with the existing rewrite
+warning. All 12 installed modules matched and 128 Cargo cases passed against
+the fresh CPython 3.14.7 installation. The wheel SHA-256 was
+`b7f70edf5168b49ef1a71714bd7f303e81296ea98996f0d03b15e2855fb9e38b`.

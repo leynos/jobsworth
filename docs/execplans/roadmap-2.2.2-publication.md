@@ -100,3 +100,19 @@ tests. The same branch and vendored gate limitations apply. Only this plan
 changed after the runs. The delta from the parent is 369 code and feature
 lines, 30 guide and design lines, and five non-plan files. No runtime
 dependency changed. Hosted review and scanner integration remain open.
+
+## Integrate the current retained command
+
+Merge #98 at 999a1eb into 292917e. Preserve the command permission tests and
+private error contracts. The publisher, feature and publication cases remain
+unchanged. Compare the updated runtime against the preview tree e5533fe0, then
+qualify the integrated package before building the selected decision bridge.
+
+The runtime matched e5533fe0. All ten Make gates including build-release and
+staged CodeScene passed. The single-worker run and SlipCover replay each passed
+1,060 cases and two snapshots. SlipCover measured 9,547 of 9,886 tracked lines
+including tests, excluding scripts/uv_gate.py. Branch coverage remains
+unverified. All 47 modules matched on CPython 3.14.7. The installed wheel
+passed 518 cases and one snapshot. Its SHA-256 was
+`8315d2f96e1553dd47bbb55eae57e494f7e26b5c5bc528494b94931d4f6289b8`. Only the
+plan changed after testing staged tree 65e70442.

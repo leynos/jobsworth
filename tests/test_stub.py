@@ -1,4 +1,8 @@
-"""Tests for the generated package stub."""
+"""Check the generated greeting exposed by the Jobsworth package.
+
+The public hello entry point must preserve the greeting provided by
+jobsworth.pure when no optional extension is installed.
+"""
 
 import jobsworth
 

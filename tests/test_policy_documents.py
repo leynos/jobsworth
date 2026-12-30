@@ -127,13 +127,19 @@ def test_valid_document_witnesses(document: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("old", "new"),
+    ("old", "new", "code", "location"),
     LEDGER_DATA["mutations"],
 )
-def test_one_field_mutations_are_rejected(old: str, new: str) -> None:
+def test_one_field_mutations_are_rejected(
+    old: str, new: str, code: str, location: str
+) -> None:
     """Each mutation invalidates a known admissible witness."""
     assert not check_documents([LEDGER]), "Must admit witness"
-    assert check_documents([LEDGER.replace(old, new)]), "Must reject mutation"
+    assert LEDGER.count(old) == 1, "Mutation must identify exactly one field"
+    errors = check_documents([LEDGER.replace(old, new, 1)])
+    assert [(error.code, error.location) for error in errors] == [(code, location)], (
+        "Mutation must fail for its intended reason and location"
+    )
 
 
 def test_duplicate_qualified_identifiers_are_rejected() -> None:
@@ -141,9 +147,12 @@ def test_duplicate_qualified_identifiers_are_rejected() -> None:
     record = LEDGER[LEDGER.index("[[exceptions]]") :]
     duplicate = check_documents([LEDGER + record])
     assert duplicate[0].code == "duplicate_id", "IDs within a ledger must be unique"
-    assert check_documents([LEDGER, LEDGER])[0].code == "duplicate_id", (
-        "Wrong diagnostic"
-    )
+    (error,) = check_documents([LEDGER, LEDGER])
+    assert (error.document, error.location, error.code) == (
+        1,
+        "/exceptions",
+        "duplicate_id",
+    ), "Duplicate must identify the second document"
     assert not check_documents([
         LEDGER,
         LEDGER.replace('namespace = "local"', 'namespace = "other"'),
@@ -170,14 +179,26 @@ def test_package_selectors_require_source_and_exact_versions(
     if ecosystem == "go":
         prerelease = "v" + prerelease
     assert not check_documents([document.replace("1.0.0", prerelease)]), "Prerelease"
-    assert check_documents([
+    (version_error,) = check_documents([
         document.replace('versions = ["1.0.0"]', f"versions = {versions}")
-    ]), "Must reject mutation"
-    assert check_documents([
+    ])
+    code = {"[]": "empty_selector", '["*"]': "invalid_field"}.get(
+        versions, "invalid_version"
+    )
+    subject = "/exceptions/0/match/subject"
+    assert (version_error.code, version_error.location) == (
+        code,
+        subject + "/versions",
+    ), "Wrong version diagnostic"
+    (source_error,) = check_documents([
         document.replace(
             'source = "registry+https://example.invalid/index"', 'source = ""'
         )
-    ]), "Must reject mutation"
+    ])
+    assert (source_error.code, source_error.location) == (
+        "expected_nonempty_text",
+        subject + "/source",
+    ), "Wrong source diagnostic"
 
 
 @bdd.scenario("features/policy_check.feature", "Policy structure determines admission")
@@ -258,9 +279,8 @@ def test_empty_check_invocation_reports_invalid_policy(
     with pytest.raises(SystemExit) as error:
         check(*([str(tmp_path / filename)] if filename else []))
     assert error.value.code == 3, "Wrong diagnostic"
-    assert json.loads(capsys.readouterr().out)["diagnostics"][0]["code"] == (
-        "unreadable_document" if filename else "missing_document"
-    ), "Wrong diagnostic"
+    reason = "unreadable_document" if filename else "missing_document"
+    _assert_input_errors(capsys.readouterr().out, [("/", reason)])
 
 
 @hypothesis.given(st.text(alphabet=string.ascii_lowercase, min_size=1, max_size=30))
@@ -272,7 +292,7 @@ def test_unknown_fields_are_closed_at_nested_boundaries(suffix: str) -> None:
     assert diagnostics[0].location == "/exceptions/0/match/subject", "Wrong diagnostic"
 
 
-def test_offset_hours_are_admitted_without_normalization() -> None:
+def test_largest_offset_hours_are_admitted() -> None:
     """Largest representable hours remain supported while hour 24 fails."""
     assert not check_documents([
         LEDGER.replace("2026-01-01T00:00:00Z", "2026-01-01T00:00:00+23:59")
@@ -280,7 +300,8 @@ def test_offset_hours_are_admitted_without_normalization() -> None:
 
 
 @pytest.mark.parametrize(
-    ("failure", "status"), [(ValueError, 4), (KeyboardInterrupt, 130)]
+    ("failure", "status"),
+    [(ValueError, 4), (LookupError, 4), (OSError, 4), (KeyboardInterrupt, 130)],
 )
 def test_internal_failure_is_sanitized(
     monkeypatch: pytest.MonkeyPatch,
@@ -293,7 +314,9 @@ def test_internal_failure_is_sanitized(
         type(cli.app), "parse_args", mock.Mock(side_effect=failure("private_error"))
     )
     assert_exit_status(status)
-    output = capsys.readouterr().out
+    output, diagnostic = capsys.readouterr()
+    category = "Exception" if failure is LookupError else failure.__name__
+    assert diagnostic == ("" if status == 130 else f"{category}\n"), "Unsafe category"
     if status == 130:
         assert not output, "Unexpected interruption output"
     else:
@@ -335,3 +358,41 @@ def test_oversized_integer_is_invalid_policy() -> None:
     assert [error.code for error in errors] == ["invalid_toml"], (
         "Parser limits must reject policy"
     )
+
+
+def test_deep_toml_error_is_structural() -> None:
+    """Native parser recursion is policy rejection rather than internal failure."""
+    document = "x=" + "[" * 2000 + "0" + "]" * 2000
+    with pytest.raises(RecursionError):
+        tomllib.loads(document)
+    errors = check_documents([document])
+    assert [(error.document, error.location, error.code) for error in errors] == [
+        (0, "/", "invalid_toml")
+    ], "Parser recursion must retain the structural diagnostic"
+
+
+def test_mixed_document_diagnostics(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """Suppress placeholder errors only at the unreadable document indices."""
+    invalid = tmp_path / "invalid.toml"
+    invalid.write_text("schema_version = 2", encoding="utf-8")
+    missing = str(tmp_path / "absent.toml")
+    with pytest.raises(SystemExit) as error:
+        check(missing, str(invalid), missing)
+    assert error.value.code == 3, "Mixed input must fail validation"
+    unreadable = ("/", "unreadable_document")
+    _assert_input_errors(
+        capsys.readouterr().out,
+        [unreadable, ("/schema_version", "unsupported_schema"), unreadable],
+    )
+
+
+def _assert_input_errors(output: str, expected: list[tuple[str, str]]) -> None:
+    """Expect one exact failure per index, including unreadable placeholders."""
+    diagnostics = [
+        {"document": index, "location": location, "code": code}
+        for index, (location, code) in enumerate(expected)
+    ]
+    response = {"schema_version": 1, "valid": False, "diagnostics": diagnostics}
+    assert json.loads(output) == response, "Keep only genuine errors in document order"

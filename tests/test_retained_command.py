@@ -13,6 +13,7 @@ import pytest
 from pytest_bdd import given, scenario, then, when
 from test_explain import DIGEST, POINTER, REPORT, record
 from test_report_store import provenance
+from test_retained_decision import _KINDS
 
 from jobsworth import explain_command
 from jobsworth.cli import run
@@ -215,9 +216,18 @@ def check_output(original: bytes, retained_output: bytes) -> None:
     assert b"SECRET" not in retained_output, "Private material leaked"
 
 
-@pytest.mark.parametrize(
-    "kind", ["report", "receipt", "sidecar", "record", "coverage", "diagnostics"]
-)
+@pytest.mark.parametrize("kind", _KINDS)
+def test_non_private_member(
+    retained_args: list[str], capsys: pytest.CaptureFixture[str], kind: str
+) -> None:
+    """Reject a readable object even when the store itself stays private."""
+    root = _directory(retained_args, "--store")
+    (member,) = root.glob(f"{kind}-*")
+    member.chmod(0o644)
+    _assert_private_failure(run(retained_args), capsys, 2, "unsafe")
+
+
+@pytest.mark.parametrize("kind", _KINDS)
 @pytest.mark.parametrize("missing", [False, True])
 def test_broken_object(
     retained_args: list[str],

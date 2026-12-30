@@ -1,6 +1,6 @@
 # Explain composed policy for an exact context (3.2.2)
 
-Status: Locally qualified. Hosted review remains pending.
+Status: Offline review qualified at fbc9e43. Integration remains open.
 
 ## Purpose / big picture
 
@@ -18,7 +18,7 @@ stored in the verified cache. Never silently omit the local ledger.
 
 ## Tolerances (exception triggers)
 
-Allow 1,600 net code and feature lines, 16 non-plan files and 180 prose lines
+Allow 1,600 net code and feature lines, 32 non-plan files and 180 prose lines
 relative to integrated #78. Escalate new dependencies, changed upstream
 contracts or wider trust assumptions.
 
@@ -42,6 +42,10 @@ root and profile pair. Ignore display IDs for scope.
 - [x] Revisions 7 and 8 verified projection and decoder failures separately.
 - [x] Revision 9 integrated 8c2afd0 and separated loading and rendering.
 - [x] Revision 10 integrated both private commands on 0c0a3de.
+- [x] Revision 11 at fbc9e43 passed 56 focused tests and 687 suite cases
+  with two snapshots. The installed wheel had SHA-256
+  `1aa5e375c68306dfcc3509c573df65cfd7680a57f3b253905ba80f6dd58ab99a`. Hosted
+  runs 52683186612 and 52683186621 and CodeScene 9118012 passed.
 
 ## Surprises & discoveries
 
@@ -66,8 +70,19 @@ dimensions, reasons, owner, expiry and removal criteria. Missing evidence exits
 
 ## Outcomes & retrospective
 
-Local receipts follow. Native audit and remote authority remain outside this
-milestone.
+The installed command reproduced local-only and pinned explanations without
+modifying cached evidence. It preserved distinct expiry and withdrawal reasons,
+including when a grant was already ineligible. A status of zero confirms that
+the explanation succeeded. It cannot authorize an occurrence. The shared
+private dispatcher kept unexpected errors out of the report. Native Windows,
+live refresh and branch coverage remain unverified.
+
+Keep roadmap 3.2.2 unchecked. The composition tests exercise overlapping
+grants, named withdrawals and central guardrails. The offline command displays
+their effects. The audit path still needs to demonstrate on actual occurrences
+that every overlap remains visible, only the named grant is withdrawn and a
+disabled local grant cannot authorize. See the
+[composition plan](roadmap-3.2.2.md) for the library evidence.
 
 ## Conformance basis
 
@@ -355,3 +370,62 @@ all revision 10 local and pinned output digests. Missing proof or unavailable
 file support returned two. Empty pinned cache path, invalid UTF-8 and malformed
 TOML returned three. Both injected projection errors returned four with empty
 standard output and only the fixed internal error category on standard error.
+
+## Revision 11 verification of reason removal
+
+The control run used commit `fbc9e4339f1c782120ef91e0ebf615bf2d67fc51`, tree
+`d25caf012f24dd708130cc16eb582b5a4072c97e`. Both tests passed on the original
+projection. In separate copies of `jobsworth/policy_review_json.py`, replace
+just one projected reason sequence with an empty tuple.
+
+- Removing `timing_reasons` made `test_exclusive_expiry` fail with
+  “Expiry is exclusive” because the output lost `expired`.
+- Removing `composition_reasons` made `test_pinned_explanation` fail with
+  “Withdrawal must be explained” because the output lost `withdrawn`.
+
+Each isolated test returned status one. The original source and fixture digests
+stayed unchanged. All five files in the leased
+`policy-explain/r11/reason-controls` manifest verified. The SHA-256 of
+`SHA256SUMS` was
+`2d5de04990fea109ba9f1739b5f2357cc981dfd155ea69390f90f1ea98ca3ab5`.
+
+## Integrate the current explanation dispatcher
+
+Merge #78 at c4fe996 into b755f95. The predecessor moved Guardrails to
+composition_core. Keeping only the new façade broke seven focused cases. Move
+the existing local-only constructor to the class definition. Use it from both
+selection and offline explanation so that the permission default has one
+implementation. Decode pinned central documents through the existing authority
+decoder. Local documents still go through their own shape check. All 67 focused
+cases and the snapshot passed after the repair.
+
+Apply the standing owner direction to double the 16-file allowance to 32. The
+seventeenth file replaces a literal permission setting in selected_policy with
+the same constructor used for offline explanation. The change introduces no new
+module for the merge, no dependency, and no new acquisition route. The actual
+totals against c4fe996 are 1,336 net code, feature and snapshot lines and 72
+net prose lines across 17 non-plan files.
+
+All nine Make gates and staged CodeScene passed. Both runs passed 896 tests and
+two snapshots. SlipCover measured 8,086 of 8,386 tracked lines including tests,
+excluding scripts/uv_gate.py. Branch coverage remains unverified. The isolated
+CPython 3.14.7 installation matched all 42 package modules and passed 354 tests
+with one snapshot. The wheel SHA-256 was
+`fcfd93a8325a0091b45d2a09c2641fd9073e149fdf93e90c24686a515566cf89`.
+
+## Keep CLI startup independent of cache capabilities
+
+The assessment identified an eager import of the Unix ownership operation. A
+fresh import without os.getuid failed before CLI dispatch. Defer the cache
+import until a pinned request needs it and reject unavailable ownership checks
+through the existing file error boundary. The fresh import test now obtains
+help, receives the expected missing-document diagnostic and checks the cache
+refusal. All 55 focused tests and a snapshot passed. This simulates one absent
+capability on Linux. It does not qualify Windows.
+
+All ten Make gates including build-release and staged CodeScene passed. Both
+runs passed 897 tests and two snapshots. SlipCover measured 8,109 of 8,410
+tracked lines including tests, excluding scripts/uv_gate.py. Branch coverage
+remains unverified. CPython 3.14.7 matched all 42 installed modules and passed
+355 cases and one snapshot. The wheel SHA-256 was
+`df636c2f5eea0d79aedd40195393f4b3d681a999cd603716fa9806cab6318a54`.

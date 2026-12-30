@@ -7,6 +7,8 @@ denying transport protocols before git_authority interprets the returned bytes.
 
 import dataclasses
 import io
+import tempfile
+import typing as typ
 from pathlib import Path
 
 from cuprum import (
@@ -22,19 +24,35 @@ from cuprum.context import EnvMode
 
 from jobsworth.authority_types import AuthorityError
 
-GIT = Program("/usr/bin/git")
+if typ.TYPE_CHECKING:
+    import collections.abc as cabc
+
 METADATA_LIMIT = 8192
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class GitSettings:
+    """Trusted command configuration; never populate this from policy data."""
+
+    program: Program = dataclasses.field(
+        default_factory=lambda: Program("/usr/bin/git")
+    )
+    timeout: int = 15
+    environment: tuple[tuple[str, str], ...] = (
+        ("PATH", "/usr/bin:/bin"),
+        ("GIT_CONFIG_NOSYSTEM", "1"),
+        ("GIT_CONFIG_GLOBAL", "/dev/null"),
+        ("GIT_NO_REPLACE_OBJECTS", "1"),
+        ("GIT_ALLOW_PROTOCOL", ""),
+        ("GIT_TERMINAL_PROMPT", "0"),
+        ("LC_ALL", "C"),
+        ("GIT_NO_LAZY_FETCH", "1"),
+    )
+
+
+# Existing fixture clients use these exports to build disposable repositories.
+GIT = GitSettings().program
 CATALOGUE = ProgramCatalogue.from_programs(GIT, name="authority-objects")
-GIT_ENVIRONMENT = {
-    "PATH": "/usr/bin:/bin",
-    "GIT_CONFIG_NOSYSTEM": "1",
-    "GIT_CONFIG_GLOBAL": "/dev/null",
-    "GIT_NO_REPLACE_OBJECTS": "1",
-    "GIT_ALLOW_PROTOCOL": "",
-    "GIT_TERMINAL_PROMPT": "0",
-    "LC_ALL": "C",
-    "GIT_NO_LAZY_FETCH": "1",
-}
 
 
 class MetadataSink(io.StringIO):
@@ -67,10 +85,79 @@ class MetadataSink(io.StringIO):
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
+class GitInvocation:
+    """A fixed plumbing operation with an explicit destination and sink."""
+
+    settings: GitSettings
+    arguments: tuple[str, ...]
+    sink: MetadataSink
+    output: Path | None
+
+
+def execute_git(invocation: GitInvocation) -> bool:
+    """Execute one invocation, for example a bounded metadata query.
+
+    Returns
+    -------
+    bool
+        Whether Git exited successfully.
+    """
+    settings = invocation.settings
+    output = invocation.output
+    options = RunOutputOptions(
+        capture=False,
+        echo_stdout=output is None,
+        max_echo_line_bytes=None,
+        stdout=None if output is None else StdioTarget.path(output),
+        stderr=StdioTarget.path(Path("/dev/null")),
+    )
+    catalogue = ProgramCatalogue.from_programs(
+        settings.program, name="authority-objects"
+    )
+    with scoped(catalogue=catalogue):
+        result = sh.make(settings.program)(*invocation.arguments).run_sync(
+            context=ExecutionContext(
+                env=dict(settings.environment),
+                env_mode=EnvMode.REPLACE,
+                stdout_sink=invocation.sink,
+                errors="strict",
+            ),
+            timeout=settings.timeout,
+            output=options,
+        )
+    return result.ok
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
 class GitCommands:
     """Run the object adapter's fixed Git commands against one local store."""
 
     git_dir: Path
+    settings: GitSettings = dataclasses.field(default_factory=GitSettings)
+    execute: cabc.Callable[[GitInvocation], bool] = execute_git
+
+    def capture(self, kind: str, object_id: str, size: int) -> bytes:
+        """Capture preflighted object bytes in a private temporary directory.
+
+        Returns
+        -------
+        bytes
+            Unchanged bytes, for example the contents of a policy ledger.
+
+        Raises
+        ------
+        AuthorityError
+            Capture failed or the size disagrees with immutable metadata.
+        """
+        try:
+            with tempfile.TemporaryDirectory(prefix="jobsworth-policy-") as temporary:
+                destination = Path(temporary) / "object"
+                self.run("cat-file", kind, object_id, output=destination)
+                if destination.stat().st_size != size:
+                    raise AuthorityError("object-size-mismatch")
+                return destination.read_bytes()
+        except OSError:
+            raise AuthorityError("git-execution-failed") from None
 
     def run(self, *arguments: str, output: Path | None = None) -> str:
         """Run fixed Git plumbing with ambient configuration excluded.
@@ -78,43 +165,29 @@ class GitCommands:
         Returns
         -------
         str
+            Metadata, for example the output of a ref lookup.
 
         Raises
         ------
         AuthorityError
+            The command failed or returned invalid metadata.
         """
         sink = MetadataSink()
-        options = RunOutputOptions(
-            capture=False,
-            echo_stdout=output is None,
-            max_echo_line_bytes=None,
-            stdout=None if output is None else StdioTarget.path(output),
-            stderr=StdioTarget.path(Path("/dev/null")),
-        )
         try:
-            with scoped(catalogue=CATALOGUE):
-                result = sh.make(GIT)(
-                    "--no-pager",
-                    "--no-optional-locks",
-                    "--git-dir",
-                    str(self.git_dir.resolve()),
-                    "-c",
-                    "core.hooksPath=/dev/null",
-                    *arguments,
-                ).run_sync(
-                    context=ExecutionContext(
-                        env=GIT_ENVIRONMENT,
-                        env_mode=EnvMode.REPLACE,
-                        stdout_sink=sink,
-                        errors="strict",
-                    ),
-                    timeout=15,
-                    output=options,
-                )
+            argv = (
+                "--no-pager",
+                "--no-optional-locks",
+                "--git-dir",
+                str(self.git_dir.resolve()),
+                "-c",
+                "core.hooksPath=/dev/null",
+                *arguments,
+            )
+            successful = self.execute(GitInvocation(self.settings, argv, sink, output))
         except UnicodeDecodeError:
             raise AuthorityError("invalid-git-metadata") from None
         except OSError:
             code = "metadata-limit" if sink.is_exceeded else "git-execution-failed"
             raise AuthorityError(code) from None
-        sink.validate_completion(is_successful=result.ok)
+        sink.validate_completion(is_successful=successful)
         return sink.getvalue()

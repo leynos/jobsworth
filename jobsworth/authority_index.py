@@ -1,4 +1,10 @@
-"""Decode index TOML in the dedicated authority serialization adapter."""
+"""Decode and validate central TOML index bytes into an AuthorityIndex.
+
+The decoder in jobsworth.authority uses this module to validate fields with
+policy_values. The MAX_LEDGERS limit and canonical_path check in authority_types
+bound the ledger list and constrain each path. The authority_transaction module
+consumes the validated namespace, group definitions and ledger paths.
+"""
 
 import re
 import tomllib

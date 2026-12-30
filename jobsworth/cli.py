@@ -31,6 +31,16 @@ def check(*files: str) -> None:
 
     For example, ``jobsworth policy check jobsworth.toml`` returns zero for
     structurally valid policy and three for invalid or unreadable documents.
+
+    Parameters
+    ----------
+    *files : str
+        Policy paths in diagnostic document order.
+
+    Raises
+    ------
+    SystemExit
+        With status 3 for missing, unreadable or invalid documents.
     """
     documents, errors = _read_documents(files)
     unreadable = {error.document for error in errors}
@@ -42,7 +52,7 @@ def check(*files: str) -> None:
     errors.sort()
     _report_policy(errors, sort_keys=True)
     if errors:
-        sys.exit(3)
+        raise SystemExit(3)
 
 
 def _read_documents(files: tuple[str, ...]) -> tuple[list[str], list[Diagnostic]]:
@@ -86,12 +96,17 @@ _PRIVATE_COMMANDS = (
 )
 
 
-def _internal_error(*, private: bool) -> None:
+def _internal_error(error: Exception | SystemExit, *, private: bool) -> None:
     """Emit the selected command's fixed error envelope without exception data."""
     if private:
         print("internal_error", file=sys.stderr)
         return
     _report_policy([Diagnostic(0, "/", "internal_error")], sort_keys=False)
+    # Subclass names may contain private data. Report only fixed categories.
+    category = next(
+        (kind for kind in (ValueError, OSError) if isinstance(error, kind)), Exception
+    )
+    print(category.__qualname__, file=sys.stderr)
 
 
 def _usage_error(error: cyclopts.CycloptsError, *, private: bool) -> None:
@@ -162,10 +177,10 @@ def _dispatch(argv: list[str], store_factory: StoreFactory) -> None:
     except SystemExit as error:
         if not isinstance(error.code, str):
             raise
-        _internal_error(private=private)
+        _internal_error(error, private=private)
         raise SystemExit(4) from error
     except Exception as error:
-        _internal_error(private=private)
+        _internal_error(error, private=private)
         raise SystemExit(4) from error
 
 

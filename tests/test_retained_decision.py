@@ -1,10 +1,13 @@
 """Verify retained decisions independently of storage and caller validation."""
 
 import dataclasses as dc
+import datetime as dt
 import json
 import os
 import stat
+import types
 import typing as typ
+from unittest import mock
 
 import pytest
 from hypothesis import given
@@ -12,6 +15,7 @@ from hypothesis import strategies as st
 from test_explain import DIGEST, POINTER, REPORT, record
 from test_report_store import Memory, provenance
 
+from jobsworth import report_files
 from jobsworth.explanation import explain_record
 from jobsworth.explanation_json import canonical, digest, occurrence_id
 from jobsworth.report_files import ReportFiles
@@ -135,12 +139,23 @@ def test_rehashed_inconsistency(field: str, value: str) -> None:
     altered = canonical({**json.loads(_SIDECAR), field: value})
     with pytest.raises(RetentionError):
         _publish(store, sidecar=altered)
+    forged = _replace_sidecar(store, key, altered)
+    with pytest.raises(RetentionError):
+        replay_record(store, _OCCURRENCE, forged)
+
+
+def _replace_sidecar(store: Memory, key: str, altered: bytes) -> str:
+    """Bypass publication to exercise replay admission independently.
+
+    Returns
+    -------
+    str
+        New key with all content digests intact.
+    """
     index = json.loads(store.get("record", key))
     index["sidecar"] = digest(altered)
     store.put("sidecar", digest(altered), altered)
-    forged = _rehash(store, canonical(index))
-    with pytest.raises(RetentionError):
-        replay_record(store, _OCCURRENCE, forged)
+    return _rehash(store, canonical(index))
 
 
 def test_same_report_wrong_occurrence() -> None:
@@ -234,7 +249,7 @@ def test_missing_member(
     key = _publish(private_store, coverage=b"", diagnostics=b"")
     (member,) = (tmp_path / "private").glob(f"{kind}-*")
     member.unlink()
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises(RetentionError, match=r"^missing$"):
         replay_record(private_store, _OCCURRENCE, key)
 
 
@@ -242,7 +257,6 @@ def test_missing_member(
 def test_interrupted_publication(
     private_store: ReportFiles,
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
     *,
     linked: bool,
 ) -> None:
@@ -265,10 +279,15 @@ def test_interrupted_publication(
             raise OSError("sync")
         sync(fd)
 
-    with monkeypatch.context() as patch:
-        patch.setattr(os, "fsync", interrupt)
-        with pytest.raises(OSError, match="sync"):
-            _publish(private_store)
+    with (
+        mock.patch.object(
+            report_files,
+            "os",
+            types.SimpleNamespace(**{**vars(os), "fsync": interrupt}),
+        ),
+        pytest.raises(OSError, match="sync"),
+    ):
+        _publish(private_store)
     objects = {path: path.stat().st_ino for path in root.iterdir()}
     assert bool(list(root.glob("record-*"))) is linked, "Premature publication"
     key = _publish(private_store)
@@ -277,3 +296,54 @@ def test_interrupted_publication(
     ), "Retry failed"
     for path, inode in objects.items():
         assert path.stat().st_ino == inode, "Retry replaced an object"
+
+
+def _timestamp(instant: dt.datetime, digits: int) -> str:
+    """Format a generated instant at its exact fractional precision.
+
+    Returns
+    -------
+    str
+        For example, midnight with three digits ends in 00.000Z.
+    """
+    wall = instant.replace(tzinfo=None).isoformat(timespec="microseconds")
+    return wall[: 19 + (digits + 1 if digits else 0)] + "Z"
+
+
+@given(
+    stamp=st.datetimes(timezones=st.just(dt.UTC)),
+    digits=st.integers(0, 6),
+    offset=st.integers(1, 1439).flatmap(lambda n: st.sampled_from((n, -n))),
+)
+def test_exact_time_binding(stamp: dt.datetime, digits: int, offset: int) -> None:
+    """Change the final displayed unit while keeping all digests consistent."""
+    store = Memory()
+    step = 10 ** (6 - digits)
+    instant = stamp.replace(microsecond=stamp.microsecond // step * step)
+    receipt = retain(store, REPORT, dc.replace(provenance(), evaluated_at=instant))
+    data = json.loads(_SIDECAR)
+    sidecar = canonical({**data, "evaluated_at": _timestamp(instant, digits)})
+    key = publish_record(
+        store,
+        _OCCURRENCE,
+        receipt,
+        sidecar=sidecar,
+        coverage=b"partial",
+        diagnostics=b"",
+    )
+    assert replay_record(store, _OCCURRENCE, key) == explain_record(
+        _OCCURRENCE, sidecar, REPORT
+    ), "Exact time rejected"
+    changed = instant + dt.timedelta(
+        microseconds=step if instant.second < 59 else -step
+    )
+    zone = dt.timezone(dt.timedelta(minutes=offset))
+    for value in (
+        _timestamp(changed, digits),
+        instant.replace(tzinfo=zone).isoformat(),
+    ):
+        forged = _replace_sidecar(
+            store, key, canonical({**data, "evaluated_at": value})
+        )
+        with pytest.raises(RetentionError):
+            replay_record(store, _OCCURRENCE, forged)

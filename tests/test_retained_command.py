@@ -18,7 +18,7 @@ from jobsworth import explain_command
 from jobsworth.cli import run
 from jobsworth.explanation_json import digest, occurrence_id
 from jobsworth.report_files import ReportFiles
-from jobsworth.report_store import RetentionError, retain
+from jobsworth.report_store import ReportStore, RetentionError, retain
 from jobsworth.retained_decision import publish_record
 
 if typ.TYPE_CHECKING:
@@ -46,6 +46,7 @@ _PRIVATE = b"SECRET"
         (_ID, *_LEGACY, "--store", ""),
         (_ID, *_LEGACY, "--source-root", ""),
         (_ID, *_RETAINED, "--SECRET"),
+        (_ID, *_RETAINED, "--store-factory", "SECRET"),
         (_ID, *_RETAINED, "--record", _KEY),
         (_ID, *_RETAINED[:3], "bad\0path", *_RETAINED[4:]),
         (_ID, *_RETAINED[:-1], "bad\0path"),
@@ -75,9 +76,9 @@ def _assert_invalid(
     arguments: tuple[str, ...], capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Check both streams and the absence of file operations."""
-    with mock.patch("os.open") as opened:
-        status = run(["explain", *arguments])
-    opened.assert_not_called()
+    factory = mock.Mock()
+    status = run(["explain", *arguments], store_factory=factory)
+    factory.assert_not_called()
     _assert_private_failure(status, capsys, 3)
 
 
@@ -243,6 +244,8 @@ def test_broken_object(
         (KeyboardInterrupt("SECRET"), 130, ""),
         (RuntimeError("SECRET"), 4, "internal_error\n"),
         (OSError("SECRET"), 2, "incomplete_evidence unreadable\n"),
+        (RetentionError("missing"), 2, "incomplete_evidence missing\n"),
+        (RetentionError("unreadable"), 2, "incomplete_evidence unreadable\n"),
         (RetentionError("evaluation-time"), 2, "incomplete_evidence binding\n"),
         (RetentionError("object-size"), 2, "incomplete_evidence damaged\n"),
         (RetentionError("unsafe-object"), 2, "incomplete_evidence unsafe\n"),
@@ -265,9 +268,13 @@ def test_retained_failure(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """The private dispatcher handles interruptions and unexpected failures."""
-    with mock.patch.object(ReportFiles, "get", side_effect=error) as read:
-        result = run(["explain", _ID, *_RETAINED])
-    read.assert_called_once_with("record", _KEY)
+    store = mock.create_autospec(ReportStore, instance=True, spec_set=True)
+    store.configure_mock(**{"get.side_effect": error})
+    factory = mock.Mock(return_value=store)
+    result = run(["explain", _ID, *_RETAINED], store_factory=factory)
+    factory.assert_called_once_with(pathlib.Path("SECRET"), pathlib.Path())
+    store.get.assert_called_once_with("record", _KEY)
+    store.put.assert_not_called()
     assert (result, *capsys.readouterr()) == (status, "", diagnostic), "Private failure"
 
 
@@ -279,14 +286,14 @@ def test_unknown_python_option(capsys: pytest.CaptureFixture[str]) -> None:
         "source_root": ".",
         "unexpected": "SECRET",
     }
-    with (
-        mock.patch.object(ReportFiles, "get") as read,
-        pytest.raises(SystemExit) as exc,
-    ):
+    factory = mock.Mock()
+    with pytest.raises(SystemExit) as exc:
         explain_command.explain(
-            _ID, **typ.cast("explain_command.ExplainOptions", options)
+            _ID,
+            store_factory=factory,
+            **typ.cast("explain_command.ExplainOptions", options),
         )
-    read.assert_not_called()
+    factory.assert_not_called()
     _assert_private_failure(exc.value.code, capsys, 3)
 
 
@@ -318,3 +325,21 @@ def test_malformed_record(
     ReportFiles(root, source).put("record", key, payload)
     retained_args[retained_args.index("--record") + 1] = key
     _assert_private_failure(run(retained_args), capsys, 2, "invalid-record")
+
+
+def test_direct_replay(
+    retained_args: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Direct Python callers can still use the default private store."""
+    reader = mock.Mock()
+    explain_command.explain(
+        _ID,
+        reader=reader,
+        record=retained_args[retained_args.index("--record") + 1],
+        store=str(_directory(retained_args, "--store")),
+        source_root=str(_directory(retained_args, "--source-root")),
+    )
+    reader.assert_not_called()
+    output = capsys.readouterr()
+    assert not output.err, "Direct call emitted a diagnostic"
+    assert json.loads(output.out)["occurrence"] == _ID, "Incorrect replay"

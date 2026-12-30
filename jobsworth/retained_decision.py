@@ -8,9 +8,10 @@ import datetime as dt
 import typing as typ
 
 from jobsworth.explanation import render_verified
-from jobsworth.explanation_json import canonical, decode_json, digest, members
+from jobsworth.explanation_json import digest
 from jobsworth.explanation_schema import verify_record
 from jobsworth.policy_values import timestamp
+from jobsworth.record_codec import RecordIndex, decode_index
 from jobsworth.report_store import (
     RECEIPT_LIMIT,
     RECORD_LIMIT,
@@ -51,40 +52,6 @@ def _bind(
     if dt.datetime.fromisoformat(instant) != facts.evaluated_at:
         raise RetentionError("evaluation-time")
     return verified
-
-
-def _index(receipt: str, sidecar: str, coverage: str, diagnostics: str) -> bytes:
-    """Encode role-labelled references in the only accepted byte representation.
-
-    Returns
-    -------
-    bytes
-        Canonical JSON, even when two roles have the same digest.
-    """
-    return canonical({
-        "schema_version": 1,
-        "receipt": receipt,
-        "sidecar": sidecar,
-        "coverage": coverage,
-        "diagnostics": diagnostics,
-    })
-
-
-def _reference(fields: dict[str, object], name: str) -> str:
-    """Admit a reference before consulting the store.
-
-    Returns
-    -------
-    str
-        A complete digest such as the coverage object key.
-
-    Notes
-    -----
-    A missing or malformed digest fails before lookup.
-    """
-    key = typ.cast("str", fields.get(name))
-    validate_key(key)
-    return key
 
 
 class SupportingBytes(typ.TypedDict):
@@ -131,7 +98,7 @@ def publish_record(
     decision_key = digest(sidecar)
     coverage_key = digest(coverage)
     diagnostics_key = digest(diagnostics)
-    index = _index(receipt, decision_key, coverage_key, diagnostics_key)
+    index = RecordIndex(receipt, decision_key, coverage_key, diagnostics_key).encode()
     key = digest(index)
     store.put("sidecar", decision_key, sidecar)
     store.put("coverage", coverage_key, coverage)
@@ -172,21 +139,28 @@ def replay_record(store: ReportStore, occurrence: str, key: str) -> bytes:
 
     Notes
     -----
-    Missing objects raise OSError in the filesystem adapter.
+    Missing or unreadable objects raise RetentionError with a fixed reason.
+    """
+    try:
+        return _replay(store, occurrence, key)
+    except FileNotFoundError as error:
+        raise RetentionError("missing") from error
+    except OSError as error:
+        raise RetentionError("unreadable") from error
+
+
+def _replay(store: ReportStore, occurrence: str, key: str) -> bytes:
+    """Verify all linked objects before projecting a decision.
+
+    Returns
+    -------
+    bytes
+        The verified explanation, including any rejection reasons.
     """
     validate_key(key)
     index = _read(store, "record", key)
-    try:
-        fields = members(decode_json(index))
-        receipt = _reference(fields, "receipt")
-        decision = _reference(fields, "sidecar")
-        coverage = _reference(fields, "coverage")
-        diagnostics = _reference(fields, "diagnostics")
-    except (ValueError, RecursionError, OverflowError) as error:
-        raise RetentionError("record-schema") from error
-    if index != _index(receipt, decision, coverage, diagnostics):
-        raise RetentionError("record-encoding")
-    _read(store, "coverage", coverage)
-    _read(store, "diagnostics", diagnostics)
-    sidecar = _read(store, "sidecar", decision)
-    return render_verified(_bind(store, occurrence, receipt, sidecar))
+    record = decode_index(index)
+    _read(store, "coverage", record.coverage)
+    _read(store, "diagnostics", record.diagnostics)
+    sidecar = _read(store, "sidecar", record.sidecar)
+    return render_verified(_bind(store, occurrence, record.receipt, sidecar))

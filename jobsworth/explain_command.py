@@ -19,11 +19,13 @@ import cyclopts
 from jobsworth.explanation import explain_record
 from jobsworth.explanation_json import require
 from jobsworth.report_files import ReportFiles
-from jobsworth.report_store import RetentionError, validate_key
+from jobsworth.report_store import ReportStore, RetentionError, validate_key
 from jobsworth.retained_decision import replay_record
 
 _MIB = 1024 * 1024
 _REPLAY_REASONS = {
+    "missing": "missing",
+    "unreadable": "unreadable",
     "object-size": "damaged",
     "object-content": "damaged",
     "object-permissions": "unsafe",
@@ -32,6 +34,7 @@ _REPLAY_REASONS = {
     "decision-binding": "binding",
     "evaluation-time": "binding",
 }
+type StoreFactory = cabc.Callable[[pathlib.Path, pathlib.Path], ReportStore]
 type _Reader = cabc.Callable[[str, int], bytes]
 
 
@@ -94,7 +97,9 @@ def _path(value: str | None) -> str:
     return value
 
 
-def _retained(occurrence: str, options: ExplainOptions) -> bytes:
+def _retained(
+    occurrence: str, options: ExplainOptions, store_factory: StoreFactory
+) -> bytes:
     """Verify the complete retained request before looking up its index.
 
     Returns
@@ -110,11 +115,16 @@ def _retained(occurrence: str, options: ExplainOptions) -> bytes:
         validate_key(key)
     except RetentionError:
         _invalid()
-    store = ReportFiles(pathlib.Path(root), pathlib.Path(source))
+    store = store_factory(pathlib.Path(root), pathlib.Path(source))
     return replay_record(store, occurrence, key)
 
 
-def _resolve(occurrence: str, options: ExplainOptions, reader: _Reader) -> bytes:
+def _resolve(
+    occurrence: str,
+    options: ExplainOptions,
+    reader: _Reader,
+    store_factory: StoreFactory,
+) -> bytes:
     """Select one complete mode, rejecting mixed requests before any reads.
 
     Returns
@@ -125,7 +135,7 @@ def _resolve(occurrence: str, options: ExplainOptions, reader: _Reader) -> bytes
     if not occurrence:
         _invalid()
     if options.keys() == {"record", "store", "source_root"}:
-        return _retained(occurrence, options)
+        return _retained(occurrence, options, store_factory)
     if options.keys() != {"sidecar", "report"}:
         _invalid()
     sidecar = _path(options.get("sidecar"))
@@ -143,20 +153,34 @@ def _replay_reason(error: Exception) -> str:
         Schema, encoding and unclassified errors share the record category.
     """
     match error:
-        case FileNotFoundError():
-            return "missing"
-        case OSError():
-            return "unreadable"
         case RetentionError(args=(reason,)) if type(reason) is str:
             return _REPLAY_REASONS.get(reason, "invalid-record")
         case _:
             return "invalid-record"
 
 
+def _incomplete(options: ExplainOptions, error: Exception) -> typ.Never:
+    """Emit the fixed private diagnostic for the selected replay mode.
+
+    Raises
+    ------
+    SystemExit
+        Status two, for example when a receipt is missing.
+    """
+    diagnostic = "incomplete_evidence"
+    if "record" in options:
+        diagnostic += " " + _replay_reason(error)
+    print(diagnostic, file=sys.stderr)
+    raise SystemExit(2) from None
+
+
 def explain(
     occurrence: str = "",
     *,
     reader: typ.Annotated[_Reader, cyclopts.Parameter(parse=False)] = _read,
+    store_factory: typ.Annotated[
+        StoreFactory, cyclopts.Parameter(parse=False)
+    ] = ReportFiles,
     **options: typ.Unpack[ExplainOptions],
 ) -> None:
     """Explain one private historical decision using trusted records.
@@ -166,17 +190,14 @@ def explain(
     record digest independently of the store. Exit zero verifies the recorded
     location, even for a rejected grant. Digests cannot authenticate writers.
 
-    Raises
-    ------
-    SystemExit
-        Incomplete evidence returns two.
+    File mode uses the supplied reader. Retained mode calls the store factory
+    with the object directory and source root only after argument validation.
+    Missing, unreadable and inconsistent evidence produce private diagnostics.
+
+    Invalid arguments return three and incomplete evidence returns two.
     """
     try:
-        result = _resolve(occurrence, options, reader)
+        result = _resolve(occurrence, options, reader, store_factory)
     except (OSError, ValueError, RecursionError, OverflowError) as error:
-        diagnostic = "incomplete_evidence"
-        if "record" in options:
-            diagnostic += " " + _replay_reason(error)
-        print(diagnostic, file=sys.stderr)
-        raise SystemExit(2) from None
+        _incomplete(options, error)
     print(result.decode("ascii"))

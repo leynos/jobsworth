@@ -175,3 +175,43 @@ object reported `damaged`. Restoring the files restored byte-identical output.
 A changed report in file mode retained the original single token. The branch
 uses 924 net code and feature lines and 89 guide and design lines in eleven
 non-plan files. Only this plan differs from the qualified tree.
+
+## Revision 3. Isolate replay and check exact instants
+
+Review of `4d07598` found a concrete store in command dispatch and record
+decoding mixed into replay. Keep the existing public options, version-one bytes
+and fixed diagnostics. Inject a store factory, classify storage errors at the
+replay boundary and separate index decoding. Exercise the protocol directly,
+including read-only behaviour, and generate changed instants at the last
+represented digit. Offset timestamps still require UTC.
+
+The combined changes project beyond 1,200 lines. Apply the standing owner
+direction now and double only the code allowance to 2,400. Keep the file and
+prose limits. Move the existing index functions to one codec rather than
+writing another parser. Reuse the same digest, strict JSON and time codecs, the
+existing port and the test store. Do not introduce a second provider, a generic
+factory framework or a new format. The added controls replace implementation
+patches with observable operations. Retain the real sync and retry checks.
+Recovery starts at `4d07598`.
+
+The protocol controls now cover successful read-only replay, every failed read
+and interruption before and after each of four writes. Keep the real directory
+sync checks isolated to the adapter. An early test double also replaced integer
+open flags. Preserving the operating system constants restored the intended
+fault. Use the mock configuration API to set the read failure so the
+unused-attribute check still runs.
+
+Tree `c8f56e759a200018585724234f524e25949e2fd5` passed all nine Make gates and
+staged CodeScene. Both runs passed 829 tests and two snapshots. SlipCover
+measured 7,684 of 7,940 tracked lines (96.78 percent), without branch counts.
+Removing the time comparison in a disposable copy failed the named microsecond
+test and the generated last-digit test. Restoring it passed all six controls
+with Hypothesis seed 128.
+
+The fresh offline CPython 3.14.7 wheel
+`0539cb798e1f390250a1193ac78579d772b21445bb6195530f2d82b44873d9dd` matched all
+40 modules. Replay preserved the previous record digest. Both private
+dependency options were rejected. All six reason checks and the legacy streams
+passed. The candidate uses 1,212 net code and feature lines, 102 guide and
+design lines and fourteen non-plan files. Only this receipt changed after
+testing.

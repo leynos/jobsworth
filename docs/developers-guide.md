@@ -589,3 +589,16 @@ evaluation instant. It writes the index last. Retry with the same inputs if
 publication fails, even if an index is visible after a failed directory sync.
 Do not infer success from the existence of files. Keep the externally recorded
 key separate from the store and never choose it by listing files.
+
+The CLI supplies the private store factory to the explanation command after
+argument parsing. Python callers of `jobsworth.cli.run` can inject a factory
+using the keyword `store_factory`. It accepts the store and source paths in
+that order. Construct the adapter without accessing evidence. Retrieve objects
+through `ReportStore.get` only during replay. Missing and unreadable objects
+become `RetentionError` at this boundary. The lower-level `recover` operation
+still propagates filesystem errors.
+
+The `jobsworth.record_codec` module owns the canonical version-one index and
+verifies the four labelled references. Reuse it for retained decisions only.
+The existing receipt codec continues to own report provenance. The two file
+options bypass retained storage and keep the original diagnostics.

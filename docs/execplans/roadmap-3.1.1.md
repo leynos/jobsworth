@@ -1,9 +1,9 @@
 <!-- markdownlint-disable MD012 -->
 # Resolve and validate one central authority snapshot
 
-Local acquisition passed hosted checks on 187d464 and local qualification after
-integration of 64d0d8b. Hosted checks on the merge and review equilibrium
-remain pending. Remote transport is outside this task.
+Local acquisition passed qualification against the landed lifecycle base
+1cf1732. Hosted checks on this integration and formal review remain pending.
+Remote transport is outside this task.
 
 Branch `roadmap-3.1.1`. Roadmap task 3.1.1.
 
@@ -1184,3 +1184,21 @@ plan changes after qualification. The package and test trees are
 The bounded model simulates ports. It cannot prove native Git or TOML
 behaviour. The pytest branch hook warning prevents a branch coverage claim.
 Remote transport and the minimum supported Git version remain unqualified.
+
+## Landed lifecycle integration, 30 December 2026
+
+After #65 landed at `1cf17324fa4b77d03fe0967a6b795f9baab8c9dd`, the target tree
+matched ca91b93 exactly. The integration used the explicit shared base 64d0d8b
+to preserve the original review delta across the squash. The resulting tree
+`55728c94605ae882f755ae950cf41198f9d29c7d` differs from af643e2 only in
+inherited tests and documentation. Compared with main it adds 2,030 Python and
+feature lines across twelve files.
+
+All nine Make gates and staged CodeScene passed. Both runs passed 472 tests.
+SlipCover measured 3,010 of 3,119 lines in tracked measured files including
+tests. The vendored gate was absent and branch coverage remains unverified. The
+rebuilt wheel reproduced SHA-256
+`6e5e51e7d6f804feba7377af49e8b027b45571c300979c3aa440dfdffb531a9c`. A fresh
+offline installation with hashed runtime dependencies on CPython 3.14.7 passed
+dependency checks and CLI help. All 15 modules matched. Only this receipt and
+the opening status changed after the full run.

@@ -1,10 +1,10 @@
 # Implement pure lifecycle and UTC evaluation (1.2.2)
 
-The current candidate integrates schema parent
-`409123af29ab2dc26498104d0ef62a56c402a96b` into
-`38e2a73e657c58722290e5ffa23d7c22bec9adde` on `roadmap-1.2.2`. Local
-qualification passed. Hosted checks and formal review of this integration
-remain separate.
+The reviewed candidate was `9803a8cc5c6099907716b12c69eaf9527b413de5` on
+`main`, after #64 landed. It retains the lifecycle implementation from the
+earlier integration based on `4b575e2d00d12b717b69f41fdc0d910f32e00f93`. The
+integration tree qualified locally before the merge from main. Hosted checks
+passed for the current candidate. The reviewer found no lifecycle defect.
 
 The earlier independent review covered merge tree
 `14544996f4625ce4e201c372fc1979761b8229f7`, with first parent
@@ -25,8 +25,8 @@ immutable `LifecycleTimes`, immutable `LifecycleResult` and
 `evaluate_lifecycle`. Unit boundaries, Gregorian integer-oracle properties, and
 BDD scenarios live in `tests/test_lifecycle.py`,
 `tests/test_lifecycle_properties.py`, `tests/test_lifecycle_behaviour.py` and
-`tests/features/policy_lifecycle.feature`. The current integration passed 278
-tests. SlipCover measured 1,843 of 1,909 lines (96.54 percent). Branch coverage
+`tests/features/policy_lifecycle.feature`. The current integration passed 382
+tests. SlipCover measured 1,980 of 2,054 lines (96.40 percent). Branch coverage
 remains unverified. The frozen predecessor provides the real typed schema
 through `jobsworth.toml_adapter.decode_document` and `check_documents`, with
 immutable models in `jobsworth.policy`. Grants retain validated timestamp
@@ -45,7 +45,8 @@ lines in three files, with the ExecPlan excluded.
 The basis is roadmap task 1.2.2 in `docs/roadmap.md`, design section 4 in
 `docs/jobsworth-design.md`, G1 and G3 in `docs/terms-of-reference.md`, and
 accepted ADR 0001 in `docs/adrs/adr-0001-scanner-and-policy-boundary.md`. The
-current conformance base is `409123af29ab2dc26498104d0ef62a56c402a96b`. G3 and
+earlier local qualification used `4b575e2d00d12b717b69f41fdc0d910f32e00f93`.
+The assessed main base is `1eee26a6c8a45578b5ce1c01a09b4be85c7b5816`. G3 and
 design section 4 map to milestone M1 and tests of the exact exclusive expiry
 boundary. G1 requires the caller to retain the original validated grant,
 including its identity and owner, alongside the lifecycle result.
@@ -165,11 +166,13 @@ matching and central composition, assigned to later roadmap tasks.
 - [x] 2026-12-29 Freeze repaired predecessor 149c2f2 and API mapping.
 - [x] 2026-12-29 Obtain expert review and commit plan d96ff94.
 - [x] 2026-12-29 Execute local M1 and record acceptance receipts.
+- [x] 2026-12-30 Integrate schema 4b575e2 and verify both guides and all tests.
 
 ## Surprises & discoveries
 
-The predecessor schema is under active development. Exact API selection must
-wait for that implementation to avoid duplicating its model.
+The predecessor schema was under active development at the initial checkpoint.
+Freezing each integration identified the exact API without duplicating its
+model.
 
 ## Decision log
 
@@ -576,3 +579,60 @@ percent). Branch coverage remains unverified. The CodeScene delta against the
 exact schema parent was clear. This receipt changes only the plan. The leased
 evidence directory `lifecycle-receipts/refresh-fad` retains the verification
 records and final independent review. Hosted acceptance remains separate.
+
+## Documentation review of 64d0d8b
+
+The
+[assessment](https://github.com/leynos/jobsworth/pull/65#issuecomment-8209690776)
+identified stale integration details and guide wording. The status at d3444d9
+matched that integration receipt. The guide distinguishes structural validation
+from the implemented lifecycle evaluator.
+
+All 24 entries of the `refresh-fad` checksum manifest verified. The raw test
+and SlipCover logs each record 290 passes. Coverage XML records 1,865 of 1,932
+lines. The independent review identifies tree
+`160b56a13ff459c4320e945b2282e18c3a35d83b` and plan blob
+`d7200845f6c6889c62e13aa2b4b8059ad29a6df3`. Both match 64d0d8b. Replaying the
+merge reproduced the predicted tree with only this plan differing from the
+committed tree. The
+[hosted test run](https://github.com/leynos/jobsworth/actions/runs/52675105263/job/163015420428)
+covers that same commit. This documentation repair reuses the unchanged
+implementation evidence. Generated examples provide sampled evidence.
+
+## Schema integration on 4b575e2
+
+The ordinary merge presented the predicted developer guide conflict. Keep the
+schema parent's field validator and codec text and append the unchanged
+lifecycle section. The user guide merged cleanly, preserving adoption advice
+and the distinction between structural validation and lifecycle evaluation. A
+verified recovery bundle retains both parents. The leased evidence directory is
+`lifecycle-receipts/merge-4b575e2`.
+
+All five lifecycle source and test paths match the first parent byte for byte.
+Tree `74b6630655e796969e2421ce806aa89f4e4a809a` passed the eight sequential
+Make gates and staged CodeScene. The one-worker suite and serial instrumented
+replay each passed 382 tests. SlipCover reported 1,980 of 2,054 lines (96.40
+percent). Its pytest branch hook remained unavailable. Only this plan changed
+after that run. The comparison with 4b575e2 retains 468 code and feature lines,
+22 net guide and roadmap lines and zero configuration changes.
+
+## Review reconciliation, 2026-12-30
+
+The assessment of head `9803a8cc5c6099907716b12c69eaf9527b413de5` confirmed
+that this tree changes only the inherited 1.2.1 plan after the earlier
+lifecycle qualification. It records that distinction above. The reviewer
+verified 382 hosted tests on the current head. Local expert-review and gate
+receipts for the tested tree `74b6630655e796969e2421ce806aa89f4e4a809a` were
+unavailable to the hosted reviewer, who could not confirm them independently.
+Branch coverage also remains unverified because the hosted SlipCover hook did
+not activate. The generated properties are sampled evidence. Temporal
+eligibility still requires a caller to check identity, owner and scope before
+authorization.
+
+The lead independently rechecked both manifests in the leased
+`lifecycle-receipts/merge-4b575e2` directory. The final manifest has SHA-256
+`66b22f335bddc2be1e279d2f163a811c7070cdd50359f8c99af42a5742acafb3`. Both local
+runs passed 382 tests. The independent review approved tree
+`8aed66186f940416c09d387883e5962e1d86bc3c`. Only this plan differs from the
+tested tree. Only the inherited 1.2.1 plan changed between that review and the
+integration at 9803a8c.

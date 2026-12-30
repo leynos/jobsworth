@@ -273,6 +273,10 @@ dimensions too. Selectors within each array are alternatives. Unknown fields
 and empty selector arrays fail. Central group membership is validated during
 atomic authority resolution in task 3.1.1.
 
+The TOML adapter and finding codec share the structural field validators in
+`jobsworth.policy_values`. The codec adds ecosystem-specific checks before
+constructing a match.
+
 Package subject tables use `type = "package"`, `ecosystem`, `name`, `source`
 and nonempty `versions`. File subjects use the fields in section 4. Namespace
 and ID components contain ASCII letters, digits, dot, underscore or hyphen and

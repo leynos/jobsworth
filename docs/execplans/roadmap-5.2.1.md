@@ -460,3 +460,23 @@ Both runs passed 505 tests. All nine Make gates and staged CodeScene passed.
 SlipCover measured 2,630 of 2,734 tracked lines including tests, excluding the
 unmeasured vendored script. Branch coverage remains unverified. Only the
 installed entry-point tests and this plan changed.
+
+### Deep metadata decoding control
+
+The saved Testing (Overall) row requested a control for decoder recursion.
+Reuse the binding reason table and a matching digest so earlier checks cannot
+hide parser failures. A balanced array with 10,000 levels decoded on CPython
+3.14.7 and correctly failed schema validation. An incomplete array with 100,000
+opening delimiters instead reached the recursion guard. In an isolated archive,
+removing only the recursion handler caused the test to raise `RecursionError`.
+The unmodified binder returned no graph and the fixed `malformed_json` reason.
+This test adds two lines with no runtime changes. Against the landed
+predecessor 1cf17324, the totals are 1,363 code and fixture lines, 74
+documentation lines and no configuration changes.
+
+Tree 8ff2e4c4 passed the sequential Make gates, release build and staged
+CodeScene. Both runs passed 505 tests. SlipCover measured 2,632 of 2,736
+tracked lines with the existing rewrite warning and missing vendored script.
+The wheel retained the SHA-256 digest recorded above. All twelve installed
+modules matched and all 122 Cargo cases passed, including the new input in the
+existing diagnostic table.

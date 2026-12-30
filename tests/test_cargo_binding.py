@@ -286,6 +286,7 @@ def test_bad_requested_feature(feature: object) -> None:
 def test_binding_reasons() -> None:
     """Distinguish admission stages without exposing untrusted content."""
     raw = workspace_bytes()
+    nested = b"[" * 100_000
     valid = receipt(raw)
     other = dc.replace(SELECTION, platform="other")
     invalid = dc.replace(SELECTION, roots=frozenset())
@@ -295,6 +296,7 @@ def test_binding_reasons() -> None:
         (raw + b" ", SELECTION, valid, "digest_mismatch"),
         (raw, invalid, receipt(raw, invalid), "invalid_context"),
         (b"{", SELECTION, receipt(b"{"), "malformed_json"),
+        (nested, SELECTION, receipt(nested), "malformed_json"),
         (b"{}", SELECTION, receipt(b"{}"), "invalid_schema"),
     )
     for data, selection, proof, expected in cases:

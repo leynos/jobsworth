@@ -389,12 +389,12 @@ composition.
 
 Keep byte admission in `bun_document.decode`. The `bun_profile.inventory`
 adapter reconciles the decoded root with the manifest, verifies patch bindings
-and collects evidence gaps. It delegates package tuples to `bun_graph.records`,
-which bounds the graph and keys each record by its exact slot. Use
-`bun_graph.satisfies` for direct version requests. `bun_graph.reachable` walks
-runtime and development roots separately and returns both sets alongside
-missing edges and uncertain peers. Retain both diagnostic sets even when a slot
-is reachable from neither root class.
+and collects evidence gaps. It delegates package tuples to
+`bun_records.records`, which bounds the graph and keys each record by its exact
+slot. Use `bun_records.satisfies` for direct requests and overrides.
+`bun_graph.reachable` walks runtime and development roots separately and
+returns both sets alongside missing edges and uncertain peers. Retain both
+diagnostic sets even when a slot is reachable from neither root class.
 
 Pass immutable input bytes to the pure inventory adapter. Only supply patch
 bytes from a separately verified snapshot. The keys must exactly match the
@@ -431,3 +431,15 @@ appears in `Inventory.uncertain_peers` with its exact owner and dependency
 name. Such entries add the uncertain-peer gap. In the edge tuple, true means
 optional, false means required and None means unknown peer optionality. A
 required dependency takes priority over an optional declaration.
+
+Keep Bun tuple parsing and semantic version matching in `bun_records`. The
+traversal accepts typed records and two sets of root names. Its output contains
+no document fields or version library objects. The profile adapter maps
+observations to the public diagnostic strings. Exercise the single marked
+Python fence in the Bun preview with the shared loader in
+`tests/test_bun_example.py` for both integration and behavioural cases.
+
+The graph record and public slot share `bun_graph.Package` for the path, name,
+version and private package URL. Graph records distinguish three edge states
+through `Optionality` and use None for an unknown registry. Only the profile
+adapter converts these to the public edge and registry values.

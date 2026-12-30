@@ -340,7 +340,8 @@ These checks validate selectors without claiming scanner or source coverage.
 
 The independent 4.1.3 library accepts a bounded subset of generation 1 Bun text
 input with one root workspace. The bun_document adapter decodes UTF-8 JSON with
-trailing commas in lock documents only. The bun_graph module preserves distinct
+trailing commas in lock documents only. The bun_records adapter binds tuples to
+records and checks version requests. The bun_graph module preserves distinct
 full slot paths and computes two independent closures. The bun_profile module
 reconciles manifest declarations before returning immutable slot observations
 and sorted diagnostic codes. This contract is specific to Bun. The npm and pnpm

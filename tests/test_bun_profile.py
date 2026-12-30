@@ -1,4 +1,9 @@
-"""Exercise Bun root admission and source gaps independently."""
+"""Exercise Bun root admission and source gaps independently.
+
+Exercise bun_profile.inventory on a shared graph in the Bun feature
+and compare class membership against an independent closure. The companion
+reconciliation suite checks manifest and lock agreement.
+"""
 
 import base64
 import json
@@ -240,20 +245,27 @@ def test_root_name() -> None:
     assert "root-name" in result.gaps, "root mismatch went unnoticed"
 
 
-def test_override() -> None:
-    """An ineffective override remains incomplete despite matching text."""
-    options = {"overrides": {"a": "2.0.0", "x": "1.0.0"}}
+@pytest.mark.parametrize(
+    ("overrides", "gaps"),
+    [
+        (
+            {"a": "2.0.0", "x": "1.0.0"},
+            ("override", "unknown-registry", "unused-override", "version-request"),
+        ),
+        ({"c": "^1.0.0"}, ("unknown-registry",)),
+        ({"c": "^2.0.0"}, ("override", "unknown-registry")),
+    ],
+)
+def test_override(overrides: dict[str, str], gaps: tuple[str, ...]) -> None:
+    """Check direct pins and shared transitive ranges against observed slots."""
+    options = {"overrides": overrides}
     result = inventory(
         "bun.lock",
         json.dumps(_lock() | options).encode(),
         json.dumps(_ROOT | options).encode(),
     )
-    assert result.gaps == (
-        "override",
-        "unknown-registry",
-        "unused-override",
-        "version-request",
-    ), "override gaps incomplete"
+    assert result.gaps == gaps, "override gaps incomplete"
+    assert len(result.slots) == 3, "override discarded inventory"
 
 
 def test_replay_order() -> None:
@@ -334,3 +346,24 @@ def test_invalid_root_name(name: object) -> None:
     root = _ROOT | {"name": name}
     lock = _lock() | {"workspaces": {"": root}}
     _reject_document(lock, root, "manifest")
+
+
+def test_public_edge_states() -> None:
+    """Preserve the public edge values independently of internal enums."""
+    slot = _slot("a")
+    slot[2] = {
+        "dependencies": {"c": "*"},
+        "optionalDependencies": {"d": "*"},
+        "peerDependencies": {"e": "*"},
+        "optionalPeers": ["e"],
+    }
+    data = _lock() | {"packages": {"a": slot}}
+    result = inventory(
+        "bun.lock", json.dumps(data).encode(), json.dumps(_ROOT).encode()
+    )
+    (observed,) = result.slots
+    assert isinstance(observed.registry, str), "public registry must remain a string"
+    assert not observed.registry, "unknown registry representation changed"
+    assert observed.edges == (("c", False), ("d", True), ("e", None)), (
+        "edge optionality was lost in the public view"
+    )

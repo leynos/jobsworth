@@ -1,4 +1,9 @@
-"""Reconcile Bun manifest alternatives and retain missing edge identities."""
+"""Reconcile Bun manifest alternatives and retain missing edge identities.
+
+Exercise bun_profile.inventory at the manifest and lock boundary.
+These cases supplement the shared graph in test_bun_profile by checking
+the independent diagnostics emitted for incomplete evidence.
+"""
 
 import base64
 import json

@@ -1,146 +1,42 @@
-"""Model single-root Bun registry slots and cycle-safe class membership."""
+"""Model single-root Bun registry slots and cycle-safe class membership.
+
+The bun_records adapter supplies Record values keyed by exact slot paths.
+The profile adapter passes two sets of roots to reachable and publishes the
+resulting closures, absent required edges and uncertain peers independently.
+"""
 
 import dataclasses
-import re
+import enum
 
-from semantic_version import NpmSpec, Version
 
-from .bun_document import InvalidBunError, mapping, optional_peers, require, strings
+class Optionality(enum.Enum):
+    """Distinguish required and optional edges from uncertain peer evidence."""
 
-_NAME = r"(?:@[\w.-]+/)?[\w.-]+"
-_SLOT = re.compile(rf"{_NAME}(?:/{_NAME})*", re.ASCII)
-_HASH = re.compile(r"sha512-[A-Za-z0-9+/]{85}[AQgw]==")
-_WIDTH = 4
-_MAX_SLOTS = 10_000
-_MAX_PATH = 512
-_MAX_EDGES = 100_000
+    REQUIRED = False
+    OPTIONAL = True
+    UNCERTAIN = None
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
-class Record:
+class Package:
     """Represent a locked registry occurrence, e.g. a/b at 1.0.0."""
 
     path: str
     name: str
     version: str
-    registry: str
-    integrity: str
-    edges: tuple[tuple[str, bool | None], ...]
     package_url: str = dataclasses.field(default="", kw_only=True, repr=False)
 
 
-def _edges(value: object) -> tuple[tuple[str, bool | None], ...]:
-    """Include optional and peer declarations for conservative inventory.
+@dataclasses.dataclass(frozen=True, slots=True)
+class Record(Package):
+    """Keep unknown registry and peer facts explicit during graph traversal."""
 
-    Returns
-    -------
-    tuple[tuple[str,bool | None], ...]
-    """
-    meta = mapping(value)
-    require(
-        meta.keys()
-        <= {
-            "dependencies",
-            "optionalDependencies",
-            "peerDependencies",
-            "optionalPeers",
-            "bin",
-            "os",
-            "cpu",
-        },
-        "metadata",
-    )
-    required = strings(meta.get("dependencies", {}))
-    optional = strings(meta.get("optionalDependencies", {}))
-    peers = strings(meta.get("peerDependencies", {}))
-    unresolved = optional_peers(meta, "metadata")
-    require(unresolved <= peers.keys(), "metadata")
-    # An unresolved peer may have been required by its original manifest.
-    status: dict[str, bool | None] = dict.fromkeys(optional, True)
-    status.update(dict.fromkeys(peers, False))
-    status.update(dict.fromkeys(unresolved, None))
-    status.update(dict.fromkeys(required, False))
-    require(all(re.fullmatch(_NAME, n, re.ASCII) for n in status), "name")
-    return tuple(sorted(status.items()))
+    registry: str | None
+    integrity: str
+    edges: tuple[tuple[str, Optionality], ...]
 
 
-def _version(version: str) -> None:
-    """Check that a locked version is literal, e.g. 1.0.0.
-
-    Raises
-    ------
-    InvalidBunError
-        For malformed semantic versions.
-    """
-    try:
-        Version(version)
-    except ValueError as error:
-        raise InvalidBunError("version") from error
-
-
-def _identity(path: str, identity: object) -> tuple[str, str]:
-    """Bind the final slot component to the named registry package.
-
-    Returns
-    -------
-    tuple[str, str]
-    """
-    require(len(path) <= _MAX_PATH, "limit")
-    require(bool(_SLOT.fullmatch(path)), "slot")
-    require(isinstance(identity, str), "identity")
-    name, _, version = str(identity).rpartition("@")
-    require(bool(re.fullmatch(_NAME, name, re.ASCII)), "name")
-    require(path in {name, _parent(path) + "/" + name}, "identity")
-    _version(version)
-    return name, version
-
-
-def _record(path: str, value: object) -> Record:
-    """Read one registry tuple, e.g. a resolved nested package.
-
-    Returns
-    -------
-    Record
-
-    Raises
-    ------
-    InvalidBunError
-        For unsupported tuple shapes.
-    """
-    if not isinstance(value, list) or len(value) != _WIDTH:
-        raise InvalidBunError("tuple")
-    identity, package_url, meta, integrity = value
-    name, version = _identity(path, identity)
-    require(isinstance(package_url, str), "registry")
-    require(
-        isinstance(integrity, str) and bool(_HASH.fullmatch(integrity)), "integrity"
-    )
-    return Record(
-        path,
-        name,
-        version,
-        "",
-        str(integrity),
-        _edges(meta),
-        package_url=str(package_url),
-    )
-
-
-def records(value: object) -> dict[str, Record]:
-    """Return bounded records keyed by exact slot, e.g. a/b.
-
-    Returns
-    -------
-    dict[str, Record]
-    """
-    packages = mapping(value)
-    require(len(packages) <= _MAX_SLOTS, "limit")
-    result = {k: _record(k, v) for k, v in packages.items()}
-    require(sum(len(r.edges) for r in result.values()) <= _MAX_EDGES, "limit")
-    return result
-
-
-def _parent(path: str) -> str:
+def parent_path(path: str) -> str:
     """Remove a final package including its scope, e.g. a/@s/b becomes a.
 
     Returns
@@ -164,7 +60,7 @@ def _resolve(path: str, name: str, slots: dict[str, Record]) -> str:
         candidate = f"{path}/{name}"
         if candidate in slots:
             return candidate
-        path = _parent(path)
+        path = parent_path(path)
     return name
 
 
@@ -188,9 +84,9 @@ def _children(
         target = _resolve(record.path, name, slots)
         if target in slots:
             children.add(target)
-        elif optional is None:
+        elif optional is Optionality.UNCERTAIN:
             uncertain.add((record.path, name))
-        elif not optional:
+        elif optional is Optionality.REQUIRED:
             missing.add((record.path, name))
     return children
 
@@ -227,16 +123,3 @@ def reachable(
         for key, record in slots.items()
     }
     return _walk(runtime, graph), _walk(development, graph), missing, uncertain
-
-
-def satisfies(version: str, request: str) -> bool:
-    """Check direct requests, e.g. 1.0.0 satisfies ^1.
-
-    Returns
-    -------
-    bool
-    """
-    try:
-        return NpmSpec(request).match(Version(version))
-    except ValueError:
-        return False

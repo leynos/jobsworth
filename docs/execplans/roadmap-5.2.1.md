@@ -237,3 +237,39 @@ staged CodeScene checks passed. SlipCover reported 957 of 992 lines (96.47%).
 Its pytest branch hook remained unavailable. The change against 560fa553 uses
 992 code and feature lines and 48 guide and design lines. Hosted checks and
 integrated capture remain separate.
+
+## Revision 5. Verify read-only adjacency
+
+Assessment 8210592774 identified a missing interface test at `90da053`. The
+original candidate passed hosted checks.
+
+- [Lint and tests](https://github.com/leynos/jobsworth/actions/runs/52679251767)
+- [Validation](https://github.com/leynos/jobsworth/actions/runs/52679251725)
+- [CodeScene](https://codescene.io/projects/89744/delta/results/9117634)
+
+The module documentation assessment treated that head as a root commit. Its
+parent was `7d38dea75af144264fbc74c7b1a074a1c4099123`, and the merge base was
+`560fa5531d3811a729c886aab216474a6fc1c8cc`. The flagged package initializer had
+the same blob at both ends of the pull request,
+`320c568108680946dc13ffcd7609a094ff11b028`. GitHub also omitted it from the
+eight changed files. Leave the unrelated scaffold unchanged.
+
+Use the existing workspace fixture and require a bound root with a real
+outgoing edge. Replacement and deletion must each raise `TypeError` and leave
+the original adjacency intact. The focused test passed. An isolated pytest
+process replaced `MappingProxyType` with `dict` in the binder. The same test
+failed because replacement succeeded. No production code changed.
+
+Tree `6993b0a6c23b494a878bcf878a54e2ee1c6fa031` passed formatting, lint, type
+checking, 146 tests, audit, Markdown and Mermaid. Local SlipCover replayed 146
+tests and covered 970 of 1,005 project lines in `jobsworth`, `tests` and
+`scripts`. The unfiltered XML also included 297 virtual environment files. The
+pytest hook warning leaves branch coverage unverified.
+
+The release build initially lacked the Python build frontend. Supplying isolated
+`build` 1.6.1 on `PYTHONPATH` for that command alone let `make build-release`
+pass without changing dependencies. The wheel SHA-256 was
+`196478ea682fa01f891474881961f5865bd1f674345b8bc830878db254b7e37b`. All three
+installed modules in a fresh CPython 3.14.7 environment matched the archive and
+source bytes. Only this plan changes after qualification. Hosted checks and
+review remain separate.

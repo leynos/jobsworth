@@ -175,3 +175,21 @@ def test_generated_resolution(names: list[str]) -> None:
     assert graph.edges == {n: frozenset(targets) for n, targets in edges.items()}, (
         "Graph projection changed"
     )
+
+
+def test_bound_adjacency_is_read_only() -> None:
+    """A caller cannot replace or remove the bound root's outgoing edges."""
+    import typing as typ
+
+    raw = workspace_bytes()
+    graph = bind_metadata(raw, _SELECTION, _receipt(raw, _SELECTION))
+    assert graph is not None, "Valid graph rejected"
+    before = dict(graph.edges)
+    # Model a caller ignoring the read-only annotation at runtime.
+    edges = typ.cast("dict[str, frozenset[str]]", graph.edges)
+    assert before[_ROOT], "Witness requires an outgoing edge"
+    with pytest.raises(TypeError):
+        edges[_ROOT] = frozenset()
+    with pytest.raises(TypeError):
+        del edges[_ROOT]
+    assert graph.edges == before, "Failed writes changed the graph"

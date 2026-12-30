@@ -325,6 +325,9 @@ observed classes.
 
 ## Compare a local file inventory
 
+Discovery is a new, optional command. Existing callers can try it alongside
+their current checks without changing policy or replacing a required gate.
+
 On Linux, point `jobsworth discover` at a stable project tree and a trusted
 version-one configuration file. A clean checkout avoids build artefacts and
 unrelated dependency files. Relative inputs in the configuration start at the

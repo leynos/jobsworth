@@ -354,3 +354,41 @@ branch coverage is claimed. The installed wheel with SHA-256
 29 source modules and reproduced the discovery controls. Exact inventory still
 leaves coverage unverified. Profile admission and native execution remain
 separate. Leased receipts are under `inputs511/merge-823bd0d`.
+
+## Revision note 11
+
+Checked review 8209432501 against the retained merge logs. On base
+`823bd0d3509aa28d5016e4ae1e01e12eabab306a`, head
+`5348f3b3952db34e090db9ef737c7feacf8faa11` passed lint and test run
+`52673774954`, action validation run `52673774902` and CodeScene delta
+`9117117`. Its tree `6ea45618656c88a89a55e43a6c4e1d1286089b95` differed from
+the local qualification tree `bc8f0ace` only in this plan. Reproduce the
+runtime and test IDs using `git rev-parse 5348f3b:jobsworth 5348f3b:tests`.
+These are `421f34884480c99f3c633065b921d0fc653c3f4b` and
+`f6462a6027a942c4df48b5e68d2f04d8bfd6939a`. Both 585-test runs, line counts,
+wheel digest and module count match revision note 10.
+
+The current testing check identified a missing command control. An exact Cargo
+inventory plus one unrelated FIFO returned status 2, the sole diagnostic
+`unsafe_entry` at `unrelated` and unchanged unverified coverage. The new
+`test_traversal_only_gap` passed against production. Two separate in-memory
+mutations failed that test. Dropping traversal lost the diagnostic and status.
+Deriving status from reconciliation alone retained the diagnostic but returned
+success.
+
+Clarified optional adoption in the users' guide. The documentation warning
+assumed releases 0.1.0 and 0.2.0. GitHub lists no releases. The style guide
+requires a migration document between actual release endpoints. Keep the
+local-store API guidance intact and defer naming the release until the release
+owner establishes those endpoints.
+
+The shared incomplete-inventory assertion now checks status and coverage for
+both the unexpected lock and the FIFO. Both mutants still failed after this
+extraction. All nine Make gates and staged CodeScene passed. Ordinary and
+SlipCover runs passed 586 tests. SlipCover measured 6,027 of 6,270 lines (96.12
+percent), with no branch measurement. The installed wheel matched the prior
+digest and all 29 runtime modules. The qualification tree
+`bc8c0f42fe706a8a0e9ccf62d735858b03664696` has the unchanged runtime subtree
+and test subtree `d4b09e7a1ab457557841d0b5334571bd99b41a27`. Only this plan
+changed after qualification. Net code and fixture size is 1,348 lines. Leased
+logs are under `inputs511/command-gap`.

@@ -39,11 +39,7 @@ def extra(tmp_path: pathlib.Path) -> None:
 @bdd.then("inventory is incomplete and coverage is unverified")
 def incomplete(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
     """Validate the command status and exact discrepancy."""
-    with pytest.raises(SystemExit) as exc:
-        cli.run_discovery(str(tmp_path), config=str(tmp_path / "jobsworth.toml"))
-    assert exc.value.code == 2, "wrong inventory status"
-    payload = json.loads(capsys.readouterr().out)
-    assert payload["coverage"] == "unverified", "inventory is not execution"
+    payload = incomplete_inventory(tmp_path, capsys)
     actual = payload["diagnostics"]
     assert actual == [{"code": "unexpected", "path": "uv.lock"}], "wrong gap"
 
@@ -317,3 +313,38 @@ def test_empty_root(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) 
         cli.run_discovery("", config=config)
     assert exc.value.code == 3, "wrong empty-root status"
     _assert_invalid_configuration(capsys.readouterr().out)
+
+
+def test_traversal_only_gap(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An unrelated FIFO must invalidate an otherwise exact inventory."""
+    project(tmp_path)
+    exact_inventory(tmp_path, capsys)
+    os.mkfifo(tmp_path / "unrelated")
+    expected = {
+        "schema_version": 1,
+        "coverage": "unverified",
+        "observed": ["Cargo.lock", "Cargo.toml"],
+        "diagnostics": [{"code": "unsafe_entry", "path": "unrelated"}],
+    }
+    actual = incomplete_inventory(tmp_path, capsys)
+    assert actual == expected, "Traversal failure must survive reconciliation"
+
+
+def incomplete_inventory(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> dict[str, object]:
+    """Run discovery and require an incomplete result.
+
+    Returns
+    -------
+    dict[str, object]
+        For example, an unexpected lock leaves coverage unverified.
+    """
+    with pytest.raises(SystemExit) as exc:
+        cli.run_discovery(str(tmp_path), config=str(tmp_path / "jobsworth.toml"))
+    assert exc.value.code == 2, "wrong inventory status"
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["coverage"] == "unverified", "inventory is not execution"
+    return payload

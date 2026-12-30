@@ -14,13 +14,22 @@ authorizes findings nor determines the gate verdict.
 import dataclasses as dc
 import re
 from collections import Counter
+from pathlib import PurePosixPath
 
 from jobsworth import outcomes, policy_values
 
 
 @dc.dataclass(frozen=True, order=True, slots=True)
 class CheckPair:
-    """One selected coordinate, for example main.tf and checkov:CKV_A."""
+    """One selected coordinate, for example main.tf and checkov:CKV_A.
+
+    Attributes
+    ----------
+    path : str
+        Exact repository-relative POSIX path supplied for validation.
+    rule : str
+        Scanner-qualified rule identifier.
+    """
 
     path: str
     rule: str
@@ -28,7 +37,17 @@ class CheckPair:
 
 @dc.dataclass(frozen=True, order=True, slots=True)
 class CheckRecord:
-    """Original normalized evidence, including e.g. a skipped check at /skips/0."""
+    """Original normalized evidence, including e.g. a skipped check at /skips/0.
+
+    Attributes
+    ----------
+    pair : CheckPair
+        File and rule reported together.
+    outcome : str
+        Reported state, including skips, parsing errors and unknown values.
+    pointer : str
+        JSON pointer into the single original report.
+    """
 
     pair: CheckPair
     outcome: str
@@ -37,7 +56,19 @@ class CheckRecord:
 
 @dc.dataclass(frozen=True, slots=True)
 class CheckResult:
-    """Private inventory and coverage, e.g. check:0 refers to pairs[0]."""
+    """Private inventory and coverage, e.g. check:0 refers to pairs[0].
+
+    Attributes
+    ----------
+    expected : tuple[CheckPair, ...]
+        Sorted requirements with duplicates preserved.
+    records : tuple[CheckRecord, ...]
+        Sorted evidence with original pointers and multiplicity intact.
+    pairs : tuple[CheckPair, ...]
+        Sorted distinct coordinates used to interpret diagnostic keys.
+    coverage : outcomes.Outcome
+        Execution completeness independent of finding acceptance.
+    """
 
     expected: tuple[CheckPair, ...]
     records: tuple[CheckRecord, ...]
@@ -60,7 +91,7 @@ def _valid_pair(pair: CheckPair) -> bool:
         return False
     # Keep the stricter inventory exclusions for drive names and padded traversal.
     return ":" not in pair.path and all(
-        part.strip() not in {"", ".", ".."} for part in pair.path.split("/")
+        part.strip() not in {"", ".", ".."} for part in PurePosixPath(pair.path).parts
     )
 
 
@@ -91,6 +122,16 @@ def reconcile_checks(
 
     For example, reconcile_checks((), ()).coverage.status is outcomes.Exit.INCOMPLETE.
     A failed check establishes execution but still requires finding evaluation.
+    The caller must bound both inventories before supplying them and verify
+    that all records refer to one report for the same canonical target.
+
+    Parameters
+    ----------
+    expected : tuple[CheckPair, ...]
+        Independently declared file and rule pairs for that target.
+    records : tuple[CheckRecord, ...]
+        All normalized observations from that report, including rejected,
+        repeated and skipped records with their original pointers.
 
     Returns
     -------

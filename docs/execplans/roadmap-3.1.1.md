@@ -1003,3 +1003,41 @@ installation byte for byte. Locked runtime installation, dependency checks and
 installed help passed. Overlaying the three changed modules on cache revision
 `26503c71fb5ff83957f7e4a1f6e67dac28f16c36` passed all 82 cache and authority
 mode tests in an isolated copy. Hosted checks remain pending.
+
+## Revision 6: fail closed on private capture errors
+
+Review of 9ac840d identified a missing translation outside the command runner.
+The capture adapter must redact filesystem errors before the transaction
+attaches its current document ordinal. Exercise a missing capture on the first
+ledger and verify that no later read occurs. Reuse the transaction fixture and
+assert both requested and published paths for a nested index. Retain the
+existing size mismatch and execution error codes. Run focused tests before and
+after the change, then all gates. Revert this revision alone on failure.
+
+The focused regression first exposed a raw FileNotFoundError containing a
+temporary path. A missing capture now produces the static execution error at
+position one and stops before the second ledger. An in-memory mutation dropping
+the index parent failed the new nested test with missing-blob. The real Git
+replacement control reads the substituted bytes through ordinary Git and the
+original bytes through the adapter. Explicit command-environment checks
+distinguish global configuration exclusion from lazy-fetch denial. The injected
+metadata fixture now answers by operation instead of call order. Index, path
+and behavioural errors have exact diagnostic expectations.
+
+The initial mixed gate logs were discarded. Ruff required a raw regular
+expression and Vulture prompted constructing the mock with its callback. After
+the duplication gate identified two copies of Git repository setup, the
+replacement witness joined the existing query-preservation test. This also
+verifies that the replacement ref remains unchanged. No deadline or suppression
+changed. The package initializer is byte-identical to the predecessor and
+remains outside this adapter repair.
+
+All nine Make gates passed with one worker, including 265 tests. Staged
+CodeScene passed. SlipCover 1.1.0 reran all 265 tests and measured 2,574 of
+2,673 lines (96.30 percent) on the historical scope. Branch coverage remains
+unverified. The locked CPython 3.14.7 installation passed dependency checks and
+help. All 15 modules matched wheel and source bytes. Wheel SHA-256 was
+`79461a761df6d408b935e8e684d33beb16b9ee60f9e0ebe3eb2839376f485db3`. Against
+b677e20 the revision adds 1,806 net code and feature lines of 2,900. The
+previous configuration and guide counts remain unchanged. Hosted assessment of
+this revision is pending.

@@ -126,7 +126,9 @@ def test_unsafe_ledger_paths_fail_before_read(
 ) -> None:
     """Ledger paths never escape the authority or alias its index."""
     authority.files["index.toml"] = INDEX.replace(b"first.toml", path.encode())
-    code = "snapshot-limit-or-cycle" if path == "index.toml" else None
+    code = "invalid-index" if path in {"", r"a\b"} else "index-path"
+    if path == "index.toml":
+        code = "snapshot-limit-or-cycle"
     with pytest.raises(AuthorityError, match=code):
         acquire_snapshot(authority, "main", "index.toml")
     assert len(authority.commits) == 1, "unsafe path fetched"
@@ -141,22 +143,23 @@ def test_aggregate_bound_includes_index(authority: MemoryAuthority) -> None:
 
 
 @pytest.mark.parametrize(
-    "change",
+    ("old", "new", "code"),
     [
-        (b'"second.toml"', b'"first.toml"'),
+        (b'"second.toml"', b'"first.toml"', "duplicate-path"),
         (
             b'"github.com/example/product"',
             b'"github.com/example/product", "github.com/example/product"',
+            "group-members",
         ),
-        (b'namespace = "central"', b'namespace = "other"'),
+        (b'namespace = "central"', b'namespace = "other"', "ledger-namespace"),
     ],
 )
 def test_duplicate_paths_members_and_namespace_rejected(
-    authority: MemoryAuthority, change: tuple[bytes, bytes]
+    authority: MemoryAuthority, old: bytes, new: bytes, code: str
 ) -> None:
     """Index and ledger relationships are validated as one transaction."""
-    authority.files["index.toml"] = INDEX.replace(*change)
-    with pytest.raises(AuthorityError):
+    authority.files["index.toml"] = INDEX.replace(old, new)
+    with pytest.raises(AuthorityError, match=code):
         acquire_snapshot(authority, "main", "index.toml")
 
 

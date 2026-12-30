@@ -147,14 +147,17 @@ class GitCommands:
         Raises
         ------
         AuthorityError
-            The captured size disagrees with immutable object metadata.
+            Capture failed or the size disagrees with immutable metadata.
         """
-        with tempfile.TemporaryDirectory(prefix="jobsworth-policy-") as temporary:
-            destination = Path(temporary) / "object"
-            self.run("cat-file", kind, object_id, output=destination)
-            if destination.stat().st_size != size:
-                raise AuthorityError("object-size-mismatch")
-            return destination.read_bytes()
+        try:
+            with tempfile.TemporaryDirectory(prefix="jobsworth-policy-") as temporary:
+                destination = Path(temporary) / "object"
+                self.run("cat-file", kind, object_id, output=destination)
+                if destination.stat().st_size != size:
+                    raise AuthorityError("object-size-mismatch")
+                return destination.read_bytes()
+        except OSError:
+            raise AuthorityError("git-execution-failed") from None
 
     def run(self, *arguments: str, output: Path | None = None) -> str:
         """Run fixed Git plumbing with ambient configuration excluded.

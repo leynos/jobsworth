@@ -231,11 +231,25 @@ def test_bound_runner_needs_no_repository(tmp_path: Path) -> None:
 
     commit = "1" * 40
     runner = mock.Mock(spec=git_commands.GitCommands)
-    runner.run = mock.Mock(side_effect=[commit, "commit", "blob", "3"])
+    blob = "2" * 40
+
+    def metadata(*args: str) -> str:
+        """Read fixture metadata independently of invocation order.
+
+        Returns
+        -------
+        str
+        """
+        if args[0] == "rev-parse":
+            return commit
+        if args[1] == "-s":
+            return "3"
+        return "commit" if args[-1] == commit else "blob"
+
+    runner.run = mock.Mock(side_effect=metadata)
     runner.capture = mock.Mock(return_value=b"abc")
     source = LocalGitAuthority(tmp_path / "absent", runner=runner)
     assert source.resolve("main") == commit, "Resolve only through injected runner"
-    blob = "2" * 40
     assert source.read_object(blob, 3) == ("blob", b"abc"), "Exact capture"
     runner.capture.assert_called_once_with("blob", blob, 3)
     assert not list(tmp_path.iterdir()), "No repository or temporary outputs"
@@ -274,10 +288,17 @@ def test_query_preserves_repository(tmp_path: Path) -> None:
             },
         )
 
+    original = git(tmp_path, "rev-parse", "HEAD:first.toml")
+    substitute = git(tmp_path, "rev-parse", "HEAD:index.toml")
+    git(tmp_path, "replace", original, substitute)
+    assert git(tmp_path, "cat-file", "blob", original) == INDEX.decode().strip(), (
+        "ordinary Git did not apply the replacement"
+    )
     before = state()
     source = LocalGitAuthority(tmp_path / ".git")
     result = acquire_snapshot(source, "HEAD", "index.toml")
     assert len(result.documents) == 3, "The query must actually read both ledgers"
+    assert result.documents[1].content == LEDGER, "published replacement bytes"
     assert state() == before, "Acquisition changed the repository"
 
 
@@ -298,3 +319,50 @@ def test_capture_rejects_mismatched_output(tmp_path: Path) -> None:
     runner = git_commands.GitCommands(tmp_path, execute=short_capture)
     with pytest.raises(AuthorityError, match="object-size-mismatch"):
         runner.capture("blob", "a" * 40, 2)
+
+
+def test_nested_index_acquisition() -> None:
+    """Resolve both ledger paths relative to the index and publish those paths."""
+    paths = ("policy/index.toml", "policy/first.toml", "policy/second.toml")
+    files = dict(zip(paths, (INDEX, LEDGER, LEDGER), strict=True))
+    source = mock.Mock(wraps=MemoryAuthority(files))
+    snapshot = acquire_snapshot(source, "main", paths[0])
+    requested = tuple(call.args[1] for call in source.read_blob.call_args_list)
+    assert requested == paths, "requests escaped the index directory"
+    assert tuple(item.path for item in snapshot.documents) == paths, (
+        "published paths differ from the requested paths"
+    )
+
+
+def test_missing_capture_rejects_ledger(tmp_path: Path) -> None:
+    """Missing output must fail at the first ledger without leaking its path."""
+    runner = git_commands.GitCommands(tmp_path, execute=mock.Mock(return_value=True))
+
+    def capture_ledger(commit: str, path: str, limit: int) -> bytes:
+        """Read the index normally and exercise capture for its ledger.
+
+        Returns
+        -------
+        bytes
+        """
+        if path == "index.toml":
+            return INDEX
+        return runner.capture("blob", commit, min(limit, len(LEDGER)))
+
+    source = mock.Mock(
+        wraps=MemoryAuthority({}), read_blob=mock.Mock(side_effect=capture_ledger)
+    )
+    with pytest.raises(AuthorityError, match=r"^git-execution-failed$") as rejection:
+        acquire_snapshot(source, "main", "index.toml")
+    assert rejection.value.document == 1, "lost ledger ordinal"
+    assert source.read_blob.call_count == 2, "read past the first failed capture"
+    assert rejection.value.__suppress_context__, "filesystem details visible"
+
+
+def test_trusted_environment(tmp_path: Path) -> None:
+    """Pin global config exclusion and lazy fetch independently of transport."""
+    execute = mock.Mock(return_value=True)
+    git_commands.GitCommands(tmp_path, execute=execute).run("version")
+    env = dict(execute.call_args.args[0].settings.environment)
+    assert env["GIT_CONFIG_GLOBAL"] == "/dev/null", "ambient global configuration"
+    assert env["GIT_NO_LAZY_FETCH"] == "1", "lazy fetch is enabled"

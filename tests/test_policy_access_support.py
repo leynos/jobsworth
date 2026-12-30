@@ -4,13 +4,10 @@ import hashlib
 import typing as typ
 from unittest import mock
 
-from jobsworth.authority_modes import (
-    AuthorityRequest,
-    AuthoritySelection,
-    acquire_authority,
-)
+from jobsworth.authority_wiring import acquire_authority
 
 if typ.TYPE_CHECKING:
+    from jobsworth.authority_modes import AuthorityRequest, AuthoritySelection
     from tests.test_policy_interaction_support import PolicyFixture
 
 

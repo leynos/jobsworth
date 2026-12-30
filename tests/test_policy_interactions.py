@@ -27,8 +27,8 @@ from jobsworth.authority import AuthorityError
 from jobsworth.authority_modes import (
     AuthorityRequest,
     AuthoritySelection,
-    acquire_authority,
 )
+from jobsworth.authority_wiring import acquire_authority
 from jobsworth.git_authority import LocalGitAuthority
 from tests.test_policy_access_support import traced_acquisition
 
@@ -154,6 +154,27 @@ def test_warm_cache_cannot_hide_live_resolution_outage(tmp_path: Path) -> None:
     )
     assert pinned.status == "complete", "A verified cached pin remains complete"
     assert pinned.commit == commit, "Pin provenance must retain its exact commit"
+
+
+def test_one_offline_pin_crosses_expiry(tmp_path: Path) -> None:
+    """Changing only evaluation time expires both grants without a source read."""
+    fixture = active_fixture(tmp_path)
+    live = acquire(fixture, "live", "main")
+    assert live.snapshot is not None, "A complete live snapshot must warm the cache"
+    source = mock.Mock()
+    request = AuthorityRequest("pinned", IDENTITY, live.snapshot.commit, INDEX)
+    pin = traced_acquisition(request, source, fixture)
+    assert pin.cache == "hit", "Replay must use the warm cache"
+    assert pin.snapshot == live.snapshot, "The committed evidence must be unchanged"
+    for instant, reasons in (
+        (EXPIRY - dt.timedelta(microseconds=1), ()),
+        (EXPIRY, ("expired",)),
+    ):
+        assert decisions(pin, (), instant) == {
+            "central:FIRST": ((), reasons),
+            "central:SECOND": ((), reasons),
+        }, "Both grants must respect the same instant"
+    assert not source.mock_calls, "Offline replay must never refresh the source"
 
 
 @pytest.fixture

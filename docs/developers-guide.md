@@ -404,6 +404,12 @@ Hosts can count one event per acquisition using the bounded
 diagnostic labels, mapping others to unknown. Never attach paths, identities,
 commits or raw errors to counters.
 
+The private cache file adapter owns each entry descriptor until its single
+close in `_borrow_stream`. Its binary stream borrows the descriptor with
+`closefd=False`, including during construction. A replacement stream factory in
+`FileOperations` must honour that contract so failure never leaves two owners
+racing to close the same descriptor number.
+
 ## Policy interaction verification
 
 The policy interaction tests use disposable local Git authorities and private

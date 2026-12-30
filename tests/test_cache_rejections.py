@@ -291,11 +291,23 @@ def test_cache_detects_growth_after_metadata_admission(tmp_path: Path) -> None:
         cache.load("authority", proof.commit, "policy.toml")
 
 
-@pytest.mark.parametrize("stage", ["mkstemp", "fsync", "replace"])
-def test_failed_publication_retains_previous_generation(
-    tmp_path: Path, stage: str
+@pytest.mark.parametrize(
+    ("stage", "operation"),
+    [
+        ("mkstemp", "write"),
+        ("fsync", "write"),
+        ("replace", "write"),
+        ("fdopen", "read"),
+        ("fdopen", "write"),
+    ],
+)
+def test_cache_failure_retains_previous_generation(
+    tmp_path: Path, stage: str, operation: str
 ) -> None:
-    """A failure before replacement preserves the previous complete bytes."""
+    """Preserve the previous generation on read and publication failures."""
+    import functools
+    from unittest import mock
+
     proof = make_proof()
     cache = make_cache(tmp_path, proof)
     entry = next(cache.root.iterdir())
@@ -304,21 +316,20 @@ def test_failed_publication_retains_previous_generation(
         proof.commit, proof.objects | {object_id("blob", b"extra"): ("blob", b"extra")}
     )
 
-    def fail_publish(*_args: object, **_kwargs: object) -> typ.Never:
-        """Inject a filesystem failure before publication.
-
-        Raises
-        ------
-        OSError
-            Simulate failure at the atomic replacement boundary.
-        """
-        message = "injected publication failure"
-        raise OSError(message)
-
-    operations = dataclasses.replace(FileOperations(), **{stage: fail_publish})
-    cache = ProofCache(cache.root, operations=operations)
-    with pytest.raises(OSError, match="injected publication failure"):
-        cache.store("authority", "policy.toml", updated)
+    failure = mock.Mock(side_effect=OSError("injected cache failure"))
+    operations = dataclasses.replace(FileOperations(), **{stage: failure})
+    broken = ProofCache(cache.root, operations=operations)
+    attempt = (
+        functools.partial(broken.load, "authority", proof.commit, "policy.toml")
+        if operation == "read"
+        else functools.partial(broken.store, "authority", "policy.toml", updated)
+    )
+    with pytest.raises(OSError, match="injected cache failure"):
+        attempt()
+    if stage == "fdopen":
+        _assert_descriptor_closed(
+            failure.call_args.args[0], closefd=failure.call_args.kwargs["closefd"]
+        )
     assert entry.read_bytes() == before, "Keep the previous complete generation"
     assert list(cache.root.iterdir()) == [entry], "Remove unpublished staging files"
 
@@ -351,3 +362,14 @@ def test_public_load_refuses_fifo_without_waiting(tmp_path: Path) -> None:
     cache_files.os.mkfifo(cache.root / _key("authority", "a" * 40, "index.toml"), 0o600)
     with pytest.raises(ProofError, match="unsafe-cache-entry"):
         cache.load("authority", "a" * 40, "index.toml")
+
+
+def _assert_descriptor_closed(descriptor: int, *, closefd: bool) -> None:
+    """For example, stream construction failure leaves no usable descriptor."""
+    import errno
+    import os
+
+    with pytest.raises(OSError, match=os.strerror(errno.EBADF)) as caught:
+        os.fstat(descriptor)
+    assert caught.value.errno == errno.EBADF, "descriptor still open"
+    assert closefd is False, "double ownership"

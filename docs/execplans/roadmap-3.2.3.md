@@ -1,7 +1,7 @@
 # Verify policy authority and lifecycle interactions (3.2.3)
 
 Status COMPLETE for the local policy scenarios on cache predecessor
-`4a0d15d65f1b7ffcb1b6601b83b68e476212247f`. Earlier receipts cover their named
+`3d0b1b784b25cddf0f8dc4873042faaf470ef0f1`. Earlier receipts cover their named
 candidates. Remote authority and consumer qualification remain open.
 
 ## Purpose and context
@@ -530,3 +530,23 @@ gates with two workers, staged CodeScene and all 462 tests. SlipCover passed
 warning leaves branch coverage unverified. The seven code and feature files use
 1,098 lines. Two guides use 31 lines. This final receipt changes only the plan.
 Hosted checks remain separate.
+
+Revision note, 2026-12-30. Review 8203654173 showed that parametrized expiry
+cases receive separate fixture instances. Keep both cases and their
+inclusive-expiry mutation. Also replay one real cached pin at both instants in
+the same test. Require a cache hit, unchanged committed evidence, both grant
+dispositions and zero calls on the supplied offline source. An injected stale
+evaluation and a fresh resolution attempt each failed the new assertion. Reuse
+the existing traced acquisition and decisions helpers. Import the public
+acquisition entry point at its application wiring boundary. The ordinary merge
+preserves the complete parent developer guide followed by the exact interaction
+section. The verified bundle and fault probes live in leased e2e-draft/cache-m7.
+
+The wiring change made the request and selection imports type-only. After
+moving them into the type-checking block, all Make gates and staged CodeScene
+passed. Tree `24b10117d7413736923e84b71bc7be5e259aa7d9` passed 465 tests with
+two workers and all 465 again under SlipCover. It measured 4,901 of 5,098 lines
+(96.14 percent). The pytest hook warning leaves branch coverage unverified.
+Both additional faults failed their intended assertions. The seven code and
+feature files use 1,116 lines. Guide changes remain 31 lines. This receipt
+changes only the plan. Hosted checks remain separate.

@@ -38,6 +38,8 @@ paths only and never include file contents or exception values.
 - [x] 2026-12-29. Challenge and publish the checkpoint.
 - [x] 2026-12-29. Implement and qualify the inventory.
 - [x] 2026-12-30. Verify hosted qualification of `3fdc93e` on `f5ddcf2`.
+- [x] 2026-12-30. Verify hosted qualification of `c08ef45` on `90bb34d` and
+  reconcile the CLI design with the installed command help.
 
 ## Surprises & discoveries
 
@@ -471,3 +473,12 @@ Installed wheel
 returned 2 with exactly the Cargo pair and uv.lock observed, an unexpected
 lock, an unreadable child and an unsafe FIFO. Coverage remained unverified.
 Leased logs are under `inputs511/review-8210559286`.
+
+## Revision note 14
+
+At `c08ef45`, lint and test run 52685610962, workflow validation 52685610498
+and CodeScene delta 9118197 passed. The installed wheel from revision 13 lists
+discovery and policy checking. The design now links to the local inventory
+milestone and keeps the remaining commands proposed. The roadmap status for
+3.1.1 came from predecessor `863699d`. This clarification leaves the roadmap
+and runtime unchanged.

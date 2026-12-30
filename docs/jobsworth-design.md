@@ -242,10 +242,11 @@ artefacts, and redact publication separately from original bytes.
 Interruption outranks internal error, invalid policy, incomplete coverage, and
 findings. Preserve all diagnostics even when only one exit code is returned.
 
-Proposed CLI: `jobsworth discover`, `jobsworth policy check`,
-`jobsworth policy explain`, `jobsworth audit`, and
-`jobsworth explain OCCURRENCE`. `jobsworth policy check` implements structural
-admission. The other surfaces remain proposed.
+`jobsworth policy check FILE...` validates document structure.
+`jobsworth discover ROOT --config FILE` implements the
+[local inventory milestone](#local-inventory-milestone).
+`jobsworth policy explain`, `jobsworth audit` and
+`jobsworth explain OCCURRENCE` remain proposed.
 
 ## 8. Verification and migration
 

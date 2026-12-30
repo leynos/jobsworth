@@ -243,7 +243,27 @@ constructors protect cross-field policy constraints. Tests keep the shared
 ledger text and its mutation matrix in a declarative TOML fixture. Direct model
 tests require no serialized documents.
 
+## Lifecycle domain boundary
+
+`jobsworth.lifecycle.LifecycleTimes` is an immutable value containing the
+stored state and three timezone-aware instants. Construction normalizes UTC and
+rejects unsupported states, naive instants and UTC overflow. Policy parsing
+owns timestamp syntax and the complete grant schema.
+`evaluate_lifecycle(times, now)` performs no I/O and returns a
+`LifecycleResult`. Its reasons follow state, creation ordering, review ordering
+and expiry. Empty reasons establish temporal eligibility only. Consumers must
+supply one evaluation instant for the complete evaluation. The integer-timeline
+property oracle and exact-boundary mutation witness exercise these contracts
+without introducing a second production evaluator.
+
 ## Binding supplied Cargo evidence
+
+Import `CargoGraph`, `CargoPackage`, `CargoSelection` and `Capture` from
+`jobsworth.cargo_domain`. The adapter still exposes the same classes for
+compatibility. The domain checks dependency kinds, expected identities and
+closure independently of JSON, paths and hashing. Supply a complete document
+within the caller's byte limit. Neither public query nor the JSON decoder
+imposes that limit.
 
 Use `jobsworth.cargo_graph.bind_metadata` as the sole adapter between supplied
 Cargo format 1 bytes and the ancestry graph. The caller must bound the bytes
@@ -296,12 +316,13 @@ compatibility entry point maps all six reasons to `None`.
 
 Use `jobsworth.ancestry.all_paths_through_any(graph, target, approved)` only
 with an admitted graph for the exact selection. Pass `None` if binding fails.
-The domain owns the frozen `jobsworth.ancestry.DependencyGraph` value. The
-metadata adapter re-exports this same class as `CargoGraph` for existing
-callers. Construct it through the binder for operational decisions. No adapter
-import is needed in the predicate. Roots and adjacency use opaque,
-source-qualified Cargo package identifiers. Include explicit empty adjacency
-for leaves. The caller must keep these inputs stable during the call.
+The domain owns the frozen `jobsworth.ancestry.DependencyGraph` value. Both
+`jobsworth.cargo_domain` and the metadata adapter expose this class as
+`CargoGraph` for existing callers. Construct it through the binder for
+operational decisions. No adapter import is needed in the predicate. Roots and
+adjacency use opaque, source-qualified Cargo package identifiers. Include
+explicit empty adjacency for leaves. The caller must keep these inputs stable
+during the call.
 
 An unreachable target yields `UNKNOWN`. A reachable one yields `DISPROVEN` with
 a shortest surviving path or `PROVEN` when every path crosses an approved

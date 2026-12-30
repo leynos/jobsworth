@@ -21,12 +21,8 @@ from hypothesis import strategies as st
 from pytest_bdd import given, scenarios, then, when
 
 from jobsworth.ancestry import Decision, Verdict, all_paths_through_any
-from jobsworth.cargo_graph import (
-    CargoGraph,
-    CargoSelection,
-    bind_metadata,
-    inspect_binding,
-)
+from jobsworth.cargo_domain import CargoGraph, CargoSelection
+from jobsworth.cargo_graph import bind_metadata, inspect_binding
 
 scenarios("features/cargo_binding.feature")
 
@@ -316,13 +312,28 @@ def test_binding_reasons() -> None:
     valid = receipt(raw)
     other = dc.replace(SELECTION, platform="other")
     invalid = dc.replace(SELECTION, roots=frozenset())
-    assert inspect_binding(raw, SELECTION, None) == "missing_capture", "Missing receipt"
-    assert inspect_binding(raw, other, valid) == "selection_mismatch", "Wrong request"
-    assert inspect_binding(raw + b" ", SELECTION, valid) == "digest_mismatch", "Digest"
-    assert inspect_binding(raw, invalid, receipt(raw, invalid)) == "invalid_context", (
-        "Empty roots"
+    cases = (
+        (raw, SELECTION, None, "missing_capture"),
+        (raw, other, valid, "selection_mismatch"),
+        (raw + b" ", SELECTION, valid, "digest_mismatch"),
+        (raw, invalid, receipt(raw, invalid), "invalid_context"),
+        (b"{", SELECTION, receipt(b"{"), "malformed_json"),
+        (b"{}", SELECTION, receipt(b"{}"), "invalid_schema"),
     )
-    assert inspect_binding(b"{", SELECTION, receipt(b"{")) == "malformed_json", "JSON"
-    assert inspect_binding(b"{}", SELECTION, receipt(b"{}")) == "invalid_schema", (
-        "Empty object"
-    )
+    for data, selection, proof, expected in cases:
+        observed = inspect_binding(data, selection, proof)
+        assert observed == expected, f"Expected {expected}, got {observed!r}"
+        assert bind_metadata(data, selection, proof) is None, expected
+
+
+def test_binding_failure_precedence() -> None:
+    """An earlier failure must not be hidden by malformed report bytes."""
+    malformed = b"{"
+    valid = receipt(workspace_bytes())
+    changed = dc.replace(SELECTION, platform="another-platform")
+    missing = inspect_binding(malformed, changed, None)
+    mismatch = inspect_binding(malformed, changed, valid)
+    stale = inspect_binding(malformed, SELECTION, valid)
+    assert missing == "missing_capture", "Missing capture must take precedence"
+    assert mismatch == "selection_mismatch", "Selection must precede digest"
+    assert stale == "digest_mismatch", "Stale bytes must precede parsing"

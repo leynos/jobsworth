@@ -39,7 +39,7 @@ def _record(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 
 def decode_metadata(raw: bytes) -> object:
-    """Decode bounded UTF-8 bytes, rejecting ambiguous JSON.
+    """Decode UTF-8 bytes, rejecting ambiguous JSON. The caller limits input size.
 
     Returns
     -------

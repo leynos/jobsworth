@@ -176,18 +176,22 @@ local grants. Subject bans and general local overrides are deferred.
 ## 6. Cargo ancestry
 
 The [Cargo binding adapter](developers-guide.md#binding-supplied-cargo-evidence)
-accepts bounded Cargo format 1 bytes, an expected selection and an
-independently trusted `Capture`. The receipt binds the SHA-256 digest of those
-bytes to the exact invocation selection, including feature switches. A missing
-receipt, changed selection, digest mismatch or malformed graph yields unknown.
-Only a complete binding supplies the selected roots and adjacency to ancestry
-evaluation. Capture integration and consumer qualification remain pending.
+accepts Cargo format 1 bytes limited by the caller, an expected selection and
+an independently trusted `Capture`. The receipt binds the SHA-256 digest of
+those bytes to the exact invocation selection, including feature switches. A
+missing receipt, changed selection, digest mismatch or malformed graph yields
+unknown. Only a complete binding supplies the selected roots and adjacency to
+ancestry evaluation. Capture integration and consumer qualification remain
+pending.
 
 The binding unit checks the receipt and context before decoding. Its private
-wire adapter in `jobsworth.cargo_json` rejects ambiguous JSON. The schema
-belongs with graph construction because closure depends on the selected
-inventory. The diagnostic query returns either the graph or a fixed failure
-reason. Only the graph is evidence for ancestry.
+wire adapter in `jobsworth.cargo_json` rejects ambiguous JSON. The caller
+enforces the byte limit before hashing or decoding. The schema adapter
+`jobsworth.cargo_graph` translates the document to typed identities and edges.
+The records and invariants in `jobsworth.cargo_domain` require all dependency
+kinds, exact package identities, workspace membership and a closed graph. The
+diagnostic query returns either the graph or a fixed failure reason. Only the
+graph is evidence for ancestry.
 
 Where Axinite-style exceptions need it, obtain complete source-qualified Cargo
 metadata for the selected target, roots, features, and platform.

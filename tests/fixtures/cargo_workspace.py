@@ -4,13 +4,8 @@ import hashlib
 import json
 from pathlib import PurePosixPath
 
-from jobsworth.cargo_graph import (
-    Capture,
-    CargoGraph,
-    CargoPackage,
-    CargoSelection,
-    bind_metadata,
-)
+from jobsworth.cargo_domain import Capture, CargoGraph, CargoPackage, CargoSelection
+from jobsworth.cargo_graph import bind_metadata
 
 ROOT = "path+file:///work#app@1.0.0"
 

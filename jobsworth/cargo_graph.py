@@ -1,101 +1,24 @@
-"""Bind a complete Cargo resolution to independently captured input evidence.
+"""Translate supplied Cargo metadata to validated domain records.
 
-The caller supplies trusted invocation facts. This module parses only data and
-never resolves dependencies. Schema checks and graph construction stay together
-because edge admissibility depends on the selected package inventory.
+The caller limits the raw input size. This adapter verifies receipt digests,
+parses the wire document and delegates graph invariants to cargo_domain.
 Opaque identifiers are local to one capture.
 """
 
-import dataclasses as dc
 import hashlib
 import re
 import typing as typ
 from pathlib import PurePosixPath
-from types import MappingProxyType
 
-from jobsworth.ancestry import DependencyGraph as CargoGraph
+from jobsworth.cargo_domain import (
+    Capture,
+    CargoGraph,
+    CargoPackage,
+    CargoSelection,
+    admits_context,
+    selected_graph,
+)
 from jobsworth.cargo_json import decode_metadata
-
-
-@dc.dataclass(frozen=True, slots=True)
-class CargoPackage:
-    """An expected resolution identity with its activated node features.
-
-    Attributes
-    ----------
-    identifier : str
-        Opaque package ID local to this resolution.
-    name : str
-        Exact package name.
-    version : str
-        Resolved version.
-    source : str or None
-        Resolved Cargo source, or None for a local package.
-    manifest_path : str
-        Absolute POSIX manifest path identifying the package location.
-    features : frozenset[str]
-        Activated features on this node, including transitive activation.
-    """
-
-    identifier: str
-    name: str
-    version: str
-    source: str | None
-    manifest_path: str
-    features: frozenset[str]
-
-
-@dc.dataclass(frozen=True, slots=True)
-class CargoSelection:
-    """Caller-attested context including exact invocation feature flags.
-
-    Attributes
-    ----------
-    workspace_root : str
-        Absolute POSIX root of the audited workspace.
-    roots : frozenset[str]
-        Requested workspace package IDs.
-    platform : str
-        Target platform used for resolution.
-    features : frozenset[str]
-        Requested feature flags, distinct from each node's activated set.
-    lock_digest : str
-        Trusted digest of the selected lockfile bytes.
-    packages : frozenset[CargoPackage]
-        Independently expected identities and activated features.
-    kinds : str
-        Dependency kinds included in the resolution.
-    no_default_features : bool
-        Whether the invocation disabled default features.
-    all_features : bool
-        Whether the invocation requested every feature.
-    """
-
-    workspace_root: str
-    roots: frozenset[str]
-    platform: str
-    features: frozenset[str]
-    lock_digest: str
-    packages: frozenset[CargoPackage]
-    kinds: str = "all"
-    no_default_features: bool = False
-    all_features: bool = False
-
-
-@dc.dataclass(frozen=True, slots=True)
-class Capture:
-    """A trusted receipt binding an invocation to its raw metadata digest.
-
-    Attributes
-    ----------
-    selection : CargoSelection
-        Independently attested invocation settings and resolved packages.
-    digest : str
-        Lower-case hexadecimal SHA-256 of the original metadata bytes.
-    """
-
-    selection: CargoSelection
-    digest: str
 
 
 class _InvalidMetadataError(ValueError):
@@ -283,21 +206,15 @@ def _graph(document: dict[str, object], selection: CargoSelection) -> CargoGraph
     members = _names(document["workspace_members"])
     packages = _index(document["packages"])
     nodes = _index(_fields(document["resolve"])["nodes"])
-    _require(condition=selection.roots <= members <= packages.keys())
     _require(condition=packages.keys() == nodes.keys())
     identities = {_package(pkg, nodes[key]) for key, pkg in packages.items()}
-    _require(condition=identities == selection.packages)
     edges = {key: _destinations(node) for key, node in nodes.items()}
-    _require(condition=all(targets <= nodes.keys() for targets in edges.values()))
-    return CargoGraph(selection.roots, MappingProxyType(edges))
+    return selected_graph(selection, members, frozenset(identities), edges)
 
 
 def _validate_context(selection: CargoSelection) -> None:
     """Admit only explicit all-kind selections, for example a workspace build."""
-    _require(condition=bool(selection.roots))
-    _require(condition=selection.kinds == "all")
-    _require(condition=isinstance(selection.no_default_features, bool))
-    _require(condition=isinstance(selection.all_features, bool))
+    _require(condition=admits_context(selection))
     _text(selection.platform)
     _require(condition=re.fullmatch(r"[0-9a-f]{64}", selection.lock_digest) is not None)
     for feature in selection.features:

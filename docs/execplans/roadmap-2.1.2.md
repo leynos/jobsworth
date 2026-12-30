@@ -390,3 +390,18 @@ unused patch test. The original implementation was unchanged.
 The local gates passed at tree `1f5ba38636e19eacae027a1bb36aef81fadf4df0`. Both
 runs passed 569 tests. SlipCover recorded 3,119 of 3,233 tracked lines
 including tests. Branch measurement remains unverified.
+
+## Integrate the shared graph domain
+
+Integrate ancestry revision 9be5734 into ffadc52. Preserve the predecessor's
+grant lifecycle section and the supplied Cargo identity guide. Verify that the
+six task-specific source and test files remain byte-identical while the Cargo
+metadata adapter now uses the shared graph domain.
+
+The six task-specific files matched ffadc52. All nine Make gates and staged
+CodeScene passed. Both runs passed 607 tests. SlipCover measured 3,397 of 3,521
+tracked lines including tests, excluding the unmeasured vendored script. Branch
+coverage remains unverified. The CPython 3.14.7 wheel from 22cb222 matched all
+15 modules. Its SHA-256 was
+`f14aca5fe6d84bbc61960de2de86266382417a579c1d79787a45156b18392e45`. Dependency
+compatibility and all 225 installed Cargo and ancestry cases passed.

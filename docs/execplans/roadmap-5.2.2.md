@@ -292,3 +292,45 @@ name their expected decision or result before asserting it. A new 1,500-package
 cycle exercises a complete witness beyond Python's usual recursion depth, an
 interior cut and an additional root at the target. All eight focused ancestry
 cases passed. No coverage exclusions changed.
+
+## Integrated qualification, 30 December 2026
+
+The final combined tree `a7f41128d7a0c736efe6fefffb2f5635b0d72de9` is the tree
+of commit `e9f5491af1cd010b37d1aceec3d6c0b6dc73b3dc`. All nine Make gates and
+staged CodeScene passed. Both runs passed 475 tests. The 1,500-node cycle
+covers the cut and an additional root. SlipCover measured 2,527 of 2,626 lines
+in tracked measured files including tests. The vendored gate was absent. This
+clears the 96.04 per cent floor. Branch coverage remains unverified. The lead
+checked the leased ledger against the test logs and the measured paths. Hosted
+lint and test, Actions validation and CodeScene also passed. The initial draft
+is now open for formal review. Neither the finite oracle nor the proof sketch
+establishes the completeness of a producer's graph.
+
+## Integrate the separated Cargo domain, 30 December 2026
+
+The merge of `f842d23` into `0a84d7a` conflicted in two headers. Retain the
+upstream metadata and JSON adapters byte for byte. Import the existing
+`DependencyGraph` as `CargoGraph` in the Cargo domain, so both public import
+paths still expose the same class. This avoids a second graph or conversion.
+Keep the upstream binding assertions and the ancestry test that distinguishes
+the two source-qualified packages. The ancestry predicate and its independent
+oracle are unchanged.
+
+Before this note, tree `dbceeef48d2d7f418d974ab8fc4412a37588778d` passed 131
+Cargo and ancestry tests. An isolated CPython 3.14 interpreter with `-I -S`
+confirmed all four original class aliases and the shared graph identity.
+Importing the domain alone did not load either adapter, JSON, hashing or path
+handling. The task diff against `f842d23` uses 329 net code and feature lines
+across nine files including this plan.
+
+An archive of that tree plus all six code and test additions from `ffadc52`
+relative to `0a84d7a` passed 225 Cargo and ancestry cases. This preview checks
+downstream compatibility only. The downstream merge still needs its own
+qualification. Consumer graph capture and hosted checks remain open.
+
+Both full runs passed 513 tests. All nine Make gates and staged CodeScene
+passed. SlipCover measured 2,805 of 2,914 tracked lines including tests,
+excluding the unmeasured vendored script. Branch coverage remains unverified.
+The offline CPython 3.14.7 wheel from 6c805e9 matched all 13 modules. Its
+SHA-256 was `bec825f83cfbebf00ee7e07d542d5c02b94b32ec996c65f1252d9b71dde638fc`.
+Dependency compatibility and all 131 archived Cargo and ancestry cases passed.

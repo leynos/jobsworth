@@ -3,6 +3,7 @@
 import dataclasses
 import datetime as dt
 
+import hypothesis
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
@@ -208,3 +209,83 @@ def test_group_scope_with_known_target_mismatch(
     ), "Keep the exact scope trace"
     assert decision.evidence_gaps == gaps, "Missing group differs from known exclusion"
     assert decision.is_complete == (not gaps), "Only known evidence is complete"
+
+
+@given(st.one_of(st.text(), st.text().map("/".__add__)))
+@hypothesis.example("/")
+@hypothesis.example("/~")
+@hypothesis.example("/~01/~10")
+def test_pointer_grammar(pointer: str) -> None:
+    """Every escape must consume exactly two characters inside one token."""
+    valid = pointer.startswith("/") and all(
+        suffix.startswith(("0", "1")) for suffix in pointer.split("~")[1:]
+    )
+    occurrence = dataclasses.replace(FACTS, pointer=pointer)
+    result = evaluation.evaluate_package(occurrence, POLICY, NOW)
+    assert result.is_accepted == valid, "Only valid report coordinates authorize"
+    assert ("invalid_pointer" in result.evidence_gaps) != valid, "Pointer diagnostic"
+
+
+@given(
+    st.one_of(
+        st.text(),
+        st.text("0123456789abcdef", min_size=63, max_size=65).map("sha256:".__add__),
+    )
+)
+@hypothesis.example("sha256:" + "A" * 64)
+def test_digest_grammar(digest: str) -> None:
+    """Only the exact lower-case digest spelling is a valid coordinate."""
+    algorithm, separator, body = digest.partition(":")
+    valid = (
+        algorithm == "sha256"
+        and separator == ":"
+        and len(body) == 64
+        and set(body) <= set("0123456789abcdef")
+    )
+    occurrence = dataclasses.replace(FACTS, report_digest=digest)
+    result = evaluation.evaluate_package(occurrence, POLICY, NOW)
+    assert result.is_accepted == valid, "Require a canonical digest"
+    assert ("invalid_report_digest" in result.evidence_gaps) != valid, "Digest gap"
+
+
+@pytest.mark.parametrize(
+    "field", ["advisory", "ecosystem", "name", "source", "version"]
+)
+@given(value=st.one_of(st.none(), st.text()))
+@hypothesis.example(value="  ")
+def test_selector_identity(field: str, value: str | None) -> None:
+    """Missing selectors differ from known contradictions."""
+    occurrence = dataclasses.replace(FACTS, **{field: value})
+    allowed = GRANT.match.versions if field == "version" else (getattr(FACTS, field),)
+    result = evaluation.evaluate_package(occurrence, POLICY, NOW)
+    assert result.is_accepted == (value in allowed), "Exact membership"
+    missing = not (value or "").strip()
+    assert (f"missing_{field}" in result.evidence_gaps) == missing, "Unknown field"
+    mismatch = not missing and value not in allowed
+    assert (f"{field}_mismatch" in result.assessments[0].reasons) == mismatch, (
+        "Only known contradictions are mismatches"
+    )
+
+
+@given(
+    versions=st.lists(st.sampled_from(GRANT.match.versions), unique=True, min_size=1),
+    candidate=st.one_of(st.sampled_from(GRANT.match.versions), st.text()),
+)
+def test_version_membership(versions: list[str], candidate: str) -> None:
+    """The allowed alternatives are an exact set."""
+    match = dataclasses.replace(GRANT.match, versions=tuple(versions))
+    ledger = fixtures.make_ledger((dataclasses.replace(GRANT, match=match),))
+    result = evaluation.evaluate_package(
+        dataclasses.replace(FACTS, version=candidate),
+        dataclasses.replace(POLICY, central=(ledger,)),
+        NOW,
+    )
+    assert result.is_accepted == (candidate in versions), "Exact alternative"
+
+
+@pytest.mark.parametrize("hours", [-12, -1, 0, 5, 14])
+def test_offset_replay(hours: int) -> None:
+    """Equivalent instants must preserve the complete trace."""
+    zone = dt.timezone(dt.timedelta(hours=hours))
+    replay = evaluation.evaluate_package(FACTS, POLICY, NOW.astimezone(zone))
+    assert replay == evaluation.evaluate_package(FACTS, POLICY, NOW), "UTC replay"

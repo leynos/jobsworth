@@ -189,3 +189,31 @@ persists and branch coverage remains unverified. Both changed Python files
 scored 10.00 and the staged CodeScene delta was clear. This revision uses 541
 net code and feature lines and 31 non-plan documentation lines across eight
 files including this plan.
+
+## Revision for PR 75 review
+
+On 30 December 2026 the property review exposed a contradiction. Supplying two
+spaces as the advisory produced both missing and mismatch reasons. The
+regression failed before repair. Whitespace-only facts are now unknown.
+Nonblank values still compare exactly, including surrounding whitespace.
+
+The public occurrence stays unchanged for callers and replay. A package adapter
+translates admitted timestamps into the existing lifecycle type and delivers
+typed digest and pointer validity independently. It preserves the original
+evidence and does not resolve pointers. This reuses the existing policy and
+lifecycle models without introducing another parser or dependency. The selector
+properties share the existing grant fixture. Independent oracles use token
+splitting, character sets and exact membership. Offset replays compare the
+entire decision. All 54 focused cases passed after repair.
+
+The two-worker run hit the existing documentation refresh deadline. One worker
+and private memory-backed test inputs passed all 504 tests with the same
+deadline. SlipCover 1.1.0 separately passed 504 tests and reported 4,851 of
+5,045 lines (96.15%) including tests. Branch coverage is unverified. The other
+Make gates, including the release build, and CodeScene passed. Four isolated
+mutations broke exactly the pointer, digest, blank selector and alternative
+membership assertions. Leased evidence under `eval75r` includes the controls.
+Three-way overlays of the evaluator and adapter passed 11 package outcome tests
+against 5664cf9 and 63 explanation cases against 06915e7. These are targeted
+downstream checks only. The revision totals 678 net code and feature lines, 41
+guide lines and eight non-plan files. Hosted review remains open.

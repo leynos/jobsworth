@@ -14,6 +14,7 @@ import math
 import re
 import typing as typ
 
+from jobsworth import package_admission
 from jobsworth import package_evaluation as evaluation
 
 
@@ -164,8 +165,7 @@ def _child(value: object, key: str) -> object:
 
 def verify_pointer(raw: bytes, pointer: str) -> None:
     """Resolve a non-root RFC 6901 location such as /items/0."""
-    require(condition=pointer.startswith("/"))
-    require(condition=re.search(r"~(?![01])", pointer) is None)
+    require(condition=package_admission.coordinates(None, pointer).has_pointer)
     value = decode_json(raw)
     for token in pointer[1:].split("/"):
         value = _child(value, token.replace("~1", "/").replace("~0", "~"))

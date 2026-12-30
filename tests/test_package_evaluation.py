@@ -3,6 +3,7 @@
 import dataclasses
 import datetime as dt
 
+import hypothesis
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
@@ -70,12 +71,13 @@ def test_permutations(names: list[str]) -> None:
     inputs = dataclasses.replace(POLICY, central=ledgers)
     reversed_inputs = dataclasses.replace(inputs, central=ledgers[::-1])
     decision = evaluation.evaluate_package(FACTS, inputs, NOW)
-    assert decision == evaluation.evaluate_package(FACTS, reversed_inputs, NOW), (
-        "Stable replay"
-    )
-    assert [item.entry.qualified_id for item in decision.assessments] == [
-        name + ":FIX" for name in sorted(names)
-    ], "One sorted entry per identity"
+    replay = evaluation.evaluate_package(FACTS, reversed_inputs, NOW)
+    assert decision == replay, "Stable replay"
+    ids = [item.entry.qualified_id for item in decision.assessments]
+    expected = [name + ":FIX" for name in sorted(names)]
+    assert ids == expected, "One sorted entry per identity"
+    assert all(item.is_match for item in decision.assessments), "Every grant eligible"
+    assert decision.is_complete, "No evidence missing, even without policy"
     assert decision.is_accepted == bool(names), "No vacuous match"
     assert decision.occurrence is FACTS, "Original evidence remains intact"
     assert decision.is_complete, "All facts supplied"
@@ -90,9 +92,9 @@ def test_temporal_and_selector_reasons(state: str) -> None:
         dataclasses.replace(POLICY, central=(ledger,)),
         NOW,
     )
-    assert result.assessments[0].reasons == (state, "source_mismatch"), (
-        "Keep both causes"
-    )
+    (inactive,) = result.assessments
+    assert inactive.reasons == (state, "source_mismatch"), "Keep both causes"
+    assert result.is_complete, "Both causes known"
 
 
 def test_local_authority() -> None:
@@ -107,27 +109,26 @@ def test_local_authority() -> None:
     )
     decision = evaluation.evaluate_package(FACTS, inputs, NOW)
     assert decision.is_accepted, "Exact central match survives"
-    assert decision.evidence_gaps == ("scope_unknown",), (
-        "Missing authority is independent"
-    )
-    assert decision.assessments[1].reasons == ("scope_unknown",), (
-        "Local identity unavailable"
-    )
+    assert decision.evidence_gaps == ("scope_unknown",), "No authority"
+    assert decision.assessments[1].reasons == decision.evidence_gaps, "Local gap"
     denied = dataclasses.replace(
         inputs,
         local_repository=REPOSITORY,
         guardrails=Guardrails(allow_local_exceptions=False),
     )
     result = evaluation.evaluate_package(FACTS, denied, NOW)
-    assert result.assessments[1].reasons == ("local_disabled",), (
-        "Local permission denied"
-    )
+    central, disabled = result.assessments
+    assert central.is_match, "Local guardrail affected central grant"
+    assert disabled.reasons == ("local_disabled",), "Local permission denied"
+    assert result.is_complete, "Known denial should resolve prior authority gap"
     allowed = dataclasses.replace(
         denied, central=(), guardrails=Guardrails(allow_local_exceptions=True)
     )
-    assert evaluation.evaluate_package(FACTS, allowed, NOW).is_accepted, (
-        "Local-only positive control"
-    )
+    accepted = evaluation.evaluate_package(FACTS, allowed, NOW)
+    assert accepted.is_accepted, "Local-only positive control"
+    assert accepted.is_complete, "Complete local-only authority"
+    (eligible,) = accepted.assessments
+    assert eligible.entry.qualified_id == "local:FIX", "Wrong grant"
 
 
 def test_timestamp_and_alternatives() -> None:
@@ -157,9 +158,9 @@ def test_file_subject() -> None:
         dataclasses.replace(POLICY, central=(fixtures.make_ledger((grant,)),)),
         NOW,
     )
-    assert decision.assessments[0].reasons == ("subject_mismatch",), (
-        "File identity stays separate"
-    )
+    (file_grant,) = decision.assessments
+    assert file_grant.reasons == ("subject_mismatch",), "File identity stays separate"
+    assert not decision.is_accepted, "Wrong subject"
 
 
 def test_unknown_local_repository_and_unmatched_target() -> None:
@@ -208,3 +209,134 @@ def test_group_scope_with_known_target_mismatch(
     ), "Keep the exact scope trace"
     assert decision.evidence_gaps == gaps, "Missing group differs from known exclusion"
     assert decision.is_complete == (not gaps), "Only known evidence is complete"
+
+
+@given(st.one_of(st.text(), st.text().map("/".__add__)))
+@hypothesis.example("/")
+@hypothesis.example("/~")
+@hypothesis.example("/~01/~10")
+def test_pointer_grammar(pointer: str) -> None:
+    """Every escape must consume exactly two characters inside one token."""
+    valid = pointer.startswith("/") and all(
+        suffix.startswith(("0", "1")) for suffix in pointer.split("~")[1:]
+    )
+    occurrence = dataclasses.replace(FACTS, pointer=pointer)
+    result = evaluation.evaluate_package(occurrence, POLICY, NOW)
+    assert result.is_accepted == valid, "Only valid report coordinates authorize"
+    assert ("invalid_pointer" in result.evidence_gaps) != valid, "Pointer diagnostic"
+
+
+@given(
+    st.one_of(
+        st.text(),
+        st.text("0123456789abcdef", min_size=63, max_size=65).map("sha256:".__add__),
+    )
+)
+@hypothesis.example("sha256:" + "A" * 64)
+def test_digest_grammar(digest: str) -> None:
+    """Only the exact lower-case digest spelling is a valid coordinate."""
+    algorithm, separator, body = digest.partition(":")
+    valid = (
+        algorithm == "sha256"
+        and separator == ":"
+        and len(body) == 64
+        and set(body) <= set("0123456789abcdef")
+    )
+    occurrence = dataclasses.replace(FACTS, report_digest=digest)
+    result = evaluation.evaluate_package(occurrence, POLICY, NOW)
+    assert result.is_accepted == valid, "Require a canonical digest"
+    assert ("invalid_report_digest" in result.evidence_gaps) != valid, "Digest gap"
+
+
+@pytest.mark.parametrize(
+    "field", ["advisory", "ecosystem", "name", "source", "version"]
+)
+@given(value=st.one_of(st.none(), st.text()))
+@hypothesis.example(value="  ")
+def test_selector_identity(field: str, value: str | None) -> None:
+    """Missing selectors differ from known contradictions."""
+    occurrence = dataclasses.replace(FACTS, **{field: value})
+    allowed = GRANT.match.versions if field == "version" else (getattr(FACTS, field),)
+    result = evaluation.evaluate_package(occurrence, POLICY, NOW)
+    assert result.is_accepted == (value in allowed), "Exact membership"
+    missing = not (value or "").strip()
+    assert (f"missing_{field}" in result.evidence_gaps) == missing, "Unknown field"
+    mismatch = not missing and value not in allowed
+    assert (f"{field}_mismatch" in result.assessments[0].reasons) == mismatch, (
+        "Only known contradictions are mismatches"
+    )
+
+
+@given(
+    versions=st.lists(st.sampled_from(GRANT.match.versions), unique=True, min_size=1),
+    candidate=st.one_of(st.sampled_from(GRANT.match.versions), st.text()),
+)
+def test_version_membership(versions: list[str], candidate: str) -> None:
+    """The allowed alternatives are an exact set."""
+    match = dataclasses.replace(GRANT.match, versions=tuple(versions))
+    ledger = fixtures.make_ledger((dataclasses.replace(GRANT, match=match),))
+    result = evaluation.evaluate_package(
+        dataclasses.replace(FACTS, version=candidate),
+        dataclasses.replace(POLICY, central=(ledger,)),
+        NOW,
+    )
+    assert result.is_accepted == (candidate in versions), "Exact alternative"
+
+
+@pytest.mark.parametrize("hours", [-12, -1, 0, 5, 14])
+def test_offset_replay(hours: int) -> None:
+    """Equivalent instants must preserve the complete trace."""
+    zone = dt.timezone(dt.timedelta(hours=hours))
+    replay = evaluation.evaluate_package(FACTS, POLICY, NOW.astimezone(zone))
+    assert replay == evaluation.evaluate_package(FACTS, POLICY, NOW), "UTC replay"
+
+
+def test_simultaneous_selector_and_coordinate_failures() -> None:
+    """Retain every cause without confusing contradictions with missing evidence."""
+    observed = dataclasses.replace(
+        FACTS,
+        advisory="different",
+        ecosystem="npm",
+        name=" ",
+        source="other",
+        version="9.9.9",
+        report_digest="sha256:0",
+        pointer="unrooted",
+    )
+    gaps = ("missing_name", "invalid_report_digest", "invalid_pointer")
+    mismatches = (
+        "advisory_mismatch",
+        "ecosystem_mismatch",
+        "source_mismatch",
+        "version_mismatch",
+    )
+    decision = evaluation.evaluate_package(observed, POLICY, NOW)
+    (assessment,) = decision.assessments
+    assert assessment.reasons == gaps + mismatches, "Lost or reordered causes"
+    assert decision.evidence_gaps == gaps, "Wrong completeness trace"
+    assert not decision.is_complete, "Missing coordinates passed"
+    assert not decision.is_accepted, "Contradictory selectors accepted"
+    no_grants = dataclasses.replace(POLICY, central=())
+    bare = evaluation.evaluate_package(observed, no_grants, NOW)
+    assert bare.evidence_gaps == gaps, "Grant removal changed evidence"
+    assert not bare.assessments, "Unexpected grant"
+
+
+def test_blank_scope() -> None:
+    """Missing scope and known differences must remain distinguishable."""
+    facts = dataclasses.replace(FACTS, repository=" ", target_path="\t", profile="")
+    decision = evaluation.evaluate_package(facts, POLICY, NOW)
+    assert decision.occurrence is facts, "Preserve the original evidence"
+    assert not decision.is_accepted, "Missing scope cannot authorize"
+    assert decision.assessments[0].entry.scope.reasons == (
+        "repository:unknown",
+        "target:unknown",
+        "profile:unknown",
+    ), "Only missing facts"
+    mixed = dataclasses.replace(facts, profile=" cargo-locked-v1 ")
+    result = evaluation.evaluate_package(mixed, POLICY, NOW)
+    assert result.assessments[0].entry.scope.reasons == (
+        "repository:unknown",
+        "target:unknown",
+        "profile:unmatched",
+    ), "Keep the known difference"

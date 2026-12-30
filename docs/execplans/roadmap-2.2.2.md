@@ -410,3 +410,42 @@ Eight focused cases passed. In a separate process, setting `O_NOFOLLOW` to zero
 let the linked report verify. Forcing `S_ISREG` to return true caused one
 stream open despite the unchanged incomplete-evidence result. Each witness
 failed independently as expected. Production code is unchanged.
+
+## Revision 18. Check configured bounds and share admission
+
+Revision 17 passed 572 cases and one snapshot on six workers. The gate
+specialist ran the same nine ordered Make gates as revision 16. The retained
+manifest `78-r17/gates.sha256`, including CodeScene and focused controls, has
+SHA-256 `2406ad716c7ed4a1d2709235b814a35a65ff2ee991a7d73820b4c6e38c49b45c`.
+
+The earlier parent e75b6e8 owned the coordinate grammar and timestamp parsing
+in the evaluator. Integrate 8bebe5b where the existing admission module owns
+both. Use its independent pointer verdict before resolving document tokens.
+Keep digest verification against actual bytes. Reuse the recorded decision
+fixture with valid JSON padding, updated digest and occurrence ID. A valid pair
+must succeed exactly at both configured limits and fail one byte beyond either.
+Reject both naive and nonzero-offset evaluation instants.
+
+All 18 boundary cases passed. Raising each configured bound independently by
+one byte made the corresponding overflow test fail. Treating every parsed
+offset as UTC made both instant cases fail. Reusing the parent's admission
+module keeps this change at 17 non-plan files and 1,421 net code lines,
+including the feature and snapshot, against 8bebe5b.
+
+The duplication gate first identified repeated rejection assertions. Extracting
+a shared assertion fixed it without a suppression. The gate specialist then ran
+`fmt`, `check-fmt`, `lint`, `typecheck`, `test PYTEST_XDIST_WORKERS=6`, `audit`,
+`markdownlint`, `nixie` and `build-release` sequentially against tree
+`eb4f0bb6cf50ffeeed321cbf325f1e925518560a`. All passed, including 592 tests and
+one snapshot in 8.75 seconds. All nine logs verified against the leased
+`78-r18b/gates.sha256` manifest with SHA-256
+`3b2adedc19b2b2915e448cef2ea799de7351413ca48ace746a6316b3c041f063`. CodeScene
+reported no issues. There is no Make coverage target. Separate SlipCover 1.1.0
+replay passed 592 tests with 5,541 of 5,743 lines (96.48%). Branch coverage
+remains unverified because of the pytest hook warning.
+
+A fresh offline CPython 3.14.7 installation of wheel SHA-256
+`16393415da29ac18ab6f7ba63d7c2e7356493e86820b26bf3180990c8b392981` accepted the
+recorded decision and rejected the offset instant with status 2 and only
+`incomplete_evidence` on standard error. Only this plan changed after
+qualification. Hosted and native producer verification remain outstanding.

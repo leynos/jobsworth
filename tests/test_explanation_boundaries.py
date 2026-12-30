@@ -20,6 +20,12 @@ if typ.TYPE_CHECKING:
     from pathlib import Path
 
 
+def _assert_invalid_record(record: dict[str, typ.Any]) -> None:
+    """Reject the changed sidecar while keeping the original report intact."""
+    with pytest.raises(EvidenceError):
+        explain_record(record["occurrence"], json.dumps(record).encode(), REPORT)
+
+
 @pytest.mark.parametrize("field", ["qualified_id", "owner", "removal_criteria"])
 @pytest.mark.parametrize("blank", ["", " \t"])
 def test_accountable_metadata(field: str, blank: str) -> None:
@@ -28,8 +34,7 @@ def test_accountable_metadata(field: str, blank: str) -> None:
     grant = record["grants"][0]
     grant[field] = blank
     record["grants"] = [grant]
-    with pytest.raises(EvidenceError):
-        explain_record(record["occurrence"], json.dumps(record).encode(), REPORT)
+    _assert_invalid_record(record)
 
 
 def test_lone_surrogate_key() -> None:
@@ -99,3 +104,49 @@ def test_exit_status(
     assert status == expected, "Map process exit consistently"
     expected_error = "internal_error\n" if expected else ""
     assert capsys.readouterr() == ("", expected_error), "Keep the error stream private"
+
+
+@pytest.mark.parametrize(
+    "instant", ["2026-01-01T00:00:00", "2026-01-01T01:00:00+01:00"]
+)
+def test_evaluation_requires_utc(instant: str) -> None:
+    """Only explicit UTC qualifies, even for an equivalent offset instant."""
+    record = json.loads(recorded_decision())
+    record["evaluated_at"] = instant
+    _assert_invalid_record(record)
+
+
+@pytest.mark.parametrize(("extra_report", "extra_record"), [(0, 0), (0, 1), (1, 0)])
+def test_configured_limits(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    extra_report: int,
+    extra_record: int,
+) -> None:
+    """Valid JSON whitespace isolates the command limits from parser failures."""
+    report = tmp_path / "report"
+    sidecar = tmp_path / "decision"
+    raw = REPORT.ljust(32 * 1024 * 1024 + extra_report)
+    report.write_bytes(raw)
+    record = json.loads(recorded_decision())
+    checksum = digest(raw)
+    identifier = occurrence_id(checksum, record["pointer"])
+    record.update(report_digest=checksum, occurrence=identifier)
+    sidecar.write_bytes(json.dumps(record).encode().ljust(1024 * 1024 + extra_record))
+    arguments = [
+        "explain",
+        identifier,
+        "--sidecar",
+        str(sidecar),
+        "--report",
+        str(report),
+    ]
+    status = cli.run(arguments)
+    output = capsys.readouterr()
+    if extra_report or extra_record:
+        assert status == 2, "Oversize evidence must fail incomplete"
+        assert output == ("", "incomplete_evidence\n"), "Protect input details"
+    else:
+        assert status == 0, "Both inclusive limits must pass"
+        assert not output.err, "Successful replay must be quiet"
+        assert json.loads(output.out)["occurrence"] == identifier, "Verify both inputs"

@@ -356,3 +356,25 @@ even when known packages are reachable. The adapters share category traversal
 and immutable output only after format-specific binding. PyYAML 6.0.3 moves
 from the development group into the runtime lock for bounded pnpm node parsing.
 This library introduces no new policy authority or native report capability.
+
+## Bun inventory boundary
+
+The independent 4.1.3 library accepts a bounded subset of generation 1 Bun text
+input with one root workspace. The bun_document adapter decodes UTF-8 JSON with
+trailing commas in lock documents only. The bun_records adapter binds tuples to
+records and checks version requests. The bun_graph module preserves distinct
+full slot paths and computes two independent closures. The bun_profile module
+reconciles manifest declarations before returning immutable slot observations
+and sorted diagnostic codes. The npm and pnpm adapters share this package, but
+Bun retains its own slot and peer semantics. Inventory membership alone cannot
+authorize an exception.
+
+The second Bun tuple string records a package URL when present. Its host does
+not establish the registry that resolved the package. Keep the exact URL
+private and carry the unknown-registry gap independently of the URL, patch
+digest and class membership.
+
+Root peer optionality comes from explicit manifest metadata. The lock may also
+mark a missing required peer as optional. Without a package manifest, that
+marker is ambiguous. Preserve missing optionality evidence independently from a
+definite required-edge failure. Traverse every present optional edge.

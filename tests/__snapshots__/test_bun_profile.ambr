@@ -1,0 +1,40 @@
+# serializer version: 1
+# name: test_shared
+  dict({
+    'gaps': tuple(
+      'unknown-registry',
+    ),
+    'missing_edges': tuple(
+    ),
+    'slots': dict({
+      'a': dict({
+        'development': False,
+        'edges': tuple(
+          tuple(
+            'c',
+            False,
+          ),
+        ),
+        'runtime': True,
+      }),
+      'b': dict({
+        'development': True,
+        'edges': tuple(
+          tuple(
+            'c',
+            False,
+          ),
+        ),
+        'runtime': False,
+      }),
+      'c': dict({
+        'development': True,
+        'edges': tuple(
+        ),
+        'runtime': True,
+      }),
+    }),
+    'uncertain_peers': tuple(
+    ),
+  })
+# ---

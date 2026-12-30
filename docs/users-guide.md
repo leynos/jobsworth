@@ -331,6 +331,11 @@ orphaned slots and missing edges permit inspection of known rows. Malformed
 documents, stale declarations, ambiguous owners and unsupported versions reject
 the inventory atomically.
 
+A repeated key in any JSON object in `package.json` or `package-lock.json`, or
+any YAML mapping in `pnpm-lock.yaml` or `pnpm-workspace.yaml`, rejects the
+whole inventory. Both adapters return `duplicate-key` in `errors` and no rows,
+even when both values agree. Remove the duplicate before retrying.
+
 The admitted subset permits literal directories and terminal single-level
 wildcards such as `apps/*`. Direct selectors support full SemVer versions,
 caret or tilde followed by a full version, and `*`. Peer contexts, aliases,
@@ -342,3 +347,66 @@ establish ownership only. Missing explicit pnpm tarball URLs remain unknown
 even when integrity metadata is present. No registry is inferred. The library
 does not install dependencies, verify downloaded bytes or supply an audit
 verdict.
+
+## Bun text inventory preview
+
+Call `jobsworth.bun_profile.inventory` with the original file bytes.
+
+<!-- tested-example: bun-inventory -->
+```python
+from pathlib import Path
+
+from jobsworth.bun_profile import inventory
+
+lock = Path("bun.lock")
+result = inventory(lock.name, lock.read_bytes(), Path("package.json").read_bytes())
+print(len(result.slots), result.gaps, result.missing_edges)
+```
+
+Omitted declaration maps and empty maps are equivalent. A missing required root
+appears in `missing_edges` even when no package resolved. A root with only
+omitted optional dependencies can have zero slots. Empty declarations produce
+the `empty` gap. None of these inventories proves scan coverage.
+
+The Python library accepts one root package.json paired with bun.lock
+(lockfileVersion and configVersion both 1). It rejects bun.lockb and additional
+workspaces. Matching direct declarations and overrides are required. Slots
+retain runtime and development membership independently. Optional and peer
+dependencies present in the lock participate in this conservative inventory
+regardless of installation platform.
+
+A repeated key in any object in `bun.lock` or `package.json` rejects the whole
+inventory, even when both values agree. The Bun adapter returns `duplicate` in
+`gaps` and no slots. Remove the duplicate before retrying.
+
+Inspect every gap. An empty registry string cannot identify the registry used
+for installation. A root-name mismatch preserves the observed slots with an
+explicit gap. Supplying a declared patch records its SHA-256 without applying
+it. Missing patch bytes remain a gap. This surface does not evaluate grants,
+import historical ignores, invoke scanners or establish coverage.
+
+A root may declare only development or only runtime dependencies. The other
+class then has no direct roots. A root without either class is rejected.
+Membership records declared reachability across all platforms. It cannot
+establish applicability to a selected operating system or processor.
+
+Flat manifest resolutions must agree with lock overrides. Declaring both
+resolutions and overrides in the manifest is unsupported. A missing optional
+dependency is permitted unless another declaration requires it. A present peer
+still participates in runtime classification. All package URLs retain the
+unknown-registry gap. For each missing required dependency, inspect
+`result.missing_edges` for the owning slot and dependency name. The empty owner
+denotes the root workspace.
+
+The root manifest determines whether an absent peer is required. A lock marker
+alone cannot excuse its absence. For package peers without a supplied manifest,
+inspect `result.uncertain_peers` for unresolved optionality. Each pair
+identifies the owning slot and peer name. Present peers still contribute to the
+observed classes.
+
+Jobsworth checks each flat override against every observed slot of that name.
+For example, `^1.0.0` matches `1.0.0` and leaves `2.0.0` with an `override`
+gap. Unparsable requests also leave a gap. A matching range cannot supply
+missing registry evidence. The
+[Wildside shadow](https://github.com/leynos/jobsworth/pull/91) uses
+`configVersion` 0, which this profile rejects.

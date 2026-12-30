@@ -56,6 +56,10 @@ def unique_pairs(items: list[tuple[str, object]]) -> Document:
     -------
     Document
         The resulting mapping without duplicate keys.
+
+    Notes
+    -----
+    Repeated keys propagate InventoryError from require.
     """
     result = dict(items)
     require(len(items) == len(result), "duplicate-key")

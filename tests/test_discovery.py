@@ -69,8 +69,9 @@ def test_duplicate_ownership() -> None:
 def test_profiles(profile: str, inputs: tuple[str, ...]) -> None:
     """Declared complete file sets reconcile."""
     target = dataclasses.replace(TARGET, inputs=inputs, profile=profile)
-    has_gap = result(*inputs, targets=(target,)).diagnostics
-    assert not has_gap, "accepted inputs rejected"
+    inventory = result(*inputs, targets=(target,))
+    assert not inventory.diagnostics, "accepted inputs rejected"
+    assert inventory.observed == tuple(sorted(inputs)), "profile inventory changed"
 
 
 def workflow_target(profile: str, *names: str) -> policy.Target:

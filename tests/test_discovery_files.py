@@ -11,18 +11,9 @@ from jobsworth import discover_command as cli
 from jobsworth import discovery as d
 from jobsworth import discovery_files as fs
 
-CONFIG = b"""schema_version=1
-repository="github.com/example/project"
-local_exceptions="local.toml"
-[authority]
-mode="local-only"
-[[targets]]
-id="root"
-path="."
-inputs=["Cargo.toml","Cargo.lock"]
-profile="cargo-locked-v1"
-required_capabilities=["dependency-vulnerabilities"]
-"""
+CONFIG = (
+    pathlib.Path(__file__).parent / "fixtures" / "discovery-cargo.toml"
+).read_bytes()
 
 bdd.scenarios("features/discovery.feature")
 
@@ -45,7 +36,7 @@ def extra(tmp_path: pathlib.Path) -> None:
 def incomplete(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
     """Validate the command status and exact discrepancy."""
     with pytest.raises(SystemExit) as exc:
-        cli.discover(str(tmp_path), config=str(tmp_path / "jobsworth.toml"))
+        cli.run_discovery(str(tmp_path), config=str(tmp_path / "jobsworth.toml"))
     assert exc.value.code == 2, "wrong inventory status"
     payload = json.loads(capsys.readouterr().out)
     assert payload["coverage"] == "unverified", "inventory is not execution"
@@ -56,23 +47,41 @@ def incomplete(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> No
 def test_transition(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
     """A previously agreeing inventory must change when a lock appears."""
     project(tmp_path)
-    cli.discover(str(tmp_path), config=str(tmp_path / "jobsworth.toml"))
-    actual = json.loads(capsys.readouterr().out)["coverage"]
-    assert actual == "unverified", "claimed coverage"
+    exact_inventory(tmp_path, capsys)
     extra(tmp_path)
     incomplete(tmp_path, capsys)
 
 
+@pytest.mark.parametrize("kind", ["malformed", "ledger", "legacy", "absent"])
 def test_invalid_config(
-    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str], kind: str
 ) -> None:
     """Invalid configuration wins without reflecting arbitrary input."""
     path = tmp_path / "secret"
-    path.write_text("invalid")
+    match kind:
+        case "malformed":
+            path.write_text("invalid")
+        case "ledger":
+            path.write_text(
+                'schema_version=1\ndocument_type="local-exceptions"\n'
+                'namespace="local"\nexceptions=[]'
+            )
+        case "legacy":
+            fixture = pathlib.Path(__file__).parent / "fixtures" / "policy-ledger.toml"
+            path.write_bytes(fixture.read_bytes())
     with pytest.raises(SystemExit) as exc:
-        cli.discover(".", config=str(path))
+        cli.run_discovery(".", config=str(path))
     assert exc.value.code == 3, "wrong invalid status"
-    assert "secret" not in capsys.readouterr().out, "disclosed path"
+    output = capsys.readouterr()
+    assert "secret" not in output.out, "disclosed path"
+    assert not output.err, "unexpected configuration stderr"
+    expected = {
+        "schema_version": 1,
+        "observed": [],
+        "coverage": "unverified",
+        "diagnostics": [{"code": "invalid_configuration", "path": ""}],
+    }
+    assert json.loads(output.out) == expected, "wrong configuration envelope"
 
 
 def test_no_follow(tmp_path: pathlib.Path) -> None:
@@ -217,12 +226,8 @@ def test_unsafe_root_metadata(tmp_path: pathlib.Path, kind: str) -> None:
     )
 
 
-def test_denied_regular_input(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_denied_regular_input(tmp_path: pathlib.Path) -> None:
     """Stat success cannot vouch for a regular file's readability."""
-    from unittest import mock
-
     project(tmp_path)
     original = os.open
 
@@ -243,7 +248,39 @@ def test_denied_regular_input(
             raise PermissionError
         return original(path, flags, dir_fd=dir_fd)
 
-    monkeypatch.setattr(os, "open", mock.Mock(side_effect=deny))
-    assert d.Gap("unreadable", "Cargo.lock") in fs.enumerate_inputs(tmp_path)[1], (
-        "Denied lock admitted"
-    )
+    assert (
+        d.Gap("unreadable", "Cargo.lock")
+        in fs.enumerate_inputs(tmp_path, opener=deny)[1]
+    ), "Denied lock admitted"
+
+
+@bdd.then("discovery reports both files without claiming execution")
+def exact_inventory(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Preserve the coverage limit on the successful path."""
+    cli.run_discovery(str(tmp_path), config=str(tmp_path / "jobsworth.toml"))
+    assert json.loads(capsys.readouterr().out) == {
+        "schema_version": 1,
+        "coverage": "unverified",
+        "observed": ["Cargo.lock", "Cargo.toml"],
+        "diagnostics": [],
+    }, "incorrect exact inventory"
+
+
+def test_read_only_queries(tmp_path: pathlib.Path) -> None:
+    """Check all descriptor opens for both queries, including directory descent."""
+    from unittest import mock
+
+    project(tmp_path)
+    opener = mock.Mock(wraps=os.open)
+    assert (
+        fs.read_configuration(tmp_path / "jobsworth.toml", opener=opener)
+        == CONFIG.decode()
+    ), "configuration changed"
+    config_calls = opener.call_count
+    paths, gaps = fs.enumerate_inputs(tmp_path, opener=opener)
+    assert "Cargo.lock" in paths, "readable inventory dropped"
+    assert not gaps, "readable inventory rejected"
+    assert 0 < config_calls < opener.call_count, "one query bypassed opener"
+    writes = os.O_ACCMODE | os.O_CREAT | os.O_TRUNC | os.O_APPEND
+    for call in opener.call_args_list:
+        assert not call.args[1] & writes, "mutation requested"

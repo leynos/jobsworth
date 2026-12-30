@@ -10,7 +10,8 @@ import sys
 
 import cyclopts
 
-from jobsworth.discover_command import discover, emit_failure
+from jobsworth.discover_command import emit_failure
+from jobsworth.discover_command import run_discovery as discover
 from jobsworth.policy_diagnostics import Diagnostic
 from jobsworth.toml_adapter import check_documents
 
@@ -57,20 +58,20 @@ def check(*files: str) -> None:
         sys.exit(3)
 
 
-app.command(discover)
+app.command(discover, name="discover")
 
 
-def _dispatch() -> None:
+def _dispatch(argv: list[str]) -> None:
     """Keep unknown discovery options out of parser-generated diagnostics."""
-    if sys.argv[1:2] == ["discover"]:
-        app(sys.argv[1:], print_error=False, exit_on_error=False)
+    if argv[:1] == ["discover"]:
+        app(argv, print_error=False, exit_on_error=False)
     else:
-        app()
+        app(argv)
 
 
-def _internal_error() -> None:
+def _internal_error(command: str) -> None:
     """Emit the selected command's envelope without including exception values."""
-    if sys.argv[1:2] == ["discover"]:
+    if command == "discover":
         emit_failure("internal_error")
         return
     print(
@@ -82,7 +83,7 @@ def _internal_error() -> None:
     )
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     """Run the installed command with a sanitized final error boundary.
 
     For example, an unexpected runtime failure returns status four without
@@ -93,10 +94,12 @@ def main() -> None:
     SystemExit
         With status four for an unexpected execution failure.
     """
+    arguments = sys.argv[1:] if argv is None else argv
+    command = arguments[0] if arguments else ""
     try:
-        _dispatch()
+        _dispatch(arguments)
     except cyclopts.CycloptsError:
-        if sys.argv[1:2] == ["discover"]:
+        if command == "discover":
             emit_failure("invalid_request")
         else:
             print("invalid_request", file=sys.stderr)
@@ -104,5 +107,5 @@ def main() -> None:
     except KeyboardInterrupt:
         sys.exit(130)
     except Exception as error:
-        _internal_error()
+        _internal_error(command)
         raise SystemExit(4) from error

@@ -266,3 +266,38 @@ discovery controls. Exact inventories were byte-stable, mixed locks returned
 two, invalid options returned three and an internal failure returned four.
 Coverage remained unverified in every response. The leased inputs511 directory
 holds the peer receipts.
+
+## Revision note 8
+
+Hosted runs 52663395591 and 52663395662 and CodeScene passed for `67e0421`
+against `f5ddcf2`. Review 8207516539 found no further gap in the planned
+inventory milestone. The separate pre-merge checks requested stronger
+behaviour, property, installed-command and dependency-boundary evidence.
+
+Keep claim rules and tables together because they have one consumer and one
+filename vocabulary. Reuse the installed wheel fixture and one Cargo project
+fixture for unit and subprocess checks. Move serialization to the command edge,
+inject descriptor opening and readability, and preserve the public diagnostic
+vocabulary for configuration failures. Disclosing whether a private path exists
+is unnecessary. Require duplicate paths to fail reconciliation even if their
+set equals the declaration. Preserve exact status and JSON behaviour for
+ordinary calls. No dependency or policy changes.
+
+The legacy policy-ledger fixture rejected an unsupported schema before reaching
+the type guard. Removing that guard initially survived. Retaining this fixture
+and adding a schema-valid local ledger made the same mutation fail on the
+missing targets attribute. Independent envelope and duplicate-path mutations
+also failed their targeted tests. The exact-agreement scenario now reuses the
+existing Cargo setup and shares its assertions with the transition test.
+
+Tree `a09100b4e6ca5bcc7ea9b5b5304e76adb1dd6c88` passed the nine Make gates and
+staged CodeScene. Both test runs passed 567 cases. SlipCover measured 5,874 of
+6,112 lines (96.11 percent), without branch evidence. The revision uses 1,224
+net code and fixture lines and 13 non-plan files.
+
+Wheel SHA-256
+`10c61a6dceda8d3bf17b8c9b54dcf48b3ad3c7c27399facc487895bcb4887595` matched all
+29 source modules and repeated the isolated discovery controls. The installed
+tests invoke the console script for exits zero, two and three. For exit four,
+an isolated installed interpreter injects an internal failure at the traversal
+boundary and invokes the same entry point. No production fault flag is needed.

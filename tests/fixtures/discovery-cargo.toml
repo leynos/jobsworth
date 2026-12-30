@@ -1,0 +1,11 @@
+schema_version=1
+repository="github.com/example/project"
+local_exceptions="local.toml"
+[authority]
+mode="local-only"
+[[targets]]
+id="root"
+path="."
+inputs=["Cargo.toml","Cargo.lock"]
+profile="cargo-locked-v1"
+required_capabilities=["dependency-vulnerabilities"]

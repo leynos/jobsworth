@@ -56,19 +56,9 @@ class Inventory:
         return Inventory(self.observed, tuple(sorted((*gaps, *self.diagnostics))))
 
 
-def document(inventory: Inventory) -> dict[str, object]:
-    """Prepare the private inventory contract.
-
-    Returns
-    -------
-    dict[str,object]
-        Even exact agreement leaves coverage unverified.
-    """
-    return {
-        "schema_version": 1,
-        "coverage": "unverified",
-        **dataclasses.asdict(inventory),
-    }
+# Claim rules and profile tables stay together so classification and
+# ownership share one vocabulary. Only reconciliation uses these rules.
+ROOT_METADATA = ".git"
 
 
 def candidate(path: str) -> str:
@@ -221,6 +211,8 @@ def reconcile(targets: tuple[Target, ...], paths: tuple[str, ...]) -> Inventory:
     safe_targets = tuple(filter(_safe_target, targets))
     safe_paths = tuple(path for path in paths if not unsafe_name(path))
     inventory = _reconcile_safe(safe_targets, safe_paths)
+    if len(set(paths)) != len(paths):
+        inventory = inventory.with_traversal((Gap("duplicate_path"),))
     if len(safe_targets) != len(targets) or len(safe_paths) != len(paths):
         return inventory.with_traversal((Gap("unsafe_name"),))
     return inventory

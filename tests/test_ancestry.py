@@ -126,17 +126,15 @@ def source_graph() -> DependencyGraph:
 def check_route(diamond: DependencyGraph) -> None:
     """Preserve the complete surviving path."""
     result = all_paths_through_any(diamond, "lib", frozenset({"git#mid@1"}))
-    assert result == Decision(Verdict.DISPROVEN, ("app", "registry#mid@1", "lib")), (
-        "The other source must survive"
-    )
+    expected = Decision(Verdict.DISPROVEN, ("app", "registry#mid@1", "lib"))
+    assert result == expected, "The other source must survive"
 
 
 @then("both approvals cut every route")
 def check_cut(diamond: DependencyGraph) -> None:
     """Confirm complete approval before removing evidence."""
-    assert all_paths_through_any(diamond, "lib", diamond.edges["app"]) == Decision(
-        Verdict.PROVEN
-    ), "Both branches are covered"
+    result = all_paths_through_any(diamond, "lib", diamond.edges["app"])
+    assert result == Decision(Verdict.PROVEN), "Both branches are covered"
 
 
 @then("a missing record prevents proof")
@@ -146,9 +144,8 @@ def check_partial(diamond: DependencyGraph) -> None:
         partial = DependencyGraph(
             diamond.roots, {k: v for k, v in diamond.edges.items() if k != node}
         )
-        assert all_paths_through_any(partial, "lib", diamond.edges["app"]) == Decision(
-            Verdict.UNKNOWN
-        ), f"Missing node {node} should prevent proof"
+        result = all_paths_through_any(partial, "lib", diamond.edges["app"])
+        assert result == Decision(Verdict.UNKNOWN), f"Missing node {node} accepted"
 
 
 @pytest.mark.parametrize(
@@ -156,9 +153,8 @@ def check_partial(diamond: DependencyGraph) -> None:
 )
 def test_unbound(graph: DependencyGraph | None) -> None:
     """Missing selection or blank identity fails closed."""
-    assert all_paths_through_any(graph, "", frozenset()) == Decision(Verdict.UNKNOWN), (
-        "Unbound input must remain unknown"
-    )
+    result = all_paths_through_any(graph, "", frozenset())
+    assert result == Decision(Verdict.UNKNOWN), "Unbound input must remain unknown"
 
 
 def _selected(nodes: str, mask: int) -> frozenset[str]:
@@ -195,3 +191,21 @@ def test_larger_graphs(rows: list[int], roots: int, target: int, approved: int) 
         destination,
         (frozenset(), _selected(nodes, approved), frozenset({destination})),
     )
+
+
+def test_deep_cycle() -> None:
+    """Recover a long witness beyond the default Python recursion limit."""
+    chain = tuple(f"pkg-{i}" for i in range(1500))
+    cut, target = frozenset({chain[len(chain) // 2]}), chain[-1]
+    edges = {node: frozenset({chain[i + 1]}) for i, node in enumerate(chain[:-1])}
+    edges[target] = frozenset({chain[0]})
+    graph = DependencyGraph(frozenset({chain[0]}), edges)
+    open_path = all_paths_through_any(graph, target, frozenset({target}))
+    expected = Decision(Verdict.DISPROVEN, chain)
+    assert open_path == expected, "Self-approval hid a long surviving route"
+    closed_path = all_paths_through_any(graph, target, cut)
+    assert closed_path == Decision(Verdict.PROVEN), "Midpoint did not cut cycle"
+    alternate = DependencyGraph(frozenset({chain[0], target}), edges)
+    direct = all_paths_through_any(alternate, target, cut)
+    expected = Decision(Verdict.DISPROVEN, (target,))
+    assert direct == expected, "Target root must survive the midpoint cut"

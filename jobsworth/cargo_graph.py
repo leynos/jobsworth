@@ -1,18 +1,20 @@
 """Bind a complete Cargo resolution to independently captured input evidence.
 
 The caller supplies trusted invocation facts. This module parses only data and
-never resolves dependencies. Opaque identifiers are local to one capture.
+never resolves dependencies. Schema checks and graph construction stay together
+because edge admissibility depends on the selected package inventory.
+Opaque identifiers are local to one capture.
 """
 
 import dataclasses as dc
 import hashlib
-import json
 import re
 import typing as typ
 from pathlib import PurePosixPath
 from types import MappingProxyType
 
 from jobsworth.ancestry import DependencyGraph as CargoGraph
+from jobsworth.cargo_json import decode_metadata
 
 
 @dc.dataclass(frozen=True, slots=True)
@@ -146,30 +148,6 @@ def _path(value: object) -> str:
         and str(parsed) == path
     )
     return path
-
-
-def _reject_constant(token: str) -> typ.Never:
-    """Reject non-JSON numbers such as NaN even in ignored fields.
-
-    Raises
-    ------
-    _InvalidMetadataError
-        If the decoder sees a non-standard number.
-    """
-    raise _InvalidMetadataError(token)
-
-
-def _record(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    """Reject repeated keys, for example two resolve objects.
-
-    Returns
-    -------
-    dict[str, object]
-        The object with unique keys.
-    """
-    result = dict(pairs)
-    _require(condition=len(result) == len(pairs))
-    return result
 
 
 def _fields(value: object) -> dict[str, object]:
@@ -350,19 +328,46 @@ def bind_metadata(
     CargoGraph | None
         The validated graph or None for unknown evidence.
     """
-    if capture is None or capture.selection != expected:
-        return None
+    outcome = inspect_binding(raw, expected, capture)
+    return outcome if isinstance(outcome, CargoGraph) else None
+
+
+type BindingFailure = typ.Literal[
+    "missing_capture",
+    "selection_mismatch",
+    "digest_mismatch",
+    "invalid_context",
+    "malformed_json",
+    "invalid_schema",
+]
+
+
+def inspect_binding(
+    raw: bytes, expected: CargoSelection, capture: Capture | None
+) -> CargoGraph | BindingFailure:
+    """Explain a binding failure without exposing supplied values.
+
+    Returns
+    -------
+    CargoGraph | BindingFailure
+        A complete graph or a fixed reason, for example missing_capture.
+    """
+    if capture is None:
+        return "missing_capture"
+    if capture.selection != expected:
+        return "selection_mismatch"
     if hashlib.sha256(raw).hexdigest() != capture.digest:
-        return None
+        return "digest_mismatch"
     try:
         # Equality alone admits integer flags because 0 == False and 1 == True.
         _validate_context(expected)
         _validate_context(capture.selection)
-        document = json.loads(
-            raw.decode("utf-8"),
-            object_pairs_hook=_record,
-            parse_constant=_reject_constant,
-        )
+    except ValueError, TypeError:
+        return "invalid_context"
+    failure: BindingFailure = "malformed_json"
+    try:
+        document = decode_metadata(raw)
+        failure = "invalid_schema"
         return _graph(_fields(document), expected)
     except ValueError, KeyError, RecursionError, TypeError:
-        return None
+        return failure

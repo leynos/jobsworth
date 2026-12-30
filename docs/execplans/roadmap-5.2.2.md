@@ -269,3 +269,26 @@ imported independently. Both graph names refer to the same class, and all
 public Cargo record fields retained their documentation. Trial integration with
 cd87a6a produced tree `69d5599f20b86d0d195160b17033448c038ed0db` and passed 213
 focused tests. Only this plan receipt follows qualification.
+
+### Integrate graph diagnostics, 30 December 2026
+
+The review at cd83875 requested independent receipt checks. The leased marathon
+ledger records the 154-test runs and 213 downstream cases. Comparing
+e71c07b25ac2287d383de91b85e8a510d6d9a8cf with cd83875 shows only this plan
+changed. Branch coverage remains unverified.
+
+Integrate 4b246f6 with both guide sections and the existing graph alias. Keep
+the upstream strict JSON decoder, diagnostic query and rejection controls
+alongside the ancestry case. The domain predicate stays unchanged. The
+resulting task adds 315 net implementation and test lines. A disposable overlay
+of the resulting code and tests with 10197e6 passed 218 focused Cargo and
+ancestry cases. Its only merge conflict was two additions to the users' guide,
+outside the tested projection. Preserve both sections when updating the
+downstream branch. No consumer graph is qualified.
+
+The combined run passed 474 tests but measured 2,510 of 2,615 tracked lines,
+below the 96.04 percent floor. Every ancestry runtime line ran. Four tests now
+name their expected decision or result before asserting it. A new 1,500-package
+cycle exercises a complete witness beyond Python's usual recursion depth, an
+interior cut and an additional root at the target. All eight focused ancestry
+cases passed. No coverage exclusions changed.

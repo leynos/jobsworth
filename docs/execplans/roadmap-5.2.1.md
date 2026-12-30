@@ -312,3 +312,30 @@ interpreter. The corrected CPython 3.14.7 serial run passed 146 tests.
 SlipCover 1.1.0 recorded 993 of 1,028 lines in 13 tracked files including
 tests. The pytest branch hook warning leaves branch coverage unverified. Only
 this receipt changes after the tested tree.
+
+### Integrate landed policy validation, 30 December 2026
+
+Merge main at 1eee26a into cb3e299 without rewriting the graph branch. Both
+branches had appended a section to the developer guide. Preserve the landed
+policy admission section followed by the Cargo binding section. The design
+merge retains the Cargo adapter under section 6. The seven implementation and
+test files match cb3e299 byte for byte. Against landed main they add 1,150
+lines including the feature file. The two guides add 48 lines. Requalify the
+combined tree because policy validation changes the installed wheel and the
+test suite. No consumer graph, capture or release is claimed.
+
+### Review 6556354412, 30 December 2026
+
+The accepted ADR and the installed package require CPython 3.14. Retain its
+exception syntax. The disconnected extra node and invalid requested features
+were genuine test omissions. Removing the key-set comparison from a disposable
+copy failed the extra-node test. Removing only the feature loop failed the
+empty, whitespace and integer controls. The original passed all four.
+
+Expose fixed binding reasons without changing the existing unknown result. A
+new test initially failed to import the absent diagnostic query. Reuse the
+existing context checks and graph builder, isolate strict JSON decoding, and
+map every rejection to unknown in the original API. The diagnostic query
+accepts the same arguments and returns a graph or one of six strings. Never
+treat a nonempty reason as success. All 120 focused cases passed. The earlier
+1,150-line count describes the integration before these review changes.

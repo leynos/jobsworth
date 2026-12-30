@@ -5,71 +5,18 @@ import hashlib
 from pathlib import Path
 
 import pytest
-from cuprum import ExecutionContext, scoped, sh
 
 from jobsworth import git_commands
 from jobsworth.authority import AuthorityError, acquire_snapshot
 from jobsworth.git_authority import LocalGitAuthority
-from jobsworth.git_commands import CATALOGUE, GIT
-
-FIXTURES = Path(__file__).parent / "fixtures"
-INDEX = (FIXTURES / "authority-index.toml").read_bytes()
-LEDGER = (FIXTURES / "authority-empty.toml").read_bytes()
-
-
-@dataclasses.dataclass(slots=True)
-class MemoryAuthority:
-    """Record immutable object reads independently of branch movement."""
-
-    files: dict[str, bytes]
-    commits: list[str] = dataclasses.field(default_factory=list)
-    resolutions: int = 0
-    commit: str = "a" * 40
-
-    def resolve(self, ref: str) -> str:
-        """Resolve once to an immutable witness.
-
-        Returns
-        -------
-        str
-        """
-        assert ref == "main", "unexpected fixture reference"
-        self.resolutions += 1
-        return self.commit
-
-    def read_blob(self, commit: str, path: str, limit: int) -> bytes:
-        """Read an object while checking the caller's remaining bound.
-
-        Returns
-        -------
-        bytes
-
-        Raises
-        ------
-        AuthorityError
-        """
-        self.commits.append(commit)
-        if path not in self.files:
-            raise AuthorityError("missing-blob")
-        content = self.files[path]
-        if len(content) > limit:
-            raise AuthorityError("object-limit")
-        return content
-
-
-@pytest.fixture
-def authority() -> MemoryAuthority:
-    """Supply a valid authority with two independently retrieved ledgers.
-
-    Returns
-    -------
-    MemoryAuthority
-    """
-    return MemoryAuthority({
-        "index.toml": INDEX,
-        "first.toml": LEDGER,
-        "second.toml": LEDGER,
-    })
+from tests.authority_support import (
+    FIXTURES,
+    INDEX,
+    LEDGER,
+    MemoryAuthority,
+    commit_changes,
+    git,
+)
 
 
 def test_resolves_once_and_preserves_every_original_byte(
@@ -163,41 +110,23 @@ def test_duplicate_paths_members_and_namespace_rejected(
         acquire_snapshot(authority, "main", "index.toml")
 
 
-def git(repository: Path, *args: str) -> str:
-    """Run controlled fixture-only Git commands and return their output.
-
-    Returns
-    -------
-    str
-    """
-    with scoped(catalogue=CATALOGUE):
-        result = sh.make(GIT)("-C", str(repository), *args).run_sync(
-            context=ExecutionContext(),
-            timeout=10,
-        )
-    assert result.ok, "fixture Git failed"
-    return (result.stdout or "").strip()
-
-
-@pytest.fixture
-def git_repository(tmp_path: Path) -> Path:
-    """Initialize an isolated Git repository with an inert commit identity.
-
-    Returns
-    -------
-    Path
-        An empty repository ready for fixture commits.
-    """
-    git(tmp_path, "init", "-q")
-    git(tmp_path, "config", "user.name", "Fixture")
-    git(tmp_path, "config", "user.email", "fixture@example.invalid")
-    return tmp_path
-
-
-def commit_changes(repository: Path, message: str) -> None:
-    """Commit fixture changes to make them available through Git objects."""
-    git(repository, "add", ".")
-    git(repository, "commit", "-qm", message)
+def test_fixture_ignores_signing_config(
+    git_repository: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A developer's global signing preference must not reach fixture commits."""
+    home = git_repository / ".git" / "fixture-home"
+    home.mkdir()
+    (home / ".gitconfig").write_text(
+        "[commit]\n    gpgSign = true\n[gpg]\n    program = /usr/bin/false\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(home))
+    (git_repository / "index.toml").write_bytes(INDEX)
+    commit_changes(git_repository, "Isolated fixture")
+    assert git(git_repository, "show", "HEAD:index.toml") == INDEX.decode().strip(), (
+        "fixture commit lost the original policy index"
+    )
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -224,29 +153,24 @@ class MovingAuthority(LocalGitAuthority):
 
 @pytest.mark.parametrize("is_head_relative", [False, True])
 def test_real_git_commit_survives_branch_movement(
-    git_repository: Path, *, is_head_relative: bool
+    committed_policy: Path, git_source: LocalGitAuthority, *, is_head_relative: bool
 ) -> None:
     """A real local repository supplies immutable commit and blob witnesses."""
-    (git_repository / "index.toml").write_bytes(INDEX)
-    for name in ("first.toml", "second.toml"):
-        (git_repository / name).write_bytes(LEDGER)
-    (git_repository / "nested").mkdir()
-    (git_repository / "nested/ledger.toml").write_bytes(LEDGER)
-    commit_changes(git_repository, "Initial")
-    source = LocalGitAuthority(git_repository / ".git")
-    git(git_repository, "checkout", "-qb", "authority-witness")
-    commit = source.resolve("authority-witness")
+    git(committed_policy, "checkout", "-qb", "authority-witness")
+    commit = git_source.resolve("authority-witness")
     for object_id, kind in (
         (commit, "commit"),
-        (git(git_repository, "rev-parse", "HEAD^{tree}"), "tree"),
+        (git(committed_policy, "rev-parse", "HEAD^{tree}"), "tree"),
     ):
-        assert source.read_object(object_id, 1048576)[0] == kind, "object kind changed"
-    assert source.read_blob(commit, "nested/ledger.toml", len(LEDGER)) == LEDGER, (
+        assert git_source.read_object(object_id, 1048576)[0] == kind, (
+            "object kind changed"
+        )
+    assert git_source.read_blob(commit, "nested/ledger.toml", len(LEDGER)) == LEDGER, (
         "nested blob changed"
     )
     with pytest.raises(AuthorityError, match="invalid-object-limit"):
-        source.read_object(commit, 1048577)
-    moving = MovingAuthority(source.git_dir, is_head_relative=is_head_relative)
+        git_source.read_object(commit, 1048577)
+    moving = MovingAuthority(git_source.git_dir, is_head_relative=is_head_relative)
     if is_head_relative:
         with pytest.raises(AuthorityError):
             acquire_snapshot(moving, "authority-witness", "index.toml")
@@ -254,14 +178,17 @@ def test_real_git_commit_survives_branch_movement(
         assert (
             acquire_snapshot(moving, "authority-witness", "index.toml").commit == commit
         ), "mixed revision"
-    assert source.read_blob(commit, "second.toml", 1024) == LEDGER, "old blob changed"
+    assert git_source.read_blob(commit, "second.toml", 1024) == LEDGER, (
+        "old blob changed"
+    )
     assert (
-        source.read_blob(source.resolve("HEAD"), "second.toml", 1024) == b"invalid"
+        git_source.read_blob(git_source.resolve("HEAD"), "second.toml", 1024)
+        == b"invalid"
     ), "new blob missing"
     with pytest.raises(AuthorityError):
-        source.read_blob(commit, "second.toml", 1)
+        git_source.read_blob(commit, "second.toml", 1)
     with pytest.raises(AuthorityError):
-        source.resolve("HEAD:second.toml")
+        git_source.resolve("HEAD:second.toml")
 
 
 def grant(identifier: str, *, group: str = "products") -> bytes:
@@ -299,7 +226,9 @@ def test_unknown_group_cannot_publish(authority: MemoryAuthority) -> None:
 
 
 @pytest.mark.parametrize("is_gitlink", [False, True])
-def test_symlink_blob_is_rejected(git_repository: Path, *, is_gitlink: bool) -> None:
+def test_symlink_blob_is_rejected(
+    git_repository: Path, git_source: LocalGitAuthority, *, is_gitlink: bool
+) -> None:
     """Git symlink entries cannot become central policy documents."""
     (git_repository / "ledger.toml").symlink_to("/etc/passwd")
     commit_changes(git_repository, "Symlink")
@@ -313,9 +242,8 @@ def test_symlink_blob_is_rejected(git_repository: Path, *, is_gitlink: bool) -> 
             "ledger.toml",
         )
         git(git_repository, "commit", "-qm", "Gitlink")
-    source = LocalGitAuthority(git_repository / ".git")
     with pytest.raises(AuthorityError, match="regular-blob-required"):
-        source.read_blob(source.resolve("HEAD"), "ledger.toml", 1024)
+        git_source.read_blob(git_source.resolve("HEAD"), "ledger.toml", 1024)
 
 
 @pytest.mark.parametrize("limit", [True, 8388609, 0, -1])

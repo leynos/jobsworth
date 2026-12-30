@@ -13,11 +13,12 @@ from jobsworth.authority_types import (
     AuthoritySnapshot,
     canonical_path,
 )
-from jobsworth.git_authority import LocalGitAuthority
-from tests.test_authority import INDEX, LEDGER, MemoryAuthority, git
+from tests.authority_support import INDEX, LEDGER, MemoryAuthority, git
 
 if typ.TYPE_CHECKING:
     from pathlib import Path
+
+    from jobsworth.git_authority import LocalGitAuthority
 
 
 def snapshot_for_index(content: bytes) -> AuthoritySnapshot:
@@ -86,7 +87,9 @@ def test_group_declarations_have_canonical_order(names: list[str]) -> None:
 
 
 @pytest.fixture
-def empty_object(tmp_path: Path) -> tuple[LocalGitAuthority, str]:
+def empty_object(
+    git_repository: Path, git_source: LocalGitAuthority
+) -> tuple[LocalGitAuthority, str]:
     """Store one immutable empty blob for generated read-limit admission.
 
     Returns
@@ -94,12 +97,9 @@ def empty_object(tmp_path: Path) -> tuple[LocalGitAuthority, str]:
     tuple[LocalGitAuthority, str]
         A local object store and the identity of its zero-byte blob.
     """
-    git(tmp_path, "init", "-q")
-    path = tmp_path / "empty"
+    path = git_repository / "empty"
     path.write_bytes(b"")
-    return LocalGitAuthority(tmp_path / ".git"), git(
-        tmp_path, "hash-object", "-w", str(path)
-    )
+    return git_source, git(git_repository, "hash-object", "-w", str(path))
 
 
 # Generated calls only read the immutable object; Git process latency varies.

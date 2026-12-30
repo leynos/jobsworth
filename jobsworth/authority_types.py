@@ -30,11 +30,47 @@ class AuthorityObjects(typ.Protocol):
     """Supply immutable Git objects to the pure snapshot transaction."""
 
     def resolve(self, ref: str) -> str:
-        """Resolve a reference exactly once to a full commit object ID."""
+        """Resolve a reference exactly once to a full commit object ID.
+
+        Parameters
+        ----------
+        ref : str
+            Branch name, explicit ref, HEAD or full commit identifier.
+
+        Returns
+        -------
+        str
+            Full identifier of the immutable commit.
+
+        Raises
+        ------
+        AuthorityError
+            The ref is invalid, unavailable or does not resolve to a commit.
+        """
         ...
 
     def read_blob(self, commit: str, path: str, limit: int) -> bytes:
-        """Read a regular blob after enforcing its byte limit before capture."""
+        """Read a regular blob after enforcing its byte limit before capture.
+
+        Parameters
+        ----------
+        commit : str
+            Full commit identifier fixed by the initial resolution.
+        path : str
+            Canonical repository-relative regular file name.
+        limit : int
+            Maximum byte count, inclusive. Zero permits only empty content.
+
+        Returns
+        -------
+        bytes
+            Original bytes without newline conversion.
+
+        Raises
+        ------
+        AuthorityError
+            The request is invalid or the bounded regular blob is unavailable.
+        """
         ...
 
 
@@ -54,11 +90,43 @@ class AuthorityDocumentDecoder(typ.Protocol):
     """Admit original bytes once per acquisition into immutable policy values."""
 
     def decode_index(self, content: bytes) -> AuthorityIndex:
-        """Decode an index, for example original bytes from index.toml."""
+        """Decode an index, for example original bytes from index.toml.
+
+        Parameters
+        ----------
+        content : bytes
+            Original bytes of the selected index at the resolved commit.
+
+        Returns
+        -------
+        AuthorityIndex
+            Immutable index after structural admission.
+
+        Raises
+        ------
+        AuthorityError
+            The index cannot be decoded or violates its document schema.
+        """
         ...
 
     def decode_ledger(self, content: bytes) -> Ledger:
-        """Decode a ledger, for example original bytes from grants.toml."""
+        """Decode a ledger, for example original bytes from grants.toml.
+
+        Parameters
+        ----------
+        content : bytes
+            Original bytes of the selected ledger at the resolved commit.
+
+        Returns
+        -------
+        Ledger
+            Immutable ledger after structural admission.
+
+        Raises
+        ------
+        AuthorityError
+            The ledger cannot be decoded or violates its document schema.
+        """
         ...
 
 
@@ -87,9 +155,15 @@ class AuthoritySnapshot:
 def canonical_path(path: str) -> bool:
     """Accept only canonical relative Git paths, for example ``policy/a.toml``.
 
+    Parameters
+    ----------
+    path : str
+        Candidate file path relative to the repository root.
+
     Returns
     -------
     bool
+        Whether the path is canonical and fits the UTF-8 byte limit.
     """
     try:
         fields.path(path, "/", is_file=True)

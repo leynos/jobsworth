@@ -16,8 +16,7 @@ from jobsworth.authority_types import (
     AuthorityIndex,
 )
 from jobsworth.policy import Ledger
-from tests.test_authority import INDEX, LEDGER, MemoryAuthority
-from tests.test_authority import authority as authority
+from tests.authority_support import INDEX, LEDGER, MemoryAuthority, git
 
 
 @pytest.mark.parametrize("is_last_invalid", [False, True])
@@ -260,20 +259,12 @@ def test_bound_runner_needs_no_repository(tmp_path: Path) -> None:
     assert not list(tmp_path.iterdir()), "No repository or temporary outputs"
 
 
-def test_query_preserves_repository(tmp_path: Path) -> None:
+def test_query_preserves_repository(committed_policy: Path) -> None:
     """A complete acquisition preserves refs, object inventory and worktree bytes."""
     from jobsworth.git_authority import LocalGitAuthority
-    from tests.test_authority import commit_changes, git
 
-    git(tmp_path, "init", "-q")
-    git(tmp_path, "config", "user.name", "Fixture")
-    git(tmp_path, "config", "user.email", "fixture@example.invalid")
-    (tmp_path / "index.toml").write_bytes(INDEX)
-    for name in ("first.toml", "second.toml"):
-        (tmp_path / name).write_bytes(LEDGER)
-    commit_changes(tmp_path, "Read-only fixture")
-    (tmp_path / "first.toml").write_bytes(b"uncommitted")
-    (tmp_path / "untracked").write_bytes(b"untracked")
+    (committed_policy / "first.toml").write_bytes(b"uncommitted")
+    (committed_policy / "untracked").write_bytes(b"untracked")
 
     def state() -> tuple[str, str, str, dict[str, bytes]]:
         """Record repository state independently of the object adapter.
@@ -283,24 +274,27 @@ def test_query_preserves_repository(tmp_path: Path) -> None:
         tuple[str, str, str, dict[str, bytes]]
         """
         return (
-            git(tmp_path, "show-ref"),
-            git(tmp_path, "count-objects", "-v"),
-            git(tmp_path, "status", "--porcelain"),
+            git(committed_policy, "show-ref"),
+            git(committed_policy, "count-objects", "-v"),
+            git(committed_policy, "status", "--porcelain"),
             {
                 path.name: path.read_bytes()
-                for path in tmp_path.iterdir()
+                for path in committed_policy.iterdir()
                 if path.is_file()
             },
         )
 
-    original = git(tmp_path, "rev-parse", "HEAD:first.toml")
-    substitute = git(tmp_path, "rev-parse", "HEAD:index.toml")
-    git(tmp_path, "replace", original, substitute)
-    assert git(tmp_path, "cat-file", "blob", original) == INDEX.decode().strip(), (
+    original = git(committed_policy, "rev-parse", "HEAD:first.toml")
+    substitute = git(committed_policy, "rev-parse", "HEAD:index.toml")
+    git(committed_policy, "replace", original, substitute)
+    observed = git(
+        committed_policy, "cat-file", "blob", original, should_use_replacements=True
+    )
+    assert observed == INDEX.decode().strip(), (
         "ordinary Git did not apply the replacement"
     )
     before = state()
-    source = LocalGitAuthority(tmp_path / ".git")
+    source = LocalGitAuthority(committed_policy / ".git")
     result = acquire_snapshot(source, "HEAD", "index.toml")
     assert len(result.documents) == 3, "The query must actually read both ledgers"
     assert result.documents[1].content == LEDGER, "published replacement bytes"

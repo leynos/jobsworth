@@ -1202,3 +1202,41 @@ rebuilt wheel reproduced SHA-256
 offline installation with hashed runtime dependencies on CPython 3.14.7 passed
 dependency checks and CLI help. All 15 modules matched. Only this receipt and
 the opening status changed after the full run.
+
+## Review repairs, 30 December 2026
+
+At 2259fef three review requests concerned port documentation, shared fixture
+ownership and ambient Git settings. Document parameter, return and failure
+contracts at the object, decoder and command boundaries. Move the shared
+authority fixture to tests/conftest.py. Keep its immutable inputs, test double
+and Git helpers together in tests/authority_support.py so consumers do not
+import a collected module to request a fixture.
+
+The new signing regression gave only the disposable fixture process a temporary
+home requiring signed commits with an inert failing signer. The original helper
+failed during commit. Use the existing Cuprum catalogue and replace the
+environment with GitSettings values. The first repair also disabled the
+ordinary Git replacement witness. Remove only the replacement restriction for
+that explicit comparison call. The production adapter and every other fixture
+command retain the restriction. No host configuration changed. All 91 authority
+tests then passed.
+
+A disposable archive added the five scope-specific source and test files from
+child PR #67 at 0c886c1 to the candidate. All 63 scope cases passed. That child
+still uses the index constant through the authority tests, without depending on
+the removed fixture import. This is a compatibility check, not hosted
+qualification. Revert the test and documentation repair together to recover the
+prior fixture layout.
+
+The duplication gate identified repeated Git initialization and policy commits.
+Share one initialized repository, reader and committed policy via pytest. Seed
+that commit from the same in-memory policy as the transaction tests. The
+signing test still makes its own commit under the temporary home. Use explicit
+pytest failures in non-test support code. Focused Ruff and the duplication gate
+passed without exceptions. The child scope replay repeated successfully after
+this consolidation.
+
+All nine local Make gates passed after consolidation. Both runs passed 473
+tests. Staged CodeScene reported no issues. SlipCover measured 3,033 of 3,152
+tracked lines including tests. It did not measure the vendored
+`scripts/uv_gate.py`. Branch coverage remains unverified.

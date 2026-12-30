@@ -63,9 +63,15 @@ class MetadataSink(io.StringIO):
     def write(self, text: str) -> int:
         """Append a bounded UTF-8 metadata chunk.
 
+        Parameters
+        ----------
+        text : str
+            Next decoded chunk from the metadata stream.
+
         Returns
         -------
         int
+            Characters consumed, including any discarded after overflow.
         """
         size = len(self.getvalue().encode()) + len(text.encode())
         self.is_exceeded = self.is_exceeded or size > METADATA_LIMIT
@@ -74,9 +80,15 @@ class MetadataSink(io.StringIO):
     def validate_completion(self, *, is_successful: bool) -> None:
         """Reject incomplete output before publishing a command receipt.
 
+        Parameters
+        ----------
+        is_successful : bool
+            Whether the Git invocation succeeded.
+
         Raises
         ------
         AuthorityError
+            Metadata exceeded its bound or the command failed.
         """
         if self.is_exceeded:
             raise AuthorityError("metadata-limit")
@@ -97,10 +109,20 @@ class GitInvocation:
 def execute_git(invocation: GitInvocation) -> bool:
     """Execute one invocation, for example a bounded metadata query.
 
+    Parameters
+    ----------
+    invocation : GitInvocation
+        Trusted arguments, isolated settings, sink and output path.
+
     Returns
     -------
     bool
         Whether Git exited successfully.
+
+    Notes
+    -----
+    Execution and decoding errors propagate to GitCommands.run for
+    translation into static authority diagnostics.
     """
     settings = invocation.settings
     output = invocation.output
@@ -139,10 +161,19 @@ class GitCommands:
     def capture(self, kind: str, object_id: str, size: int) -> bytes:
         """Capture preflighted object bytes in a private temporary directory.
 
+        Parameters
+        ----------
+        kind : str
+            Git type verified before capture, for example blob.
+        object_id : str
+            Full identifier of the selected Git object.
+        size : int
+            Exact preflighted size in bytes.
+
         Returns
         -------
         bytes
-            Unchanged bytes, for example the contents of a policy ledger.
+            Unchanged bytes of the requested object.
 
         Raises
         ------
@@ -162,15 +193,22 @@ class GitCommands:
     def run(self, *arguments: str, output: Path | None = None) -> str:
         """Run fixed Git plumbing with ambient configuration excluded.
 
+        Parameters
+        ----------
+        *arguments : str
+            Trusted plumbing command and its individual arguments.
+        output : Path | None
+            Private file for raw bytes, or None for metadata.
+
         Returns
         -------
         str
-            Metadata, for example the output of a ref lookup.
+            Bounded metadata text, empty for redirected output.
 
         Raises
         ------
         AuthorityError
-            The command failed or returned invalid metadata.
+            The command failed or returned invalid or excessive metadata.
         """
         sink = MetadataSink()
         try:

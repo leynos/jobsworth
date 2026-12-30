@@ -74,14 +74,24 @@ class SnapshotTransaction:
     ) -> AuthoritySnapshot:
         """Return a complete snapshot, e.g. for ``main`` and ``index.toml``.
 
+        Parameters
+        ----------
+        ref : str
+            Branch name, explicit ref, HEAD or full commit identifier.
+        index_path : str
+            Canonical file name of the authority index.
+        total_limit : int
+            Aggregate byte ceiling including the index and all ledgers.
+
         Returns
         -------
         AuthoritySnapshot
+            Complete immutable evidence for the resolved commit.
 
         Raises
         ------
         AuthorityError
-            The first rejected document prevents publication.
+            The first failed admission prevents publication.
         """
         commit = _resolve_request(self.source, ref, index_path, total_limit)
         position = 0

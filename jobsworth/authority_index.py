@@ -39,13 +39,20 @@ def _decode(content: bytes) -> dict[str, object]:
 def decode_index(content: bytes) -> AuthorityIndex:
     """Validate the exact design section five index and canonicalize groups.
 
+    Parameters
+    ----------
+    content : bytes
+        Original bytes of the selected index at the resolved commit.
+
     Returns
     -------
     AuthorityIndex
+        Immutable index after structural admission.
 
     Raises
     ------
     AuthorityError
+        The index cannot be decoded or violates its document schema.
     """
     data = _decode(content)
     try:

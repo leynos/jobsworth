@@ -63,9 +63,25 @@ def acquire_snapshot(
 ) -> AuthoritySnapshot:
     """Return a snapshot for e.g. ``main`` and ``index.toml`` or AuthorityError.
 
+    Parameters
+    ----------
+    source : AuthorityObjects
+        Object port bound to one trusted Git store.
+    ref : str
+        Branch name, explicit ref, HEAD or full commit identifier.
+    index_path : str
+        Canonical file name of the authority index.
+    total_limit : int
+        Aggregate byte ceiling including the index and all ledgers.
+
     Returns
     -------
     AuthoritySnapshot
+        Complete immutable evidence for the resolved commit.
+
+    Notes
+    -----
+    AuthorityError propagates if acquisition or validation fails.
     """
     return SnapshotTransaction(source, _TomlDecoder()).collect(
         ref, index_path, total_limit=total_limit

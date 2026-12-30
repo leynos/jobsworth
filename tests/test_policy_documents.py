@@ -299,17 +299,20 @@ def test_largest_offset_hours_are_admitted() -> None:
 
 
 @pytest.mark.parametrize(
-    ("failure", "status"),
+    "case",
     [(ValueError, 4), (LookupError, 4), (OSError, 4), (KeyboardInterrupt, 130)],
 )
+@pytest.mark.parametrize("private_name", ["", "private_name"])
 def test_internal_failure_is_sanitized(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    failure: type[BaseException],
-    status: int,
+    case: tuple[type[BaseException], int],
+    private_name: str,
 ) -> None:
     """Unexpected command failures preserve the exit taxonomy without values."""
-    monkeypatch.setattr(cli, "app", mock.Mock(side_effect=failure("private_error")))
+    failure, status = case
+    raised = type(private_name, (failure,), {}) if private_name else failure
+    monkeypatch.setattr(cli, "app", mock.Mock(side_effect=raised("private_error")))
     with pytest.raises(SystemExit) as error:
         cli.main()
     assert error.value.code == status, "Failures must preserve exit priority"

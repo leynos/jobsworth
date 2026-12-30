@@ -240,3 +240,45 @@ def test_malformed_direct_grant_fails_before_composition() -> None:
     )
     with pytest.raises(CompositionError, match=CompositionError.INVALID_INTERVAL):
         compose_policy((ledger,), (), fixtures.composition_context())
+
+
+@given(
+    days=st.integers(1, 100_000),
+    other=st.one_of(st.none(), st.integers(min_value=1)),
+    offset=st.integers(-840, 840),
+    delta=st.one_of(
+        st.sampled_from([-1, 0, 1]), st.integers(-86_399_999_999, 86_399_999_999)
+    ),
+)
+def test_lifetime_limits_match_elapsed_microseconds(
+    days: int, other: int | None, offset: int, delta: int
+) -> None:
+    """Compare both origins with integer elapsed time across offset changes."""
+    import datetime as dt
+
+    day_us = 86_400_000_000
+    elapsed = days * day_us + delta
+
+    start = dt.datetime(2027, 1, 1, tzinfo=dt.UTC)
+    end = start + dt.timedelta(microseconds=elapsed)
+    reviewed = start.astimezone(dt.timezone(dt.timedelta(minutes=offset))).isoformat()
+    expiry = end.astimezone(dt.timezone(dt.timedelta(minutes=-offset))).isoformat()
+    central, local = (
+        dataclasses.replace(grant, reviewed_at=reviewed, expires_at=expiry)
+        for grant in (fixtures.GRANT, fixtures.LOCAL_LEDGER.grants[0])
+    )
+    for shared_cap, local_cap in ((days, other), (other, days)):
+        result = compose_policy(
+            (fixtures.make_ledger((central,)),),
+            (dataclasses.replace(fixtures.LOCAL_LEDGER, grants=(local,)),),
+            fixtures.composition_context(
+                max_exception_days=shared_cap, max_local_exception_days=local_cap
+            ),
+        )
+        expected = tuple(
+            ("lifetime_exceeded",) if cap is not None and elapsed > cap * day_us else ()
+            for cap in (shared_cap, local_cap)
+        )
+        assert tuple(entry.reasons for entry in result.entries) == expected, (
+            "Each origin must compare the exact elapsed time against its own ceiling"
+        )

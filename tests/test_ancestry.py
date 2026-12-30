@@ -3,6 +3,8 @@
 import itertools
 
 import pytest
+from hypothesis import example, given
+from hypothesis import strategies as st
 from pytest_bdd import given as given_step
 from pytest_bdd import scenario, then
 
@@ -131,4 +133,40 @@ def test_unbound(graph: CargoGraph | None) -> None:
     """Missing selection or blank identity fails closed."""
     assert all_paths_through_any(graph, "", frozenset()) == Decision(Verdict.UNKNOWN), (
         "Unbound input must remain unknown"
+    )
+
+
+def _selected(nodes: str, mask: int) -> frozenset[str]:
+    """Decode vertex subsets shared by adjacency, roots and approvals.
+
+    Returns
+    -------
+        The selected names, for example A and C for mask five on ABCD.
+    """
+    return frozenset(node for bit, node in enumerate(nodes) if mask & (1 << bit))
+
+
+@given(
+    rows=st.lists(st.integers(0, 255), min_size=4, max_size=8),
+    roots=st.integers(0, 255),
+    target=st.integers(0, 7),
+    approved=st.integers(0, 255),
+)
+@example(rows=[8, 8, 4, 0], roots=7, target=3, approved=1)
+@example(rows=[7, 9, 8, 0], roots=1, target=3, approved=2)
+@example(rows=[2, 1, 8, 4], roots=3, target=3, approved=1)
+@example(rows=[2, 4, 8, 16, 32, 64, 128, 1], roots=1, target=7, approved=16)
+def test_larger_graphs(rows: list[int], roots: int, target: int, approved: int) -> None:
+    """Compare cyclic cuts, disconnected roots and tied shortest witnesses."""
+    nodes = "ABCDEFGH"[: len(rows)]
+    edges = {
+        node: _selected(nodes, mask) for node, mask in zip(nodes, rows, strict=True)
+    }
+    graph = CargoGraph(_selected(nodes, roots), edges)
+    destination = nodes[target % len(nodes)]
+    # Contrast the sampled cut with an unrestricted search and self-approval.
+    _compare(
+        graph,
+        destination,
+        (frozenset(), _selected(nodes, approved), frozenset({destination})),
     )

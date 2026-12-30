@@ -252,7 +252,7 @@ guard,[^6] Podbot's audit target,[^7] and the typos-config-builder design.[^8]
 [^7]: <https://github.com/leynos/podbot/blob/6e46a97fd0640bc7608674a31d5e05398da1afca/Makefile>
 [^8]: <https://github.com/leynos/typos-config-builder/blob/ed29c47f3308a6197ebd5fe6be34e25442105963/docs/typos-config-builder-design.md>
 
-## Ancestry proof boundary
+## Ancestry verification boundary
 
 The pure predicate in `jobsworth.ancestry` consumes a read-only projection of
 the bound graph described in section 6. It verifies reachability before
@@ -260,3 +260,11 @@ deletion to prevent vacuous acceptance. Sorted breadth-first traversal chooses
 the lexicographically first shortest counterexample, including a one-package
 path for a target root. The producer retains responsibility for validating
 selection and identity before providing this view.
+
+The Python tests compare the full decision and ordered witness with an
+independent enumeration of simple paths. Enumeration is exhaustive through
+three vertices. Hypothesis samples graphs of four to eight vertices using the
+same oracle, including cycles and disconnected roots. Concrete execution checks
+Python ordering and set operations without symbolic expansion of every
+permutation. These finite checks support the proof sketch in the
+[ancestry plan](execplans/roadmap-5.2.2.md).

@@ -85,8 +85,23 @@ check returned witnesses. Exercise incomplete adjacency separately.
 
 ### Formal verification decision
 
-Use executable exhaustive checks and the argument above. A Rust bridge would
-add a packaging boundary without verifying the executing Python code.
+The exhaustive model checks the public Python decision against permutations
+through three vertices. Sample four to eight vertices with Hypothesis and
+retain explicit cyclic, disconnected and equal-length examples. The concrete
+model exercises Python set subtraction, sorting, queue operations and witness
+tuples directly. Symbolic exploration of variable-size permutations would
+multiply the path choices without giving a bound beyond the model. The argument
+above is a proof sketch, not a machine-checked proof.
+
+Treat termination, cycle erasure, deletion equivalence and ordered parent
+reconstruction as tested assumptions. In the finite model each run must finish,
+even on a self-loop. A simple route must exist exactly when a walk exists
+because erasing a repeated segment preserves its endpoints. Filtering the
+oracle's proper prefixes by disjointness therefore tests deletion without using
+the production traversal. Queue order visits shorter prefixes first, then
+ordered roots and ordered children choose the least prefix on a tie. First
+discovery fixes that prefix. Compare the entire returned witness to the first
+surviving permutation to test reconstruction and ordering.
 
 ### Suggested BDD features
 
@@ -149,3 +164,20 @@ qualification depend on task 2.1.2 and remain outside this milestone.
 
 The integrated case verifies an exact surviving source, a proven root cut and
 an unknown result after a platform mismatch using the same supplied bytes.
+
+## Larger graph checks
+
+On 9abf60f, retain the exhaustive comparison of 98,824 combinations and reuse
+its permutation oracle for larger inputs. The focused run generated 100 passing
+graphs and exercised four fixed examples, including an eight-vertex cycle, a
+disconnected component, a self-loop and ties between roots and between
+children. Compare three approval choices on each graph. The new property
+detected three isolated mutations that reversed root order, reversed child
+order or deleted an approved target. Each produced the wrong witness on a fixed
+example. No production code changed.
+
+All eight Make gates passed with one test worker, including 100 tests.
+SlipCover measured 867 of 901 lines (96.23 percent). Branch coverage remains
+unverified. The change uses 280 net code and feature lines across four
+implementation and test files, seven files overall. Capture and operational
+qualification remain pending.

@@ -1,4 +1,8 @@
-"""Verify retained decisions independently of storage and caller validation."""
+"""Verify retained decisions independently of storage and caller validation.
+
+Rehash modified objects so integrity checks alone cannot hide broken
+associations. Compare replay with direct explanation at exact UTC instants.
+"""
 
 import dataclasses as dc
 import datetime as dt

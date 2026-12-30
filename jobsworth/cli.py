@@ -1,8 +1,8 @@
 """Define the installed ``jobsworth`` Cyclopts application.
 
-This module implements ``policy check`` and registers ``explain`` from
-``jobsworth.explain_command``. For ``explain``, ``main()`` uses ``_dispatch()``
-to suppress parser output and reports sanitized parser and internal errors.
+Register inventory reconciliation, policy checks and both explanation
+commands. Select the failure format at the parser boundary so that invalid
+arguments and exceptional exits cannot expose private discovery inputs.
 
 For example, ``jobsworth policy check policy.toml`` prints a JSON result.
 """
@@ -14,13 +14,14 @@ import sys
 
 import cyclopts
 
+from jobsworth.discover_command import emit_failure, run_discovery
 from jobsworth.explain_command import StoreFactory, explain
 from jobsworth.policy_diagnostics import Diagnostic
 from jobsworth.policy_explain_command import policy_explain
 from jobsworth.report_files import ReportFiles
 from jobsworth.toml_adapter import check_documents
 
-app = cyclopts.App(help="Validate Jobsworth policy documents.")
+app = cyclopts.App(help="Discover inputs, validate policy and explain decisions.")
 policy = cyclopts.App(name="policy", help="Inspect policy documents without scanning.")
 app.command(policy)
 
@@ -90,17 +91,26 @@ def _report_policy(errors: list[Diagnostic], *, sort_keys: bool) -> None:
     )
 
 
+app.command(run_discovery, name="discover")
 _PRIVATE_COMMANDS = (
     app.command(explain),
     app["policy"].command(policy_explain, name="explain"),
 )
 
 
-def _internal_error(error: Exception | SystemExit, *, private: bool) -> None:
+def _internal_error(error: Exception | SystemExit, *, command: object) -> None:
     """Emit the selected command's fixed error envelope without exception data."""
-    if private:
+    if command is run_discovery:
+        emit_failure("internal_error")
+        return
+    if command in _PRIVATE_COMMANDS:
         print("internal_error", file=sys.stderr)
         return
+    _policy_failure(error)
+
+
+def _policy_failure(error: Exception | SystemExit) -> None:
+    """Keep the policy JSON result and a fixed category, e.g. OSError."""
     _report_policy([Diagnostic(0, "/", "internal_error")], sort_keys=False)
     # Subclass names may contain private data. Report only fixed categories.
     category = next(
@@ -109,7 +119,7 @@ def _internal_error(error: Exception | SystemExit, *, private: bool) -> None:
     print(category.__qualname__, file=sys.stderr)
 
 
-def _usage_error(error: cyclopts.CycloptsError, *, private: bool) -> None:
+def _usage_error(error: cyclopts.CycloptsError, *, command: object) -> None:
     """Apply command privacy even when parsing fails before selection.
 
     Raises
@@ -118,20 +128,23 @@ def _usage_error(error: cyclopts.CycloptsError, *, private: bool) -> None:
         For example, an unknown private option returns three without its value.
     """
     target = error.app.default_command if error.app is not None else None
-    if private or target in _PRIVATE_COMMANDS:
+    if command is run_discovery or target is run_discovery:
+        emit_failure("invalid_request")
+        raise SystemExit(3) from error
+    if command in _PRIVATE_COMMANDS or target in _PRIVATE_COMMANDS:
         print("invalid_request", file=sys.stderr)
         raise SystemExit(3) from error
     print(error, file=sys.stderr)
     raise SystemExit(1) from error
 
 
-def _private_prefix(argv: list[str]) -> bool:
-    """Identify a registered private command before the parser can fail.
+def _registered_prefix(argv: list[str]) -> object:
+    """Identify a registered command before the parser can fail.
 
     Returns
     -------
-    bool
-        True for a private command followed by any arguments. Stop at
+    object
+        The callable, for example run_discovery, or None. Stop at
         the first unregistered token so file names cannot select privacy.
     """
     node = app
@@ -140,8 +153,8 @@ def _private_prefix(argv: list[str]) -> bool:
             break
         node = node[token]
         if node.default_command is not None:
-            return node.default_command in _PRIVATE_COMMANDS
-    return False
+            return node.default_command
+    return None
 
 
 def _command_dependencies(
@@ -165,22 +178,21 @@ def _dispatch(argv: list[str], store_factory: StoreFactory) -> None:
     SystemExit
         With a fixed status and no private data, for example four on failure.
     """
-    private = False
+    command: object = None
     try:
-        private = _private_prefix(argv)
+        command = _registered_prefix(argv)
         command, bound, _ = app.parse_args(argv, print_error=False, exit_on_error=False)
-        private = command in _PRIVATE_COMMANDS
         dependencies = _command_dependencies(command, store_factory)
         command(*bound.args, **bound.kwargs, **dependencies)
     except cyclopts.CycloptsError as error:
-        _usage_error(error, private=private)
+        _usage_error(error, command=command)
     except SystemExit as error:
         if not isinstance(error.code, str):
             raise
-        _internal_error(error, private=private)
+        _internal_error(error, command=command)
         raise SystemExit(4) from error
     except Exception as error:
-        _internal_error(error, private=private)
+        _internal_error(error, command=command)
         raise SystemExit(4) from error
 
 

@@ -541,3 +541,58 @@ acceptance cannot make a partial observation complete.
 
 This library result describes the supplied evidence only. It does not collect
 evidence, publish a decision or change a required workflow.
+
+## Compare a local file inventory
+
+Discovery is a new, optional command. Existing callers can try it alongside
+their current checks without changing policy or replacing a required gate.
+
+On Linux, point `jobsworth discover` at a stable project tree and a trusted
+version-one configuration file. A clean checkout avoids build artefacts and
+unrelated dependency files. Relative inputs in the configuration start at the
+project root, including the target directory itself.
+
+```sh
+jobsworth discover ./project --config ./accepted.toml
+```
+
+The command returns private JSON with `schema_version`, sorted `observed` paths,
+`diagnostics` and `coverage` set to `unverified`. Exit zero means file
+agreement only. No package or configuration check has run. Exit two indicates
+incomplete inventory. Inspect each diagnostic before updating the trusted
+configuration. Exit three indicates invalid configuration or request. Invalid
+options return the same unverified inventory JSON on standard output with an
+`invalid_request` diagnostic. The invalid option text is withheld. Unexpected
+command failures return four with the same envelope and an `internal_error`
+diagnostic. Interruption returns 130 silently.
+
+- A `missing` path was declared but absent. An `unexpected` path has no owner.
+  A `duplicate` has multiple claims. A `missing_pair` identifies an omitted
+  mandatory input, even if it is also absent from disk. A `duplicate_target`
+  means that the same root and profile occur twice.
+- At each project root, `cargo-locked-v1` expects Cargo.toml and Cargo.lock,
+  `uv-locked-v1` expects pyproject.toml and uv.lock, and `go-mod-v1` expects
+  go.mod with optional go.sum. The profiles `npm-locked-v1`, `pnpm-locked-v1`
+  and `bun-locked-v1` expect package.json and respectively package-lock.json,
+  pnpm-lock.yaml or bun.lock.
+- `terraform-v1` covers direct .tf and .tf.json filenames. Use
+  `github-actions-v1` at .github/workflows for direct .yml and .yaml files.
+  Other YAML files, binary Bun locks, workspace markers and nested project
+  roots of the same family need separate ownership or profile evidence. A
+  declared Cargo pair at the root and a separately declared uv pair under
+  `sub/` can agree because the manifest families and file claims are disjoint.
+  Without the nested declaration, both uv inputs are unexpected.
+- The command opens regular files to check access without reading contents.
+  A denied open gives `unreadable`. A dependency YAML file inside the workflow
+  directory gives `ambiguous_kind` even with a dependency owner. It cannot
+  verify lock generation, actual workspace membership, later readability or
+  rule execution. Other ordinary files are ignored. Unsupported filenames
+  outside this vocabulary cannot be inferred.
+- Symlinks, special files, inaccessible directories, unsafe names and limits
+  make the inventory incomplete. Only a regular root .git file or directory is
+  excluded. Unsafe paths are withheld from diagnostics. Keep paths private. An
+  inspection failure preserves readable siblings and adds `unreadable` for the
+  affected path. If listing the root fails, its diagnostic uses an empty path.
+  A partial listing can omit unseen files. Exceeding the entry or path-byte
+  limit still discards the entire partial inventory. This command makes no
+  atomic snapshot guarantee.

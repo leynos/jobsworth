@@ -29,10 +29,10 @@ inventory match never claims complete coverage.
 ## Milestones and acceptance
 
 - [x] Reconcile the dispatcher conflict and checkpoint this plan.
-- [ ] Reproduce missing discovery and incorporate the exact inventory files.
-- [ ] Check invalid options, unexpected errors, interruption, command names
+- [x] Reproduce missing discovery and incorporate the exact inventory files.
+- [x] Check invalid options, unexpected errors, interruption, command names
   used as parameters and successful inventory reconciliation.
-- [ ] Run the installed CLI outside the tree and publish on #105.
+- [x] Run the installed CLI outside the tree for the draft on #105.
 
 Run make fmt, check-fmt, lint, typecheck, test, audit, markdownlint, spelling,
 nixie and build-release sequentially, then staged CodeScene and SlipCover. Use
@@ -46,3 +46,42 @@ files, 100 guide lines in three files and no dependency changes. No scanner,
 audit command, policy changes, migrations or releases. Revert this integration
 to recover the independent commands. Keep 5.1.1 open for trusted audit
 integration.
+
+## Progress and design challenge
+
+Expert review `pk_zp5ii2pk` identified that emitting an error alone does not
+set the exit status. Preserve the existing dispatcher and explicitly terminate
+invalid discovery requests with three. Return the registered callable before
+binding so that unexpected errors also use the right format. Move the installed
+discovery cases to their own module and reuse the existing wheel fixture. The
+first run failed both discovery dispatch cases with an unknown command. All 29
+traversal and installed discovery cases passed after wiring.
+
+## Candidate evidence
+
+The four discovery modules and six focused test and fixture files match 91d38ea
+byte for byte. The dispatcher and new entry-point module add 139 net lines
+combined, including the ported wheel tests. There are no packaging changes.
+Split out the existing policy failure reporter to keep the dispatch boundary
+simple. Reuse one expected envelope across installed and parser checks instead
+of duplicating a large inline assertion.
+
+Tree `dce0937c529d9bf725624153cef4a1992d1c205a` passed the sequential Make
+gates and staged CodeScene. Both runs passed 1,235 cases and two snapshots.
+SlipCover measured 11,483 of 11,893 tracked lines including tests, excluding
+the unmeasured vendored gate. The pytest rewrite warning remains. Independent
+Coverage.py 7.18.1 passed 363 focused tests. Combining those results with
+explicit empty-vector help and unknown policy check option probes covered all
+99 statements and 22 branches of cli.py.
+
+The CPython 3.14.7 wheel built at 22cc9a01 has SHA-256
+`749e2bd74b3ee313dbeb02585a3af41fc89a5eaf6619d3ee4eae13f7f9bf375f`. Only the
+entry-point tests and prose changed afterwards. All 53 installed modules
+matched and 684 installed checks passed. Outside the checkout, the same console
+verified exact Cargo inventory with unverified coverage, an unexpected uv.lock,
+a private invalid option, structural policy checks, local grant eligibility and
+retained explanation before and at expiry followed by replay. A missing local
+ledger independently returned two.
+
+The newer #105 head 6a22ef1 changes plans, tests and a fixture only. Verify the
+combined tree in hosted CI. This candidate still lacks an audit command.

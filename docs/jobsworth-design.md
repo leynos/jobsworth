@@ -255,7 +255,8 @@ findings. Preserve all diagnostics even when only one exit code is returned.
 The CLI implements structural admission with `jobsworth policy check`.
 `jobsworth policy explain` supports local-only and pinned authority. It refuses
 live mode. The `jobsworth explain OCCURRENCE` command verifies historical
-evidence. Discovery and audit remain proposed on this branch.
+evidence. Discovery compares local inputs with configuration. Audit remains
+proposed.
 
 ## 8. Verification and migration
 
@@ -433,3 +434,18 @@ diagnostic without publishing a decision. A policy mismatch fails even when
 both policies would reach the same conclusion. This is a consistency check
 within the trusted publisher boundary. Readers still require an independently
 protected record digest.
+
+### Local inventory milestone
+
+The local `jobsworth discover ROOT --config FILE` command reconciles accepted
+paths with observed candidate names. Linux traversal is descriptor-relative and
+bounded. The adapter reports coverage as unverified, including on an exact
+inventory match. Actual input generation, workspace graph admission and
+protected-base execution remain separate qualification obligations.
+
+The discovery file adapter shares no-follow descriptor operations with the
+bounded configuration reader through `discovery_io`. A query can replace the
+operations for that invocation alone. The admission query distinguishes access
+failures, non-regular files, oversized files, changed lengths, invalid
+documents and ledgers supplied as configuration. Only the command boundary
+collapses those reasons into one private failure.

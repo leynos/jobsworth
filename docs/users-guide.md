@@ -153,9 +153,9 @@ Every supplied document rejects unknown fields, including nested fields. Ledger
 namespace and ID pairs must be unique across the invocation. All stored states
 (`draft`, `active`, `withdrawn`) require complete metadata. Dates are quoted
 ISO-8601 offset timestamps with at most six fractional second digits. Unquoted
-TOML datetimes are rejected to avoid precision loss in TOML parsing. Temporal
-ordering and lifetime eligibility are planned for a separate lifecycle
-evaluator.
+TOML datetimes are rejected to avoid precision loss. `policy check` does not
+run the [lifecycle evaluator](#grant-lifecycle), which checks timestamp
+ordering and eligibility. An expired grant can pass structural validation.
 
 An authority declaration is mandatory. Explicit local-only validation uses
 `[authority]` with `mode = "local-only"` alone. Live and pinned declarations

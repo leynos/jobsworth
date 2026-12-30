@@ -1,10 +1,11 @@
 # Implement pure lifecycle and UTC evaluation (1.2.2)
 
-The current candidate integrates schema parent
-`409123af29ab2dc26498104d0ef62a56c402a96b` into
-`38e2a73e657c58722290e5ffa23d7c22bec9adde` on `roadmap-1.2.2`. Local
-qualification passed. Hosted checks and formal review of this integration
-remain separate.
+The locally qualified implementation on `roadmap-1.2.2` is
+`64d0d8ba795407aa0e140c1ceb4f960fdcac16d3`. It integrates schema parent
+`31e3cd3f8c932becbbd6e2258ab8ffb691e88beb` into
+`fad4c041017b43303079cbd1d744b57cfafe555f`. The documentation follow-up
+reconciles that integration's receipts and clarifies the command boundary.
+Hosted checks and review of this follow-up remain separate.
 
 The earlier independent review covered merge tree
 `14544996f4625ce4e201c372fc1979761b8229f7`, with first parent
@@ -25,8 +26,8 @@ immutable `LifecycleTimes`, immutable `LifecycleResult` and
 `evaluate_lifecycle`. Unit boundaries, Gregorian integer-oracle properties, and
 BDD scenarios live in `tests/test_lifecycle.py`,
 `tests/test_lifecycle_properties.py`, `tests/test_lifecycle_behaviour.py` and
-`tests/features/policy_lifecycle.feature`. The current integration passed 278
-tests. SlipCover measured 1,843 of 1,909 lines (96.54 percent). Branch coverage
+`tests/features/policy_lifecycle.feature`. The current integration passed 290
+tests. SlipCover measured 1,865 of 1,932 lines (96.53 percent). Branch coverage
 remains unverified. The frozen predecessor provides the real typed schema
 through `jobsworth.toml_adapter.decode_document` and `check_documents`, with
 immutable models in `jobsworth.policy`. Grants retain validated timestamp
@@ -45,7 +46,7 @@ lines in three files, with the ExecPlan excluded.
 The basis is roadmap task 1.2.2 in `docs/roadmap.md`, design section 4 in
 `docs/jobsworth-design.md`, G1 and G3 in `docs/terms-of-reference.md`, and
 accepted ADR 0001 in `docs/adrs/adr-0001-scanner-and-policy-boundary.md`. The
-current conformance base is `409123af29ab2dc26498104d0ef62a56c402a96b`. G3 and
+current conformance base is `31e3cd3f8c932becbbd6e2258ab8ffb691e88beb`. G3 and
 design section 4 map to milestone M1 and tests of the exact exclusive expiry
 boundary. G1 requires the caller to retain the original validated grant,
 including its identity and owner, alongside the lifecycle result.
@@ -576,3 +577,22 @@ percent). Branch coverage remains unverified. The CodeScene delta against the
 exact schema parent was clear. This receipt changes only the plan. The leased
 evidence directory `lifecycle-receipts/refresh-fad` retains the verification
 records and final independent review. Hosted acceptance remains separate.
+
+## Documentation review of 64d0d8b
+
+The
+[assessment](https://github.com/leynos/jobsworth/pull/65#issuecomment-8209690776)
+identified stale integration details and guide wording. The current status
+above now matches the integration receipt. The guide distinguishes structural
+validation from the implemented lifecycle evaluator.
+
+All 24 entries of the `refresh-fad` checksum manifest verified. The raw test
+and SlipCover logs each record 290 passes. Coverage XML records 1,865 of 1,932
+lines. The independent review identifies tree
+`160b56a13ff459c4320e945b2282e18c3a35d83b` and plan blob
+`d7200845f6c6889c62e13aa2b4b8059ad29a6df3`. Both match 64d0d8b. Replaying the
+merge reproduced the predicted tree with only this plan differing from the
+committed tree. The
+[hosted test run](https://github.com/leynos/jobsworth/actions/runs/52675105263/job/163015420428)
+covers that same commit. This documentation repair reuses the unchanged
+implementation evidence. Generated examples provide sampled evidence.

@@ -14,6 +14,8 @@ Start here to find the project's requirements, design, and delivery plans.
   Trivy, and Checkov.
 - [User guide](users-guide.md): how to use the project and its public build and
   test commands.
+- [Workflow coverage boundaries](actions-coverage.md) explains what local
+  configuration checks establish about referenced code.
 - [Developer guide](developers-guide.md): the contributor workflow and quality
   gates.
 - [Documentation style guide](documentation-style-guide.md): spelling,

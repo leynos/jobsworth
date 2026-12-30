@@ -46,7 +46,9 @@ with complete evidence. Verify Markdown anchors after parent integration.
 
 - [x] 2026-12-30 03:29 UTC. Prepared plan against the predecessor checkpoint.
 - [x] 2026-12-30 03:30 UTC. Incorporated both expert reviews and approval.
-- [ ] Checkpoint, write, challenge and validate M1.
+- [x] 2026-12-30 03:48 UTC. Integrated the parent and reviewed M1.
+- [x] 2026-12-30 03:48 UTC. All four documentation gates passed. Nine links
+  resolved, including the unique local workflow definitions anchor.
 
 ## Surprises & discoveries
 
@@ -58,8 +60,16 @@ Keep a single coverage table so the workflow profile need only link to it.
 
 ## Outcomes & retrospective
 
-Approved for implementation. No implementation evidence yet.
+The parent at `00e71fb` passed its supplied evidence checks. The integration
+matched the predicted merge tree. The profile author and lead reviewed the
+guide. Added explicit parser failures alongside schema rejection. Compared
+`test_incomplete`, `test_capture_binding`, `test_rejected_definition` and
+`test_ownership` in the workflow profile suite with the examples. The failed
+rule can retain complete execution evidence. A missing reusable file record
+cannot. Remote contents remain outside the observable inputs.
 
 ## Revision note
 
-Initial documentation milestone for task 4.2.6.
+M1 adds the reviewed examples and records parent and link verification. The
+checkpoint reflow was published separately to preserve gate formatting. Native
+qualification and roadmap acceptance remain open.

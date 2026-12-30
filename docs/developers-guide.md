@@ -491,3 +491,13 @@ The graph record and public slot share `bun_graph.Package` for the path, name,
 version and private package URL. Graph records distinguish three edge states
 through `Optionality` and use None for an unknown registry. Only the profile
 adapter converts these to the public edge and registry values.
+
+### Review the Bun inventory snapshot
+
+The development group installs Syrupy 8.0.2. Snapshots live under
+`tests/__snapshots__/`. The Bun graph projection is recorded in
+`tests/__snapshots__/test_bun_profile.ambr`. For an intentional change, run
+`uv run --locked pytest tests/test_bun_profile.py --snapshot-update`. Inspect
+the snapshot diff before committing. Check each changed edge and classification
+against the independent assertions, then run the test again without the update
+flag.

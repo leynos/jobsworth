@@ -12,7 +12,7 @@ import pytest
 from test_authority_modes import Source, TracedCache
 
 from jobsworth.authority_modes import AuthorityRequest
-from jobsworth.authority_wiring import acquire_authority
+from jobsworth.authority_wiring import Acquisition, acquire_authority
 from jobsworth.policy_cache import ProofError
 
 _LOGGER = "jobsworth.authority_wiring"
@@ -106,3 +106,16 @@ def test_failed_observer_cannot_undo_publication(
     handler.assert_called_once()
     assert result.cache == "published", "Publication changed"
     assert cache.stores == 1, "Observer caused repeated publication"
+
+
+def test_injected_observation(caplog: pytest.LogCaptureFixture) -> None:
+    """A host can time one final selection without the logging adapter."""
+    request, source, cache = _cold_selection()
+    observe = mock.Mock()
+    clock = mock.Mock(side_effect=[8.25, 9.5])
+    with caplog.at_level(logging.INFO, logger=_LOGGER):
+        result = Acquisition(clock=clock, observe=observe).run(request, source, cache)
+    observe.assert_called_once_with(result, 1.25)
+    assert result.cache == "published", "Observed a pending publication"
+    assert clock.call_count == 2, "Time the entire acquisition once"
+    assert not any(item.name == _LOGGER for item in caplog.records), "Logged twice"

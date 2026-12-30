@@ -481,11 +481,19 @@ Membership and Git object validation belong to `jobsworth/git_membership.py` and
 
 Pass explicit `services=membership_services()` to both the mode query and
 publication. The application edge in `jobsworth/authority_wiring.py` supplies
-the admission and collection pair and the filesystem error boundary. Supply
-`admit=services` to `acquire_authority` to customize both steps. Import the
-command directly from `jobsworth.authority_wiring`. The default
-`git_membership` adapter in `jobsworth/git_membership.py` alone requires raw
-Git object reads.
+the admission and collection pair. The storage adapter supplies the filesystem
+error boundary. Supply `admit=services` to `acquire_authority` to customize
+both steps. Import the command directly from `jobsworth.authority_wiring`. The
+default `git_membership` adapter in `jobsworth/git_membership.py` alone
+requires raw Git object reads.
+
+Use `Acquisition(...).run(request, source, cache)` for custom observation. The
+constructor accepts a monotonic seconds callable as `clock` and a trusted
+callback as `observe`. The latter receives the final selection and elapsed
+seconds. It replaces the default logging adapter in
+`jobsworth/authority_events.py`. Custom observers must protect the full
+selection from disclosure. The default adapter publishes only bounded fields
+and retains the original logger name.
 
 Observe `jobsworth.authority.selection` at the `acquire_authority` boundary,
 after publication when needed. The read-only query emits no selection event.

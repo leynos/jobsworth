@@ -5,14 +5,17 @@ The mode query depends only on explicit services and does not import this
 application boundary.
 """
 
-import hashlib
-import logging
+import dataclasses
 import time
 import typing as typ
-from contextlib import contextmanager, suppress
+from contextlib import suppress
 
-from jobsworth.cache_storage import FileOperations, file_storage
-from jobsworth.policy_cache import ProofError
+from jobsworth.authority_events import observe_selection
+from jobsworth.cache_storage import (
+    FileOperations,
+    file_storage,
+    translate_filesystem_errors,
+)
 from jobsworth.verified_cache import VerifiedCache
 
 if typ.TYPE_CHECKING:
@@ -66,71 +69,43 @@ def membership_services(
     )
 
 
-@contextmanager
-def translate_filesystem_errors(code: str) -> cabc.Generator[None]:
-    """Convert file errors to a static label, e.g. cache-load-failed.
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class Acquisition:
+    """Bind admission and observation once for a host application.
 
-    Yields
-    ------
-    None
-        A single bounded adapter interaction.
-
-    Raises
-    ------
-    ProofError
-        Filesystem access failed.
+    For example, Acquisition(clock=fake_clock).run(request, source, cache)
+    uses the supplied clock for elapsed seconds only.
     """
-    try:
-        yield
-    except OSError:
-        raise ProofError(code) from None
 
+    admit: Admission | MembershipServices | None = None
+    clock: cabc.Callable[[], float] = time.monotonic
+    observe: cabc.Callable[[AuthoritySelection, float], None] = observe_selection
 
-_LOGGER = logging.getLogger(__name__)
-_LOGGER.addHandler(logging.NullHandler())
-_MODES = frozenset({"live", "pinned", "local-only"})
-_DIAGNOSTICS = frozenset({
-    "cache-load-failed",
-    "cache-publish-failed",
-    "source-filesystem-error",
-    "full-commit-required",
-    "local-only-fields",
-    "invalid-authority-mode",
-    "authority-unavailable",
-    "git-timeout",
-    "git-object-unavailable",
-    "publication-request-mismatch",
-    "proof-snapshot-mismatch",
-})
+    def run(
+        self, request: AuthorityRequest, source: AuthorityObjects, cache: SnapshotCache
+    ) -> AuthoritySelection:
+        """Select policy and report the final outcome, e.g. a verified hit.
 
-
-def _observe_selection(result: AuthoritySelection, started: float) -> None:
-    """Emit one bounded event after selection, for example a verified hit."""
-    level = logging.WARNING if result.diagnostic is not None else logging.INFO
-    if not _LOGGER.isEnabledFor(level):
-        return
-    commit = result.commit
-    fingerprint = (
-        hashlib.sha256(commit.encode("ascii")).hexdigest()[:12] if commit else None
-    )
-    diagnostic = result.diagnostic
-    if diagnostic is not None and diagnostic not in _DIAGNOSTICS:
-        diagnostic = "other"
-    # The application has already decided. An embedding handler cannot undo it.
-    with suppress(Exception):
-        _LOGGER.log(
-            level,
-            "jobsworth.authority.selection",
-            extra={
-                "operation": "acquire_authority",
-                "mode": result.mode if result.mode in _MODES else "other",
-                "cache": result.cache,
-                "diagnostic": diagnostic,
-                "elapsed_s": time.monotonic() - started,
-                "commit": fingerprint,
-                "revocation_unchecked": result.revocation_unchecked,
-            },
+        Returns
+        -------
+        AuthoritySelection
+            The final selection after any required publication.
+        """
+        from jobsworth.authority_modes import (
+            PendingPublication,
+            publish_proof,
+            query_authority,
         )
+
+        started = self.clock()
+        services = membership_services(self.admit)
+        result = query_authority(request, source, cache, services=services)
+        if isinstance(result, PendingPublication):
+            result = publish_proof(result, cache, services=services)
+        # An observer cannot undo publication or replace the policy decision.
+        with suppress(Exception):
+            self.observe(result, self.clock() - started)
+        return result
 
 
 def acquire_authority(
@@ -147,19 +122,7 @@ def acquire_authority(
     AuthoritySelection
         A verified selection or an incomplete result without central grants.
     """
-    from jobsworth.authority_modes import (
-        PendingPublication,
-        publish_proof,
-        query_authority,
-    )
-
-    started = time.monotonic()
-    services = membership_services(admit)
-    result = query_authority(request, source, cache, services=services)
-    if isinstance(result, PendingPublication):
-        result = publish_proof(result, cache, services=services)
-    _observe_selection(result, started)
-    return result
+    return Acquisition(admit=admit).run(request, source, cache)
 
 
 class ProofCache(VerifiedCache):

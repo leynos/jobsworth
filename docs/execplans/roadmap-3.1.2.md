@@ -2,10 +2,10 @@
 
 Status is PARTIAL. M16 integrated the composition parent. M17 clarified module
 responsibilities. M18 qualified observation of completed acquisitions and M19
-checks a failed cold collection. Remote live transport is unqualified and the
-roadmap remains unchecked. Branch `roadmap-3.1.2` builds on
-`95751d5c8b693feb1f21fdc4ff5b3b7351fd861f`. The tracked plan is
-`docs/execplans/roadmap-3.1.2.md`.
+checks a failed cold collection. M20 isolates the observation adapter. Remote
+live transport is unqualified and the roadmap remains unchecked. Branch
+`roadmap-3.1.2` builds on `95751d5c8b693feb1f21fdc4ff5b3b7351fd861f`. The
+tracked plan is `docs/execplans/roadmap-3.1.2.md`.
 
 ## Purpose and big picture
 
@@ -197,6 +197,7 @@ not implied implementation permission to weaken verification.
 - [x] M17 document module responsibilities and replay downstream tests.
 - [x] M18 observe completed acquisitions and verify logging isolation.
 - [x] M19 verify a failed cold collection and align counter guidance.
+- [x] M20 isolate observation and inject the elapsed clock.
 - [ ] Qualify bounded remote live transport.
 
 ## Surprises & discoveries
@@ -1840,3 +1841,33 @@ Tree `0e55d0ff06dc3a0b23d05a3fc81cc48288b301c2` passed the sequential gates and
 staged CodeScene. Both runs passed 778 tests. SlipCover measured 5,734 of 5,942
 tracked lines with the existing rewrite warning. The release build produced a
 byte-identical M18 wheel, so its installation evidence still applies.
+
+## M20. Isolate acquisition observation
+
+Assessment 8220634964 identifies the command clock and logger as coupled. Keep
+the existing command import and logger name. Move the bounded projection into
+its own adapter and the existing filesystem translation next to storage. Use
+standard callables instead of a new telemetry or clock framework. The storage
+descriptor table remains one unit because directory ownership crosses staging,
+inspection and cleanup.
+
+A returning acquisition must invoke its supplied observer once with the final
+selection and the difference between two clock samples. The default handler is
+replaced, so custom observation cannot double-count. No timing data enters the
+decision. The new test failed on the old signature. All 24 focused cases then
+passed. Verify the wheel and replay the installed downstream cases before
+closing the milestone. Revert the adapter extraction together with its wiring
+if the command or event contract changes.
+
+Adding two command parameters would exceed the four-parameter limit. Bind the
+clock, observer and admission once on an immutable `Acquisition` command. The
+existing function delegates to that command. Its signature is unchanged.
+
+Tree `18556c9d71e4ecb050ebb636ed1a5f7431cb1e75` passed the sequential gates,
+release build and staged CodeScene. Both runs passed 779 tests. SlipCover
+measured 5,756 of 5,965 tracked lines with the existing rewrite warning. The
+wheel SHA-256 was
+`fd31186d8d3a01e4415606feca0a96037479db54fd2a24c5af06763d4280b9b1`. All 29
+installed modules matched. The 34 archived downstream interaction and property
+tests passed on this installation. The revocation decisions and all four stream
+failure records matched M18.

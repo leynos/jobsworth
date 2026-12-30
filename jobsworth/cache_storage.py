@@ -23,6 +23,26 @@ PRIVATE_DIRECTORY_MODE = 0o700
 PRIVATE_FILE_MODE = 0o600
 
 
+@contextmanager
+def translate_filesystem_errors(code: str) -> cabc.Generator[None]:
+    """Convert file errors to a static label, e.g. cache-load-failed.
+
+    Yields
+    ------
+    None
+        A single bounded adapter interaction.
+
+    Raises
+    ------
+    ProofError
+        Filesystem access failed.
+    """
+    try:
+        yield
+    except OSError:
+        raise ProofError(code) from None
+
+
 def _is_safe_cache_file(info: os.stat_result) -> bool:
     """Return whether entry type, permissions and size are safe.
 
@@ -49,7 +69,13 @@ def _open_directory(root: Path, operations: FileOperations) -> int:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class FileOperations:
-    """Bind Linux file operations per cache for deterministic fault injection."""
+    """Keep one Linux descriptor table per cache for fault injection.
+
+    Reading and staging share directory descriptors. The same operations
+    must inspect and close descriptors opened by either path, including
+    cleanup after failed publication. Splitting the table would let tests
+    mix real and simulated descriptor ownership within one transaction.
+    """
 
     replace: cabc.Callable[..., None] = os.replace
     mkstemp: cabc.Callable[..., tuple[int, str]] = tempfile.mkstemp

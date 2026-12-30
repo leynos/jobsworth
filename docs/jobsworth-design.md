@@ -428,7 +428,12 @@ evaluation.
 
 The inventory evaluator derives obligations from trusted configuration and
 preserves the original evidence separately from its decisions. A versioned
-digest binds repository, root, profile, sorted input paths and capability.
+digest binds repository, root, profile, sorted input paths and capability. The
+domain owns the ordered `CoverageIdentity` and compares opaque keys. The
+`inventory_keys` adapter owns versioning, serialization and hashing. The
+application fixes that encoder for the entire evaluation. It derives expected
+keys independently of the observations.
+
 Display labels do not select policy. Require a unique root and profile and an
 admitted ecosystem before passing a row to the selected evaluator. An
 unsupported or missing capability contributes an independent gap even for an

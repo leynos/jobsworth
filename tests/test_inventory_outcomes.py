@@ -58,8 +58,7 @@ def test_mode_substitution() -> None:
     """A local result cannot satisfy a live request even without findings."""
     live = policy.Authority("live", "org/policy", "main", "index.toml")
     config = dc.replace(_CONFIG, authority=live)
-    result = evaluate_inventory(config, _CLEAN, _POLICY, cases.NOW)
-    assert result.packages.outcome.status is Exit.INCOMPLETE, "No mode downgrade"
+    _assert_withheld(config, _CLEAN, _POLICY, "authority_mode_mismatch")
 
 
 @pytest.mark.parametrize("evidence", [_CLEAN, _ONE])
@@ -261,6 +260,11 @@ def incomplete_inventory(changed: Evidence) -> None:
     assert result.inventory.diagnostics == (discovery.Gap("unexpected", "uv.lock"),), (
         "Real extra lock"
     )
+    public = result.packages.outcome
+    assert public.diagnostics == (Diagnostic(Exit.INCOMPLETE, "inventory_gap"),), (
+        "Public gap"
+    )
+    assert "uv.lock" not in repr(public), "Keep unclaimed paths private"
     assert result.packages.decisions[0][1].is_accepted, "Retain the grant"
     assert result.packages.outcome.status is Exit.INCOMPLETE, (
         "Keep inventory independent"
@@ -287,20 +291,13 @@ def test_mode_with_rows() -> None:
     config = dc.replace(
         _CONFIG, authority=policy.Authority("live", "org/policy", "main", "index.toml")
     )
-    result = evaluate_inventory(config, _ONE, _active_policy(), cases.NOW)
-    assert not result.packages.decisions, "Do not substitute local selection"
-    assert result.packages.outcome.status is Exit.INCOMPLETE, (
-        "Required authority missing"
-    )
+    _assert_withheld(config, _ONE, _active_policy(), "authority_mode_mismatch")
 
 
 def test_pending(tmp_path: Path) -> None:
     """Even a clean package report cannot consume an unpublished proof."""
     policy_input = SelectedPackagePolicy(selections.pending_selection(tmp_path), _LOCAL)
-    result = evaluate_inventory(_CONFIG, _CLEAN, policy_input, cases.NOW)
-    assert result.packages.outcome.status is Exit.INCOMPLETE, (
-        "Pending proof cannot pass"
-    )
+    _assert_withheld(_CONFIG, _CLEAN, policy_input, "publication-pending")
 
 
 @pytest.mark.parametrize(

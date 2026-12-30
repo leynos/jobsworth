@@ -889,6 +889,13 @@ containing repository, root path, profile, sorted declared inputs and
 capability. Display IDs do not affect it. This key is private correlation data.
 It does not authenticate a report or its origin.
 
+The domain module `inventory_binding` constructs a `CoverageIdentity` for each
+declared obligation. The application entry point `inventory_outcomes` supplies
+`inventory_keys.encode` to the binder. This adapter shares the canonical
+evidence codec and preserves the version-one ordered tuple. Neither the report
+nor policy can choose an encoder. The public `coverage_key` helper follows the
+same path.
+
 The caller verifies the exact upstream authority repository, reference and
 index before supplying the selection. The integration checks mode, pinned
 commit and local repository. It retains private inventory details and withheld

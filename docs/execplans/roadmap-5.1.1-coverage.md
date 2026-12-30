@@ -213,3 +213,52 @@ tracked lines with the existing exclusions and warning. The newly built wheel
 matched the previous digest exactly. Replaying the staged tests against that
 installation matched all 54 modules and passed 725 cases with one snapshot.
 Only this receipt changed afterwards.
+
+## Domain architecture reconciliation
+
+The pre-merge check correctly identified the explanation adapter import in the
+inventory evaluator. An isolated import loaded the explanation codec. Keep JSON
+and hashing outside the domain. Use the existing canonical encoder and digest
+unchanged in a thin adapter with the original version prefix. Keep the five
+coordinates in a domain-owned immutable identity. The public entry point
+supplies the fixed encoder, with no caller override or policy field. Preserve
+observation key bytes across the change. Verify domain import isolation and
+replay the installed library.
+
+The 741-line revision has 59 code lines left. The module split and expanded
+generated controls reach that ceiling. Apply the standing doubling rule to
+1,600 net code lines. Retain the eight-file and 120 documentation line limits.
+Avoid a parallel JSON implementation, a configurable provider and new
+dependencies. Move the existing binding functions intact where possible. Reuse
+the existing property generators and real-file scenario.
+
+## Generated verification bounds
+
+Generate one to five distinct roots of one to sixteen lowercase ASCII letters,
+digits or hyphens. Each owns two repository-relative Cargo inputs. Permute
+paths, observations and targets, remove a path, omit or duplicate an
+observation, inject an extra key and substitute it for a required one. Compare
+exact causes for observation errors separately from inventory gaps. Choose a
+root and change each claim coordinate separately, including a borrowed key when
+another root exists. Each withheld variant also lacks a source. Require the
+missing-source gap independently of unbound status. The separate key property
+permutes two to eight distinct inputs.
+
+The installed isolation check now loads the domain before either inventory
+adapter. A fixed pre-refactor key checks the shared encoder. The repair uses
+864 net code and fixture lines in eight files and 109 guide and design lines.
+
+Removing the unobserved capability check in a disposable archive failed both
+the reconciliation and package count properties with seed 42. The duplication
+gate flagged the parallel type imports in authority wiring and inventory
+binding. Use module-qualified type references to show each type's owner without
+adding another common module.
+
+Tree `b1a1e8320740d41fdd237b223125fac2251674c6` passed the local gates, release
+build and staged CodeScene check. Both runs passed 1,279 tests and two
+snapshots. SlipCover measured 11,997 of 12,434 tracked executable lines and
+emitted a pytest assertion rewrite warning. The fresh CPython 3.14.7
+installation matched all 56 module digests, passed 726 selected tests and one
+snapshot, and imported inventory binding without the explanation codec. The
+wheel SHA-256 was
+`02e37811ff2e791fbc84f0cfe76f5c84b1c234c71bea746e66e4c9e23758d1ef`.

@@ -82,6 +82,7 @@ def test_reconciled_claims(roots: list[str], data: st.DataObject) -> None:
     repeat = evaluate_inventory(other, shuffled, _POLICY, cases.NOW)
     assert repeat.packages.outcome == clear.packages.outcome, "Order must not matter"
     _check_missing(other, shuffled)
+    _check_observations(other, shuffled)
     _check_row(other, shuffled, data.draw(st.sampled_from(targets)))
 
 
@@ -93,14 +94,61 @@ def _check_missing(config: Configuration, evidence: Evidence) -> None:
 
 
 def _check_row(config: Configuration, evidence: Evidence, target: Target) -> None:
-    """Check the root independently of its observation."""
+    """Check each claim coordinate independently of its observation."""
     key = coverage_key(config.repository, target, _CAP)
     facts = dc.replace(cases.FACTS, target_path=target.path)
-    matched = dc.replace(evidence, rows=((key, facts),))
-    bound = evaluate_inventory(config, matched, _POLICY, cases.NOW)
+    evidence = dc.replace(evidence, rows=((key, facts),))
+    bound = evaluate_inventory(config, evidence, _POLICY, cases.NOW)
     assert bound.packages.outcome.status is Exit.BLOCKING, "Bound row without a grant"
-    changed = dc.replace(facts, target_path=target.path + "/sub")
-    wrong = dc.replace(matched, rows=((key, changed),))
-    withheld = evaluate_inventory(config, wrong, _POLICY, cases.NOW)
-    assert not withheld.packages.decisions, "Mismatched root"
-    assert withheld.packages.outcome.status is Exit.INCOMPLETE, "Unbound claim"
+    incomplete = dc.replace(facts, source=None)
+    borrowed = next((obs.key for obs in evidence.observations if obs.key != key), None)
+    variants = [
+        (key, dc.replace(incomplete, target_path=target.path + "/sub")),
+        (key, dc.replace(incomplete, repository="github.com/other/project")),
+        (key, dc.replace(incomplete, profile="other")),
+        (key, dc.replace(incomplete, ecosystem="python")),
+        (key + "x", incomplete),
+    ]
+    if borrowed is not None:
+        variants.append((borrowed, incomplete))
+    for claim, row in variants:
+        wrong = dc.replace(evidence, rows=((claim, row),))
+        packages = evaluate_inventory(config, wrong, _POLICY, cases.NOW).packages
+        assert not packages.decisions, "Mismatched claim"
+        assert packages.outcome.status is Exit.INCOMPLETE, "Unbound claim"
+        expected = ["missing_source", "unbound_occurrence"]
+        if claim == key + "x":
+            expected.append("unobserved_capability")
+        assert [item.reason for item in packages.outcome.diagnostics] == expected, (
+            "Do not discard gaps when withholding a row"
+        )
+
+
+def _check_observations(config: Configuration, evidence: Evidence) -> None:
+    """Distinguish report discrepancies from changes to the discovered paths."""
+    first, *rest = evidence.observations
+    extra = dc.replace(first, key=first.key + "x")
+    for observations, expected in (
+        (tuple(rest), ["missing"]),
+        ((*evidence.observations, first), ["duplicate_observation"]),
+        ((*evidence.observations, extra), ["unexpected"]),
+        ((*rest, extra), ["missing", "unexpected"]),
+    ):
+        changed = dc.replace(evidence, observations=observations)
+        result = evaluate_inventory(config, changed, _POLICY, cases.NOW)
+        outcome = result.packages.outcome
+        assert outcome.status is Exit.INCOMPLETE, "Require exact observations"
+        assert [item.reason for item in outcome.diagnostics] == expected, (
+            "Report each observation mismatch independently"
+        )
+
+
+def test_stable_inventory_key() -> None:
+    """Protect the published inventory-v1 encoding across refactors."""
+    capability = "dependency-vulnerabilities"
+    target = Target(
+        "root", ".", ("Cargo.toml", "Cargo.lock"), "cargo-locked-v1", (capability,)
+    )
+    assert coverage_key("github.com/example/project", target, capability) == (
+        "inventory-v1:sha256:d5e95e1bbdaa102598d4cf54c7c1295a35e8a38f9a60163f794f1a36fd50fe1b"
+    ), "Preserve the versioned coverage key"

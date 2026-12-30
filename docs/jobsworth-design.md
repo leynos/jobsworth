@@ -178,7 +178,7 @@ acquisition transaction. `LocalGitAuthority` in `jobsworth/git_authority.py`
 implements the port against an existing local object store without remote
 fetching. The index follows the example above without a `document_type`
 discriminator. Collection is bounded to 1 MiB per object, 8 MiB per snapshot
-and 128 referenced ledgers. Remote transport remains unsupported.
+and 128 referenced ledgers. Direct HTTPS acquisition uses a separate adapter.
 
 ### Implemented authority modes and cache
 
@@ -210,14 +210,34 @@ regular 0600 entries; nonblocking admission rejects special files. Atomic
 replacement publishes complete generations while existing readers retain their
 original inode. The caller supplies the trusted parent path; operators manage
 retention separately from expiry. This format decision stays within the
-existing Git authority boundary and does not change ADR 0001. Remote live
-qualification is still absent.
+existing Git authority boundary and does not change ADR 0001. The local adapter
+still performs no remote retrieval.
 
 The immutable `AuthorityIndex` constructor owns path, count, group and
 guardrail invariants. The TOML adapter translates wire values. Before
 requesting ledger bytes, the transaction calls `validated_contents` to enforce
 the same invariants independently of decoder behaviour. This does not attest
 that an arbitrary decoder represented the original bytes faithfully.
+
+### Direct HTTPS Git authority
+
+The first remote profile binds a canonical repository to a trusted numeric peer
+and the original TLS hostname on port 443. The application rejects mismatched
+authority identities before cache access. Live mode resolves an authoritative
+loose branch once, then retrieves immutable loose objects. A warm live hit
+still requires resolution. A pin selects an exact commit. The trust contract
+requires fresh branch files and protected address selection. Packed objects and
+smart HTTP negotiation remain unqualified.
+
+Each acquisition allows 32 MiB of HTTP response bytes in total, 16 KiB of
+header data per response and 2 MiB per compressed body. Each operation uses the
+remainder of one 30-second network deadline. TCP and TLS framing, caller
+address resolution and local cache work are outside these transfer limits. Only
+a 200 response with a single content length and no content or transfer coding
+is accepted. The standard decompressor has a bounded output buffer and admits
+exactly one complete stream. The verified object map retains at most 512
+objects and 16 MiB of payloads. The existing per-object and snapshot limits
+also apply. Only the verified cache persists remotely retrieved data.
 
 ### Snapshot-derived composition guardrails
 

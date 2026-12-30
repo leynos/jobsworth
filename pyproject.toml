@@ -8,6 +8,7 @@ license = { text = "ISC" }
 dependencies = [
     "cuprum==0.2.0b2",
     "cyclopts==4.25.2",
+    "h11==0.16.0",
     "packaging>=26.3,<27",
     "semantic-version>=2.10.0,<3",
 ]
@@ -32,6 +33,7 @@ dev = [
     "pytest-xdist",
     "build>=1.6.1,<2",
     "cuprum==0.2.0b2",
+    "trustme>=1.2.1",
 ]
 
 [tool.ruff]

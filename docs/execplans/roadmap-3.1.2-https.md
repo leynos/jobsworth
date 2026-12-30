@@ -1,6 +1,6 @@
 # Retrieve bounded Git evidence over HTTPS (3.1.2)
 
-Status APPROVED for execution under the owner's standing authority. Branch
+Status LOCALLY QUALIFIED for the loose-object HTTPS profile. Branch
 `roadmap-3.1.2-https` starts at `6984277` on PR #73. This continues its
 [cache plan](roadmap-3.1.2.md).
 
@@ -53,8 +53,8 @@ outside the timed acquisition and avoids implicit host lookup.
 ## Progress
 
 - [x] Survey source, proof, cache and selection contracts. Review the design.
-- [ ] EP-M1 implement bounded HTTPS response and loose object admission.
-- [ ] EP-M2 exercise selection, real TLS, failure and wheel replay.
+- [x] EP-M1 implement bounded HTTPS response and loose object admission.
+- [x] EP-M2 exercise selection, real TLS, failure and wheel replay.
 - [ ] EP-M3 publish receipts and record unsupported profiles.
 
 ## Surprises & discoveries
@@ -75,8 +75,9 @@ deadlines during reads and a negative test for stale live policy.
 
 ## Outcomes & retrospective
 
-Pending. Remote capability stays unchecked until real transport evidence is
-available. No consumer parity or release claims follow from these tests.
+Direct loose-object HTTPS passed on loopback. Smart HTTP and public host
+qualification remain open. No consumer parity or release claims follow from
+these tests.
 
 ## Context and orientation
 
@@ -193,3 +194,58 @@ does not import the HTTP parser.
 
 Initial review incorporated the origin, freshness and cumulative budget
 challenges. The owner has authorized implementation and review.
+
+## Revision note for TLS qualification
+
+The dependency probe in leased scratch added 155 lockfile lines for the test
+certificate fixture and its transitive dependencies. Under the owner's standing
+instruction double the configuration allowance from 100 to 200 lines. Use the
+existing Git fixture helpers and the standard TLS server. Use `trustme` only in
+development to issue disposable test certificates. This avoids writing
+certificate generation code, adding a separate external command contract or
+committing a key. The only new runtime package is the pure Python HTTP parser.
+Verify the runtime installation independently of test tooling.
+
+## EP-M1 and EP-M2 progress
+
+Checkpoint `bd43cb8` preceded implementation. The object and command tests
+first failed to import their respective missing adapters. The initial focused
+suite then passed 71 tests. A real loopback TLS origin produced matching
+snapshots for two fresh Git revisions. The branch moved between acquisitions.
+An outage refused a live read, a pin replayed without network access and a
+different hostname failed before any HTTP request. The behavioural conversion
+first failed because a step annotation was unavailable at runtime. Both TLS
+cases then passed after correcting the imports. The test substitutes only the
+ephemeral listener port. No public Git provider or production policy was used.
+
+## EP-M3. Qualification and limits
+
+Independent review identified an unused invalid peer affecting local-only
+requests. The regression failed before lazy construction and passed after. The
+response parser now rejects bare line endings and requires EOF after the body,
+including a one-byte probe for overflow. Five negative cases first failed, then
+passed. A fresh acquisition receives an independent budget. The exact-cap test
+uses two warm live selections with allowance for only one response at a time.
+
+The first complete candidate passed 862 tests twice but staged CodeScene
+reported eight complex functions and high overall transfer complexity. Share
+the fixed proof rejection boundary across framing and object checks and reuse
+the existing hostname validator. The final implementation uses 1,223 net code
+and feature lines, 167 configuration lines and 15 non-plan files. No new
+suppressions were introduced.
+
+Tree `8f3333504a82ce05d8b34b2b625e74751f4909ad` passed the sequential Make
+gates, staged CodeScene and release build. Both runs passed 862 tests.
+SlipCover measured 6,429 of 6,648 tracked lines with the existing rewrite
+warning. Branch coverage remains unverified. The CPython 3.14.7 wheel digest was
+`cec149fb743cfdde87b5f330fa3c3668e08bc4585c55b2d2638bae6bfdfb8130`. A fresh
+runtime-only installation imported the HTTPS adapter without `trustme`. A
+separate installation matched all 33 modules and passed 119 tests, including
+the TLS behaviour and Git cache controls. The guide example passed separately
+against the installed package with a disposable origin and private cache
+substituted for the documented configuration. Only the example marker and
+documentation receipts followed qualification.
+
+The test listener uses an ephemeral loopback port. No external host, smart HTTP
+pack negotiation, production authentication or consumer adoption is claimed.
+The general roadmap box stays open.

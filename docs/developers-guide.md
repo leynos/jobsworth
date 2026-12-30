@@ -525,3 +525,29 @@ descriptor number that the kernel can reuse. Unlinking a failed staging file is
 best effort. A cleanup error must preserve the initial publication error or
 interruption. If the filesystem refuses cleanup, a private staging file can
 remain. It is never read as the keyed generation.
+
+### Direct HTTPS authority
+
+`jobsworth/https_authority.py` binds a protected authority and creates one
+`HttpsTransfer` and `LooseObjects` per selection. Keep the existing mode
+command as the sole owner of cache admission and publication. See
+[the HTTPS example](users-guide.md#retrieve-policy-from-a-named-https-git-origin).
+The host and numeric address come from protected configuration. The caller
+owns address resolution and rotation. An origin mismatch must precede any
+network or cache effects.
+
+`jobsworth/https_transfer.py` uses the standard TLS client and the locked `h11`
+parser for HTTP response headers. A single monotonic deadline covers network
+operations. Each read debits HTTP bytes, including response headers.
+`jobsworth/https_objects.py` checks loose framing and delegates object hashes
+and path membership to the existing Git proof code. Each retained object is
+charged once. The shared `https_checks.require` translates failed protocol
+invariants into fixed proof diagnostics without echoing remote input. No object
+files are written to disk by the transport.
+
+Run `uv run --locked pytest -n 0 tests/test_https_git.py` for the network
+boundary. The development dependency `trustme` issues a temporary certificate.
+The fixture redirects only the TCP port to a loopback listener. It compares two
+real Git revisions with local snapshots, tests an unavailable branch and checks
+an offline pin and a hostname mismatch. Focused transfer tests use socket
+doubles for time, fragmentation and exact byte limits.

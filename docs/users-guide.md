@@ -333,3 +333,40 @@ short commit fingerprint in restricted logs. An unrecognized diagnostic or mode
 appears as `other`. Consult the returned selection for the decision. Callers
 using separate query and publication steps must count their own final
 selection. A pending proof is never a successful acquisition.
+
+### Retrieve policy from a named HTTPS Git origin
+
+Use this Python API only with a protected configuration and an origin serving
+current loose branch files and loose Git objects. Replace the documentation
+address with a trusted, pre-resolved numeric peer. Jobsworth verifies the
+certificate and HTTP host against the configured name on TCP port 443.
+
+<!-- tested-example: https-authority -->
+```python
+from pathlib import Path
+
+from jobsworth.authority_modes import AuthorityRequest
+from jobsworth.authority_wiring import ProofCache
+from jobsworth.https_authority import HttpsAuthority
+
+origin = HttpsAuthority("git.example.org/org/policy", "192.0.2.1")
+request = AuthorityRequest("live", origin.authority, "main", "index.toml")
+selection = origin.acquire(request, ProofCache(Path("/private/jobsworth/cache")))
+if selection.status != "complete":
+    raise RuntimeError(selection.diagnostic)
+```
+
+Keep the cache in a trusted directory outside the scanned tree. For a private
+certificate authority pass a protected PEM bundle as `cafile=Path(...)`. Only
+the configured repository may use this cache through the origin. A live request
+reads `/org/policy.git/refs/heads/main` once. The server must return the
+current full commit identifier and a newline. After resolution, serve the exact
+compressed Git objects under `/org/policy.git/objects/`. Allow only those paths
+needed for policy. Never publish a whole Git metadata directory. Do not serve a
+stale mirror or stale branch response.
+
+A verified cached pin can replay offline and reports unchecked revocation. A
+failed live lookup remains incomplete. The profile rejects redirects, encoded
+or chunked responses, symbolic references and packed-only data. It does not
+support GitHub smart HTTP, login challenges or ambient credentials. A selected
+snapshot still requires policy evaluation.

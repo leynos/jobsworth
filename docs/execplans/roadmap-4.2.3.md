@@ -21,7 +21,7 @@ scanner execution, filesystem access, coverage changes or authorization.
 
 ## Tolerances (exception triggers)
 
-Escalate beyond 350 net code lines, seven files or any new dependency.
+Escalate beyond 350 net code lines, 14 files or any new dependency.
 
 ## Risks
 
@@ -134,3 +134,28 @@ counts. Six independent changes to the text, root, grammar, rule, path and
 digest checks triggered the intended failures. All 28 packaged Python modules
 matched their source bytes. This is a local wheel comparison, with no
 publication, consumer or native execution claim.
+
+## Decoded selector review
+
+The seven-file limit was fully used at `92ae3f1`. Under the owner's standing
+direction, double that limit to 14 to update the users' guide. Only eight files
+are needed. Reuse the existing test module's known empty-file digest, rule and
+path. Call the real decoder and comparison without introducing a second
+decoder, custom fixture parser or new dependency. Keep the 350-line code
+ceiling unchanged.
+
+A disposable copy that discarded the decoded path passed all 21 previous
+comparison tests. The new boundary test failed on that same copy at the
+identity assertion. Verify all three results on the real candidate and retain
+the earlier domain-only control. Publish a receipt against a reachable commit
+so reviewers can compare the implementation bytes directly.
+
+The reviewed commit `92ae3f1c0496d4ba497124979b71a2c15bb6feec` differs from the
+earlier qualification tree only in this plan. Its runtime tree
+`5652bdfe598c8cda82d3a9257cd5e8c9a8e8fe06` remains unchanged. The new test blob
+`ff362f32937b36e7b36c46e84ad3104b180c9ab3` covers the decoded selector against
+empty bytes, an added newline and missing bytes. All 22 focused cases, 603
+tests on two workers, nine Make gates and staged CodeScene passed. SlipCover
+measured 5,384 of 5,590 lines (96.31%) including tests. Branch coverage remains
+unverified. The rebuilt wheel's digest was unchanged. The change totals 291 net
+code lines and eight files.

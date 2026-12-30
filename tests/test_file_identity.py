@@ -156,3 +156,24 @@ def test_supplied_pair(
     assert compare_file(_EMPTY, evidence) is identity, "Unexpected identity result"
     expected = outcomes.Exit.CLEAR if complete else outcomes.Exit.INCOMPLETE
     assert result.coverage.status is expected, "Identity must not replace coverage"
+
+
+def test_decoded_file_selector() -> None:
+    """Compare an admitted file selector using the known empty-file digest."""
+    from jobsworth.policy_match import decode_match
+
+    document = {
+        "identifier": _RULE,
+        "subject": {
+            "type": "file",
+            "path": _PATH,
+            "content_digest": _EMPTY.content_digest,
+        },
+    }
+    selector = decode_match(document, "/match")
+    original = compare_file(selector, FileEvidence(_RULE, _PATH, b""))
+    changed = compare_file(selector, FileEvidence(_RULE, _PATH, b"\n"))
+    missing = compare_file(selector, FileEvidence(_RULE, _PATH, None))
+    assert original is FileComparison.SAME, "Decoded fields must preserve identity"
+    assert changed is FileComparison.DIFFERENT, "A new byte invalidates identity"
+    assert missing is FileComparison.UNKNOWN, "Missing bytes cannot match a digest"

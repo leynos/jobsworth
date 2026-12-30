@@ -289,3 +289,18 @@ failed check still needs a separate finding decision. Skips, parser errors,
 empty inventories, unexpected checks, duplicate evidence and missing checks
 prevent complete coverage. This comparison alone does not establish that
 Checkov processed a file. Native integration remains outstanding.
+
+## Compare file identities
+
+Pass a decoded file selector and a `FileEvidence` observation to
+`jobsworth.file_identity.compare_file`. Supply the scanner-qualified rule,
+canonical repository-relative path and complete file bytes from the same
+revision. For example, `FileEvidence("checkov:CKV_A", "main.tf", b"")`
+represents an empty file. If you cannot establish completeness, pass `None` in
+place of the bytes.
+
+The function returns a `FileComparison` value. Missing bytes or malformed
+observations yield `FileComparison.UNKNOWN`. A different rule, path or SHA-256
+digest yields `FileComparison.DIFFERENT`. The digest covers every byte,
+including line endings. `FileComparison.SAME` establishes identity only. Check
+coverage, scope, lifecycle and authorization separately.

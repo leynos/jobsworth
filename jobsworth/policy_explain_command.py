@@ -21,6 +21,7 @@ from jobsworth.policy_composition import (
     CompositionError,
     Guardrails,
 )
+from jobsworth.policy_diagnostics import InvalidDocumentError
 from jobsworth.policy_explanation import PolicyInputs, describe_policy
 from jobsworth.policy_files import read_policy_file
 from jobsworth.policy_review_json import render_review
@@ -29,6 +30,10 @@ if typ.TYPE_CHECKING:
     import collections.abc as cabc
 from jobsworth.policy_scopes import ScopeContext
 from jobsworth.toml_adapter import decode_document
+
+
+class EvidenceReadError(OSError):
+    """The selected evidence could not be read, for example a missing pin."""
 
 
 class InvalidRequestError(ValueError):
@@ -73,6 +78,28 @@ class PolicyReader:
     read: cabc.Callable[[pathlib.Path, str], str]
     cache_factory: cabc.Callable[[pathlib.Path], ProofCache]
 
+    def _text(self, parent: pathlib.Path, relative: str) -> str:
+        """Classify file errors before invoking any policy decoder.
+
+        Returns
+        -------
+        str
+            Decoded text, for example the local ledger.
+
+        Raises
+        ------
+        EvidenceReadError
+            When the file is unavailable.
+        InvalidRequestError
+            When the supplied document is not UTF-8.
+        """
+        try:
+            return self.read(parent, relative)
+        except OSError as error:
+            raise EvidenceReadError from error
+        except UnicodeDecodeError as error:
+            raise InvalidRequestError from error
+
     def _inputs(
         self,
         config: pathlib.Path,
@@ -90,7 +117,7 @@ class PolicyReader:
         """
         authority = configuration.authority
         _check_mode(authority.mode, cache)
-        local = _ledger(self.read(config.parent, configuration.local_exceptions))
+        local = _ledger(self._text(config.parent, configuration.local_exceptions))
         if cache is None:
             return PolicyInputs(
                 local,
@@ -122,7 +149,7 @@ class PolicyReader:
         InvalidRequestError
             If no unique configured target matches.
         """
-        configuration = decode_document(self.read(config.parent, config.name))
+        configuration = decode_document(self._text(config.parent, config.name))
         if not isinstance(configuration, policy.Configuration):
             raise InvalidRequestError
         pairs = [(target.path, target.profile) for target in configuration.targets]
@@ -151,7 +178,7 @@ def _pinned_snapshot(
     ------
     InvalidRequestError
         If a required pin selector is absent.
-    OSError
+    EvidenceReadError
         If the proof is unavailable.
     """
     match authority:
@@ -164,13 +191,18 @@ def _pinned_snapshot(
             pass
         case _:
             raise InvalidRequestError
-    proof = reader.cache_factory(pathlib.Path(cache)).load(repository, commit, index)
+    try:
+        proof = reader.cache_factory(pathlib.Path(cache)).load(
+            repository, commit, index
+        )
+    except OSError as error:
+        raise EvidenceReadError from error
     if proof is None:
-        raise OSError
+        raise EvidenceReadError
     return acquire_snapshot(proof, commit, index)
 
 
-class LiveAuthorityError(OSError):
+class LiveAuthorityError(EvidenceReadError):
     """Report refusal to contact an authority during offline review."""
 
     reason = "live_authority_unavailable"
@@ -234,10 +266,10 @@ def policy_explain(*, request: Request) -> None:
         inputs = reader.configured_policy(
             pathlib.Path(request.config), request.root, request.profile, request.cache
         )
-    except OSError, AuthorityError, ProofError:
+    except EvidenceReadError, AuthorityError, ProofError:
         print("incomplete_evidence", file=sys.stderr)
         sys.exit(2)
-    except ValueError:
+    except InvalidRequestError, InvalidDocumentError:
         print("invalid_request", file=sys.stderr)
         sys.exit(3)
     try:

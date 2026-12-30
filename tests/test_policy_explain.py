@@ -343,7 +343,7 @@ def test_metadata(invoke: Invoke, snapshot: SnapshotAssertion) -> None:
 
 
 @pytest.mark.parametrize(
-    ("error", "status"),
+    "failure",
     [
         (KeyboardInterrupt(), 130),
         (RuntimeError("SECRET"), 4),
@@ -351,16 +351,21 @@ def test_metadata(invoke: Invoke, snapshot: SnapshotAssertion) -> None:
         (OSError("SECRET"), 4),
     ],
 )
+@pytest.mark.parametrize("stage", ["decode_document", "describe_policy"])
 def test_interrupted_or_failed(
-    invoke: Invoke, monkeypatch: pytest.MonkeyPatch, error: BaseException, status: int
+    stage: str,
+    invoke: Invoke,
+    monkeypatch: pytest.MonkeyPatch,
+    failure: tuple[BaseException, int],
 ) -> None:
     """Protect operator text even on interruption or unexpected failure."""
+    error, status = failure
 
     def fail(*_args: object) -> None:
         """Inject one outer failure."""
         raise error
 
-    monkeypatch.setattr(policy_explain_command, "describe_policy", fail)
+    monkeypatch.setattr(policy_explain_command, stage, fail)
     code, out, err = invoke()
     assert code == status, "The outer CLI must preserve failure priority"
     assert not out, "Failures cannot include a partial explanation"

@@ -39,6 +39,7 @@ root and profile pair. Ignore display IDs for scope.
 
 - [x] Revision 5 deferred flag checks and added the mixed expiry scenario.
 - [x] Revision 6 integrated the dispatcher and passed 610 local tests.
+- [x] Revisions 7 and 8 verified projection and decoder failures separately.
 
 ## Surprises & discoveries
 
@@ -237,3 +238,27 @@ installed CPython 3.14.7 wheel
 `046e6a5eaea84cb1978eff4842dc425d4ac7f37fc56df31db4cfcbf96dd072b9` preserved
 the previous local and pinned output digests and missing-platform behaviour.
 Native Windows and live authority refresh remain unqualified.
+
+## Revision 8. Separate decoder failures from evidence errors
+
+The same two exceptions injected during document decoding produced exits three
+and two on the previous tree. Reuse the projection controls at both stages.
+Translate operating system failures only at the two reader calls and invalid
+UTF-8 only when reading a policy file. Let the existing CLI sanitize unexpected
+decoder failures. Preserve explicit rejection of invalid documents and
+unavailable pins. No change to policy admission or the wire format.
+
+All nine Make gates and staged CodeScene passed. The two-stage test uses a
+typed failure pair to stay within the argument limit. Both serial coverage
+replays passed all 619 tests. On the exact revision 7 file set, both covered
+6,102 of 6,341 lines (96.23%). Explicit source enumeration also counted 413
+unexecuted lines in the vendored uv gate (6,102 of 6,754). The unfiltered local
+run counted the virtual environment (51,349 of 97,062). The pytest hook warning
+leaves branch coverage unverified. No threshold changed.
+
+The installed CPython 3.14.7 wheel with SHA-256
+`5d6db3fd19c8d2c5afd12d8d5f65f03c5e7373c6f5476b682fe320980b33e2b8` preserved
+local and pinned results. Missing proof returned two. Invalid UTF-8 and
+malformed TOML returned three. Both unexpected decoder errors returned four
+with empty standard output and only the internal error category on standard
+error. The delta uses 1,143 code and test lines and 16 non-plan files.

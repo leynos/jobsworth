@@ -120,3 +120,19 @@ def reconcile_checks(
         tuple(keys[pair] for pair in expected), tuple(observations), tuple(diagnostics)
     )
     return CheckResult(tuple(sorted(expected)), tuple(sorted(records)), pairs, coverage)
+
+
+def executed_pairs(result: CheckResult) -> frozenset[CheckPair]:
+    """Select unambiguous executions for file attribution.
+
+    Returns
+    -------
+    frozenset[CheckPair]
+        Pairs without gaps, including failures but excluding shared pointers.
+    """
+    rejected = {diagnostic.key for diagnostic in result.coverage.diagnostics}
+    return frozenset(
+        pair
+        for index, pair in enumerate(result.pairs)
+        if f"check:{index}" not in rejected
+    )

@@ -65,8 +65,19 @@ def compare_file(selector: policy.Match, evidence: FileEvidence) -> FileComparis
         "file",
         rule,
         path=path,
-        content_digest="sha256:" + sha256(evidence.content).hexdigest(),
+        content_digest=file_digest(evidence.content),
     )
     if selector == observed:
         return FileComparison.SAME
     return FileComparison.DIFFERENT
+
+
+def file_digest(content: bytes) -> str:
+    """Bind all bytes, including whitespace, to a file selector.
+
+    Returns
+    -------
+    str
+        The qualified SHA-256 digest shared by comparison and attribution.
+    """
+    return "sha256:" + sha256(content).hexdigest()

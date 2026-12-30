@@ -304,3 +304,24 @@ observations yield `FileComparison.UNKNOWN`. A different rule, path or SHA-256
 digest yields `FileComparison.DIFFERENT`. The digest covers every byte,
 including line endings. `FileComparison.SAME` establishes identity only. Check
 coverage, scope, lifecycle and authorization separately.
+
+## Supplied Ansible playbook evidence
+
+The library accepts an explicit `ansible-v1` target with only the
+`configuration` capability. Declare each admitted playbook by repository path,
+for example `ops/site.yml` or `ops/roles/setup.yaml` under `ops`. A file suffix
+cannot identify playbooks on its own. Supply independent positive playbook
+admission, the complete captured bytes and their original qualified SHA-256
+digest for every file. GitHub workflow definitions, pnpm lockfiles and pnpm
+workspace files are outside this profile.
+
+Each selected rule must have one passed or failed record for every playbook. An
+admitted failure retains its report pointer and exact rule, file and digest.
+Missing or ambiguous evidence can leave a failure visible with unknown
+identity. A skipped check, parser error or missing file prevents completeness
+even when another check has an exact identity. Neither a complete profile nor a
+file match grants an exception.
+
+This library operation does not discover playbooks or invoke Checkov. The
+discovery CLI does not yet admit this profile. It provides no Galaxy dependency
+or managed-host coverage and never runs a playbook.

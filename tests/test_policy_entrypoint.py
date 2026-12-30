@@ -35,7 +35,16 @@ def _environment() -> dict[str, str]:
         key: value
         for key, value in os.environ.items()
         if not key.startswith(("GIT_", "GH_", "GITHUB_", "PYTHON"))
-        and key not in {"BASH_ENV", "MAKEFLAGS", "MAKELEVEL", "MFLAGS", "MAKEFILES"}
+        and key
+        not in {
+            "BASH_ENV",
+            "MAKEFLAGS",
+            "MAKELEVEL",
+            "MFLAGS",
+            "MAKEFILES",
+            "WITH_ACT",
+            "RUN_ACT_VALIDATION",
+        }
     }
     lody = Path.home() / ".lody"
     environment["PATH"] = os.pathsep.join(

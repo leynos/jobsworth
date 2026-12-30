@@ -1521,3 +1521,10 @@ gates, release build and staged CodeScene. Both runs passed 548 tests.
 SlipCover measured 3,361 of 3,486 tracked lines with the existing rewrite
 warning. This receipt corrects the net count above to include the six lines of
 return documentation required by lint.
+
+Hosted act-validation job 163222882939 on `7e5275b` failed the default control.
+The parent Make exported its opt-in. Setting both workflow flags to one
+reproduced the observed pair of true results locally. Exclude both flags only
+from the isolated child command environment alongside the existing Make
+variables. With the same parent environment the published command now opts in
+and its flag-free control stays off. The outer workflow is unchanged.

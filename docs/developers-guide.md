@@ -354,3 +354,29 @@ example dry-runs the repository test recipe with and without the opt-in. It
 checks the pytest environment assignment without launching a workflow. The
 refresh test supplies the published preview option to the real CLI with an
 offline archive.
+
+## Exact scope evaluation
+
+Callers supply validated policy values implementing the read-only `Scope`
+protocol. Its members are `kind`, `repositories`, `groups`, `target_paths` and
+`profiles`. Supply canonical facts in `ScopeContext` through `repository`,
+`target_path`, `profile` and `local_repository`. A value of `None` means the
+fact is missing. Bind `local_repository` to the trusted repository identity for
+the local ledger, independently of the proposed source.
+
+A `global` scope allows any known repository. A `repository` scope lists exact
+repositories. A `local` scope requires equality with `local_repository`. A
+missing local binding yields unknown membership. For a `group` scope, pass
+`AuthoritySnapshot.groups` as the `groups` argument. Its type is
+`tuple[tuple[str, tuple[str, ...]], ...]`, pairing each group name with its
+member repositories. An undefined referenced group leaves membership unknown
+unless another referenced group establishes membership. A matched `ScopeResult`
+has an empty `reasons` tuple.
+
+`jobsworth.policy_scopes.match_scope` consumes immutable, validated scope
+values, canonical repository and target context, and central group facts. Its
+result is `matched`, `unmatched` or `unknown`, with every failed dimension
+listed in repository, target and profile order. Missing context is unknown. A
+known mismatch excludes scope even when another dimension is unknown. Global
+scope still requires complete target context. Scope eligibility is one
+condition used by policy composition. Occurrence acceptance remains separate.

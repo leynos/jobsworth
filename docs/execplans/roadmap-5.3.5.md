@@ -63,7 +63,8 @@ in the disposable tree only. No supported release is inferred.
 
 ## Outcomes and retrospective
 
-Local replay complete.
+Local replays cover four unpublished previews. Full command qualification
+remains incomplete because the audit command is absent.
 
 ## Expert challenge and revision
 

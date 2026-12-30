@@ -1,14 +1,18 @@
 # Combined command-line wheel preview
 
-This [5.3.5 experiment](execplans/roadmap-5.3.5.md) measured two unpublished
-wheels on CPython 3.14.7, Linux x86-64, glibc 2.39. The audit command was
-absent from help. No scanner, feed, hosted gate, consumer shadow run or release
-was qualified. Keep every existing consumer check. A zero discovery status
-still reports unverified coverage. The complete operating guide and support
-matrix remain open.
+This [5.3.5 experiment](execplans/roadmap-5.3.5.md) covers four unpublished
+wheel previews on CPython 3.14.7, Linux x86-64, glibc 2.39. All four lack a
+registered audit command. The fourth returned root help for audit help, so a
+successful help status alone cannot establish support. No scanner, feed, hosted
+gate, consumer shadow run or release was qualified. Keep every existing
+consumer check. A zero discovery status still reports unverified coverage. The
+complete operating guide and support matrix remain open.
 
 The first build excluded PR 83. The [second build](#second-build-with-pr-83)
-includes it. Keep the two sets of timings separate.
+includes it. The [third preview](#selection-and-publication-preview) exercises
+selection and publication without discovery. The
+[fourth preview](#fourth-preview-with-inventory-and-selected-policy) combines
+inventory and selected policy. Each receipt applies only to its own inputs.
 
 ## Candidate reconstruction
 

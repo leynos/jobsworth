@@ -332,3 +332,46 @@ offline hash-checked installation matched all 27 modules on Python 3.14.7.
 Trusted, mixed and expired fixtures returned zero with distinct acceptance and
 completeness values. A changed report and wrong occurrence returned two. Both
 usage errors returned three with private diagnostics.
+
+Revision 14 responds to the three review checks on 224d793. The actual parent
+is 93deed0 and merge base is e75b6e8. The reviewer's shallow checkout lost this
+history. Retain the valid observations about missing negative tests, one-line
+module summaries, repeated argument inspection and combined record validation
+and projection. Test the blank grant fields, Unicode keys, exact file limits
+and explicit dispatcher. Remove each affected check separately in a disposable
+copy to prove sensitivity. Requalify the installed wheel and check downstream
+policy explanation in isolation.
+
+The owner permits doubling a reached ceiling. Keep the 1,650 line allowance and
+use the seventeenth authorized non-plan file for focused boundary tests because
+both existing suites approach 400 lines. Avoid a second command parser, codec,
+renderer or file port. Reuse Cyclopts command selection, the existing
+recorded-decision fixture, JSON codec, descriptor reader and domain predicates.
+Separate verification from projection in the two existing adapters. Keep one
+trusted file reader at the CLI boundary. Its real descriptor and size checks
+need direct coverage and no replacement reader is required.
+
+Revision 15 records the integrated repair on 224d793. The changes use 1,354 net
+code, feature and snapshot lines across 17 non-plan files. Cyclopts selects the
+private command for an explicit argument vector. Extracting parser error
+handling cleared the CodeScene complexity finding. No parallel parser or new
+runtime dependency was required. Six isolated mutations bypassed grant metadata
+checks, Unicode validation, exact file limits or private command selection.
+Each triggered the corresponding regression failures.
+
+The first final Make test run exceeded the existing 200 ms deadline for
+documentation refresh at 317 ms. One worker and private memory-backed test
+inputs passed all 571 tests and one snapshot with the deadline unchanged.
+Formatting, lint, type checking, audit, Markdown, Mermaid, release build and
+staged CodeScene checks passed.
+
+The wheel SHA-256 is
+`e74f7926e917ea2f588911044f7314859092c2b23c3cee4b84d2a3c45438cc73`. The fresh
+offline installation matched 27 modules and all seven command checks passed. A
+disposable overlay of 0ad0fd2 retained this dispatcher and added only the
+downstream command import and registration to it. All 35 downstream policy
+explanation tests and one snapshot passed in the overlay. The downstream branch
+still needs its own merge and qualification.
+
+The separate SlipCover run passed 571 tests and measured 5,497 of 5,712 lines
+(96.24 percent). Branch coverage remains unverified. Hosted review is pending.

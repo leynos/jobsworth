@@ -6,7 +6,7 @@ import pathlib
 import stat
 
 _LIMIT = 1024 * 1024
-_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+_UNAVAILABLE = "safe policy reads unavailable"
 
 
 def read_policy_file(parent: pathlib.Path, relative: str) -> str:
@@ -22,18 +22,19 @@ def read_policy_file(parent: pathlib.Path, relative: str) -> str:
     OSError
         If any component is unsafe or the document is too large.
     """
+    flags, directory_flags = _safe_flags()
     path = pathlib.Path(relative)
     if not path.name:
         raise OSError
     if path.is_absolute() or ".." in path.parts:
         raise OSError
     with contextlib.ExitStack() as stack:
-        directory = os.open(parent, _FLAGS | os.O_DIRECTORY)
+        directory = os.open(parent, directory_flags)
         stack.callback(os.close, directory)
         for part in path.parts[:-1]:
-            directory = os.open(part, _FLAGS | os.O_DIRECTORY, dir_fd=directory)
+            directory = os.open(part, directory_flags, dir_fd=directory)
             stack.callback(os.close, directory)
-        descriptor = os.open(path.name, _FLAGS, dir_fd=directory)
+        descriptor = os.open(path.name, flags, dir_fd=directory)
         stack.callback(os.close, descriptor)
         return _bounded_document(descriptor)
 
@@ -58,3 +59,26 @@ def _bounded_document(descriptor: int) -> str:
     if len(data) > _LIMIT:
         raise OSError
     return data.decode()
+
+
+def _safe_flags() -> tuple[int, int]:
+    """Require the complete platform contract only when reading policy.
+
+    Returns
+    -------
+    tuple[int, int]
+        File and directory flags, both refusing symbolic links.
+
+    Raises
+    ------
+    OSError
+        When descriptor-relative opening or safe flags are absent.
+    """
+    try:
+        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+        directory_flags = flags | os.O_DIRECTORY
+    except AttributeError as error:
+        raise OSError(_UNAVAILABLE) from error
+    if os.open not in os.supports_dir_fd:
+        raise OSError(_UNAVAILABLE)
+    return flags, directory_flags

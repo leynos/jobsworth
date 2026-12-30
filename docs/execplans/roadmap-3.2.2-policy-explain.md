@@ -182,3 +182,32 @@ active record. Missing proof returned two and empty standard output. The first
 pinned fixture inherited a group inheritance bit, which the cache correctly
 rejected. The successful replay explicitly created the private fixture
 directory with mode 0700. No publication or consumer adoption is implied.
+
+## Revision 5 after startup review
+
+The CLI import failed with AttributeError when the host lacked O_NONBLOCK.
+Resolve flags only at read time and require descriptor-relative open support.
+The regression simulates missing flags on Linux. Native Windows execution
+remains unverified. Keep the two-instant scenario and reuse its expiry check in
+a single review of two grants with different expiry times. This exercises the
+original acceptance criterion without duplicating the ledger fixture.
+
+## Revision 6 after dispatcher integration
+
+A verified recovery bundle preserves both parents. The ordinary merge of
+06915e7 into 0ad0fd2 conflicted only in the CLI. Keep the parent dispatcher and
+import and register the policy command. This replaces a second argument
+classifier with the shared private command path. Extract the platform check to
+reduce reader complexity. Reuse the second-grant fixture to test duplicate IDs.
+The combined delta uses 963 implementation and test lines, with no additional
+file or dependency.
+
+All local Make gates passed with 610 tests and two snapshots. CodeScene
+compared the exact parent with no warnings. The first SlipCover run timed out
+on documentation refresh. The unchanged replay with private memory-backed
+temporary files passed all 610 tests and covered 6,003 of 6,234 lines (96.29%).
+Branch coverage remains unverified. The CPython 3.14.7 wheel
+`85f8d102e8908fb080a22fa6a08c9c25652735f5a37c8427eaa1fe82bc57d9e5` replayed
+identical local and pinned results. With O_NONBLOCK removed before import,
+installed policy check help returned zero and explanation returned two with no
+policy disclosure. This simulation does not qualify native Windows.

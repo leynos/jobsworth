@@ -14,6 +14,7 @@ from pytest_bdd import given as given_step
 from pytest_bdd import scenario, then, when
 
 from scripts import docs_refresh
+from tests.guide_examples import example
 
 
 @pytest.fixture
@@ -90,6 +91,11 @@ def verify_refresh(local_documents: Path) -> None:
 
 def test_dry_run_preserves_documents(tmp_path: Path, upstream_archive: bytes) -> None:
     """Preview updates through the CLI without modifying local bytes."""
+    command = example("refresh-preview").split()
+    assert command[:4] == ["uv", "run", "--script", "scripts/docs_refresh.py"], (
+        "Unexpected refresh launcher"
+    )
+    assert command[4:] == ["--dry-run"], "Preview must be read-only"
     guide = tmp_path / "guide.md"
     guide.write_bytes(b"Original\n")
     with (
@@ -100,7 +106,7 @@ def test_dry_run_preserves_documents(tmp_path: Path, upstream_archive: bytes) ->
         ),
         pytest.raises(SystemExit) as exit_info,
     ):
-        docs_refresh.app(["--docs-dir", str(tmp_path), "--dry-run"])
+        docs_refresh.app(["--docs-dir", str(tmp_path), *command[4:]])
     assert exit_info.value.code == 0, "Dry runs must succeed"
     assert guide.read_bytes() == b"Original\n", "Dry runs must preserve document bytes"
 

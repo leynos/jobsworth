@@ -65,7 +65,7 @@ port. Adapters do not call other adapters.
 
 
 Count changes against the landed lifecycle predecessor (1cf17324). ExecPlan
-files are excluded. Approved ceilings are 2,900 net code lines in source and
+files are excluded. Approved ceilings are 5,800 net code lines in source and
 tests, 120 net configuration lines in manifests and lockfiles, and 220 net
 documentation lines. Assign each file to exactly one category. Lockfile lines
 count as configuration. Record `git diff --numstat BASE` and category totals
@@ -1438,3 +1438,29 @@ excluding scripts/uv_gate.py. Branch coverage remains unverified. A fresh
 CPython 3.14.7 installation matched all 15 package modules and passed 149
 authority and Git tests. The wheel SHA-256 was
 `14bdeaf4821e7a801eec09facee807a078b60519bc48d0910c24e71d8aca6138`.
+
+## Published examples review repair
+
+
+Review 8217340283 confirmed that this additive API needs no release migration.
+It identified a missing executable contract for the guide. The remaining 70
+code lines cannot accommodate both the shared loader and integration controls.
+Apply the owner's doubling rule from 2,900 to 5,800 net code lines. Retain the
+configuration and documentation limits. Use the already locked Markdown parser
+as a direct development dependency instead of writing a fence parser. Reuse the
+committed Git fixture, installed wheel, bounded runner and offline archive
+double. Exercise Make variable propagation in a disposable target to avoid
+recursive tests or starting workflows. Check rejection of malformed fences and
+missing or repeated identifiers before repeating the full gates. Revert this
+repair together if its guide and loader cease to agree.
+
+Before adding the markers, the workflow scenario and refresh preview failed at
+the first unmarked fence. The nine focused checks then passed. Nested Make
+initially added directory messages, so the runner now excludes inherited Make
+settings. The installed Python example printed the exact disposable commit.
+Separate marker and delimiter validation removed the complexity finding. Tree
+f39c649 passed the sequential Make gates including release build, staged
+CodeScene and 539 tests twice. SlipCover recorded 3,337 of 3,463 tracked lines
+with the existing rewrite warning and missing vendored gate. Against 1cf17324
+the totals are 2,977 code and fixture lines, six configuration lines and 156
+guide and design lines. Hosted qualification and renewed review remain open.

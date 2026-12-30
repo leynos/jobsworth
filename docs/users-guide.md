@@ -104,6 +104,7 @@ The generated Makefile supports optional local workflow validation using
 [`act`](https://github.com/nektos/act). When `act` is installed and Docker is
 available, pass `WITH_ACT=1` to the `test` target:
 
+<!-- tested-example: local-workflow -->
 ```bash
 make test WITH_ACT=1
 ```
@@ -117,6 +118,7 @@ suite runs unchanged.
 
 Preview updates to existing reference documents with:
 
+<!-- tested-example: refresh-preview -->
 ```bash
 uv run --script scripts/docs_refresh.py --dry-run
 ```
@@ -207,14 +209,18 @@ through `jobsworth.git_authority.LocalGitAuthority`. It resolves the supplied
 reference once and validates the index and every referenced ledger before
 returning a snapshot. It does not fetch remote objects or invoke a scanner.
 
+Run this example from the policy repository root with an index at `index.toml`
+on its `main` branch.
+
+<!-- tested-example: local-authority -->
 ```python
 from pathlib import Path
 
 from jobsworth.authority import acquire_snapshot
 from jobsworth.git_authority import LocalGitAuthority
 
-source = LocalGitAuthority(Path("policy-repository/.git"))
-snapshot = acquire_snapshot(source, "refs/heads/main", "policy/index.toml")
+source = LocalGitAuthority(Path(".git"))
+snapshot = acquire_snapshot(source, "refs/heads/main", "index.toml")
 print(snapshot.commit)
 ```
 

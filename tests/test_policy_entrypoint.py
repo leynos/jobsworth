@@ -9,8 +9,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pytest
+import pytest_bdd as bdd
 from cuprum import ExecutionContext, Program, ProgramCatalogue, sh
 from cuprum.context.env_overlay import EnvMode
+
+from tests.authority_support import git
+from tests.guide_examples import example
 
 if typ.TYPE_CHECKING:
     import collections.abc as cabc
@@ -31,7 +35,7 @@ def _environment() -> dict[str, str]:
         key: value
         for key, value in os.environ.items()
         if not key.startswith(("GIT_", "GH_", "GITHUB_", "PYTHON"))
-        and key != "BASH_ENV"
+        and key not in {"BASH_ENV", "MAKEFLAGS", "MAKELEVEL", "MFLAGS", "MAKEFILES"}
     }
     lody = Path.home() / ".lody"
     environment["PATH"] = os.pathsep.join(
@@ -143,3 +147,41 @@ def test_installed_policy_cli(
             assert "private_value" not in output, "Diagnostic must hide values"
     else:
         assert "Usage: jobsworth" in (result.stdout or ""), "Missing command usage"
+
+
+def test_published_authority(installed_jobsworth: Path, committed_policy: Path) -> None:
+    """The shipped Python program prints the fixture commit using the wheel."""
+    git(committed_policy, "branch", "-M", "main")
+    script = committed_policy / "example.py"
+    script.write_text(example("local-authority"), encoding="utf-8")
+    python = installed_jobsworth.with_name("python")
+    result = _run([str(python), "-I", str(script)], committed_policy)
+    assert result.exit_code == 0, result.stderr
+    expected = git(committed_policy, "rev-parse", "HEAD")
+    assert result.stdout == f"{expected}\n", "Print only the resolved revision"
+
+
+bdd.scenarios("features/guide.feature")
+
+
+@bdd.when("I pass the published arguments to Make", target_fixture="make_output")
+def run_published_make(tmp_path: Path) -> str:
+    """Exercise Make without launching recursive tests or workflow containers.
+
+    Returns
+    -------
+    str
+        Value seen by the disposable test target.
+    """
+    arguments = example("local-workflow").split()
+    assert arguments == ["make", "test", "WITH_ACT=1"], "Unexpected Make invocation"
+    (tmp_path / "Makefile").write_text("test:\n\t@echo $(WITH_ACT)\n", encoding="utf-8")
+    result = _run(arguments, tmp_path)
+    assert result.exit_code == 0, result.stderr
+    return (result.stdout or "").strip()
+
+
+@bdd.then("the test target receives the workflow opt-in")
+def verify_make_flag(make_output: str) -> None:
+    """Verify the published invocation opts into workflow validation."""
+    assert make_output == "1", "Expected the workflow flag"

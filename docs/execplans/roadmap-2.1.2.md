@@ -367,3 +367,26 @@ tracked lines including tests. Branch coverage remains unverified. The offline
 selection replay still matched the twelve expected outcomes. The M3 omission
 changed the missing-key result from unknown to selected, which the regression
 test rejected.
+
+## Row admission review
+
+The static assessment 8213009774 covered the supplied-identity milestone at
+`b5a1e3e`. The testing check identified a missing combined row budget test.
+Contrary to the static reading, deleting the unknown-key check already failed
+the original final-row `alien` case. Exercise the selected row and an unused
+patch independently, plus a scalar row. Reuse the unused patch fixture with
+four active rows and one unused row and accept both optional package keys. Run
+the duplicate and extra table controls before narrowing the budget. A single
+loop checks five rows and one below, avoiding repeated limit setup. Check
+explicit inventory presence for the valid version property.
+
+On 30 December 2026 all 215 Cargo module tests passed. Seven independent
+archive mutations each failed at least one focused test. The changes removed
+the row key check, removed the row type check, omitted the aggregate limit,
+made that limit exclusive, disallowed dependencies, disallowed checksums or
+allowed an extra patch table. The focused run selected the rejection table and
+unused patch test. The original implementation was unchanged.
+
+The local gates passed at tree `1f5ba38636e19eacae027a1bb36aef81fadf4df0`. Both
+runs passed 569 tests. SlipCover recorded 3,119 of 3,233 tracked lines
+including tests. Branch measurement remains unverified.

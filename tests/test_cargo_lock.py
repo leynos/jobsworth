@@ -237,6 +237,9 @@ def test_outside_workspace(
 @pytest.mark.parametrize(
     "raw",
     [
+        _LOCK.replace(_row(_A).encode(), _row(_A).encode() + b"extra=1\n"),
+        b"version=4\npackage=[1]\n",
+        _LOCK + b'[[patch.unused]]\nname="peer"\nversion="1.0.0"\nextra=1\n',
         b"",
         b'version=4\n[[package]]\nname="9bad"\nversion="1.0.0"\n',
         b"\xff",
@@ -338,24 +341,28 @@ def test_shared_manifest() -> None:
     assert result.state is State.UNKNOWN, "Local manifest alias admitted"
 
 
-def test_unused_patch() -> None:
+def test_unused_patch(monkeypatch: pytest.MonkeyPatch) -> None:
     """An unused patch has a separate identity and never joins selection."""
     patch = (
         _row(_C)
         .replace("[[package]]", "[[patch.unused]]")
         .replace("1.0.0", "1.0.0-rc.1+build.01")
     )
-    raw = _LOCK + patch.encode()
+    optional = b'dependencies=[]\nchecksum="' + b"a" * 64 + b'"\n'
+    raw = _LOCK + optional + patch.encode()
     result = inventory(raw)
     ref = Reference("lib", "1.0.0-rc.1+build.01", _C)
     assert result is not None, "Valid unused patch rejected"
     assert result.unused_patches == frozenset({ref}), "Missing patch evidence"
     assert ref not in result.rows, "Unused patch became active"
     assert _bind(ref, lock=raw).state is State.UNKNOWN, "Unused patch selected"
-    assert _bind(Reference("lib", "1.0.0", _A), lock=raw).state is State.SELECTED, (
-        "Real package lost"
-    )
+    active = Reference("lib", "1.0.0", _A)
+    assert inventory(raw + b"[patch.extra]\n") is None, "Patch extension admitted"
     assert inventory(raw + patch.encode()) is None, "Duplicate unused patch admitted"
+    for limit, state in ((5, State.SELECTED), (4, State.UNKNOWN)):
+        monkeypatch.setattr("jobsworth.cargo_lock._MAX_ROWS", limit)
+        assert (inventory(raw) is None) == (limit == 4), "Combined limit ignored"
+        assert _bind(active, lock=raw).state is state, "Combined bound drift"
 
 
 @pytest.mark.parametrize(

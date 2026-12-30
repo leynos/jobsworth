@@ -103,7 +103,7 @@ def test_version_boundaries(major: int, patch: int) -> None:
     """Preserve SemVer build digits but reject zero-prefixed core numbers."""
     version = f"{major}.1.{patch}-rc.{patch}+build.0{major}"
     template = b'version=4\n[[package]]\nname="lib"\nversion="%s"\n'
-    assert inventory(template % version.encode()), "Valid version rejected"
+    assert inventory(template % version.encode()) is not None, "Valid version rejected"
     assert inventory(template % f"0{version}".encode()) is None, "Invalid major"
 
 

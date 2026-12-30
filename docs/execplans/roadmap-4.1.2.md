@@ -587,3 +587,20 @@ warning. The wheel SHA-256 was
 offline installation matched 35 Python modules and passed all 114 JavaScript
 checks. The native comparisons above belong to the previous revision. This
 repair changes documentation and adds a root regression.
+
+## Shared manifest documentation
+
+Reviews 6560165880 and 6560166886 identified a missing description of the
+shared manifest checks. The module docstring now names the npm and pnpm
+callers, the field rejection and dependency extraction functions, and the
+workspace reconciliation boundary. Only the module description changed. Against
+`31397e0` the revision uses 2,587 code and feature lines, 93 prose lines and no
+configuration changes across 21 non-plan files. Recheck the module
+documentation and qualify the rebuilt wheel before publication.
+
+Tree `13f3f6dcf06fcf5038790c219cd1e11fadae1b11` passed the sequential gates,
+release build and staged CodeScene. The two-worker test and single-worker
+SlipCover runs each passed 637 tests. SlipCover measured 6,310 of 6,563 tracked
+lines with the existing rewrite warning. All 35 installed modules matched and
+114 installed JavaScript cases passed on CPython 3.14.7. The wheel SHA-256 was
+`255f48a60d6a6160fcf4fa316df62dda530f8388a343cc7c387e517d6ef782b4`.

@@ -1,4 +1,11 @@
-"""Decode the common package.json fields used by both lock adapters."""
+"""Decode and validate shared package.json fields for js_npm and js_pnpm.
+
+Use js_wire to decode mappings and js_values to validate field values.
+Reject unsupported manifest and lock fields with supported and extract
+dependency tables with bindings. Use check_workspace to derive owners from
+manifests and call js_ownership.reconcile to match workspace patterns and
+manifest paths against lock owners.
+"""
 
 from itertools import starmap
 

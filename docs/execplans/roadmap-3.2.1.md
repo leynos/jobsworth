@@ -301,10 +301,10 @@ prose lines across two guides and zero configuration lines.
 
 ## Revision 4 — acquired membership and ordering
 
-Assessment 8208590698 identified an untested hand-off. As the implementer of
-the authority transaction and the scope matcher, I reconciled their shared
-contract. The transaction supplies immutable group names paired with tuples of
-canonical repositories. The matcher consumes that value directly.
+Assessment 8208590698 identified an untested hand-off between the authority
+transaction and the scope matcher. The transaction supplies immutable group
+names paired with tuples of canonical repositories. The matcher consumes that
+value directly.
 
 - [x] Generate both orders for each of two targets, two profiles and two
   members. Pass the acquired snapshot's groups to the matcher. The independent

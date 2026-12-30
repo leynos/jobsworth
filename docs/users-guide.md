@@ -243,33 +243,28 @@ for explanation. Lifetime ceilings, when explicitly configured by policy
 owners, use exact instants without rounding. These library semantics are
 implemented independently of the pending scanner and audit command integration.
 
-Use the acquired `snapshot` from the local authority example and a validated
-local `Ledger` named `local_ledger`. The first snapshot document is the index.
-Read the central ledgers, groups and guardrails from that same snapshot.
-Replace the example repository, target and profile with trusted values. Bind
+Call `jobsworth.selected_policy.compose_selection` with the result of
+[authority acquisition](#authority-trust-modes), admitted local ledgers and the
+trusted `ScopeContext`. Use the actual target and repository values. Bind
 `local_repository` to the repository that owns the local ledger.
 
 ```python
-from jobsworth.policy import Ledger
-from jobsworth.policy_authority import snapshot_guardrails
-from jobsworth.policy_composition import CompositionContext, compose_policy
 from jobsworth.policy_scopes import ScopeContext
-from jobsworth.toml_adapter import decode_document
+from jobsworth.selected_policy import compose_selection
 
 repository = "github.com/example/project"
 target = ScopeContext(repository, ".", "cargo-v1", local_repository=repository)
-context = CompositionContext(target, snapshot.groups, snapshot_guardrails(snapshot))
-central = []
-for document in snapshot.documents[1:]:
-    ledger = decode_document(document.content.decode("utf-8"))
-    if not isinstance(ledger, Ledger):
-        raise ValueError("Expected a central ledger")
-    central.append(ledger)
-
-result = compose_policy(tuple(central), (local_ledger,), context)
-for entry in result.entries:
+selected = compose_selection(selection, (local_ledger,), target)
+if selected.composition is None:
+    raise RuntimeError(selected.diagnostic)
+for entry in selected.composition.entries:
     print(entry.qualified_id, entry.reasons)
 ```
+
+A failed live lookup, pending cache publication or inconsistent selection
+withholds the entire composition. Check `SelectedPolicy.diagnostic` for the
+reason. Only explicit `local-only` mode omits central policy. Retain the
+selection alongside the result to explain the revision and revocation status.
 
 `snapshot_guardrails` requires explicit central permission settings and both
 lifetime ceilings in the index. Missing or invalid controls raise
@@ -302,6 +297,8 @@ See the [developer API example](developers-guide.md#policy-authority-cache) for
 explicit mode selection through `AuthorityRequest` and `acquire_authority`.
 Expected failures return an incomplete selection with no usable snapshot and a
 stable diagnostic; they never select another mode automatically.
+
+Use the result directly for [policy composition](#composition-semantics).
 
 ### Cache outcomes
 

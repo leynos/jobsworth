@@ -500,3 +500,10 @@ local-only mode uses no central ledgers or groups.
 The function consumes trusted acquisition results. It cannot authenticate a
 selection constructed from arbitrary data. It does not evaluate expiry. Use the
 same explicit UTC instant for every lifecycle decision after scanning.
+
+See [composition semantics](users-guide.md#composition-semantics) for the
+public call. The adapter reuses `jobsworth.authority.decode_ledger` to admit
+each central document. `SelectedPolicy.diagnostic` preserves an acquisition
+diagnostic, reports `publication-pending` for unfinished publication or
+`invalid-selection` for inconsistent provenance, and is `None` on success.
+`CompositionError` and `AuthorityError` propagate to the caller.

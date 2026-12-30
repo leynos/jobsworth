@@ -105,3 +105,22 @@ the retained wheel above. Production modules, manifest and lock match 7e2b732.
 All nine Make gates and staged CodeScene passed. SlipCover measured 5,949 of
 6,179 tracked lines including tests, excluding the unmeasured vendored script.
 Branch coverage remains unverified.
+
+## Selection properties and public guidance
+
+Use an independent admission oracle for generated combinations of authority
+mode, revision, cache state, failure and revocation evidence. In particular, a
+matching pair of malformed revisions must fail. Exercise ledger order
+independently of the canonical result order. All three properties passed with
+seed 128. Removing revision validation or accepting an unknown mode broke the
+oracle. Reuse Hypothesis and the existing composition fixtures. The sixth code
+file brings the net code increase to 376 lines.
+
+Replace the manual assembly recipe with the selected policy call. Record the
+trust boundary in the design and document diagnostic propagation alongside the
+developer example. No new release or migration version is assigned.
+
+Both runs passed 656 cases. All nine Make gates and staged CodeScene passed.
+SlipCover measured 6,032 of 6,270 tracked lines including tests, excluding the
+unmeasured vendored script. Branch coverage remains unverified. All nine
+selection cases passed against the previously verified installed wheel.

@@ -190,3 +190,26 @@ before this receipt is `ba7ef42c2c54502a0c3780e6a86478b46da4f035`. The fresh
 wheel SHA-256 is
 `9437d2227eff1b6898dbf2759b4c3c6a8dba8cf74e33ba6de248d6780a9c99b9`. All 54
 installed modules matched and 723 cases passed with one snapshot.
+
+## Integrate the current dispatch base
+
+Preserve 1176c1a in a verified bundle. The automatic merge of 0728fdb produced
+a65d6417, identical to the GitHub merge tree. This incorporates the parent's
+later regressions and retained fixture without deleting any test. The inventory
+scenario now creates both files on disk and repeats real enumeration after
+adding an unexpected lock. Check the exact private gap, retained grant and
+incomplete status. Extend the ownership control with a matching row and active
+policy. Generate multiple declared roots and permute targets, paths and
+observations. Remove one input or move a row to a different root while keeping
+the key unchanged. All 37 focused cases passed. Use repository-relative paths
+in nested input declarations. Scope against 0728fdb is 741 code and feature
+lines across five files and 97 documentation lines.
+
+Changing the unique owner check to admit multiple owners failed the new
+populated case while its empty counterpart still passed. Tree 99fb2268 passed
+the sequential Make gates including release build and staged CodeScene. Both
+runs passed 1,278 cases with two snapshots. SlipCover measured 11,944 of 12,377
+tracked lines with the existing exclusions and warning. The newly built wheel
+matched the previous digest exactly. Replaying the staged tests against that
+installation matched all 54 modules and passed 725 cases with one snapshot.
+Only this receipt changed afterwards.

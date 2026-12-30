@@ -1,0 +1,36 @@
+{
+  "occurrence": "sha256:82b7dd96d967cec9ac5df79762dba7947b65a25a2150b84652f051bd23215abd",
+  "digest": "sha256:9c39629ee0c0473bb10388a31d6d7a6cf1592a4f516e4628544b3f6445c488b5",
+  "objects": [
+    [
+      "report",
+      "sha256:73fcf713eb48a15e1b01fc6c33aacd6438d1e58fe0411b0678671334cd5bc3b9",
+      "{\"records\":[{\"name\":\"widget\"},{\"name\":\"widget\"}]}"
+    ],
+    [
+      "receipt",
+      "sha256:c9465a961514f622a815ee1e1f2aaf7254315356c1594bcd33b9ef1374ff0882",
+      "{\"document\":\"schema-1\",\"evaluated_at\":\"2026-12-01T00:00:00+00:00\",\"feed\":\"snapshot-1\",\"inputs\":{\"Cargo.lock\":\"sha256:0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f\",\"Cargo.toml\":\"sha256:05b3abf2579a5eb66403cd78be557fd860633a1fe2103c7642030defe32c657f\"},\"policy\":\"selected-v1:historical\",\"report_digest\":\"sha256:73fcf713eb48a15e1b01fc6c33aacd6438d1e58fe0411b0678671334cd5bc3b9\",\"scanner\":\"fixture\",\"schema_version\":1,\"source\":\"sha256:41cf6794ba4200b839c53531555f0f3998df4cbb01a4d5cb0b94e3ca5e23947d\",\"version\":\"1\"}"
+    ],
+    [
+      "sidecar",
+      "sha256:ee09432fa4e1b1aaa252fa0f034cd86548a21438391fa83fe7ca44ecbf9d7f30",
+      "{\"evaluated_at\":\"2026-12-01T00:00:00+00:00\",\"evidence_gaps\":[],\"grants\":[{\"expires_at\":\"2026-12-02T00:00:00Z\",\"owner\":\"team\",\"qualified_id\":\"central:FIX\",\"reasons\":[],\"removal_criteria\":\"Remove on fix\",\"scope_reasons\":[]},{\"expires_at\":\"2026-12-02T00:00:00Z\",\"owner\":\"team\",\"qualified_id\":\"extra:FIX\",\"reasons\":[],\"removal_criteria\":\"Remove on fix\",\"scope_reasons\":[]}],\"occurrence\":\"sha256:82b7dd96d967cec9ac5df79762dba7947b65a25a2150b84652f051bd23215abd\",\"pointer\":\"/records/0\",\"report_digest\":\"sha256:73fcf713eb48a15e1b01fc6c33aacd6438d1e58fe0411b0678671334cd5bc3b9\",\"schema_version\":1,\"unmatched_withdrawals\":[]}"
+    ],
+    [
+      "coverage",
+      "sha256:9834a14ab9bcaa0f6a8da71073617eac8f004e596a3fa11d807b84631b825d9d",
+      "partial"
+    ],
+    [
+      "diagnostics",
+      "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      ""
+    ],
+    [
+      "record",
+      "sha256:9c39629ee0c0473bb10388a31d6d7a6cf1592a4f516e4628544b3f6445c488b5",
+      "{\"coverage\":\"sha256:9834a14ab9bcaa0f6a8da71073617eac8f004e596a3fa11d807b84631b825d9d\",\"diagnostics\":\"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"receipt\":\"sha256:c9465a961514f622a815ee1e1f2aaf7254315356c1594bcd33b9ef1374ff0882\",\"schema_version\":1,\"sidecar\":\"sha256:ee09432fa4e1b1aaa252fa0f034cd86548a21438391fa83fe7ca44ecbf9d7f30\"}"
+    ]
+  ]
+}

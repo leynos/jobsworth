@@ -125,3 +125,22 @@ def _envelope(
         "observed": observed,
         "diagnostics": diagnostics,
     }
+
+
+@pytest.mark.parametrize(
+    "failure", [SystemExit("private-canary"), RuntimeError("private-canary")]
+)
+def test_nested_policy_failure(
+    failure: BaseException, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Nested policy review keeps its private stderr even before binding."""
+    from unittest import mock
+
+    from jobsworth import cli
+
+    with mock.patch.object(type(cli.app), "parse_args", side_effect=failure):
+        status = cli.run(["policy", "explain", "--config", "discover"])
+    captured = capsys.readouterr()
+    assert status == 4, "Unexpected failure during policy review"
+    assert not captured.out, "Discovery JSON must not replace private stderr"
+    assert captured.err == "internal_error\n", "No argument or exception data"

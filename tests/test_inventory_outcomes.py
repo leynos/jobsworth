@@ -1,7 +1,7 @@
 """Check inventory and keyed evidence together without scanning a project."""
 
 import dataclasses as dc
-import typing as typ
+from pathlib import Path
 
 import hypothesis
 import pytest
@@ -9,7 +9,7 @@ import test_selected_policy as selections
 from hypothesis import strategies as st
 from pytest_bdd import given, scenario, then, when
 
-from jobsworth import discovery, policy
+from jobsworth import discovery, discovery_files, policy
 from jobsworth.authority_modes import AuthoritySelection
 from jobsworth.inventory_outcomes import Evidence, coverage_key, evaluate_inventory
 from jobsworth.outcomes import Coverage, Diagnostic, Exit, Observation
@@ -17,9 +17,6 @@ from jobsworth.package_evaluation import LocalPolicy, PackageOccurrence
 from jobsworth.package_publication import SelectedPackagePolicy
 from tests import package_examples as cases
 from tests.composition_support import make_ledger
-
-if typ.TYPE_CHECKING:
-    from pathlib import Path
 
 _PAIR = ("Cargo.toml", "Cargo.lock")
 _CAP = "dependency-vulnerabilities"
@@ -65,14 +62,19 @@ def test_mode_substitution() -> None:
     assert result.packages.outcome.status is Exit.INCOMPLETE, "No mode downgrade"
 
 
-def test_duplicate_ownership() -> None:
+@pytest.mark.parametrize("evidence", [_CLEAN, _ONE])
+def test_duplicate_ownership(evidence: Evidence) -> None:
     """Two identifiers cannot give the same claim two owners."""
     config = dc.replace(
         _CONFIG, targets=(_TARGET, dc.replace(_TARGET, identifier="second"))
     )
-    result = evaluate_inventory(config, _CLEAN, _POLICY, cases.NOW)
+    result = evaluate_inventory(config, evidence, _active_policy(), cases.NOW)
     assert result.packages.outcome.status is Exit.INCOMPLETE, "No duplicate pass"
     assert result.packages.batch.required == (_KEY, _KEY), "Keep multiplicity"
+    assert not result.packages.decisions, "An ambiguous claim cannot authorize"
+    if evidence.rows:
+        expected = Diagnostic(Exit.INCOMPLETE, "unbound_occurrence", _KEY)
+        assert expected in result.packages.outcome.diagnostics, "Withhold the row"
 
 
 def test_claim_identity() -> None:
@@ -221,7 +223,7 @@ def test_new_lock() -> None:
 
 
 @given("an accepted package with complete coverage", target_fixture="observed_package")
-def observed_package() -> Evidence:
+def observed_package(tmp_path: Path) -> Evidence:
     """Check that the positive control actually passes.
 
     Returns
@@ -229,13 +231,17 @@ def observed_package() -> Evidence:
     Evidence
         The authorized occurrence and exact inventory.
     """
-    result = evaluate_inventory(_CONFIG, _ONE, _active_policy(), cases.NOW)
+    for name in _PAIR:
+        (tmp_path / name).touch()
+    paths, traversal = discovery_files.enumerate_inputs(tmp_path)
+    evidence = dc.replace(_ONE, paths=paths, traversal=traversal)
+    result = evaluate_inventory(_CONFIG, evidence, _active_policy(), cases.NOW)
     assert result.packages.outcome.status is Exit.CLEAR, "Exact acceptance"
-    return _ONE
+    return evidence
 
 
 @when("a new lock appears", target_fixture="changed")
-def extra_lock(observed_package: Evidence) -> Evidence:
+def extra_lock(observed_package: Evidence, tmp_path: Path) -> Evidence:
     """Change only the observed paths.
 
     Returns
@@ -243,13 +249,18 @@ def extra_lock(observed_package: Evidence) -> Evidence:
     Evidence
         A second lock outside the accepted inventory.
     """
-    return dc.replace(observed_package, paths=(*observed_package.paths, "uv.lock"))
+    (tmp_path / "uv.lock").touch()
+    paths, traversal = discovery_files.enumerate_inputs(tmp_path)
+    return dc.replace(observed_package, paths=paths, traversal=traversal)
 
 
 @then("the original grant stands but coverage is incomplete")
 def incomplete_inventory(changed: Evidence) -> None:
     """Keep the unclaimed input independent of the grant."""
     result = evaluate_inventory(_CONFIG, changed, _active_policy(), cases.NOW)
+    assert result.inventory.diagnostics == (discovery.Gap("unexpected", "uv.lock"),), (
+        "Real extra lock"
+    )
     assert result.packages.decisions[0][1].is_accepted, "Retain the grant"
     assert result.packages.outcome.status is Exit.INCOMPLETE, (
         "Keep inventory independent"

@@ -83,5 +83,24 @@ a private invalid option, structural policy checks, local grant eligibility and
 retained explanation before and at expiry followed by replay. A missing local
 ledger independently returned two.
 
-The newer #105 head 6a22ef1 changes plans, tests and a fixture only. Verify the
-combined tree in hosted CI. This candidate still lacks an audit command.
+The newer #105 head 6a22ef1 changes plans, tests and a fixture only. We
+verified the combined tree in hosted CI. This candidate still lacks an audit
+command.
+
+## Hosted qualification and review
+
+All three hosted checks passed at c6160c5. The tested merge tree d06c026d
+combined the original head with 6a22ef1. It passed 688 installed checks. We
+integrated PR 105 at 67564c3, which adds only a receipt to that base.
+Assessment 8217037757 found no implementation defect and requested explicit
+nested command checks. We injected a runtime exception and a string exit before
+binding policy explain, with discover as the configuration filename. Both cases
+returned status four, empty stdout and exactly the private internal error token.
+
+Commit `fba4014242d15d646ab70a6012df8a22e2ebea1d` passed the local Make
+sequence, staged CodeScene and all three hosted checks. The normal and
+instrumented runs passed 1,241 tests and two snapshots each, including both
+pre-binding failures. SlipCover measured 11,537 of 11,947 tracked lines on the
+same basis as before. The earlier installed result still applies to the
+unchanged runtime. Assessment 8217230308 confirmed the nested cases and
+requested this receipt. Track subsequent prose checks on PR 106.

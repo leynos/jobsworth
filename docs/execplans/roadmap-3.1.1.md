@@ -1495,3 +1495,36 @@ Tree a6a65355 passed the sequential Make gates including release build, staged
 CodeScene and 546 tests twice. SlipCover measured 3,354 of 3,480 tracked lines
 with the existing exclusions and rewrite warning. Only this receipt follows the
 formatted test tree.
+
+## Verification follow-up on 30 December 2026
+
+Assessment 8218766641 identified two weak controls. Reuse the valid policy
+configuration fixture in both slots of the existing ledger rejection matrix.
+Each position must raise `ledger-namespace` with its document ordinal before
+returning a snapshot. Replace the disposable Makefile with a dry run of the
+repository recipe. Only the published opt-in may set `RUN_ACT_VALIDATION=1` on
+the pytest invocation. Neither expansion launches a workflow.
+
+All 15 focused cases passed. In an isolated archive removing the ledger type
+guard caused both configuration cases to raise an attribute error. Changing the
+Make assignment to zero failed the workflow scenario. The other 12 cases
+passed. Reusing the matrix and the existing command runner adds 15 net code
+lines and no dependency or fixture.
+
+A direct probe of `execute_git` with the locked Cuprum 0.2.0b2 and
+`git --version` sent all 19 bytes to the metadata sink with echo enabled. With
+a file destination the sink stayed empty and the file matched those bytes
+exactly. This checks both output modes on the installed version.
+
+Tree `46b269f8ed8e40f34b0d06f1541af998c20cf02b` passed the sequential Make
+gates, release build and staged CodeScene. Both runs passed 548 tests.
+SlipCover measured 3,361 of 3,486 tracked lines with the existing rewrite
+warning. This receipt corrects the net count above to include the six lines of
+return documentation required by lint.
+
+Hosted act-validation job 163222882939 on `7e5275b` failed the default control.
+The parent Make exported its opt-in. Setting both workflow flags to one
+reproduced the observed pair of true results locally. Exclude both flags only
+from the isolated child command environment alongside the existing Make
+variables. With the same parent environment the published command now opts in
+and its flag-free control stays off. The outer workflow is unchanged.

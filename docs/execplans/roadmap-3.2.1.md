@@ -1,7 +1,9 @@
 # Match exact policy scopes (3.2.1)
 
 Status LOCALLY QUALIFIED for the pure scope matcher. Branch `roadmap-3.2.1`
-integrates task 3.1.1 at af643e2. Hosted checks on the merge remain pending.
+passed hosted implementation checks at `d64948e` with authority `dadbcf9`. The
+follow-up integrates authority `7d9df75`. Occurrence integration remains
+outstanding.
 
 ## Purpose and context
 
@@ -89,6 +91,19 @@ clear. Focused red evidence must fail because the module is missing, then pass
 after implementation. No machine checked proof is claimed.
 
 ## Progress
+
+- [x] 2026-12-30 Integrated `dadbcf9` into `a8ae480`. The parent added
+  `tests/features/guide.feature`, `tests/guide_examples.py` and
+  `tests/test_guide_examples.py` and changed `tests/test_authority.py`,
+  `tests/test_docs_refresh.py` and `tests/test_policy_entrypoint.py`. No scope
+  module or scope test changed.
+- [x] 2026-12-30 Qualified `d64948e` with 609 tests twice, 3,635 of 3,767
+  tracked lines, the release build and staged CodeScene. Branch coverage
+  remains unverified. Hosted lint-test, act-validation and CodeScene passed.
+  CodeRabbit and Sourcery skipped. Assessment 8218941557 confirmed the scope
+  implementation and requested this status correction.
+- [x] 2026-12-30 Integrated the additional authority controls through `7d9df75`.
+  Only the authority and policy entry point test files changed under tests.
 
 - [x] 2026-12-29 surveyed requirements and isolated branch.
 - [x] M1 reviewed plan checkpoint.
@@ -377,3 +392,10 @@ yielded tree 951675ca. Its 118 scope and composition cases passed.
 Merge authority revision `dadbcf9` into `a8ae480`. Preserve the parent guide in
 full before appending the existing scope section. The scope implementation and
 its tests remain unchanged. The new guide checks run alongside them.
+
+Tree `d0e2339ca4db1c32a6727f17a16e070defb03af0` integrates the nested Make
+environment fix from `7d9df75`. All local gates, release build and staged
+CodeScene passed. Both runs passed 611 tests. SlipCover measured 3,643 of 3,774
+tracked lines with the existing rewrite warning. The earlier preview on
+`7e5275b` also passed locally but failed the parent workflow check on GitHub.
+Only the corrected parent is used here.

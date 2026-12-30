@@ -55,6 +55,7 @@ def test_invalid_index_path_precedes_resolution(
         (b"x = [", "invalid-toml"),
         (b"\xff", "invalid-toml"),
         (None, "missing-blob"),
+        ((FIXTURES / "policy-config.toml").read_bytes(), "ledger-namespace"),
         (
             LEDGER.replace(b"central-exceptions", b"local-exceptions"),
             "ledger-namespace",

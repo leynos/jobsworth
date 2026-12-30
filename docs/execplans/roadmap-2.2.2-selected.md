@@ -105,3 +105,23 @@ used disposable Git history with a named withdrawal. The CLI matched the direct
 projection before expiry, at expiry and when replaying the first decision. Only
 the exact expiry case denied acceptance. This evidence covers a local
 candidate. Hosted checks and review are tracked on the PR.
+
+## Review follow-up
+
+Assessment 8216357017 requested historical prefix evidence. Run the actual
+publisher from #100 at 7ef9014 with the synthetic widget report and the opaque
+policy value `selected-v1:historical`. Preserve its six objects verbatim as
+UTF-8 strings in a JSON fixture. Replaying record
+`sha256:9c39629ee0c0473bb10388a31d6d7a6cf1592a4f516e4628544b3f6445c488b5`
+returned the original acceptance without mutating storage. Do not regenerate
+this fixture with the current publisher. New writes remain prohibited.
+
+Only this plan differed between af27ec54 and 3d36997. The evaluator blob in
+both that commit and preview ad014363 was
+`54cea8fc55fe50b5db188dca8c0f5dfa6b351f6a`. Repeating the reference mutation on
+an archive of 3d36997 failed the same three cases. Added incomplete and
+oversized support checks. Coverage.py 7.18.1 with branch recording passed 355
+focused tests at d26eadd7. Measured branches were 9/10 for publication, 13/14
+for selected policy, 13/14 for retained decisions, 21/22 for report files,
+24/24 for report storage and 2/2 for the record codec. This is a targeted
+measurement. The suite-wide branch hook remains unverified.

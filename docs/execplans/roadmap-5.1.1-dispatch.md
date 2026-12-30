@@ -85,3 +85,13 @@ ledger independently returned two.
 
 The newer #105 head 6a22ef1 changes plans, tests and a fixture only. Verify the
 combined tree in hosted CI. This candidate still lacks an audit command.
+
+## Hosted qualification and review
+
+All three hosted checks passed at c6160c5. The tested merge tree d06c026d
+combined the original head with 6a22ef1. It passed 688 installed checks.
+Integrate PR 105 at 67564c3, which adds only a receipt to that base. Assessment
+8217037757 found no implementation defect and requested explicit nested command
+checks. Inject a runtime exception and a string exit before binding policy
+explain, with discover as the configuration filename. Require status four,
+empty stdout and exactly the private internal error token.

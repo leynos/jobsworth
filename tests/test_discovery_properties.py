@@ -8,9 +8,7 @@ import contextlib
 import os
 import pathlib
 import tempfile
-import types
 
-import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -55,6 +53,24 @@ def test_repeated_observations() -> None:
     assert result.diagnostics == (discovery.Gap("duplicate_path"),), "duplicate lost"
 
 
+def _repeated_listing(
+    root: pathlib.Path, batch: list[str], repetitions: int
+) -> discovery_files.FileAccess:
+    """Supply real entries repeatedly without duplicating files.
+
+    Returns
+    -------
+    discovery_files.FileAccess
+        An ordered stream for testing byte and count boundaries.
+    """
+    for name in batch:
+        (root / name).touch()
+    with os.scandir(root) as real:
+        by_name = {item.name: item for item in real}
+    entries = [by_name[name] for name in batch] * repetitions
+    return discovery_files.FileAccess(scandir=lambda _: contextlib.nullcontext(entries))
+
+
 @settings(max_examples=12, deadline=None)
 @given(
     names=st.lists(
@@ -73,14 +89,10 @@ def test_generated_budgets(names: list[str], *, wide: bool, overflow: bool) -> N
     repetitions = min(20_000 // len(batch), (1 << 20) // size) + int(overflow)
     stream = batch * repetitions
     exceeds = len(stream) > 20_000 or sum(len(os.fsencode(n)) for n in stream) > 1 << 20
-    entries = [types.SimpleNamespace(name=name) for name in batch] * repetitions
     with tempfile.TemporaryDirectory() as directory:
         root = pathlib.Path(directory)
-        for name in batch:
-            (root / name).touch()
-        with pytest.MonkeyPatch.context() as patch:
-            patch.setattr(os, "scandir", lambda _: contextlib.nullcontext(entries))
-            result = discovery_files.enumerate_inputs(root)
+        access = _repeated_listing(root, batch, repetitions)
+        result = discovery_files.enumerate_inputs(root, access=access)
     if exceeds:
         assert result == ((), (discovery.Gap("inventory_limit"),)), "prefix escaped"
     else:

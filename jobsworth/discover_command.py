@@ -9,6 +9,7 @@ import collections.abc as cabc
 import dataclasses
 import json
 import pathlib
+import typing as typ
 
 from jobsworth import discovery, discovery_files, policy, toml_adapter
 
@@ -34,23 +35,27 @@ type Source = cabc.Callable[
 ]
 
 
-def _configuration(path: str, reader: Reader) -> policy.Configuration | None:
-    """Admit only configuration documents.
+type ConfigurationFailure = typ.Literal["io", "parse", "wrong_kind"]
 
-    Collapse unreadable, oversized, malformed and wrong-kind inputs into one
-    public failure so callers cannot infer private file contents or status.
+
+def admit_configuration(
+    path: str, reader: Reader
+) -> policy.Configuration | ConfigurationFailure:
+    """Keep admission failures distinct until the private output boundary.
 
     Returns
     -------
-    policy.Configuration | None
-        For example, a ledger returns None.
+    policy.Configuration | ConfigurationFailure
+        A validated configuration or a fixed reason, e.g. wrong_kind for a ledger.
     """
     try:
         text = reader(pathlib.Path(path))
         document = toml_adapter.decode_document(text)
-    except OSError, ValueError, RecursionError, toml_adapter.InvalidDocumentError:
-        return None
-    return document if isinstance(document, policy.Configuration) else None
+    except OSError:
+        return "io"
+    except ValueError, RecursionError, toml_adapter.InvalidDocumentError:
+        return "parse"
+    return document if isinstance(document, policy.Configuration) else "wrong_kind"
 
 
 def discover(
@@ -67,10 +72,10 @@ def discover(
     tuple[discovery.Inventory, int]
         For example, an unreadable configuration yields an empty result and 3.
     """
-    configuration = _configuration(
+    configuration = admit_configuration(
         config, discovery_files.read_configuration if reader is None else reader
     )
-    if not root or configuration is None:
+    if not root or not isinstance(configuration, policy.Configuration):
         inventory = discovery.Inventory((), (discovery.Gap("invalid_configuration"),))
         status = 3
     else:

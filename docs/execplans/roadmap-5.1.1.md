@@ -529,3 +529,53 @@ cases. SlipCover measured 7,892 of 8,213 tracked lines including tests. Branch
 coverage remains unverified. Only this receipt changed afterwards. The runtime
 subtree remains identical to 0dbada0. The updated tests subtree is
 `b8db2e50a5e50fbad3b78d830027a7642f65e6e2`.
+
+## Revision note 17
+
+The unit architecture check on 1237ed4 correctly identified that the bounded
+configuration reader and the traversal adapter shared a module. Admission
+already lived outside traversal. Move the descriptor primitives and bounded
+reader into `discovery_io` and re-export the reader for existing callers. Do
+not move file operations into the command. One immutable access object supplies
+opens, listings and both metadata probes for each query. The opener and custom
+probe arguments still work independently.
+
+The test for distinct configuration failures failed before the diagnostic query
+existed. Preserve three reasons internally and collapse them only for public
+output. Replace process-wide listing and metadata patches with injected
+operations. Existing tests already check descriptor flags. Supplement them with
+snapshots of names, modes, sizes and bytes across both success and
+disagreement, plus probe denial and isolation between successive queries.
+
+All 79 focused discovery cases passed, as did focused Ruff and ty checks.
+Against f342dd7 the change uses 1,661 code and fixture lines, 115 guide lines
+and 15 non-plan files. No ceiling changed. The configuration and traversal
+paths share one descriptor walker and the original size limit. No workflow,
+policy or dependency change is included.
+
+CodeScene flagged complexity nine in the generated boundary test. Separate the
+construction of the repeated listing from the independent byte and count
+oracle. All three property cases, focused Ruff and ty passed after the split.
+Net code and fixture size is now 1,672 lines.
+
+On CPython 3.14.7, an offline wheel from runtime tree
+`825aa55ebdc026e383147dd4c6a839343bae4fe4` had SHA-256
+`bd9c7b1c81249a7f2ccbdbadc95d5217cf8f934349e90464b06bdf6b92eca619`. Install the
+locked, hash-checked runtime in a fresh environment before installing that
+wheel offline without dependency resolution. All 40 modules matched the archive
+and source. Importing the discovery domain alone did not load the new
+descriptor module, the command, traversal or TOML adapter. The reader alias and
+Python, Bun and JavaScript imports worked.
+
+The installed diagnostic query distinguished three causes. Each CLI failure
+returned the same private invalid-configuration result with status 3. Missing
+and unexpected locks returned 2, matching inventories returned identical bytes
+twice with status 0, and an injected internal failure returned 4. Every replay
+preserved the tree and reported unverified coverage. Descriptor metadata denial
+affected only the injected query. The leased receipts under
+`inputs511/architecture-1237ed4` include the probe and verified manifest.
+
+Both final runs passed 787 cases after separating listing setup from the
+generated budget oracle. All nine Make gates passed. Staged CodeScene found no
+issues. SlipCover measured 7,971 of 8,294 tracked lines including tests,
+excluding the unmeasured vendored script. Branch coverage remains unverified.

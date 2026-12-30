@@ -142,25 +142,21 @@ def test_depth(tmp_path: pathlib.Path) -> None:
     [("a", 20000), ("é" * 64, 8192)],
     ids=["entry-count", "encoded-byte-budget"],
 )
-def test_traversal_bound(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, name: str, count: int
-) -> None:
+def test_traversal_bound(tmp_path: pathlib.Path, name: str, count: int) -> None:
     """Fill one resource exactly, then exceed it with one more ASCII byte."""
     import contextlib
-    import types
 
     (tmp_path / name).touch()
-    entry = types.SimpleNamespace(name=name)
-    directory = [entry] * count
-    monkeypatch.setattr(
-        os, "scandir", lambda _: contextlib.nullcontext(iter(directory))
-    )
-    paths, gaps = fs.enumerate_inputs(tmp_path)
+    with os.scandir(tmp_path) as real:
+        directory = [next(real)] * count
+    access = fs.FileAccess(scandir=lambda _: contextlib.nullcontext(directory))
+    paths, gaps = fs.enumerate_inputs(tmp_path, access=access)
     assert not gaps, "Exact cap reported incomplete"
     assert len(paths) == count, "Exact boundary truncated"
     (tmp_path / "a").touch()
-    directory.append(types.SimpleNamespace(name="a"))
-    actual = fs.enumerate_inputs(tmp_path)
+    with os.scandir(tmp_path) as real:
+        directory.append(next(item for item in real if item.name == "a"))
+    actual = fs.enumerate_inputs(tmp_path, access=access)
     assert actual == ((), (d.Gap("inventory_limit"),)), "Overflow prefix escaped"
 
 
@@ -348,3 +344,35 @@ def incomplete_inventory(
     payload = json.loads(capsys.readouterr().out)
     assert payload["coverage"] == "unverified", "inventory is not execution"
     return payload
+
+
+def _snapshot(root: pathlib.Path) -> dict[str, tuple[int, int, bytes]]:
+    """Capture names, modes, sizes and file bytes without volatile timestamps.
+
+    Returns
+    -------
+    dict
+        Relative paths including the root and configuration document.
+    """
+    snapshot = {}
+    for path in (root, *root.rglob("*")):
+        info = path.stat()
+        data = path.read_bytes() if path.is_file() else b""
+        snapshot[str(path.relative_to(root))] = info.st_mode, info.st_size, data
+    return snapshot
+
+
+@pytest.mark.parametrize("unexpected", [False, True])
+def test_query_snapshot(tmp_path: pathlib.Path, *, unexpected: bool) -> None:
+    """Success and disagreement must preserve every file and directory."""
+    project(tmp_path)
+    nested = tmp_path / "nested"
+    nested.mkdir(mode=0o700)
+    (nested / "notes").write_bytes(b"private")
+    (tmp_path / "Cargo.toml").write_bytes(b"[workspace]")
+    if unexpected:
+        extra(tmp_path)
+    before = _snapshot(tmp_path)
+    _, status = cli.discover(str(tmp_path), config=str(tmp_path / "jobsworth.toml"))
+    assert status == (2 if unexpected else 0), "Wrong inventory result"
+    assert _snapshot(tmp_path) == before, "Discovery modified its inputs"

@@ -217,3 +217,29 @@ Three-way overlays of the evaluator and adapter passed 11 package outcome tests
 against 5664cf9 and 63 explanation cases against 06915e7. These are targeted
 downstream checks only. The revision totals 678 net code and feature lines, 41
 guide lines and eight non-plan files. Hosted review remains open.
+
+## Revision for the hosted coverage failure
+
+Run 52666489075 tested 517 cases on the proposed merge, exceeding the earlier
+504-case local scope. GitHub's merge commit b7a2e8e has parents 29829df3 and
+c83de3f and tree 2e69da6. The four-worker reproduction on that exported tree
+measured 5,232 of 5,449 lines (96.02 percent), below the 96.04 percent floor.
+
+The new interaction starts with three independent gaps and four known selector
+mismatches. It requires the complete ordered rejection trace and checks that
+removing policy cannot erase gaps. Three isolated mutations suppressed
+contradictions on incomplete evidence, truncated the gaps or hid gaps without
+ledgers. Each failed the new case. Existing tests now check per-grant identity
+and completeness directly. Naming individual assessments exposes dropped or
+duplicated grants and avoids multiline failure-only messages.
+
+All nine Make gates passed on the candidate, including 505 tests with one
+worker. Staged CodeScene was clear. The matching synthetic merge replay changed
+only the test module, retaining the same Python 3.14.7 environment and
+SlipCover 1.1.0 command with four xdist workers. All 518 cases passed with
+5,269 of 5,471 lines covered (96.31 percent). Both XML files report 412 of 436
+branches, but the pytest branch hook warning prevents a branch coverage claim.
+The replay used private temporary storage and unchanged thresholds. The leased
+evidence directory `eval75r` retains both XML files and logs. The revision
+totals 709 net code and feature lines and eight non-plan files. No production
+behaviour changed. Hosted verification remains pending.

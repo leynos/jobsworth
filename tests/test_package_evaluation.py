@@ -71,12 +71,13 @@ def test_permutations(names: list[str]) -> None:
     inputs = dataclasses.replace(POLICY, central=ledgers)
     reversed_inputs = dataclasses.replace(inputs, central=ledgers[::-1])
     decision = evaluation.evaluate_package(FACTS, inputs, NOW)
-    assert decision == evaluation.evaluate_package(FACTS, reversed_inputs, NOW), (
-        "Stable replay"
-    )
-    assert [item.entry.qualified_id for item in decision.assessments] == [
-        name + ":FIX" for name in sorted(names)
-    ], "One sorted entry per identity"
+    replay = evaluation.evaluate_package(FACTS, reversed_inputs, NOW)
+    assert decision == replay, "Stable replay"
+    ids = [item.entry.qualified_id for item in decision.assessments]
+    expected = [name + ":FIX" for name in sorted(names)]
+    assert ids == expected, "One sorted entry per identity"
+    assert all(item.is_match for item in decision.assessments), "Every grant eligible"
+    assert decision.is_complete, "No evidence missing, even without policy"
     assert decision.is_accepted == bool(names), "No vacuous match"
     assert decision.occurrence is FACTS, "Original evidence remains intact"
     assert decision.is_complete, "All facts supplied"
@@ -91,9 +92,9 @@ def test_temporal_and_selector_reasons(state: str) -> None:
         dataclasses.replace(POLICY, central=(ledger,)),
         NOW,
     )
-    assert result.assessments[0].reasons == (state, "source_mismatch"), (
-        "Keep both causes"
-    )
+    (inactive,) = result.assessments
+    assert inactive.reasons == (state, "source_mismatch"), "Keep both causes"
+    assert result.is_complete, "Both causes known"
 
 
 def test_local_authority() -> None:
@@ -108,27 +109,26 @@ def test_local_authority() -> None:
     )
     decision = evaluation.evaluate_package(FACTS, inputs, NOW)
     assert decision.is_accepted, "Exact central match survives"
-    assert decision.evidence_gaps == ("scope_unknown",), (
-        "Missing authority is independent"
-    )
-    assert decision.assessments[1].reasons == ("scope_unknown",), (
-        "Local identity unavailable"
-    )
+    assert decision.evidence_gaps == ("scope_unknown",), "No authority"
+    assert decision.assessments[1].reasons == decision.evidence_gaps, "Local gap"
     denied = dataclasses.replace(
         inputs,
         local_repository=REPOSITORY,
         guardrails=Guardrails(allow_local_exceptions=False),
     )
     result = evaluation.evaluate_package(FACTS, denied, NOW)
-    assert result.assessments[1].reasons == ("local_disabled",), (
-        "Local permission denied"
-    )
+    central, disabled = result.assessments
+    assert central.is_match, "Local guardrail affected central grant"
+    assert disabled.reasons == ("local_disabled",), "Local permission denied"
+    assert result.is_complete, "Known denial should resolve prior authority gap"
     allowed = dataclasses.replace(
         denied, central=(), guardrails=Guardrails(allow_local_exceptions=True)
     )
-    assert evaluation.evaluate_package(FACTS, allowed, NOW).is_accepted, (
-        "Local-only positive control"
-    )
+    accepted = evaluation.evaluate_package(FACTS, allowed, NOW)
+    assert accepted.is_accepted, "Local-only positive control"
+    assert accepted.is_complete, "Complete local-only authority"
+    (eligible,) = accepted.assessments
+    assert eligible.entry.qualified_id == "local:FIX", "Wrong grant"
 
 
 def test_timestamp_and_alternatives() -> None:
@@ -158,9 +158,9 @@ def test_file_subject() -> None:
         dataclasses.replace(POLICY, central=(fixtures.make_ledger((grant,)),)),
         NOW,
     )
-    assert decision.assessments[0].reasons == ("subject_mismatch",), (
-        "File identity stays separate"
-    )
+    (file_grant,) = decision.assessments
+    assert file_grant.reasons == ("subject_mismatch",), "File identity stays separate"
+    assert not decision.is_accepted, "Wrong subject"
 
 
 def test_unknown_local_repository_and_unmatched_target() -> None:
@@ -289,3 +289,34 @@ def test_offset_replay(hours: int) -> None:
     zone = dt.timezone(dt.timedelta(hours=hours))
     replay = evaluation.evaluate_package(FACTS, POLICY, NOW.astimezone(zone))
     assert replay == evaluation.evaluate_package(FACTS, POLICY, NOW), "UTC replay"
+
+
+def test_simultaneous_selector_and_coordinate_failures() -> None:
+    """Retain every cause without confusing contradictions with missing evidence."""
+    observed = dataclasses.replace(
+        FACTS,
+        advisory="different",
+        ecosystem="npm",
+        name=" ",
+        source="other",
+        version="9.9.9",
+        report_digest="sha256:0",
+        pointer="unrooted",
+    )
+    gaps = ("missing_name", "invalid_report_digest", "invalid_pointer")
+    mismatches = (
+        "advisory_mismatch",
+        "ecosystem_mismatch",
+        "source_mismatch",
+        "version_mismatch",
+    )
+    decision = evaluation.evaluate_package(observed, POLICY, NOW)
+    (assessment,) = decision.assessments
+    assert assessment.reasons == gaps + mismatches, "Lost or reordered causes"
+    assert decision.evidence_gaps == gaps, "Wrong completeness trace"
+    assert not decision.is_complete, "Missing coordinates passed"
+    assert not decision.is_accepted, "Contradictory selectors accepted"
+    no_grants = dataclasses.replace(POLICY, central=())
+    bare = evaluation.evaluate_package(observed, no_grants, NOW)
+    assert bare.evidence_gaps == gaps, "Grant removal changed evidence"
+    assert not bare.assessments, "Unexpected grant"

@@ -271,3 +271,31 @@ Each failed the intended count assertion. Overlays passed 113 matrix cases from
 034da30 and 37 coverage cases from 6f48fd0. Leased evidence is under
 `outcomes70r`. Relative to c83de3f the candidate adds 601 code and feature
 lines, 43 guide lines and nine non-plan files. Hosted verification is pending.
+
+## Revision for generated identifier coverage
+
+Assessment 8208441322 found that the count models sampled only fixed names and
+Boolean-derived coordinates. Generate fresh shared pools of Unicode keys,
+escaped pointer tokens and 32-byte report digests for every example. Reuse pool
+entries within each example so repeated and missing observations remain
+possible. An independent dimension witness changes one coordinate at a time and
+then repeats the first occurrence. Require exactly one duplicate. This retains
+the existing count oracles and admitted package fixture.
+
+The ordinary integration of 79d2100 into b92ab0a matched the predicted tree
+6354aad before edits. Leased evidence directory `70r2` holds the verified
+recovery bundle. The parent improves tests only. No status, admission or other
+runtime contract changes.
+
+All nine Make gates passed with 561 tests and one worker. The staged CodeScene
+check was clear. A stale coverage environment lacked Cuprum and
+semantic-version, so its collection failure does not count. The locked project
+environment with SlipCover 1.1.0 via offline uv passed all 561 cases using four
+xdist workers. Coverage was 5,246 of 5,440 lines (96.43 percent), including
+tests. The pytest hook warning leaves branch coverage unverified.
+
+Six isolated mutations removed missing-key detection, ignored one duplicate,
+discarded a second instant or omitted each of the three coordinate fields. Each
+failed the intended count or distinctness assertion. This revision uses 662
+code and feature lines, 43 guide lines and nine non-plan files relative to
+79d2100. Hosted assessment remains pending.

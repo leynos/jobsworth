@@ -1,0 +1,280 @@
+"""Check inventory and keyed evidence together without scanning a project."""
+
+import dataclasses as dc
+import typing as typ
+
+import hypothesis
+import pytest
+from hypothesis import strategies as st
+from pytest_bdd import given, scenario, then, when
+from test_selected_policy import pending_selection
+
+from jobsworth import discovery, policy
+from jobsworth.authority_modes import AuthoritySelection
+from jobsworth.inventory_outcomes import Evidence, coverage_key, evaluate_inventory
+from jobsworth.outcomes import Coverage, Diagnostic, Exit, Observation
+from jobsworth.package_evaluation import LocalPolicy, PackageOccurrence
+from jobsworth.package_publication import SelectedPackagePolicy
+from tests import package_examples as cases
+from tests.composition_support import make_ledger
+
+if typ.TYPE_CHECKING:
+    from pathlib import Path
+
+_PAIR = ("Cargo.toml", "Cargo.lock")
+_CAP = "dependency-vulnerabilities"
+_TARGET = policy.Target("root", ".", _PAIR, "cargo-locked-v1", (_CAP,))
+_CONFIG = policy.Configuration(
+    cases.REPOSITORY, "local.toml", policy.Authority("local-only"), (_TARGET,)
+)
+_LOCAL = LocalPolicy((), cases.REPOSITORY)
+_SELECTION = AuthoritySelection("local-only", None)
+_POLICY = SelectedPackagePolicy(_SELECTION, _LOCAL)
+_KEY = coverage_key(cases.REPOSITORY, _TARGET, _CAP)
+_SEEN = Observation(_KEY, Coverage.COMPLETE)
+_CLEAN = Evidence(_PAIR, (), (_SEEN,), ())
+_ONE = dc.replace(_CLEAN, rows=((_KEY, cases.FACTS),))
+
+
+def test_inventory_control() -> None:
+    """A complete empty observation cannot rescue missing or new inputs."""
+    result = evaluate_inventory(_CONFIG, _CLEAN, _POLICY, cases.NOW)
+    assert result.packages.outcome.status is Exit.CLEAR, "Positive inventory control"
+    for paths in (_PAIR[:1], (*_PAIR, "uv.lock"), (*_PAIR, "Cargo.lock")):
+        evidence = dc.replace(_CLEAN, paths=paths)
+        changed = evaluate_inventory(_CONFIG, evidence, _POLICY, cases.NOW)
+        assert changed.inventory.diagnostics, "Keep private discrepancy details"
+        assert changed.packages.outcome.status is Exit.INCOMPLETE, "Inventory veto"
+
+
+@pytest.mark.parametrize(
+    "observations", [(), (_SEEN, _SEEN), (Observation("root", Coverage.COMPLETE),)]
+)
+def test_wrong_observation(observations: tuple[Observation, ...]) -> None:
+    """A display name, missing observation or duplicate cannot satisfy coverage."""
+    evidence = dc.replace(_CLEAN, observations=observations)
+    result = evaluate_inventory(_CONFIG, evidence, _POLICY, cases.NOW)
+    assert result.packages.outcome.status is Exit.INCOMPLETE, "Evidence mismatch"
+
+
+def test_mode_substitution() -> None:
+    """A local result cannot satisfy a live request even without findings."""
+    live = policy.Authority("live", "org/policy", "main", "index.toml")
+    config = dc.replace(_CONFIG, authority=live)
+    result = evaluate_inventory(config, _CLEAN, _POLICY, cases.NOW)
+    assert result.packages.outcome.status is Exit.INCOMPLETE, "No mode downgrade"
+
+
+def test_duplicate_ownership() -> None:
+    """Two identifiers cannot give the same claim two owners."""
+    config = dc.replace(
+        _CONFIG, targets=(_TARGET, dc.replace(_TARGET, identifier="second"))
+    )
+    result = evaluate_inventory(config, _CLEAN, _POLICY, cases.NOW)
+    assert result.packages.outcome.status is Exit.INCOMPLETE, "No duplicate pass"
+    assert result.packages.batch.required == (_KEY, _KEY), "Keep multiplicity"
+
+
+def test_claim_identity() -> None:
+    """Bind all canonical coordinates, independently of display and input order."""
+    renamed = dc.replace(_TARGET, identifier="other", inputs=_PAIR[::-1])
+    assert coverage_key(cases.REPOSITORY, renamed, _CAP) == _KEY, (
+        "Names do not authorize"
+    )
+    keys = {
+        _KEY,
+        coverage_key("github.com/other/project", _TARGET, _CAP),
+        coverage_key(cases.REPOSITORY, dc.replace(_TARGET, path="sub"), _CAP),
+        coverage_key(
+            cases.REPOSITORY, dc.replace(_TARGET, profile="uv-locked-v1"), _CAP
+        ),
+        coverage_key(cases.REPOSITORY, dc.replace(_TARGET, inputs=_PAIR[:1]), _CAP),
+        coverage_key(cases.REPOSITORY, _TARGET, "other"),
+    }
+    assert len(keys) == 6, "Each identity change must move the key"
+
+
+@pytest.mark.parametrize(
+    "facts",
+    [
+        dc.replace(cases.FACTS, repository="github.com/other/project"),
+        dc.replace(cases.FACTS, target_path="nested"),
+        dc.replace(cases.FACTS, profile="go-mod-v1"),
+        dc.replace(cases.FACTS, ecosystem="go"),
+    ],
+)
+def test_unbound_row(facts: PackageOccurrence) -> None:
+    """Never borrow the coverage key of another package target."""
+    evidence = dc.replace(_CLEAN, rows=((_KEY, facts),))
+    result = evaluate_inventory(_CONFIG, evidence, _POLICY, cases.NOW)
+    assert result.evidence is evidence, "Retain private evidence"
+    assert result.packages.outcome.status is Exit.INCOMPLETE, "Require exact scope"
+    assert not result.packages.decisions, "Do not grant on mismatched evidence"
+
+
+@pytest.mark.parametrize("capabilities", [(), ("workflow-configuration",)])
+def test_unsupported_capability(capabilities: tuple[str, ...]) -> None:
+    """The package boundary cannot certify unrelated work."""
+    target = dc.replace(_TARGET, required_capabilities=capabilities)
+    config = dc.replace(_CONFIG, targets=(target,))
+    key = coverage_key(cases.REPOSITORY, target, "workflow-configuration")
+    evidence = dc.replace(
+        _CLEAN,
+        observations=(Observation(key, Coverage.COMPLETE),),
+        rows=((key, cases.FACTS),),
+    )
+    result = evaluate_inventory(config, evidence, _POLICY, cases.NOW)
+    assert result.packages.outcome.status is Exit.INCOMPLETE, "Unsupported coverage"
+    assert not result.packages.decisions, "Wrong capability must withhold evaluation"
+
+
+def test_binding_failures() -> None:
+    """Reject the wrong pin and local repository even when the report is empty."""
+    authority = policy.Authority("pinned", "org/policy", "a" * 40, "index.toml")
+    config = dc.replace(_CONFIG, authority=authority)
+    selection = AuthoritySelection(
+        "pinned", None, commit="b" * 40, diagnostic="unavailable"
+    )
+    supplied = SelectedPackagePolicy(
+        selection, LocalPolicy((), "github.com/other/project")
+    )
+    result = evaluate_inventory(config, _CLEAN, supplied, cases.NOW)
+    reasons = {item.reason for item in result.packages.outcome.diagnostics}
+    assert reasons == {
+        "local_repository_mismatch",
+        "authority_pin_mismatch",
+        "unavailable",
+    }, "Preserve each independent failure"
+
+
+def test_private_gaps() -> None:
+    """Preserve traversal errors without copying raw paths into the summary."""
+    traversal = (discovery.Gap("unreadable", "private-canary"),)
+    evidence = dc.replace(_CLEAN, paths=("../private-canary",), traversal=traversal)
+    result = evaluate_inventory(_CONFIG, evidence, _POLICY, cases.NOW)
+    assert traversal[0] in result.inventory.diagnostics, "Retain private gaps"
+    assert "private-canary" not in repr(result.packages.outcome), "Keep paths private"
+    assert len(result.packages.outcome.diagnostics) == len(
+        result.inventory.diagnostics
+    ), "Count all inventory gaps"
+
+
+@hypothesis.given(st.permutations((0, 1, 2)))
+def test_mixed_rows(order: list[int]) -> None:
+    """Withheld rows retain their gaps and cannot hide real rejections."""
+    rows = (
+        cases.FACTS,
+        dc.replace(cases.FACTS, repository=None, source=None),
+        dc.replace(cases.FACTS, pointer="/3"),
+    )
+    evidence = dc.replace(
+        _CLEAN,
+        rows=tuple((_KEY, rows[index]) for index in order),
+        diagnostics=(Diagnostic(Exit.INTERRUPTED, "stop"),),
+    )
+    result = evaluate_inventory(_CONFIG, evidence, _POLICY, cases.NOW)
+    summary = result.packages.outcome
+    assert summary.status is Exit.INTERRUPTED, "Preserve precedence"
+    expected = [
+        "unaccepted",
+        "unaccepted",
+        "duplicate_coordinate",
+        "missing_repository",
+        "missing_source",
+        "unbound_occurrence",
+        "stop",
+    ]
+    assert [item.reason for item in summary.diagnostics] == expected, (
+        "Keep canonical secondary causes"
+    )
+
+
+def _active_policy() -> SelectedPackagePolicy:
+    """Admit an exact local grant for the test repository.
+
+    Returns
+    -------
+    SelectedPackagePolicy
+        One grant restricted to the root Cargo target.
+    """
+    scope = policy.Scope("local", (".",), ("cargo-locked-v1",))
+    grant = dc.replace(cases.GRANT, scope=scope)
+    local = make_ledger((grant,), namespace="local", is_local=True)
+    return SelectedPackagePolicy(_SELECTION, LocalPolicy((local,), cases.REPOSITORY))
+
+
+@scenario("features/inventory_outcomes.feature", "An extra lock blocks clean coverage")
+def test_new_lock() -> None:
+    """Accepted occurrences and a new lock must both remain visible."""
+
+
+@given("an accepted package with complete coverage", target_fixture="observed_package")
+def observed_package() -> Evidence:
+    """Check that the positive control actually passes.
+
+    Returns
+    -------
+    Evidence
+        The authorized occurrence and exact inventory.
+    """
+    result = evaluate_inventory(_CONFIG, _ONE, _active_policy(), cases.NOW)
+    assert result.packages.outcome.status is Exit.CLEAR, "Exact acceptance"
+    return _ONE
+
+
+@when("a new lock appears", target_fixture="changed")
+def extra_lock(observed_package: Evidence) -> Evidence:
+    """Change only the observed paths.
+
+    Returns
+    -------
+    Evidence
+        A second lock outside the accepted inventory.
+    """
+    return dc.replace(observed_package, paths=(*observed_package.paths, "uv.lock"))
+
+
+@then("the original grant stands but coverage is incomplete")
+def incomplete_inventory(changed: Evidence) -> None:
+    """Keep the unclaimed input independent of the grant."""
+    result = evaluate_inventory(_CONFIG, changed, _active_policy(), cases.NOW)
+    assert result.packages.decisions[0][1].is_accepted, "Retain the grant"
+    assert result.packages.outcome.status is Exit.INCOMPLETE, (
+        "Keep inventory independent"
+    )
+
+
+def test_overlapping_results() -> None:
+    """An accepted row cannot hide another rejection or an unbound row."""
+    rows = (
+        (_KEY, cases.FACTS),
+        (_KEY, dc.replace(cases.FACTS, version="9.9.9", pointer="/3")),
+        ("foreign", cases.FACTS),
+    )
+    evidence = dc.replace(_CLEAN, rows=rows)
+    result = evaluate_inventory(_CONFIG, evidence, _active_policy(), cases.NOW)
+    assert [d.is_accepted for _, d in result.packages.decisions] == [True, False], (
+        "Do not grant on wrong key"
+    )
+    assert result.packages.outcome.status is Exit.INCOMPLETE, "Unbound row survives"
+
+
+def test_mode_with_rows() -> None:
+    """A matching local grant is unavailable under required live policy."""
+    config = dc.replace(
+        _CONFIG, authority=policy.Authority("live", "org/policy", "main", "index.toml")
+    )
+    result = evaluate_inventory(config, _ONE, _active_policy(), cases.NOW)
+    assert not result.packages.decisions, "Do not substitute local selection"
+    assert result.packages.outcome.status is Exit.INCOMPLETE, (
+        "Required authority missing"
+    )
+
+
+def test_pending(tmp_path: Path) -> None:
+    """Even a clean package report cannot consume an unpublished proof."""
+    policy_input = SelectedPackagePolicy(pending_selection(tmp_path), _LOCAL)
+    result = evaluate_inventory(_CONFIG, _CLEAN, policy_input, cases.NOW)
+    assert result.packages.outcome.status is Exit.INCOMPLETE, (
+        "Pending proof cannot pass"
+    )

@@ -596,3 +596,16 @@ diagnostic. Interruption returns 130 silently.
   A partial listing can omit unseen files. Exceeding the entry or path-byte
   limit still discards the entire partial inventory. This command makes no
   atomic snapshot guarantee.
+
+### Inventory gaps during package review
+
+The package inventory library checks every declared capability even if the
+report contains no occurrences. For example, an unexpected uv.lock makes a
+Cargo-only inventory incomplete even if every supplied Cargo occurrence has an
+active grant. A package from another repository or project root cannot borrow
+that grant by reusing the observation key. Original observations and inventory
+details remain private.
+
+This library relies on trusted report mappings and complete observations. The
+discovery command continues to report unverified coverage. The library does not
+run checks or change existing workflow requirements.

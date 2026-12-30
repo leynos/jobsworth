@@ -877,3 +877,28 @@ specific reason `non_regular`, `oversized`, `size_changed`, `io`, `parse` or
 `wrong_kind`. Check the result type before use. The command maps every
 rejection to the same `invalid_configuration` gap and status
 3. Do not expose details of the private authority document.
+
+### Bind inventory to package outcomes
+
+Use `inventory_outcomes.evaluate_inventory` with the admitted configuration, an
+immutable `Evidence`, the verified `SelectedPackagePolicy` and one aware
+instant. Pass the paths and traversal gaps from the same observation. Derive
+each observation and row key with
+`coverage_key(repository, target, capability)`. It hashes a canonical array
+containing repository, root path, profile, sorted declared inputs and
+capability. Display IDs do not affect it. This key is private correlation data.
+It does not authenticate a report or its origin.
+
+The caller verifies the exact upstream authority repository, reference and
+index before supplying the selection. The integration checks mode, pinned
+commit and local repository. It retains private inventory details and withheld
+rows separately. Use the returned package outcome for status. Its inventory
+diagnostics omit paths. Supply safe diagnostic codes and keys.
+
+Only dependency-vulnerabilities observations on recognized package profiles are
+supported here. The Python profile permits the python and pypi ecosystem
+spellings. Bun and pnpm also permit npm identities. The evaluator still
+requires exact grant identity. Configuration checks need separate evidence and
+stay incomplete here. Use the shared withheld-reason calculation for cross-row
+duplicates, unobserved keys and missing identities. Never treat a withheld row
+as an evaluated rejection.

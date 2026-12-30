@@ -58,6 +58,12 @@ controls.
 - [x] 2026-12-30 03:54 UTC. Verify detached revision and inspect existing
       policy controls.
 - [x] 2026-12-30 03:58 UTC. Compare six records and record input gaps.
+- [x] 2026-12-30 04:40 UTC. Address the [ownership assessment][review].
+      Replay unchanged lock and manifest bytes at 823bd0d and 90bb34d.
+      Check both input digests and compare workspace declarations with
+      each revision's ownership predicate.
+
+[review]: https://github.com/leynos/jobsworth/pull/91#issuecomment-8209976079
 
 ## Surprises & discoveries
 
@@ -74,5 +80,7 @@ Revert only the evidence changes. No consumer rollback is needed.
 ## Outcomes & retrospective
 
 The [witness](../wildside-ledger-witness.md) records 36 date cases and 19
-record controls. The original lock returned a generation gap. No consumer
-policy was changed. Keep 5.3.4 open until native comparison is possible.
+record controls. Both revisions returned only a generation gap. The lock has
+four workspace keys and the manifest declares workspaces. This independently
+conflicts with both single-root profiles. No consumer policy was changed. Keep
+5.3.4 open until native comparison is possible.

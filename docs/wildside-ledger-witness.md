@@ -80,6 +80,24 @@ requires both values to be 1. The result was zero slots, zero missing edges and
 the gap `generation`. Inventory is incomplete. Do not rewrite the lock or infer
 package absence. The separate pnpm controls remain necessary.
 
+## Workspace ownership
+
+Replaying the unchanged inputs at [#77 revision 90bb34d][updated] also returned
+only `generation`. Both revisions check generation first. Neither replay
+reached the ownership check.
+
+Static inspection reveals a separate incompatibility. Both the
+[original profile][original] and the [later profile][updated] require the empty
+root key to be the only lock workspace and forbid a `workspaces` field in the
+manifest. Wildside's [manifest][manifest] declares `workspaces`, and its
+[lock][lock] contains four workspace keys including the root. Supporting this
+lock generation alone would still leave workspace ownership unresolved.
+
+[original]: https://github.com/leynos/jobsworth/blob/823bd0d3509aa28d5016e4ae1e01e12eabab306a/jobsworth/bun_profile.py#L114-L116
+[updated]: https://github.com/leynos/jobsworth/blob/90bb34d8c5406f05424e56087ea08e97f2e03382/jobsworth/bun_profile.py#L124-L126
+[manifest]: https://github.com/leynos/wildside/blob/7365676d65d9f83baf639b3cce6b666b6abc3544/package.json#L17
+[lock]: https://github.com/leynos/wildside/blob/7365676d65d9f83baf639b3cce6b666b6abc3544/bun.lock#L4
+
 [wild]: https://github.com/leynos/wildside/tree/7365676d65d9f83baf639b3cce6b666b6abc3544
 [bun]: https://github.com/leynos/jobsworth/tree/823bd0d3509aa28d5016e4ae1e01e12eabab306a
 [ledger]: https://github.com/leynos/wildside/blob/7365676d65d9f83baf639b3cce6b666b6abc3544/security/audit-exceptions.json

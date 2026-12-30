@@ -181,6 +181,12 @@ discriminator. Collection is bounded to 1 MiB per object, 8 MiB per snapshot
 and 128 referenced ledgers. Remote transport and cache modes remain separate
 from this locally qualified adapter.
 
+The immutable `AuthorityIndex` constructor owns path, count, group and
+guardrail invariants. The TOML adapter translates wire values. Before
+requesting ledger bytes, the transaction calls `validated_contents` to enforce
+the same invariants independently of decoder behaviour. This does not attest
+that an arbitrary decoder represented the original bytes faithfully.
+
 ### Snapshot-derived composition guardrails
 
 `snapshot_guardrails` derives local permission and both required lifetime caps
@@ -317,6 +323,10 @@ scope requires `target_paths` and `profiles`. Central scopes may restrict those
 dimensions too. Selectors within each array are alternatives. Unknown fields
 and empty selector arrays fail. Central group membership is validated during
 atomic authority resolution in task 3.1.1.
+
+The TOML adapter and finding codec share the structural field validators in
+`jobsworth.policy_values`. The codec adds ecosystem-specific checks before
+constructing a match.
 
 Package subject tables use `type = "package"`, `ecosystem`, `name`, `source`
 and nonempty `versions`. File subjects use the fields in section 4. Namespace

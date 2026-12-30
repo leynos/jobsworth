@@ -5,7 +5,7 @@ import dataclasses
 from pytest_bdd import given, scenarios, then, when
 
 from jobsworth.authority import AuthorityError, acquire_snapshot
-from tests.test_authority import INDEX, LEDGER, MemoryAuthority
+from tests.authority_support import INDEX, LEDGER, MemoryAuthority
 
 scenarios("features/authority_snapshot.feature")
 

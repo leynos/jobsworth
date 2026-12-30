@@ -355,3 +355,19 @@ plan changes after qualification. The package and test trees are
   passed. All 16 modules matched wheel and source bytes.
 - [ ] Verify hosted checks and review on the published merge. Task 3.2.1
   remains unchecked pending task 2.1.3 occurrence integration.
+
+## Integrate authority admission and Git query changes
+
+Merge #66 at aa5e903 into 0c886c1. The developer guide conflict joined two
+independent sections. Preserve both the Git command contract and the scope
+evaluation contract. Compare the five scope files with the previous head and
+run the complete suite against the updated authority types.
+
+The five scope files were unchanged. All ten Make gates including build-release
+and staged CodeScene passed. Both runs passed 594 tests. SlipCover measured
+3,543 of 3,673 tracked lines including tests, excluding scripts/uv_gate.py.
+Branch coverage remains unverified. All 16 installed modules matched on CPython
+3.14.7 and 212 installed cases passed. The wheel SHA-256 was
+`d53a3f96340515589a6119514bc5faab3b3c198e460844c8d499d6bbb471c10a`. Applying
+the jobsworth and tests diff from 0c886c1 to e55ed74 in a separate index
+yielded tree 951675ca. Its 118 scope and composition cases passed.

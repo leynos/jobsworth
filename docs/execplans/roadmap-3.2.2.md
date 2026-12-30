@@ -613,3 +613,18 @@ SlipCover measured 3,784 of 3,928 tracked lines including tests, excluding the
 unmeasured vendored `scripts/uv_gate.py`. Branch coverage remains unverified.
 Staged CodeScene reported no issues. These checks exercise caller-supplied
 limits and establish no policy defaults.
+
+## Integrate predecessor a8ae480
+
+Preserve both the immutable index checks and the composition contract in the
+design. The preceding isolated replay passed all 118 scope and composition
+cases. Compare the merged runtime and tests to tree 951675ca before qualifying
+the full merge.
+
+The merged runtime and tests matched the isolated scope preview exactly. All
+ten Make gates including build-release and staged CodeScene passed. The
+six-worker run and SlipCover replay each passed 649 cases. SlipCover measured
+4,151 of 4,317 tracked lines including tests and excluding scripts/uv_gate.py.
+Branch coverage remains unverified. All 19 installed modules matched on CPython
+3.14.7 and 267 installed cases passed. The wheel SHA-256 was
+`9a408722d9f20f3b17654ef1a5e9b75a5050503a7c0037c7b32727c92ff73d47`.

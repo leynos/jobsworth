@@ -1,9 +1,9 @@
 <!-- markdownlint-disable MD012 -->
 # Resolve and validate one central authority snapshot
 
-Local acquisition passed hosted checks on 187d464 and local qualification after
-integration of 64d0d8b. Hosted checks on the merge and review equilibrium
-remain pending. Remote transport is outside this task.
+Local acquisition passed qualification against the landed lifecycle base
+1cf1732. Hosted checks on this integration and formal review remain pending.
+Remote transport is outside this task.
 
 Branch `roadmap-3.1.1`. Roadmap task 3.1.1.
 
@@ -31,7 +31,7 @@ scope matching. This task validates the facts those later tasks will consume.
 
 Task 1.2.1 now supplies the strict configuration and ledger codecs. The
 implementation is stacked on lifecycle task 1.2.2, accounting predecessor
-b677e20521a0b343f60509d6d581e74f2b7ce43b. Published repair
+1cf17324fa4b77d03fe0967a6b795f9baab8c9dd. Published repair
 cf1454f3577bff8ef9f459acc258f395d496f4c5 qualifies the typed transaction and
 installed wheel locally. The architectural boundary is immutable Git object
 access plus format decoding. Git metadata and TOML are untrusted data. Runtime
@@ -64,13 +64,13 @@ port. Adapters do not call other adapters.
 ## Tolerances (exception triggers)
 
 
-Count changes against the immediate lifecycle predecessor (currently b677e205).
-ExecPlan files are excluded. Approved ceilings are 2,900 net code lines in
-source and tests, 120 net configuration lines in manifests and lockfiles, and
-220 net documentation lines. Assign each file to exactly one category. Lockfile
-lines count as configuration. Record `git diff --numstat BASE` and category
-totals before each commit. The scaffold survey supports these budgets. Stop and
-report if any ceiling or accepted trust boundary is exceeded.
+Count changes against the landed lifecycle predecessor (1cf17324). ExecPlan
+files are excluded. Approved ceilings are 2,900 net code lines in source and
+tests, 120 net configuration lines in manifests and lockfiles, and 220 net
+documentation lines. Assign each file to exactly one category. Lockfile lines
+count as configuration. Record `git diff --numstat BASE` and category totals
+before each commit. The scaffold survey supports these budgets. Stop and report
+if any ceiling or accepted trust boundary is exceeded.
 
 ## Risks
 
@@ -1184,3 +1184,257 @@ plan changes after qualification. The package and test trees are
 The bounded model simulates ports. It cannot prove native Git or TOML
 behaviour. The pytest branch hook warning prevents a branch coverage claim.
 Remote transport and the minimum supported Git version remain unqualified.
+
+## Landed lifecycle integration, 30 December 2026
+
+After #65 landed at `1cf17324fa4b77d03fe0967a6b795f9baab8c9dd`, the target tree
+matched ca91b93 exactly. The integration used the explicit shared base 64d0d8b
+to preserve the original review delta across the squash. The resulting tree
+`55728c94605ae882f755ae950cf41198f9d29c7d` differs from af643e2 only in
+inherited tests and documentation. Compared with main it adds 2,030 Python and
+feature lines across twelve files.
+
+All nine Make gates and staged CodeScene passed. Both runs passed 472 tests.
+SlipCover measured 3,010 of 3,119 lines in tracked measured files including
+tests. The vendored gate was absent and branch coverage remains unverified. The
+rebuilt wheel reproduced SHA-256
+`6e5e51e7d6f804feba7377af49e8b027b45571c300979c3aa440dfdffb531a9c`. A fresh
+offline installation with hashed runtime dependencies on CPython 3.14.7 passed
+dependency checks and CLI help. All 15 modules matched. Only this receipt and
+the opening status changed after the full run.
+
+## Review repairs, 30 December 2026
+
+At 2259fef three review requests concerned port documentation, shared fixture
+ownership and ambient Git settings. Document parameter, return and failure
+contracts at the object, decoder and command boundaries. Move the shared
+authority fixture to tests/conftest.py. Keep its immutable inputs, test double
+and Git helpers together in tests/authority_support.py so consumers do not
+import a collected module to request a fixture.
+
+The new signing regression gave only the disposable fixture process a temporary
+home requiring signed commits with an inert failing signer. The original helper
+failed during commit. Use the existing Cuprum catalogue and replace the
+environment with GitSettings values. The first repair also disabled the
+ordinary Git replacement witness. Remove only the replacement restriction for
+that explicit comparison call. The production adapter and every other fixture
+command retain the restriction. No host configuration changed. All 91 authority
+tests then passed.
+
+A disposable archive added the five scope-specific source and test files from
+child PR #67 at 0c886c1 to the candidate. All 63 scope cases passed. That child
+still uses the index constant through the authority tests, without depending on
+the removed fixture import. This is a compatibility check, not hosted
+qualification. Revert the test and documentation repair together to recover the
+prior fixture layout.
+
+The duplication gate identified repeated Git initialization and policy commits.
+Share one initialized repository, reader and committed policy via pytest. Seed
+that commit from the same in-memory policy as the transaction tests. The
+signing test still makes its own commit under the temporary home. Use explicit
+pytest failures in non-test support code. Focused Ruff and the duplication gate
+passed without exceptions. The child scope replay repeated successfully after
+this consolidation.
+
+All nine local Make gates passed after consolidation. Both runs passed 473
+tests. Staged CodeScene reported no issues. SlipCover measured 3,033 of 3,152
+tracked lines including tests. It did not measure the vendored
+`scripts/uv_gate.py`. Branch coverage remains unverified.
+
+## Multibyte path and branch controls, 30 December 2026
+
+The lead qualified the wheel from fbdc670 on CPython 3.14.7. Its SHA-256 was
+`c9efbf63c9ff39512af0e488d7d311ed6bb07f6438a317e0051dd550380f3027`. All 15
+modules matched and 91 tests passed. The following test changes leave those
+modules unchanged.
+
+The review identified an ASCII-only boundary witness. Two-byte characters and
+mixed-width relative paths now exercise the inclusive 4,096-byte limit. Every
+witness has fewer than 4,096 characters. Replacing the encoded byte length with
+a character count in an isolated interpreter failed the 4,097 and 4,098 byte
+cases while both exact-limit cases still passed. A fresh interpreter passed all
+95 authority tests.
+
+The moving branch writes malformed TOML into the second ledger. Require
+`invalid-toml` and document position two for the deliberately head-relative
+reader. The pinned reader still succeeds. Move the independent prefix oracle
+and its one MiB bound into the shared support module so the exhaustive and
+generated tests no longer import each other. No production changes or new
+dependencies were needed.
+
+Both runs passed 477 cases. All nine Make gates and staged CodeScene passed.
+SlipCover measured 3,045 of 3,164 tracked lines including tests, excluding the
+unmeasured vendored script. Branch coverage remains unverified. The runtime,
+manifest and lock match fbdc670. All 95 authority tests passed against that
+installed wheel. Isolated Python initially omitted the archived tests from its
+import path. Adding only the tests archive root resolved this collection error
+without exposing checkout modules.
+
+## Git observability, 30 December 2026
+
+At bf3969d the observability warning identified an actionable loss of detail.
+Cuprum 0.2.0b2 raises a TimeoutError subclass on an immediate deadline and
+reports the executable filename on a failed spawn. A non-zero exit returns an
+unsuccessful result. Preserve the existing non-zero, size mismatch and
+unrelated I/O categories. Distinguish the timeout and missing executable before
+the generic I/O fallback. A missing capture file is not evidence that Git
+itself was missing.
+
+Keep one opt-in debug event per failure. Use a fixed operation vocabulary, the
+static diagnostic, elapsed monotonic time and configured timeout. Avoid a
+second telemetry library, handlers, raw Cuprum events and operand logging. The
+caller owns snapshot-level instrumentation. Preserve existing metadata overflow
+priority and the static public error contract for normal Git exits.
+
+Five focused tests failed before implementation. The real Cuprum controls
+exercise a zero-second deadline, absent executable and non-zero Git exit. The
+remaining tests verify omitted output, mismatched size, an unrelated missing
+file, private diagnostics and silent application defaults. Reuse the existing
+short-capture witness. All 101 focused cases, pinned Ruff and the duplication
+check passed. The previous installed wheel predates this runtime change.
+Requalify it before claiming installed behaviour.
+
+The first lint run requested a structural match for operating system errors.
+After that correction all nine Make gates passed. Both runs passed 483 tests.
+Staged CodeScene reported no issues. SlipCover measured 3,133 of 3,255 tracked
+lines including tests, excluding the unmeasured vendored script. Branch
+coverage remains unverified.
+
+An offline CPython 3.14.7 installation of the wheel built from a2e0cf7 matched
+all 15 production modules. The wheel SHA-256 was
+`bafb491e71ec0a9d51a03adbdfb7df7d5bf0a5ef33429624a88378cf072053a9`. CLI help,
+dependency compatibility and all 101 archived authority and diagnostic cases
+passed outside the checkout.
+
+## Local lifetime and commit admission, 30 December 2026
+
+The review of e3ab02f identified missing independent witnesses for local limits
+and the resolved object type. Extend the existing invalid-index table. Boolean
+and zero local lifetimes must fail with guardrail-lifetime. An omitted local
+lifetime must fail with invalid-index. In each case only the index may have
+been read. An injected runner that returns a tag for a peeled commit must fail
+with commit-required after exactly two metadata queries. Tighten aggregate
+exhaustion to snapshot-limit-or-cycle at document two, and the real Git size
+and reference checks to object-limit and invalid-git-name respectively.
+
+In separate interpreters, omitting the local field from lifetime validation
+failed the Boolean and zero controls. Treating the field as optional failed the
+missing-key control with a leaked KeyError. Removing the object type guard
+failed the tag control. A fresh interpreter passed all 105 authority and Git
+diagnostic cases. Focused Ruff and duplication checks passed. Only tests and
+this plan changed. The previous wheel remains the runtime witness, with its
+earlier 101 installed cases recorded separately.
+
+Name both expected commands and configure the mock through its public API. This
+preserves the exact ordered assertion and resolves the snapshot and unused
+attribute lint findings. All nine Make gates and staged CodeScene passed. Both
+runs passed 487 cases. SlipCover measured 3,152 of 3,275 tracked lines
+including tests, excluding the unmeasured vendored script. Branch coverage
+remains unverified. All 105 archived authority and diagnostic tests passed
+against the unchanged e3ab02f wheel.
+
+## Acquisition coordinates and document digests, 30 December 2026
+
+Review of 797cf79 identified two public boundary checks. Supply traversal,
+absolute and empty-segment index paths to acquire_snapshot with the existing
+memory witness. Require invalid-acquisition, zero ref resolutions and zero blob
+reads. Compare each published document and its SHA-256 digest with the original
+index and ledger bytes in order. A comment and CRLF terminator make the second
+ledger distinct without changing its policy.
+
+An isolated extra ref resolution before validation failed all three invalid
+path cases despite preserving the diagnostic. Stripping only the last ledger's
+trailing whitespace before hashing failed the digest control. All four cases
+passed in a fresh interpreter. Focused Ruff and duplication checks passed. Only
+the authority test and this plan changed.
+
+Both full runs passed 490 cases. All nine Make gates and staged CodeScene
+passed. SlipCover measured 3,161 of 3,284 tracked lines including tests,
+excluding the unmeasured vendored script. Branch coverage remains unverified.
+The runtime, manifest and lock are unchanged from the installed wheel check.
+
+## Domain admission at the decoder boundary, 30 December 2026
+
+At 58e876f, 19 invalid inputs passed construction and bypassed early
+transaction rejection through an injected decoder. All 38 corresponding tests
+failed before repair. The frozen index now enforces the count bound, canonical
+and distinct ledger paths, immutable group shape, exact repository membership,
+unique names, namespace and typed guardrails. Ledger order survives admission.
+The shared repository validator already checks DNS labels and lengths, so
+remove the adapter's duplicate hostname expression. The domain retains the Git
+suffix rule. Existing TOML error codes remain observable at the public boundary.
+
+Skylos could not trace validation through implicit dataclass construction.
+Share the explicit validated_contents method between construction and the
+transaction. Returning only immutable namespace, path and group values rechecks
+a value that skipped construction and isolates the transaction from subsequent
+changes to the decoder's instance. Reject an absent index or missing slots at
+position zero. A valid object is still insufficient to establish the decoder's
+fidelity to its source. No generic decoder framework or additional dependency
+is needed.
+
+All 40 boundary cases passed. Omitting the transaction check in an isolated
+interpreter failed all 19 injected corruptions. The 148 focused authority and
+Git cases passed, as did 63 downstream scope cases using the five scope files
+from 0c886c1 in a disposable archive. Focused Ruff, type, DF12 and duplication
+checks passed. The previous installed wheel predates the constructor change.
+Rebuild before claiming installed behaviour.
+
+The explicit method passed the pinned Skylos gate without suppressions.
+Repeating the transaction bypass with an unchecked tuple failed all 19 injected
+cases. The restored 148 focused cases passed.
+
+Both full runs on the explicit admission candidate passed 530 cases. CodeScene
+then identified four complex functions and high mean complexity in
+authority_types. Share immutable sequence and uniqueness checks between ledger
+paths and group members. Keep uniqueness after string validation so invalid
+entries cannot cause hashing failures. Separate guardrail checks from group
+pair admission. Staged CodeScene, Ruff, Skylos, duplication and 70 focused
+index and transaction tests passed after the repair. Requalify the revised tree
+before publication.
+
+The revised candidate passed all nine Make targets and staged CodeScene. Both
+pytest runs passed 530 cases. SlipCover measured 3257 of 3382 tracked lines
+including tests, excluding scripts/uv_gate.py. Branch coverage remains
+unverified. A fresh CPython 3.14.7 installation matched all 15 package modules
+and passed 148 authority and Git cases. The wheel SHA-256 was
+`9fb1922347c4df4ae427bf6337891c884c71c38e71491f8064253e7847f20a61`.
+
+## Accounting after the lifecycle squash
+
+The immediate predecessor #65 landed at
+`1cf17324fa4b77d03fe0967a6b795f9baab8c9dd`. This is the merge base of 8beceb6
+and main. Comparing against the earlier b677e205 checkpoint also counts
+lifecycle work incorporated by #65. The task budget follows the immediate
+predecessor and its limits are unchanged.
+
+The output of `git diff --numstat 1cf17324 8beceb6` gives 2,758 net Python and
+feature lines plus 44 test fixture lines, or 2,802 net code lines. The manifest
+and lockfile add three lines. The guides and design add 134 lines and the
+roadmap has no net change. The ExecPlan is excluded. This clarification changes
+only the plan and leaves all tested inputs unchanged.
+
+## Separate Git metadata queries from private writes
+
+The metadata query accepts arguments only. Capture creates its own private
+destination. Both paths reuse the existing invocation record, executor and
+bounded sink. A private invocation helper translates failures and calls a
+shared logging function. The sink only buffers and tracks overflow. Monotonic
+time measures diagnostic duration only and never enters policy evaluation.
+
+The descriptor capture test detected explicit inheritance of Git stderr in a
+disposable archive. Removing the stderr setting alone did not reproduce that
+leak with the installed Cuprum defaults, even under capfd. A second check
+requires explicit discard for metadata and raw capture. It failed when the
+setting was deleted. Both tests passed on the restored tree, with all 149
+focused authority and Git tests passing. The repair reuses existing records
+without a new port. Against 1cf17324 the 20 source and test files account for
+2,830 lines, within the 2,900 limit.
+
+The command repair passed all ten Make gates including build-release, plus
+staged CodeScene. Both test runs passed 531 cases with private temporary
+storage. SlipCover measured 3,262 of 3,386 tracked lines including tests,
+excluding scripts/uv_gate.py. Branch coverage remains unverified. A fresh
+CPython 3.14.7 installation matched all 15 package modules and passed 149
+authority and Git tests. The wheel SHA-256 was
+`14bdeaf4821e7a801eec09facee807a078b60519bc48d0910c24e71d8aca6138`.

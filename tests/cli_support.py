@@ -1,4 +1,9 @@
-"""Shared in-process CLI status assertions."""
+"""Share real CLI and evaluator witnesses across the policy and explanation tests.
+
+test_policy_documents and test_explain use the installed entry point's exit
+contract. test_policy_entrypoint and test_explanation_boundaries consume an
+overlapping grant decision from the package evaluator through encode_decision.
+"""
 
 import dataclasses
 

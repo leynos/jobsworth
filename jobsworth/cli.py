@@ -64,43 +64,79 @@ def check(*files: str) -> None:
 app.command(explain)
 
 
-def _dispatch() -> None:
-    """Keep parser failures private for explain, including unknown options."""
-    if sys.argv[1:2] == ["explain"]:
-        app(sys.argv[1:], print_error=False, exit_on_error=False)
-    else:
-        app()
+def _internal_error(*, private: bool) -> None:
+    """Emit the selected command's fixed error envelope without exception data."""
+    if private:
+        print("internal_error", file=sys.stderr)
+        return
+    print(
+        json.dumps({
+            "schema_version": 1,
+            "valid": False,
+            "diagnostics": [dataclasses.asdict(Diagnostic(0, "/", "internal_error"))],
+        })
+    )
 
 
-def main() -> None:
-    """Run the installed command with a sanitized final error boundary.
-
-    For example, an unexpected runtime failure returns status four without
-    publishing an exception value. Interruption returns status 130.
+def _invoke(argv: list[str], *, private: bool) -> None:
+    """Let Cyclopts display public errors but suppress private argument values.
 
     Raises
     ------
     SystemExit
-        With status four for an unexpected execution failure.
+        For example, private invalid arguments exit with status three.
     """
     try:
-        _dispatch()
-    except cyclopts.CycloptsError:
+        app(argv, print_error=not private, exit_on_error=not private)
+    except cyclopts.CycloptsError as error:
         print("invalid_request", file=sys.stderr)
-        sys.exit(3)
-    except KeyboardInterrupt:
-        sys.exit(130)
-    except Exception as error:
-        if sys.argv[1:2] == ["explain"]:
-            print("internal_error", file=sys.stderr)
-            raise SystemExit(4) from error
-        print(
-            json.dumps({
-                "schema_version": 1,
-                "valid": False,
-                "diagnostics": [
-                    dataclasses.asdict(Diagnostic(0, "/", "internal_error"))
-                ],
-            })
-        )
+        raise SystemExit(3) from error
+
+
+def _dispatch(argv: list[str]) -> None:
+    """Apply the diagnostic policy of the command selected by Cyclopts.
+
+    Raises
+    ------
+    SystemExit
+        With a fixed status and no private data, for example four on failure.
+    """
+    private = False
+    try:
+        commands, _, _ = app.parse_commands(argv)
+        private = "explain" in commands
+        _invoke(argv, private=private)
+    except SystemExit as error:
+        if not isinstance(error.code, str):
+            raise
+        _internal_error(private=private)
         raise SystemExit(4) from error
+    except Exception as error:
+        _internal_error(private=private)
+        raise SystemExit(4) from error
+
+
+def run(argv: list[str]) -> int:
+    """Dispatch an explicit argument vector using Cyclopts command selection.
+
+    Returns
+    -------
+    int
+        For example, an incomplete explanation returns two and an interruption
+        returns 130. The vector excludes the executable name.
+    """
+    try:
+        _dispatch(argv)
+    except KeyboardInterrupt:
+        return 130
+    except SystemExit as error:
+        return int(error.code or 0)
+    return 0
+
+
+def main() -> None:
+    """Forward process arguments once and exit with the command result.
+
+    For example, a successful recorded explanation exits with status zero.
+    """
+    sys.exit(run(sys.argv[1:]))

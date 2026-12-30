@@ -1,0 +1,101 @@
+"""Protect recorded-decision boundaries against incomplete or misleading evidence.
+
+Exercise the strict explanation codec, the command's exact descriptor limits
+and explicit CLI routing with the evaluator witness from cli_support.
+"""
+
+import json
+import typing as typ
+from unittest import mock
+
+import pytest
+from cli_support import recorded_decision
+from test_policy_entrypoint import REPORT
+
+from jobsworth import cli, explain_command
+from jobsworth.explanation import EvidenceError, explain_record
+from jobsworth.explanation_json import decode_json, digest, occurrence_id
+
+if typ.TYPE_CHECKING:
+    from pathlib import Path
+
+
+@pytest.mark.parametrize("field", ["qualified_id", "owner", "removal_criteria"])
+@pytest.mark.parametrize("blank", ["", " \t"])
+def test_accountable_metadata(field: str, blank: str) -> None:
+    """A single record prevents ordering failures from concealing blank IDs."""
+    record = json.loads(recorded_decision())
+    grant = record["grants"][0]
+    grant[field] = blank
+    record["grants"] = [grant]
+    with pytest.raises(EvidenceError):
+        explain_record(record["occurrence"], json.dumps(record).encode(), REPORT)
+
+
+def test_lone_surrogate_key() -> None:
+    """A valid pointer cannot conceal an unrelated malformed object key."""
+    report = rb'{"x":0,"\ud800":1}'
+    pointer = "/x"
+    checksum = digest(report)
+    identifier = occurrence_id(checksum, pointer)
+    record = json.loads(recorded_decision())
+    record.update(pointer=pointer, report_digest=checksum, occurrence=identifier)
+    with pytest.raises((EvidenceError, UnicodeError)):
+        explain_record(identifier, json.dumps(record).encode(), report)
+
+
+@pytest.mark.parametrize("size", [1024 * 1024, 32 * 1024 * 1024])
+def test_exact_limit(tmp_path: Path, size: int) -> None:
+    """Both declared input limits admit exactly the bound and reject one more."""
+    path = tmp_path / "record"
+    with path.open("wb") as stream:
+        stream.truncate(size)
+    assert len(explain_command._read(str(path), size)) == size, (
+        "Include the exact limit"
+    )
+    with path.open("ab") as stream:
+        stream.write(b"x")
+    with pytest.raises(EvidenceError):
+        explain_command._read(str(path), size)
+
+
+def test_explicit_dispatch(capsys: pytest.CaptureFixture[str]) -> None:
+    """Explicit arguments determine both diagnostic policy and exit status."""
+    assert cli.run(["explain", "--private-value"]) == 3, "Reject unknown arguments"
+    assert capsys.readouterr() == ("", "invalid_request\n"), "Protect private arguments"
+    policy_status = cli.run(["policy", "check"])
+    assert policy_status == 3, "Reject an empty policy request"
+    output = capsys.readouterr()
+    assert not output.err, "Preserve the policy stream"
+    assert json.loads(output.out)["valid"] is False, "Preserve the policy envelope"
+
+
+def test_surrogate_sidecar_key() -> None:
+    """Fail during decoding before closed-schema enforcement can mask the error."""
+    raw = recorded_decision().replace(b'"grants":', rb'"\ud800":')
+    with pytest.raises(UnicodeError, match="surrogates"):
+        decode_json(raw)
+
+
+@pytest.mark.parametrize(("code", "expected"), [(None, 0), ("private-error", 4)])
+def test_exit_status(
+    capsys: pytest.CaptureFixture[str], code: str | None, expected: int
+) -> None:
+    """A non-numeric exit must never become success or expose private prose."""
+    with (
+        mock.patch.object(
+            explain_command, "explain_record", side_effect=SystemExit(code)
+        ),
+        mock.patch.object(explain_command, "_read", return_value=b""),
+    ):
+        status = cli.run([
+            "explain",
+            "id",
+            "--sidecar",
+            "decision",
+            "--report",
+            "report",
+        ])
+    assert status == expected, "Map process exit consistently"
+    expected_error = "internal_error\n" if expected else ""
+    assert capsys.readouterr() == ("", expected_error), "Keep the error stream private"

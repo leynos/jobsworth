@@ -435,17 +435,20 @@ Treat `jobsworth.explanation` as the private output adapter. Its public
 ID and two immutable byte strings. The implementation in
 `jobsworth.explanation_json` checks the closed envelope and version,
 identifier, original digest, resolved pointer, UTC instant and grant fields. It
-returns canonical ASCII JSON with derived status fields. The JSON adapter owns
-strict decoding, canonical encoding, occurrence identifiers, digests and
-`EvidenceError`. No evaluator imports either adapter.
+returns a typed `VerifiedRecord` containing fields, grant outcomes and evidence
+gaps. The explanation adapter derives both status fields and renders canonical
+ASCII JSON. The JSON adapter owns strict decoding, canonical encoding,
+occurrence identifiers, digests and `EvidenceError`. No evaluator imports
+either adapter.
 
 The Linux `jobsworth.explain_command` adapter owns bounded reads from regular
-file descriptors and the Cyclopts command. The `jobsworth.cli` dispatcher
-disables automatic parser diagnostics for this command so an unexpected option
-cannot be reflected. Successful rendering exits zero. Incomplete evidence,
-usage and internal errors return two, three and four with fixed diagnostics on
-standard error. Interruption exits 130 silently. Policy commands retain their
-existing machine-readable failure envelope.
+file descriptors and the Cyclopts command. The `jobsworth.cli.run(argv)`
+dispatcher accepts arguments without the executable name and uses Cyclopts to
+select the command. It disables automatic parser diagnostics for this command
+so an unexpected option cannot be reflected. Successful rendering exits zero.
+Incomplete evidence, usage and internal errors return two, three and four with
+fixed diagnostics on standard error. Interruption exits 130 silently. Policy
+commands retain their existing machine-readable failure envelope.
 
 The immutable decision and historical reader share the domain functions
 `GrantOutcome.is_match`, `any_grant_matches` and `evidence_complete` in

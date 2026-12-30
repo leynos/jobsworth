@@ -1,4 +1,9 @@
-"""Bounded access to private explanation inputs for the Cyclopts command."""
+"""Read trusted local evidence for the explain command registered by cli.
+
+Use one non-following descriptor per regular file and explanation_json.require
+to enforce a 1 MiB sidecar and 32 MiB report limit. Pass the original bytes to
+explanation.explain_record and render only verified results or fixed errors.
+"""
 
 import os
 import pathlib

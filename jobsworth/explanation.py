@@ -1,9 +1,19 @@
-"""Private output adapter for decisions already made by the evaluator."""
+"""Render private sidecars and explanations for recorded package decisions.
+
+Project package_evaluation assessments into a closed historical envelope.
+The explain command calls explain_record to verify that envelope through
+explanation_json and derive both status fields with the evaluator predicates.
+"""
 
 import typing as typ
 
-from jobsworth.explanation_json import EvidenceError, canonical, occurrence_id
-from jobsworth.explanation_json import explain_record as explain_record
+from jobsworth import package_evaluation as evaluation
+from jobsworth.explanation_json import (
+    EvidenceError,
+    canonical,
+    occurrence_id,
+    verify_record,
+)
 
 if typ.TYPE_CHECKING:
     from jobsworth.package_evaluation import GrantAssessment, PackageDecision
@@ -53,4 +63,20 @@ def encode_decision(decision: PackageDecision) -> bytes:
         "evidence_gaps": decision.evidence_gaps,
         "unmatched_withdrawals": decision.unmatched_withdrawals,
         "grants": [_project(item) for item in decision.assessments],
+    })
+
+
+def explain_record(occurrence: str, sidecar: bytes, report: bytes) -> bytes:
+    """Verify recorded coordinates and render a historical explanation.
+
+    Returns
+    -------
+    bytes
+        Canonical private JSON. For example, no grants gives accepted false.
+    """
+    verified = verify_record(occurrence, sidecar, report)
+    return canonical({
+        **verified.fields,
+        "accepted": evaluation.any_grant_matches(verified.outcomes),
+        "complete": evaluation.evidence_complete(verified.gaps),
     })

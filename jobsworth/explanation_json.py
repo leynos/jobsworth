@@ -1,5 +1,12 @@
-"""Strict JSON and original report coordinates for private explanations."""
+"""Validate private decision records and their original report coordinates.
 
+Reject duplicate keys, invalid Unicode, non-finite numbers and open schemas.
+Derive a stable occurrence ID from the report digest and pointer, then resolve
+that pointer against the exact report bytes. Supply validated grant outcomes
+from package_evaluation to explanation.explain_record for status projection.
+"""
+
+import dataclasses
 import datetime as dt
 import hashlib
 import json
@@ -259,13 +266,22 @@ def _matches(value: object) -> tuple[evaluation.GrantOutcome, ...]:
     return tuple(matches)
 
 
-def explain_record(occurrence: str, sidecar: bytes, report: bytes) -> bytes:
-    """Verify recorded coordinates and render a historical explanation.
+@dataclasses.dataclass(frozen=True, slots=True)
+class VerifiedRecord:
+    """A closed sidecar and its validated inputs to the evaluator predicates."""
+
+    fields: dict[str, object]
+    outcomes: tuple[evaluation.GrantOutcome, ...]
+    gaps: tuple[str, ...]
+
+
+def verify_record(occurrence: str, sidecar: bytes, report: bytes) -> VerifiedRecord:
+    """Admit one complete envelope before any status projection.
 
     Returns
     -------
-    bytes
-        Private JSON. For example, no grants gives accepted false.
+    VerifiedRecord
+        For example, an empty grant list alongside a missing source gap.
     """
     data = members(decode_json(sidecar))
     require(condition=data.keys() == _FIELDS)
@@ -281,10 +297,8 @@ def explain_record(occurrence: str, sidecar: bytes, report: bytes) -> bytes:
     instant = dt.datetime.fromisoformat(_text(data["evaluated_at"]))
     require(condition=instant.utcoffset() == dt.timedelta(0))
     _strings(data["unmatched_withdrawals"])
-    return canonical({
-        **data,
-        "accepted": evaluation.any_grant_matches(_matches(data["grants"])),
-        "complete": evaluation.evidence_complete(
-            tuple(_strings(data["evidence_gaps"]))
-        ),
-    })
+    return VerifiedRecord(
+        fields=data,
+        outcomes=_matches(data["grants"]),
+        gaps=tuple(_strings(data["evidence_gaps"])),
+    )

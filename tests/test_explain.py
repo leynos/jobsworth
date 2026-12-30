@@ -1,4 +1,9 @@
-"""Exercise the private recorded-decision protocol."""
+"""Exercise the historical decision protocol independently of its producer.
+
+Drive explanation and explanation_json through malformed records, pointers,
+digest changes and overlapping outcomes. Check explain_command descriptor
+failures, parser routing and private diagnostics through the CLI boundary.
+"""
 
 import hashlib
 import json

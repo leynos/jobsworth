@@ -124,8 +124,8 @@ Task 1.2.1 implements strict structural validation, static safe diagnostics,
 cross-document qualified-ID uniqueness and the installed Cyclopts command.
 Temporal eligibility remains assigned to 1.2.2. Source validation is pure and
 the CLI performs filesystem reads at its adapter boundary. The review repair
-uses 2,365 net code lines, 150 configuration lines and 145 documentation lines
-across 20 non-plan files against main 560fa553. Every Python file is under 400
+uses 2,405 net code lines, 150 configuration lines and 147 documentation lines
+across 20 non-plan files against main 560fa553. No Python file exceeds 400
 lines. Earlier receipts below retain their exact historical candidates. The
 original 900-line estimate and later 1,100-line ceiling were revised by the
 owner through 1,650, 1,900 and 1,950 to 2,075. Revision 36 applied the owner's
@@ -903,3 +903,20 @@ Totals against 560fa553 are 2,402 code and feature lines, 150 configuration
 lines and 147 documentation lines in 20 non-plan files. This change covers
 document admission. Direct construction of a scope alone does not establish
 lexical path validity.
+
+## Revision 41. Preserve private exception controls
+
+Review 8209267589 requested permanent private subclass witnesses and current
+retrospective totals. Reuse the existing failure matrix and exact stdout and
+stderr checks. Repeat each case with a dynamically named private subclass. The
+generic exception case uses a private subclass of LookupError, itself an
+Exception. Preserve silent interruption and the fixed built-in categories. No
+production module, fixture or dependency changes. The previous hosted run
+52672919380 passed 254 tests at 96.85 percent line coverage.
+
+The Boolean parameter and then the argument count failed lint on the first two
+attempts. Pairing each exception type with its expected status avoided another
+fixture or test helper. The final candidate passed all nine Make gates. Both
+the one-worker run and the serial instrumented replay passed 258 cases. The
+latter covered 1,631 of 1,684 tracked lines (96.85 percent). Branch coverage
+remains unverified. The rebuilt wheel digest matches revision 40.

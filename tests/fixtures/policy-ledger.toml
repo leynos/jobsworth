@@ -1,0 +1,67 @@
+document = '''schema_version = 1
+document_type = "local-exceptions"
+namespace = "local"
+[[exceptions]]
+id = "EXAMPLE"
+state = "draft"
+category = "misconfiguration"
+owner = "team:example"
+reviewed_by = "team:example"
+issue = "https://example.invalid/1"
+rationale = "Synthetic contract witness"
+removal_criteria = "Remove with corrected file"
+created_at = "2026-01-01T00:00:00Z"
+reviewed_at = "2026-01-01T00:00:00+00:00"
+expires_at = "2026-02-01T00:00:00.000001Z"
+[exceptions.scope]
+kind = "local"
+target_paths = ["."]
+profiles = ["github-actions-v1"]
+[exceptions.match]
+identifier = "checkov:CKV_GHA_2"
+[exceptions.match.subject]
+type = "file"
+path = ".github/workflows/ci.yml"
+content_digest = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+'''
+mutations = [
+  ["created_at = \"2026-01-01T00:00:00Z\"", "created_at = \"2026-01-01T00:00:00+01:60\"", "invalid_timestamp", "/exceptions/0/created_at"],
+  ["reviewed_by = \"team:example\"", "reviewed_by = \"team:\\u0001example\"", "invalid_text", "/exceptions/0/reviewed_by"],
+  ["created_at = \"2026-01-01T00:00:00Z\"", "created_at = \"2026-01-01T00:00:00+24:00\"", "invalid_timestamp", "/exceptions/0/created_at"],
+  ["reviewed_by = \"team:example\"", "reviewed_by = \"team:\\u0085example\"", "invalid_text", "/exceptions/0/reviewed_by"],
+  ["checkov:CKV_GHA_2", "checkov:", "invalid_field", "/exceptions/0/match/identifier"],
+  ["category = \"misconfiguration\"", "category = \"vulnerability\"", "invalid_field", "/exceptions/0/category"],
+  ["path = \".github/workflows/ci.yml\"", "path = \".\"", "invalid_path", "/exceptions/0/match/subject/path"],
+  ["owner = \"team:example\"", "owner = \"team:\\u0001example\"", "invalid_text", "/exceptions/0/owner"],
+  ["owner = \"team:example\"", "owner = \"team:\\u0085example\"", "invalid_text", "/exceptions/0/owner"],
+  ["schema_version = 1", "schema_version = true", "unsupported_schema", "/schema_version"],
+  ["owner = \"team:example\"", "owner = true", "expected_nonempty_text", "/exceptions/0/owner"],
+  ["path = \".github/workflows/ci.yml\"", "path = \"./ci.yml\"", "invalid_path", "/exceptions/0/match/subject/path"],
+  ["namespace = \"local\"", "namespace = \"invalid:namespace\"", "invalid_field", "/namespace"],
+  ["state = \"draft\"", "state = \"expired\"", "unsupported_value", "/exceptions/0/state"],
+  ["kind = \"local\"", "kind = \"global\"", "invalid_scope", "/exceptions/0/scope"],
+  ["target_paths = [\".\"]", "target_paths = []", "empty_selector", "/exceptions/0/scope/target_paths"],
+  ["profiles = [\"github-actions-v1\"]", "profiles = []", "empty_selector", "/exceptions/0/scope/profiles"],
+  ["created_at = \"2026-01-01T00:00:00Z\"", "created_at = \"2026-01-01T00:00:00\"", "invalid_timestamp", "/exceptions/0/created_at"],
+  ["created_at = \"2026-01-01T00:00:00Z\"", "created_at = \"2026-01-01T00:00:60Z\"", "invalid_timestamp", "/exceptions/0/created_at"],
+  ["created_at = \"2026-01-01T00:00:00Z\"", "created_at = \"2026-01-01T00:00:00.0000001Z\"", "invalid_timestamp", "/exceptions/0/created_at"],
+  ["created_at = \"2026-01-01T00:00:00Z\"", "created_at = \"0001-01-01T00:00:00+01:00\"", "invalid_timestamp", "/exceptions/0/created_at"],
+  ["path = \".github/workflows/ci.yml\"", "path = \"../ci.yml\"", "invalid_path", "/exceptions/0/match/subject/path"],
+  ["sha256:0000000000000000000000000000000000000000000000000000000000000000", "sha256:wrong", "invalid_field", "/exceptions/0/match/subject/content_digest"],
+  ["identifier = \"checkov:CKV_GHA_2\"", "identifier = \"CKV_GHA_2\"", "invalid_field", "/exceptions/0/match/identifier"],
+  ["owner = \"team:example\"", "owner = \"\"", "expected_nonempty_text", "/exceptions/0/owner"],
+  ["[exceptions.match]", "[exceptions.match]\nunknown = \"private\"", "unknown_field", "/exceptions/0/match"],
+  ["[exceptions.scope]", "[exceptions.scope]\nunknown = \"private\"", "unknown_field", "/exceptions/0/scope"],
+  ["[exceptions.match.subject]", "[exceptions.match.subject]\nunknown = \"private\"", "unknown_field", "/exceptions/0/match/subject"],
+]
+scope_cases = [
+  ["local-exceptions", "kind = \"local\"", "kind = \"local\"\nrepositories = [\"github.com/example/project\"]"],
+  ["local-exceptions", "kind = \"local\"", "kind = \"local\"\ngroups = [\"products\"]"],
+  ["central-exceptions", "kind = \"local\"", "kind = \"global\"\nrepositories = [\"github.com/example/project\"]"],
+  ["central-exceptions", "kind = \"local\"", "kind = \"global\"\ngroups = [\"products\"]"],
+  ["central-exceptions", "kind = \"local\"", "kind = \"repository\"\nrepositories = [\"github.com/example/project\"]\ngroups = [\"products\"]"],
+  ["central-exceptions", "kind = \"local\"", "kind = \"group\"\ngroups = [\"products\"]\nrepositories = [\"github.com/example/project\"]"],
+  ["local-exceptions", "target_paths = [\".\"]\n", ""],
+  ["local-exceptions", "profiles = [\"github-actions-v1\"]\n", ""],
+  ["central-exceptions", "", ""],
+]

@@ -396,3 +396,14 @@ With two workers and the same deadline, all 560 tests passed. Both Pylint
 passes scored 10.00. The staged CodeScene check was clear. All Make gates
 passed. SlipCover's pytest hook warning leaves branch coverage unverified. Logs
 use /tmp/uv221-domain2-.
+
+## Revision 17. Input bounds and group closure
+
+Use the existing profile fixtures to verify 1 MiB and 8 MiB admissions, the
+first rejected byte, exact nesting depth 32, depth 33 and both explicit uv
+package settings. Generate separate runtime, development and documentation
+roots whose reachable extras activate optional partitions. Compare every
+isolated selection and the joint graph with an independently saturated set of
+memberships. An explicit development-only root must never escape into runtime.
+This milestone changes only tests. Preserve the existing source projection for
+comparison clients and address manifest binding separately.

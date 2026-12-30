@@ -319,3 +319,17 @@ no lookup occurs, `hit` for a verified entry, `miss` when cold collection fails,
 `source-filesystem-error`, `cache-load-failed` or `cache-publish-failed`. An
 incomplete result never provides a snapshot. A complete pinned result still
 carries `revocation_unchecked`. It only verifies the selected pin.
+
+### Monitor acquisitions
+
+Attach a Python logging handler to `jobsworth.authority_wiring` at INFO to
+receive `jobsworth.authority.selection` once per completed `acquire_authority`
+call. Failures use WARNING. Forward each record to your monitoring system and
+increment `jobsworth_authority_selections_total` using only `mode` and `cache`
+as labels. The application owns the counter. No exporter runs in Jobsworth.
+
+Keep `diagnostic`, `elapsed_s`, `operation`, `revocation_unchecked` and the
+short commit fingerprint in restricted logs. An unrecognized diagnostic or mode
+appears as `other`. Consult the returned selection for the decision. Callers
+using separate query and publication steps must count their own final
+selection. A pending proof is never a successful acquisition.

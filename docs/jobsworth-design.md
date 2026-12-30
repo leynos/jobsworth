@@ -393,3 +393,18 @@ preserved and lexical path/hostname restrictions are checked. Local-source
 resolution and version-to-module binding belong to profile qualification.
 Repository identities reject empty DNS labels and invalid label boundaries.
 These checks validate selectors without claiming scanner or source coverage.
+
+### Authority acquisition observations
+
+The command boundary emits `jobsworth.authority.selection` after completing any
+publication. A logging handler can derive the bounded counter
+`jobsworth_authority_selections_total` by mode and cache outcome. The query and
+storage layers never call an observer. The storage layer has no authority mode.
+Counting reads and writes there would count a cold acquisition twice.
+
+Events include monotonic elapsed seconds, a static operation and diagnostic,
+revocation status and the first 12 hexadecimal digits of SHA-256 over the ASCII
+commit identifier when available. They omit raw paths, references, policy
+documents and exception text. The fingerprint is for correlation only. Git
+debug events record success after a metadata query or verified capture. A log
+handler exception cannot undo a publication or change a Git result.

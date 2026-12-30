@@ -1787,3 +1787,39 @@ matched the installed wheel with SHA-256
 stream-failure records matched M16 byte for byte. The revocation replay matched
 after excluding only the fixture directory and label. All 34 interaction and
 property tests from `82081a9` passed on this wheel.
+
+## M18. Observe completed acquisitions
+
+The observability review requests outcome counts, elapsed times and safe
+diagnostics. CodeGraph located one final application boundary in
+`acquire_authority`. The read-only query may return pending evidence and the
+store has no request mode. Counting either would double-count a cold
+publication or mislabel the outcome. The design review confirmed that a
+returned failure can contain arbitrary exception text. Use closed labels, a
+short commit fingerprint and no raw inputs. Only the logging call may suppress
+handler exceptions. Interruptions propagate.
+
+An acquisition returning one selection must attempt one final event, after
+publication if required. The observer must neither change the selection nor
+call a policy port. Count only mode and cache outcome. Retain the existing Git
+timing boundary and distinguish successful execution from admission of captured
+bytes. Do not introduce fallback, a telemetry service or callbacks inside
+publication. Check red and green cases for failure, privacy, pinned reuse, cold
+publication, broken handlers and Git command timing. Requalify the wheel and
+replay downstream tests. Reverting the observation changes must leave the
+underlying commands and selections unchanged.
+
+Nine cases failed before implementation. The duplication gate identified four
+overlapping test families. Parameterizing the existing Git cases and sharing
+the cold selection setup removed those overlaps without suppressions. Tree
+`91128e745c45d60c8318ed46d29d64ee5aef7ddf` passed the sequential gates, release
+build and staged CodeScene. Both runs passed 777 tests. SlipCover measured
+5,734 of 5,942 tracked lines with the existing rewrite warning. The wheel
+SHA-256 was `1282100ddc7113e7d829bd29df58af990fd50d642bf68321126881c05da9b2d3`.
+All 28 installed modules matched. Revocation decisions and four cache failure
+records remained stable. All 34 downstream cases from `82081a9` passed.
+
+The owner selected direct retrieval by Jobsworth from a named HTTPS Git host
+with enforced transfer and storage limits. The local Git store remains a
+fixture for this milestone. Live transport qualification still requires
+evidence that both limits apply during retrieval and before publication.

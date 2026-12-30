@@ -5,8 +5,11 @@ The mode query depends only on explicit services and does not import this
 application boundary.
 """
 
+import hashlib
+import logging
+import time
 import typing as typ
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 
 from jobsworth.cache_storage import FileOperations, file_storage
 from jobsworth.policy_cache import ProofError
@@ -83,6 +86,53 @@ def translate_filesystem_errors(code: str) -> cabc.Generator[None]:
         raise ProofError(code) from None
 
 
+_LOGGER = logging.getLogger(__name__)
+_LOGGER.addHandler(logging.NullHandler())
+_MODES = frozenset({"live", "pinned", "local-only"})
+_DIAGNOSTICS = frozenset({
+    "cache-load-failed",
+    "cache-publish-failed",
+    "source-filesystem-error",
+    "full-commit-required",
+    "local-only-fields",
+    "invalid-authority-mode",
+    "authority-unavailable",
+    "git-timeout",
+    "git-object-unavailable",
+    "publication-request-mismatch",
+    "proof-snapshot-mismatch",
+})
+
+
+def _observe_selection(result: AuthoritySelection, started: float) -> None:
+    """Emit one bounded event after selection, for example a verified hit."""
+    level = logging.WARNING if result.diagnostic is not None else logging.INFO
+    if not _LOGGER.isEnabledFor(level):
+        return
+    commit = result.commit
+    fingerprint = (
+        hashlib.sha256(commit.encode("ascii")).hexdigest()[:12] if commit else None
+    )
+    diagnostic = result.diagnostic
+    if diagnostic is not None and diagnostic not in _DIAGNOSTICS:
+        diagnostic = "other"
+    # The application has already decided. An embedding handler cannot undo it.
+    with suppress(Exception):
+        _LOGGER.log(
+            level,
+            "jobsworth.authority.selection",
+            extra={
+                "operation": "acquire_authority",
+                "mode": result.mode if result.mode in _MODES else "other",
+                "cache": result.cache,
+                "diagnostic": diagnostic,
+                "elapsed_s": time.monotonic() - started,
+                "commit": fingerprint,
+                "revocation_unchecked": result.revocation_unchecked,
+            },
+        )
+
+
 def acquire_authority(
     request: AuthorityRequest,
     source: AuthorityObjects,
@@ -103,10 +153,12 @@ def acquire_authority(
         query_authority,
     )
 
+    started = time.monotonic()
     services = membership_services(admit)
     result = query_authority(request, source, cache, services=services)
     if isinstance(result, PendingPublication):
-        return publish_proof(result, cache, services=services)
+        result = publish_proof(result, cache, services=services)
+    _observe_selection(result, started)
     return result
 
 

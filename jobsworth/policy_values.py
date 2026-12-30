@@ -8,7 +8,11 @@ For example, ``nonempty_text("local", "/")`` admits a namespace string.
 import datetime as dt
 import re
 import typing as typ
-from pathlib import PurePosixPath
+
+from jobsworth import policy
+
+if typ.TYPE_CHECKING:
+    from pathlib import PurePosixPath
 
 
 class InvalidDocumentError(ValueError):
@@ -80,10 +84,8 @@ def _canonical_text(value: str, at: str) -> str:
     InvalidDocumentError
         If the text violates the canonical field grammar.
     """
-    if not value or value != value.strip():
-        raise InvalidDocumentError(at, "expected_nonempty_text")
-    if re.search(r"[\x00-\x1f\x7f-\x9f]", value):
-        raise InvalidDocumentError(at, "invalid_text")
+    if reason := policy.text_error(value):
+        raise InvalidDocumentError(at, reason)
     return value
 
 
@@ -175,7 +177,7 @@ def checkov_rule(value: object, at: str) -> None:
     The shared text validator raises ``InvalidDocumentError`` at ``at``
     if the value is not a string matching the qualified rule grammar.
     """
-    matching_text(value, r"checkov:[A-Za-z0-9_]+", at)
+    matching_text(value, policy.CHECKOV_RULE, at)
 
 
 def path(value: object, at: str, *, is_file: bool = False) -> None:
@@ -205,10 +207,8 @@ def _relative_path(value: object, at: str) -> PurePosixPath:
         If normalization changes the text or it contains parent traversal.
     """
     text = nonempty_text(value, at)
-    canonical = PurePosixPath(text)
-    if canonical.as_posix() != text or canonical.is_absolute():
-        raise InvalidDocumentError(at, "invalid_path")
-    if ".." in canonical.parts or "\\" in text:
+    canonical = policy.relative_path(text)
+    if canonical is None:
         raise InvalidDocumentError(at, "invalid_path")
     return canonical
 

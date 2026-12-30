@@ -7,6 +7,7 @@ For example, ``admit_ids([('local', 'FIX')], set())`` admits one grant.
 
 import dataclasses
 import re
+from pathlib import PurePosixPath
 
 
 class PolicyViolationError(ValueError):
@@ -246,3 +247,37 @@ def admit_document(
     """Admit typed policy with ``admit_document(ledger, seen)`` extending grant IDs."""
     if isinstance(document, Ledger):
         admit_ids(list(document.qualified_ids), seen)
+
+
+CHECKOV_RULE = r"checkov:[A-Za-z0-9_]+"
+
+
+def text_error(value: str) -> str | None:
+    """Identify noncanonical text, for example trailing whitespace in a path.
+
+    Returns
+    -------
+    str | None
+        A static reason for rejection, or None for canonical text.
+    """
+    if not value or value != value.strip():
+        return "expected_nonempty_text"
+    if re.search(r"[\x00-\x1f\x7f-\x9f]", value):
+        return "invalid_text"
+    return None
+
+
+def relative_path(text: str) -> PurePosixPath | None:
+    """Check path syntax after text admission, e.g. reject "a/../b".
+
+    Returns
+    -------
+    PurePosixPath | None
+        A relative spelling preserved exactly, or None for an alias.
+    """
+    canonical = PurePosixPath(text)
+    if canonical.as_posix() != text or canonical.is_absolute():
+        return None
+    if ".." in canonical.parts or "\\" in text:
+        return None
+    return canonical

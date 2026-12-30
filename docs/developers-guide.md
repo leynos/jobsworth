@@ -462,3 +462,16 @@ observations and diagnostics. Keep vendor rule grammar and JSON pointer syntax
 at this boundary. The shared `outcomes.summarize` function receives only domain
 observations, diagnostics and required keys. A caller must still combine this
 coverage result with policy decisions and other evidence.
+
+## Compare file identities
+
+Pass an admitted file selector and a `FileEvidence` observation to
+`jobsworth.file_identity.compare_file`. The caller must supply complete bytes
+from the same revision as the observation. Supply `None` if completeness is
+uncertain. Empty bytes are a valid file. The comparison and the document
+adapters share the policy domain's qualified rule grammar and canonical text
+and relative path checks. Only the adapters decode document tables and attach
+locations to errors. The comparison constructs a domain match with the SHA-256
+digest of all bytes, including line endings. Malformed or missing observations
+yield `FileComparison.UNKNOWN`. Compare explicitly with `FileComparison.SAME`
+for identity. Scope, lifecycle and coverage remain separate obligations.

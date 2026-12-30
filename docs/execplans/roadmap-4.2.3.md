@@ -1,14 +1,18 @@
 # Compare exact file identities (4.2.3)
 
-Status: approved for the independent library milestone by the roadmap mandate.
+Status is partial. PR #71 integrates the supplied coverage milestone from PR
+[84](https://github.com/leynos/jobsworth/pull/84) at
+`6f48fd0b68d2017be6c31ee7eb320e171db6f013`. The following historical receipts
+describe earlier candidates. Native evidence and final authorization remain
+outside this milestone.
 
 ## Purpose and conformance basis
 
-Start from PR #64 at 4748fd7 on branch `roadmap-4.2.3`. Read
-[task 4.2.3](../roadmap.md) and the [file example](../jobsworth-design.md). ADR
-0001 separates evidence and policy. A maintainer can determine whether a
-supplied file still matches a decoded selector. Full integration depends on
-4.2.2 and 2.1.3. Keep the task open.
+The original independent implementation started from PR #64 at 4748fd7 on branch
+`roadmap-4.2.3`. Read [task 4.2.3](../roadmap.md) and the
+[file example](../jobsworth-design.md). ADR 0001 separates evidence and policy.
+A maintainer can determine whether a supplied file still matches a decoded
+selector. Full integration depends on 4.2.2 and 2.1.3. Keep the task open.
 
 ## Constraints
 
@@ -86,3 +90,47 @@ CodeScene delta was clear. All 170 tests passed with six workers and a private
 test directory in shared memory. SlipCover measured 1512 of 1564 lines
 (96.68%). Branch coverage remains unverified after the hook warning. Logs are
 under `/tmp/filematch-base62*`.
+
+## Supplied coverage integration and domain boundary
+
+The domain review at 7dd459b identified a dependency on document decoding.
+Preserve the public API and first demonstrate that blocking imports of the
+document adapters prevents comparison. Move the canonical text check, relative
+path predicate and qualified rule grammar into the policy domain. Reuse them in
+the adapter and the file comparison. Do not copy the wire dictionary, duplicate
+patterns or catch errors from a document parser in the domain. Keep syntax
+diagnostics and locations at the adapter boundary.
+
+Assume that the selector has been admitted and the bytes are complete. A path
+is usable exactly when text and relative spelling are canonical and there is at
+least one path component. A qualified rule has the same grammar as a file
+grant. Compare the resulting domain value directly. Substitution of the shared
+predicates therefore preserves the prior comparison for all known fields.
+Missing or malformed inputs still yield unknown. Matching a skipped pair cannot
+establish coverage.
+
+Rehearsal against fb8e992 reproduced the adapter import failure before the
+repair, then passed all 21 cases. A comparison against the previously published
+function agreed on 15,070 combinations, including 14,755 unknown, 314 different
+and one identical result. Repeat the controls on the merged candidate. The
+verified pre-merge bundle and comparison oracle live in leased evidence under
+`filematch-m2`. Recover the original branch from
+`refs/recovery/filematch-m2-7dd459b` in a separate worktree if needed.
+
+## Supplied-pair qualification receipt
+
+The ordinary merge preserves the previous file comparison branch at `7dd459b`
+and the complete parent guide before the revised file section. The test and
+runtime blobs from tree `fef90d39f40edfe28ce23d17ff087577f1ba1b99` passed the
+nine Make targets, including audit and build-release. CodeScene compared the
+candidate with `6f48fd0`. It passed after grouping the input coordinate and
+extracting the file-path condition. The change uses 270 net code lines across
+seven files, including this plan in the file count.
+
+The two-worker test and SlipCover runs each passed 602 tests. SlipCover
+measured 5,369 of 5,575 lines (96.30%) including tests. Branch coverage is
+unverified. The merged candidate reproduced the rehearsal's exact comparison
+counts. Six independent changes to the text, root, grammar, rule, path and
+digest checks triggered the intended failures. All 28 packaged Python modules
+matched their source bytes. This is a local wheel comparison, with no
+publication, consumer or native execution claim.

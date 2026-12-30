@@ -5,13 +5,10 @@ The evaluator must separately establish coverage, scope and lifecycle.
 
 import dataclasses
 import enum
-import typing as typ
+import re
 from hashlib import sha256
 
-from jobsworth import policy_match, policy_values
-
-if typ.TYPE_CHECKING:
-    from jobsworth.policy import Match
+from jobsworth import policy
 
 
 class FileComparison(enum.Enum):
@@ -31,7 +28,21 @@ class FileEvidence:
     content: bytes | None
 
 
-def compare_file(selector: Match, evidence: FileEvidence) -> FileComparison:
+def _is_file_path(path: str) -> bool:
+    """Check that canonical text identifies a file, excluding the root.
+
+    Returns
+    -------
+    bool
+        True for a path such as "main.tf", false for "." or "./main.tf".
+    """
+    if policy.text_error(path):
+        return False
+    canonical = policy.relative_path(path)
+    return canonical is not None and bool(canonical.parts)
+
+
+def compare_file(selector: policy.Match, evidence: FileEvidence) -> FileComparison:
     """Compare an admitted selector with evidence for the entire file.
 
     For example, ``compare_file(selector, FileEvidence(None, "a.tf", b""))``
@@ -43,17 +54,19 @@ def compare_file(selector: Match, evidence: FileEvidence) -> FileComparison:
         Unknown for incomplete or malformed observations, otherwise the
         result of exact comparison with the decoded selector.
     """
+    rule, path = evidence.identifier, evidence.path
+    if not isinstance(rule, str) or not re.fullmatch(policy.CHECKOV_RULE, rule):
+        return FileComparison.UNKNOWN
+    if not isinstance(path, str) or not _is_file_path(path):
+        return FileComparison.UNKNOWN
     if not isinstance(evidence.content, bytes):
         return FileComparison.UNKNOWN
-    digest = "sha256:" + sha256(evidence.content).hexdigest()
-    subject = {"type": "file", "path": evidence.path, "content_digest": digest}
-    try:
-        observed = policy_match.decode_match(
-            {"identifier": evidence.identifier, "subject": subject}, "/match"
-        )
-    except policy_values.InvalidDocumentError:
-        return FileComparison.UNKNOWN
-
+    observed = policy.Match(
+        "file",
+        rule,
+        path=path,
+        content_digest="sha256:" + sha256(evidence.content).hexdigest(),
+    )
     if selector == observed:
         return FileComparison.SAME
     return FileComparison.DIFFERENT

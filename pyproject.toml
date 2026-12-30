@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14"
 license = { text = "ISC" }
 dependencies = [
+    "cuprum==0.2.0b2",
     "cyclopts==4.25.2",
     "packaging>=26.3",
     "semantic-version>=2.10.0",

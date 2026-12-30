@@ -3,8 +3,8 @@
 from hashlib import sha256
 
 import hypothesis
+import hypothesis.strategies as st
 import pytest
-from hypothesis import strategies as st
 from pytest_bdd import given as given_step
 from pytest_bdd import scenario, then, when
 
@@ -104,3 +104,55 @@ def append_newline(selector: Match) -> FileComparison:
 def assert_changed(comparison: FileComparison) -> None:
     """Require a definite difference."""
     assert comparison is FileComparison.DIFFERENT, "appended newline should differ"
+
+
+def test_compare_without_document_adapters(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Compare complete bytes without importing a TOML or selector decoder."""
+    import importlib
+    import sys
+
+    import jobsworth
+
+    monkeypatch.delitem(sys.modules, "jobsworth.file_identity")
+    for name in ("file_identity", "policy_match", "policy_values", "toml_adapter"):
+        monkeypatch.delattr(jobsworth, name, raising=False)
+        if name != "file_identity":
+            monkeypatch.setitem(sys.modules, f"jobsworth.{name}", None)
+    comparison = importlib.import_module("jobsworth.file_identity")
+    evidence = comparison.FileEvidence(_RULE, _PATH, b"")
+    assert (
+        comparison.compare_file(_EMPTY, evidence) is comparison.FileComparison.SAME
+    ), "Comparison must use the exact domain identity without document decoding"
+
+
+@pytest.mark.parametrize(
+    ("coordinate", "outcome", "identity", "complete"),
+    [
+        ((_RULE, _PATH), "failed", FileComparison.SAME, True),
+        ((_RULE, _PATH), "skipped", FileComparison.SAME, False),
+        ((_RULE, _PATH + " "), "failed", FileComparison.UNKNOWN, False),
+        ((_RULE, "a\x7fb"), "failed", FileComparison.UNKNOWN, False),
+        ((_RULE, "."), "failed", FileComparison.UNKNOWN, False),
+        ((_RULE, "a\\b"), "failed", FileComparison.UNKNOWN, False),
+        (("checkov:", _PATH), "failed", FileComparison.UNKNOWN, False),
+        (("checkov:é", _PATH), "failed", FileComparison.UNKNOWN, False),
+    ],
+)
+def test_supplied_pair(
+    coordinate: tuple[str, str],
+    outcome: str,
+    identity: FileComparison,
+    *,
+    complete: bool,
+) -> None:
+    """A matching identity cannot compensate for absent check execution."""
+    from jobsworth import check_coverage, outcomes
+
+    rule, path = coordinate
+    pair = check_coverage.CheckPair(path, rule)
+    record = check_coverage.CheckRecord(pair, outcome, "/records/0")
+    result = check_coverage.reconcile_checks((pair,), (record,))
+    evidence = FileEvidence(record.pair.rule, record.pair.path, b"")
+    assert compare_file(_EMPTY, evidence) is identity, "Unexpected identity result"
+    expected = outcomes.Exit.CLEAR if complete else outcomes.Exit.INCOMPLETE
+    assert result.coverage.status is expected, "Identity must not replace coverage"

@@ -173,6 +173,43 @@ Withdrawing one grant does not withdraw another overlapping grant. Deleting a
 central grant is not a subject prohibition; central guardrails can disable
 local grants. Subject bans and general local overrides are deferred.
 
+The domain-owned `AuthorityObjects` port supplies immutable objects to the
+acquisition transaction. `LocalGitAuthority` in `jobsworth/git_authority.py`
+implements the port against an existing local object store without remote
+fetching. The index follows the example above without a `document_type`
+discriminator. Collection is bounded to 1 MiB per object, 8 MiB per snapshot
+and 128 referenced ledgers. Remote transport remains unsupported.
+
+### Implemented authority modes and cache
+
+The application service `acquire_authority` takes an explicit
+`AuthorityRequest` and domain-owned source and cache ports. Live mode resolves
+the authoritative local Git store once before cache lookup. An unavailable live
+source fails even with a warm cache. Pinned mode selects one full immutable
+commit and records that later revocations have not been checked. Valid cached
+pins remain eligible while their source is unavailable; invalid entries fail.
+Local-only mode accesses neither port. Expected evidence or filesystem failures
+return a structured incomplete selection with no snapshot and a stable
+diagnostic; interruption and programming failures propagate. No failure changes
+the mode.
+
+`ProofCache` binds authority identity, commit and canonical index path in a
+versioned JSON envelope. Base64-encoded raw commit, tree and blob objects
+retain original bytes. Public cache reads verify object hashes and exact
+tree-path membership, then revalidate the complete policy snapshot. Sidecar
+checksums alone cannot establish membership. Bounds are 32 MiB encoded, 16 MiB
+decoded, 1 MiB per object and 512 objects. The snapshot keeps its separate 8
+MiB limit.
+
+The adapter is qualified on Linux using directory descriptors and
+`/proc/self/fd`. It requires an account-owned private 0700 directory and
+regular 0600 entries; nonblocking admission rejects special files. Atomic
+replacement publishes complete generations while existing readers retain their
+original inode. The caller supplies the trusted parent path; operators manage
+retention separately from expiry. This format decision stays within the
+existing Git authority boundary and does not change ADR 0001. Remote live
+qualification is still absent.
+
 ## 6. Cargo ancestry
 
 Where Axinite-style exceptions need it, obtain complete source-qualified Cargo

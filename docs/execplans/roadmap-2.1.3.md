@@ -1,0 +1,235 @@
+# 2.1.3 Aggregate coverage and diagnostics independently
+
+Status: Independent library qualified. Package integration qualified locally.
+
+## Purpose / big picture
+
+Callers need one process status without losing secondary causes. Implement the
+pure decision boundary independently. Keep the roadmap open for 1.2.2 and 2.1.2
+integration, native evidence retention and the audit command.
+
+## Constraints
+
+Use Python 3.14 without new dependencies, I/O, scanners or CLI changes.
+Preserve ADR 0001. Treat required coverage separately from blocking findings.
+
+## Tolerances (exception triggers)
+
+Escalate beyond 500 net code lines, eight files, a new runtime dependency or
+any change to the status contract.
+
+## Risks
+
+Empty required inventories can pass vacuously. Missing, duplicate or unexpected
+observations can hide gaps. Retain every supplied diagnostic.
+
+## Progress
+
+- [x] 2026-12-29. Check design and search for existing aggregation.
+- [x] 2026-12-29. Implement and qualify the independent library.
+- [x] 2026-12-29. Review M2 using evaluation pack `pk_poln4poa`.
+- [x] 2026-12-30. Integrate and qualify package decisions on the repaired
+      parent.
+- [ ] Integrate with the audit command after prerequisites land.
+
+## Surprises & discoveries
+
+The referenced repository layout guide is absent at 560fa553. Use the contents
+index and design directly.
+
+## Decision log
+
+Use immutable records and deterministic sorting. Reject empty requirements as
+incomplete because no capability was established.
+
+## Outcomes & retrospective
+
+This branch cannot establish scanner or consumer parity.
+
+## Context and orientation
+
+Read docs/jobsworth-design.md lines 196–206 and docs/roadmap.md task 2.1.3.
+Wyvern found no equivalent aggregator. Put the pure result in
+jobsworth/outcomes.py and behavioural witnesses in tests/.
+
+## Conformance basis
+
+Goal G4 requires honest coverage. The domain receives explicit observations and
+diagnostic identifiers from adapters. It cannot grant an exception.
+
+## Verification plan
+
+### Abstract model
+
+Given required capability keys, observations and reported problems, compute the
+maximum applicable code and return sorted evidence with multiplicity.
+
+### Invariants and lemmas
+
+Exact key equality, unique observations and complete states are necessary for
+complete coverage. The maximum over 0, 1, 2, 3, 4 and 130 respects precedence.
+Maximum and canonical sorting commute with permutation. Neither can erase the
+diagnostic multiset. Removing a required observation forces at least 2.
+
+### Axioms (trusted, not verified here)
+
+Callers supply typed values and trustworthy requirements. Input decoding and
+evidence authenticity remain outside this function.
+
+### Methods per obligation
+
+Exercise all simultaneous problem combinations against an ordered oracle,
+coverage mutations and generated permutations with pytest and Hypothesis.
+
+### Formal verification decision
+
+Finite exhaustive cases and permutation properties suffice for this bounded
+decision table. No additional compiler or proof assumptions are needed.
+
+### Suggested BDD features
+
+Show a blocking finding alongside partial coverage, then interruption.
+
+## Plan of work
+
+### EP-M1 Independent result
+
+Commit this plan, add tests and the evaluator, document the internal contract
+and record receipts. A reviewer can replay all examples without a scanner.
+
+### EP-M2 Package status integration
+
+After the parent pull request is available and #70 is retargeted, preserve the
+old head in a recovery ref. Merge the published evaluation branch without
+rewriting either history. Preserve both developers' guide additions. Stop on
+unexpected conflicts, aborting only this merge. Gate and push the revised plan
+checkpoint before writing code. Account against that integrated parent using
+`git diff --numstat`. M1 used 246 code and feature lines and five files. The
+original 500-line and eight-file ceilings still apply.
+
+Add `summarize_packages` in `jobsworth/package_outcomes.py`. The caller
+supplies required keys, independent observations, a sequence of capability key
+and `PackageDecision` pairs, and existing diagnostics. One observation can have
+zero or many decisions. A complete observation with no findings needs no
+synthetic decision. A decision without an observed key is incomplete. The
+caller owns exhaustive binding of normalized facts to the original evidence and
+keeps the immutable traces. Never infer coverage from the decision count.
+
+For each pair emit a blocking reason for a missing match and an independent
+incomplete reason for every occurrence evidence gap, including missing or
+malformed coordinates. Detect repeated report digest and pointer coordinates
+within one capability and inconsistent evaluation instants. Keep diagnostic
+keys free from raw report values and malformed coordinates. Delegate all
+capability checks and precedence to `summarize` once. The result is a sorted
+multiset union of the original and derived diagnostics. Permutations preserve
+that union and its maximum status. A match can remove only its own blocking
+reason. No result can remove an independent coverage failure.
+
+Run `pytest tests/test_package_outcomes.py` before and after adding the
+function. Expect missing API failure first, then passing tests. Use the real
+evaluator and include a behavioural case with an accepted occurrence and a
+missing required capability. Exercise complete empty reports, empty required
+keys, several occurrences per key, unknown keys, missing source and pointer,
+duplicate coordinates, overlapping grants, mixed instants and simultaneous
+statuses 1, 2, 3, 4 and 130. Check multiplicities, safe diagnostics and
+permutation invariance. Independently disable the acceptance and evidence
+guards in disposable copies. Require targeted assertion failures and verify
+unchanged primary files. Run the gates below plus `make audit`, line coverage
+and CodeScene on the integrated candidate. Record the results here.
+
+This milestone depends on the pure package evaluator for 1.2.2 integration.
+Task 2.1.2, native evidence retention and the audit command remain outstanding.
+Keep 2.1.3 unchecked.
+
+## Milestones and plateaus
+
+Publish the library milestone independently. Defer command integration.
+
+## Concrete steps
+
+From the repository root run make fmt, make check-fmt, make lint, make
+typecheck, make test, make markdownlint and make nixie sequentially. Record any
+unavailable checks explicitly.
+
+## Validation and acceptance
+
+All combinations and coverage failures must return the specified status while
+retaining every problem. Verify a reversed precedence mutation fails.
+
+## Idempotence and recovery
+
+Repeat pure tests safely. Revert the isolated implementation commit to roll
+back without changing stored evidence or policy.
+
+## Artefacts and notes
+
+Context pack pk_finq2bkt records the design boundary.
+
+## Interfaces and dependencies
+
+Both calculations accept typed records and return an immutable summary. No
+installation or tool invocation occurs during evaluation.
+
+## Revision note
+
+Expert review clarified that requirements remain a sequence through duplicate
+validation. Callers pass only required observations, filtering optional extras
+before evaluation. Test empty requirements separately as a conservative library
+assumption pending integration. These refinements leave the CLI deferred.
+
+The implementation now covers the independent result. The full formatting,
+lint, type and test targets above passed with 73 tests. SlipCover measured 553
+of 570 lines (97.02%). Its pytest hook warned that branch measurement could not
+activate, so branch coverage remains unverified. Substituting `min` for `max`
+in memory failed exactly the 26 precedence cases with two or more problems. The
+six remaining cases passed as expected. No dependency audit or scanner
+qualification was performed. CLI and consumer evidence remain outstanding.
+
+## Package integration receipts
+
+Checkpoint df0bd92 retained both histories and both guide sections. The focused
+tests initially failed because the new API was absent. All nine subsequently
+passed. A second ordinary merge incorporated the scope repair from parent
+e75b6e8. Comparing the staged patch before and after that merge showed only the
+changed guide blob identifiers. Against that parent the branch adds 440 Python
+and feature lines and eight files including this plan.
+
+In two disposable copies with verified local import origins, disabling the
+unaccepted branch failed test_blocking and dropping occurrence evidence gaps
+failed test_overlap. Each test produced one assertion failure. The original
+module digest stayed unchanged. Earlier coverage measured 95.92% with all
+production outcome lines covered. Naming expected and actual values kept the
+assertions and their failure text while avoiding multiline messages that only
+execute on failure. An inherited documentation timing property took 376 ms and
+then 2.60 ms on the same input with six workers. Using two workers retained its
+200 ms deadline.
+
+On the repaired parent all eight Make targets passed with 542 tests, two
+workers and private memory-backed test input directories. SlipCover 1.1.0
+measured 5,005 of 5,208 lines (96.10%) against 96.04%. Branch instrumentation
+remains unverified after the pytest hook warning. The staged CodeScene delta
+was clear. Local actionlint leaves ShellCheck integration to hosted CI. The
+audit command and scanner integration remain outstanding.
+
+## Package status review follow-up
+
+The
+[assessment](https://github.com/leynos/jobsworth/pull/70#issuecomment-8202903298)
+identified two missing integration witnesses. Exercise statuses 1, 2, 3, 4 and
+130 in a single call, requiring interruption and the exact ordered diagnostics
+including both blocking occurrences. Pass an absent pointer through the
+evaluator with all other facts fixed and verify that the summary retains the
+rejection and incomplete evidence. No runtime contract changed.
+
+All 11 focused tests passed. In separate disposable copies, retaining only the
+first caller diagnostic preserved interruption but failed the combined
+diagnostic assertion. Dropping occurrence gaps changed the absent-pointer
+result to blocking and failed its status assertion. Both copies imported their
+own module. The original source digest remained unchanged.
+
+The review candidate adds 34 test lines for a total of 474 code and feature
+lines within the eight files. All Make gates passed. The inherited refresh
+property took 1,212.91 ms and then 0.90 ms with two workers. One worker
+retained the 200 ms deadline and passed all 544 tests. SlipCover reported 5,030
+of 5,233 lines (96.12%) with the branch hook warning still present. The staged
+CodeScene delta was clear.

@@ -178,6 +178,27 @@ online by the helper: warm the cache once with `uv tool run` on that source.
 The helper was verified here with uv 0.13.7, which names the offline reason for
 a cold cache; an older uv needs that warm-up before the first `make` run.
 
+## Aggregating audit outcomes
+
+Use `jobsworth.outcomes.summarize` with typed tuples of required keys,
+observations for required capabilities and reported diagnostics. Keep optional
+observations separate. Supply the original sequences so duplicate keys remain
+detectable. Empty requirements, blank keys, missing or unexpected observations,
+duplicates and partial or failed states yield incomplete diagnostics. Pass
+blocking findings after policy evaluation. Keep accepted occurrences in the
+evidence store. The summary preserves all supplied diagnostics and observations
+in canonical order while choosing one exit according to the design. This pure
+library does not implement the audit command or authenticate evidence.
+
+Use `jobsworth.package_outcomes.summarize_packages` to connect supplied package
+decisions to this calculation. Pass each decision with its observed capability
+key. The caller must retain the complete original decisions and ensure every
+occurrence is supplied. Zero decisions can accompany a complete observation. A
+missing observation, repeated coordinate within one capability, mixed
+evaluation times or a decision evidence gap makes the result incomplete. The
+summary uses capability keys and stable reasons, never raw report fields. An
+unaccepted occurrence remains blocking even when another problem wins.
+
 ## Policy admission boundary
 
 `jobsworth.policy` holds immutable configuration, ledger, grant and selector
@@ -225,14 +246,232 @@ codecs, while model constructors protect cross-field policy constraints. Tests
 keep the shared ledger text and its mutation matrix in a declarative TOML
 fixture. Direct model tests require no serialized documents.
 
+## Lifecycle domain boundary
+
+`jobsworth.lifecycle.LifecycleTimes` is an immutable value containing the
+stored state and three timezone-aware instants. Construction normalizes UTC and
+rejects unsupported states, naive instants and UTC overflow. Policy parsing
+owns timestamp syntax and the complete grant schema.
+`evaluate_lifecycle(times, now)` performs no I/O and returns a
+`LifecycleResult`. Its reasons follow state, creation ordering, review ordering
+and expiry. Empty reasons establish temporal eligibility only. Consumers must
+supply one evaluation instant for the complete evaluation. The integer-timeline
+property oracle and exact-boundary mutation witness exercise these contracts
+without introducing a second production evaluator.
+
+## Central authority object acquisition
+
+`jobsworth.authority.acquire_snapshot` accepts a domain-owned object port,
+resolves its reference once and validates the index and every central ledger
+before returning an immutable snapshot. The index follows design section 5
+without a document-type discriminator. Namespace, qualified grant IDs and
+centrally defined group references are checked across all documents. Group
+names and exact repository members are sorted deterministically. Duplicate
+members fail validation. Explicit guardrail values are preserved as policy
+data, and the sample lifetime limits have not been ratified as defaults.
+
+The public acquisition function is the composition root. The pure transaction
+receives object and document-decoder ports; it imports neither Git execution
+nor TOML codecs. The concrete decoder admits each document once per acquisition
+into an immutable `AuthorityIndex` or policy `Ledger`. Cross-document checks
+use typed grant identifiers and group selectors. All three central guardrail
+fields are required explicitly. Original byte evidence remains unchanged in the
+snapshot. A later replay may decode that immutable evidence separately; this is
+distinct from repeated admission inside one acquisition.
+
+`jobsworth.authority_index` is the dedicated authority-index TOML adapter. It
+owns UTF-8/TOML parsing and the closed section-5 wire schema, returning a frozen
+`AuthorityIndex` from `decode_index`. The separate ledger wire shape is owned
+by `jobsworth.toml_adapter.decode_document`. The composition root connects both
+codecs; the index adapter does not invoke the ledger adapter. Parsing and
+wire-field validation belong to these adapters; grant authorization and
+snapshot-wide relationships do not. This division does not require relocating
+one adapter's parser into another adapter.
+
+`jobsworth.git_authority.LocalGitAuthority` reads an existing local Git object
+store. It performs no remote fetch. Unqualified names resolve in `refs/heads`,
+while `HEAD`, explicit references and full commit IDs remain explicit. Blob
+reads reject symlinks, gitlinks and noncanonical relative paths, preflight
+immutable object sizes and preserve original bytes outside the repository.
+Limits are 1 MiB per object, 8 MiB per snapshot and 128 referenced ledgers.
+Callers may lower the aggregate byte limit. Git replacement objects, lazy
+fetching, system/global configuration and hooks are disabled. Each plumbing
+command has a 15-second deadline. Git failures expose stable diagnostics.
+
+A snapshot contains the commit, original document paths, bytes, digests and
+normalized group membership. The caller must bind the authority identity and
+requested index path alongside it. The
+[policy authority cache](#policy-authority-cache) adds persistent caching and
+explicit live, pinned and local-only orchestration. Remote transport remains
+unsupported; local tests establish no remote-live qualification claim.
+
+The package requires `cuprum==0.2.0b2` at runtime. `jobsworth/git_commands.py`
+uses it for controlled Git plumbing; the pin and its resolved dependency graph
+are recorded in `pyproject.toml` and `uv.lock`.
+
+## Exact scope evaluation
+
+`jobsworth.policy_scopes.match_scope` consumes immutable, validated scope
+values, canonical repository and target context, and central group facts. Its
+result is `matched`, `unmatched` or `unknown`, with every failed dimension
+listed in repository, target and profile order. Missing context is unknown. A
+known mismatch excludes scope even when another dimension is unknown. Global
+scope still requires complete target context. Scope eligibility is one
+condition used by policy composition. Occurrence acceptance remains separate.
+
+## Policy composition
+
+`jobsworth.policy_composition.compose_policy` consumes immutable policy ledgers
+and an explicit composition context. It preserves every grant and its original
+metadata. Output sorts by namespace-qualified identity and retains all
+independent disabling reasons. A named withdrawal affects its central grant
+only. Unmatched withdrawal names remain visible. Repeating a withdrawal name
+has no additional effect. Duplicate qualified grants invalidate composition.
+
+Central guardrails require explicit local permission. Optional lifetime limits
+compare expiry minus review exactly, including microseconds. An absent limit
+adds no ceiling. These mechanics do not adopt any organization policy values.
+The output describes availability for later lifecycle and occurrence checks.
+
+`jobsworth.policy_authority.snapshot_guardrails(snapshot)` converts the
+acquired snapshot's original index controls into composition guardrails. It
+reuses the index codec and performs no additional lookup. Pass those controls
+and the snapshot's group facts to `CompositionContext`. A disabled local
+permission therefore comes from the same immutable authority snapshot as the
+ledgers. Positive lifetime limits retain arbitrary integer precision.
+Comparisons use integer day, second and microsecond components, so a large
+ceiling does not overflow a platform duration constructor.
+
+The snapshot conversion adapter uses `authority_index.decode_index` to obtain a
+frozen `AuthorityIndex` from original authority bytes. It projects explicit
+permission and both required lifetime caps into composition controls.
+Acquisition and later immutable-byte replay share this interpretation. The
+domain receives immutable controls and performs no document decoding.
+
+## Policy authority cache
+
+The application service `acquire_authority` takes an explicit
+`AuthorityRequest` and domain-owned source and cache ports. The selected source
+is an existing local Git object store. Remote fetching requires separate
+qualification. Live mode resolves its ref once before reading any cache. An
+unavailable live source returns an incomplete selection with no snapshot, even
+when valid cached evidence exists. Pinned mode requires a full immutable commit
+and records that subsequent revocations have not been checked. Local-only mode
+accesses neither source nor cache.
+
+`ProofCache` construction only configures its path. `store` creates the private
+directory; `load` treats an absent directory as a cold miss. The directory is
+owned by the invoking account with mode 0700 and regular entries with mode
+0600. It publishes one complete immutable file through atomic replacement and
+syncs the file and directory. Readers retain one complete generation during
+concurrent publication. The parent path is supplied by the trusted caller.
+Temporary files left by process termination are unused and follow the
+operator's cache retention policy.
+
+Cache keys bind the authority identity, full commit, exact index path and
+format version. Raw Git objects are verified against their object identifiers
+and traversed from the requested commit through regular-file tree entries.
+Policy validation runs again against the resulting original bytes. Sidecar
+checksums alone cannot establish this membership. Encoded envelopes are capped
+at 32 MiB, decoded proof bytes at 16 MiB, each object at 1 MiB and the object
+count at 512. The policy snapshot retains its independent 8 MiB limit.
+
+The cache adapter uses Linux directory descriptors and `/proc/self/fd` for
+staging. Other platform support is unqualified. The cache port raises an
+explicit failure for corrupt evidence; `acquire_authority` converts expected
+failures to incomplete selections. It never silently changes authority mode.
+
+`AuthoritySelection.status` is `complete` or `incomplete`. Incomplete results
+carry no snapshot, a stable `diagnostic`, a document ordinal when available and
+the resolved `commit` when known. Filesystem failures use
+`authority-filesystem-error` without leaking paths. Interruption and
+programming failures propagate. For example,
+`AuthorityRequest("live", "github.com/example/policy", "main", "index.toml")`
+explicitly selects live local authority. Pass it with `LocalGitAuthority` and
+`ProofCache` to `acquire_authority`; inspect `status` before using its snapshot.
+
+## Policy interaction verification
+
+The policy interaction tests use disposable local Git authorities and private
+verified caches. Selected snapshot bytes are decoded through `decode_document`
+before being passed to composition and lifecycle evaluation. Assertions bind
+results to the authority commit, document digests, explicit mode and fixed UTC
+instant. A central deletion, a named local withdrawal and expiry have separate
+witnesses, preserving overlapping grants throughout.
+
+Run the policy interaction and behavioural test modules through the development
+environment to replay these policy stages. They exercise the local
+authoritative Git adapter. Remote fetching and audit occurrence evaluation need
+their own qualification evidence. Explicit local-only selection reads no
+central ports and leaves the caller's supplied local ledgers available to
+composition.
+
+## Supplied package evaluation
+
+Use `jobsworth.package_evaluation.evaluate_package` for one normalized package
+occurrence and a complete set of admitted policy ledgers. The caller supplies
+an offset-aware instant, verified report digest and pointer, exact normalized
+identity, and trusted local repository and authority facts. The evaluator binds
+composition to the occurrence's own repository, root and profile, then checks
+lifecycle and every literal selector. This prevents reuse of a composition
+built for a different target. No data is read from the filesystem or clock.
+
+Each assessment retains the original entry and all rejection reasons. The
+decision also preserves unmatched withdrawals and evidence gaps independently.
+An exact central match can coexist with unknown local scope. Such a decision
+has is_accepted true and is_complete false. Neither flag implies complete audit
+coverage. The caller must separately verify report membership, digest and
+provenance, the authority selection and every required capability.
+
+A known target mismatch can coexist with unknown repository authority. The
+combined scope status excludes the grant, while the independent scope_unknown
+gap keeps decision completeness false. Known exclusions alone leave no evidence
+gap.
+
+## Reconciling supplied configuration evidence
+
+Use `jobsworth.check_coverage.reconcile_checks` once per canonical target and
+report. Pass tuples of `CheckPair` requirements and `CheckRecord` observations.
+Keep all strings exact. Use a relative slash-separated path, a qualified rule
+such as `checkov:CKV_A`, a state (`passed`, `failed`, `skipped` or
+`parsing_error`) and a non-root JSON pointer. For a file-level parser error
+without a rule, retain the record with an empty rule. Missing identity and the
+parser error will both be visible.
+
+The caller must supply bounded, typed inputs and independently verify
+inventory, file processing, provenance and pointer resolution. The result
+retains both multisets in canonical order. Diagnostic keys such as `check:0`
+index the private sorted `pairs` tuple for this result only. Never publish the
+private records or use these ordinals as authorization selectors. The coverage
+status alone cannot authorize a finding. Repeated resource-level executions of
+one pair remain ambiguous pending native qualification.
+
+For configuration coordinates, both file policy and execution evidence use
+`policy_values.path` in file mode and `policy_values.checkov_rule`. These pure
+validators reject surrounding whitespace and control characters. Rule names
+after `checkov:` contain only ASCII letters, digits and underscores. Inventory
+paths additionally exclude colons and whitespace-padded traversal segments.
+Keep each diagnostic with its capability key, including every key that shares a
+report pointer.
+
+Treat `check_coverage` as the adapter from supplied configuration records to
+the shared coverage model. Its input types retain the original coordinate,
+pointer and outcome strings, even for malformed evidence. The adapter checks
+syntax, identifies repeated references and maps those fields to opaque keys,
+observations and diagnostics. Keep vendor rule grammar and JSON pointer syntax
+at this boundary. The shared `outcomes.summarize` function receives only domain
+observations, diagnostics and required keys. A caller must still combine this
+coverage result with policy decisions and other evidence.
+
 ## Compare file identities
 
 Pass an admitted file selector and a `FileEvidence` observation to
 `jobsworth.file_identity.compare_file`. The caller must supply complete bytes
 from the same revision as the observation. Supply `None` if completeness is
-uncertain. Empty bytes are a valid file. The function reuses policy admission
-for the scanner-qualified identifier and canonical repository-relative path,
-then compares the SHA-256 digest of all bytes, including line endings.
-Malformed or missing observations yield `FileComparison.UNKNOWN`. Compare
-explicitly with `FileComparison.SAME` for identity. Scope, lifecycle and
-coverage remain separate obligations.
+uncertain. Empty bytes are a valid file. The comparison and the document
+adapters share the policy domain's qualified rule grammar and canonical text
+and relative path checks. Only the adapters decode document tables and attach
+locations to errors. The comparison constructs a domain match with the SHA-256
+digest of all bytes, including line endings. Malformed or missing observations
+yield `FileComparison.UNKNOWN`. Compare explicitly with `FileComparison.SAME`
+for identity. Scope, lifecycle and coverage remain separate obligations.

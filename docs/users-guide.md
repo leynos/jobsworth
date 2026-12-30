@@ -177,3 +177,115 @@ occurrence identities. Invalid names produce `invalid_name` without echoing the
 rejected value. Repository hosts require lowercase DNS labels, with no empty
 labels or leading/trailing hyphens. These are syntax checks; source identity
 and scanner coverage require separate qualification.
+
+## Grant lifecycle
+
+Temporal eligibility uses a single caller-supplied UTC instant. A grant must be
+active and satisfy `created_at <= reviewed_at <= now < expires_at`. At the
+exact expiry instant it becomes ineligible. Draft and withdrawn records never
+become eligible. Lifecycle evaluation retains every failed condition in
+deterministic order. Eligibility still requires complete evidence and exact
+occurrence matching in the audit evaluator.
+
+## Local authority library
+
+`jobsworth.authority.acquire_snapshot` reads an existing local Git object store
+through `jobsworth.git_authority.LocalGitAuthority`. It resolves the supplied
+reference once and validates the index and every referenced ledger before
+returning a snapshot. It does not fetch remote objects or invoke a scanner.
+
+```python
+from pathlib import Path
+
+from jobsworth.authority import acquire_snapshot
+from jobsworth.git_authority import LocalGitAuthority
+
+source = LocalGitAuthority(Path("policy-repository/.git"))
+snapshot = acquire_snapshot(source, "refs/heads/main", "policy/index.toml")
+print(snapshot.commit)
+```
+
+The snapshot contains the resolved commit, original document paths and bytes,
+SHA-256 digests and normalized groups. Bind the authority repository identity
+and index path alongside it. Collection allows at most 1 MiB per object, 8 MiB
+per snapshot and 128 referenced ledgers. Stable `AuthorityError` codes identify
+failures without including policy contents. Its optional `document` ordinal is
+zero for the index and starts at one for referenced ledgers. Failed collection
+never returns a partial snapshot.
+
+The [authority trust modes](#authority-trust-modes) layer adds live resolution
+and pinned cache replay to this local-store API. Remote fetching remains
+unsupported. The package uses the locked `cuprum==0.2.0b2` runtime dependency
+for controlled Git commands. This is additive pre-release library
+functionality; it changes no existing CLI invocation and requires no migration
+of stored policy. No next release version or publication is implied by these
+instructions.
+
+The local object adapter has been qualified with Git 2.52.0. Transport denial
+was also exercised directly with native Git 2.45.2 using the same fixed argv
+and isolated environment, with positive and denied inert-marker controls. That
+older transport witness does not establish a minimum Git version or full
+installed-wheel qualification on the older image.
+
+## Composition semantics
+
+Local and central exceptions combine additively. Overlapping grants retain
+separate identities and review metadata. A local withdrawal names one central
+grant using its namespace and ID. It leaves other grants visible. Central
+permission can disable local exceptions while retaining their submitted records
+for explanation. Lifetime ceilings, when explicitly configured by policy
+owners, use exact instants without rounding. These library semantics are
+implemented independently of the pending scanner and audit command integration.
+
+## Authority trust modes
+
+Policy authority integration currently exposes an internal application API for
+explicitly selected local Git stores. Remote network authority retrieval and
+the audit CLI remain unqualified. Live mode requires a successful ref
+resolution for every invocation. Cached policy cannot hide a live outage.
+Pinned mode uses one full immutable commit and reports that later revocations
+have not been checked. Local-only mode deliberately avoids central authority.
+No failure automatically selects local-only mode.
+
+Cached policy preserves original bytes and validates Git commit membership
+before reuse. Keep its private cache outside source trees and published
+artefacts. Operators choose cache retention separately from policy expiry. A
+retained cache entry never extends a grant's lifetime.
+
+See the [developer API example](developers-guide.md#policy-authority-cache) for
+explicit mode selection through `AuthorityRequest` and `acquire_authority`.
+Expected failures return an incomplete selection with no usable snapshot and a
+stable diagnostic; they never select another mode automatically.
+
+### Policy freshness and grant expiry
+
+Policy authority mode and grant lifetime are independent decisions. A live
+lookup must fail if its authoritative source cannot be resolved, even when a
+previous snapshot is cached. An explicit commit pin can replay a verified
+historical snapshot offline and records that revocation has not been checked.
+Explicit local-only operation uses local policy without consulting a central
+source or cache. The policy interaction suite exercises these modes against
+local Git.
+
+A cached grant still expires at its exact recorded UTC instant. Central removal
+of one grant and a local withdrawal naming that grant each leave other
+overlapping grants visible. Temporal eligibility and composition alone do not
+establish that a specific audit occurrence is accepted.
+
+## Package decision library
+
+The package evaluation library explains supplied package records. It compares
+the exact advisory, ecosystem, canonical name, resolved source and version at
+one explicit instant. For example, an accepted version from one registry does
+not authorize that version from another. An expired or withdrawn grant remains
+visible alongside independent matches. A missing source leaves a gap, even with
+no grants. This library does not collect evidence or provide an audit command.
+
+## Interpreting configuration coverage
+
+The library can compare supplied file and check pairs with normalized records.
+A passed or failed check proves execution within that supplied inventory. A
+failed check still needs a separate finding decision. Skips, parser errors,
+empty inventories, unexpected checks, duplicate evidence and missing checks
+prevent complete coverage. This comparison alone does not establish that
+Checkov processed a file. Native integration remains outstanding.

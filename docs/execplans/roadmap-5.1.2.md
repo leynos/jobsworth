@@ -1,0 +1,135 @@
+# Exercise protected-base discovery in a reusable shadow (5.1.2)
+
+Status is approved after review. The branch is `roadmap-5.1.2`, based on #82 at
+`67e0421b8f3065580bf79d3fa1708c1a8d015bc8`.
+
+## Purpose / big picture
+
+Compare proposed files with the inventory on the base commit without executing
+proposed code. Check local policy syntax from that same base. Zero means file
+agreement and valid syntax only. Leave 5.1.2 open for enforcement and evidence
+publication.
+
+## Constraints
+
+Use an opt-in reusable workflow with no secrets, no added caller, read-only
+contents permission, fixed tool revisions and no persistent Git credentials.
+Limit it to pull request events. No privileged triggers, scanner commands,
+consumer changes, network policy fetches, raw evidence logs or uploads.
+
+## Tolerances (exception triggers)
+
+Allow 450 net code and workflow lines, six non-plan files and no new project
+dependencies. Stop if proposed code must run or broader permissions are needed.
+
+## Risks
+
+A caller can change its own workflow or omit the job. A protected branch and
+external enforcement remain prerequisites. Keep output private and log only
+static status. Keep proposed files outside tool installation directories.
+
+## Progress
+
+- [x] 2026-12-30. Confirmed public candidate, commands and GitHub action pins.
+- [ ] Checkpoint the challenged plan.
+- [ ] Qualify the workflow and local replay.
+
+## Surprises and discoveries
+
+The referenced repository layout guide is absent. Use the contents index.
+Discovery reports unverified coverage even on exact file agreement.
+
+## Decision log
+
+Pin the public #82 candidate above separately from the consumer. Use the
+examples `jobsworth.toml` and `jobsworth.exceptions.toml` only as this shadow's
+root-level convention. Validate both as regular files, excluding symlinks.
+Accept no caller-supplied paths or executable inputs.
+
+## Outcomes and retrospective
+
+Pending. No published wheel or managed policy authority is assumed.
+
+## Context and orientation
+
+Read `AGENTS.md`, `docs/contents.md` and the policy and discovery sections of
+`docs/users-guide.md`. The two existing commands provide JSON and exit status.
+Add `.github/workflows/discovery-shadow.yml`.
+
+## Conformance basis
+
+Design section 7 requires protected-base inputs, independent proposed source
+and private evidence. ADR 0001 keeps scanning separate. The roadmap requires
+3.2.3 and 5.1.1 before complete trusted CI. This preliminary shadow relies only
+on the syntax and inventory subset present in the pinned candidate.
+
+## Verification plan
+
+Assume trusted GitHub event commits, selected actions, hosted Linux runner and
+locked candidate. Callers must ensure that the base is protected and the
+workflow is pinned and actually called.
+
+Given separate roots B for base and H for proposed files, validate both
+documents in B. Run discovery over H using B's configuration. Fail before
+discovery on invalid base files. Constant paths exclude H from installation and
+authority selection. Invalid proposed policy must not affect agreement. A new
+file under H must fail even if proposed policy claims it is allowed.
+
+Assert event, permissions, action revisions, checkout paths, installation
+ordering and output boundaries. Replay the literal command against a fresh
+installation. Exercise missing and invalid base documents, links and a head
+executable sentinel. Detect a deliberate switch to proposed configuration. Use
+executable witnesses because shell paths and command behaviour dominate.
+
+## Plan of work
+
+Write failing contract tests, add the workflow, replay it and document its
+limitations in both guides. Keep existing required workflows intact.
+
+## Milestones and plateaus
+
+One milestone EP-M1 covers the workflow and its local evidence. No hosted
+consumer run can be inferred from local replay.
+
+## Concrete steps
+
+Run `uv run --frozen pytest tests/test_discovery_shadow.py` before and after
+implementation. The assigned verifier runs gates sequentially.
+
+## Validation and acceptance
+
+Require `make fmt`, `make check-fmt`, `make lint`, `make typecheck`,
+`make test`, `make audit`, `make markdownlint` and `make nixie`. Record the
+installed replay and action validation separately from hosted results.
+
+## Idempotence and recovery
+
+Repeat each replay in an isolated tree. Revert the workflow, tests and guide
+sections to remove the opt-in behaviour. Do not change any caller.
+
+## Artefacts and notes
+
+Keep logs under the leased marathon evidence directory or temporary logs.
+Record only sanitized outcomes here.
+
+## Interfaces and dependencies
+
+Reuse Cyclopts commands `jobsworth policy check` and `jobsworth discover`. Use
+checkout, setup-python and setup-uv with full commit pins. Keep caches disabled
+and use the trusted lock with frozen, non-development installation.
+
+## Revision note
+
+Initial shadow scope follows the protected-base discovery review.
+
+## Revision after independent challenge
+
+Read exact pull request base and head commit IDs from the event. Never use the
+synthetic merge commit. Pin Python 3.14.7 and uv 0.13.2. Disable LFS,
+submodules and caches. Run tool setup before checking out proposed files. The
+policy check validates generic document syntax only. It does not enforce that
+the second file is a local ledger. Missing or linked base documents must fail
+even with valid proposed copies. A malformed base ledger must return 3 before a
+discovery mismatch can return 2. Verify that deliberately using proposed
+configuration would instead yield zero and that both streams withhold the
+sentinel. These refinements leave the milestone unchanged.

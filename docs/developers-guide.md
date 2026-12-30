@@ -828,3 +828,52 @@ operates directly on evidence. Withheld rows reuse the evaluator's identity and
 coordinate validation. Never pass a withheld row as a rejected decision to the
 lower-level summary. The caller still owns input admission, evidence retention
 and the completeness of the occurrence list.
+
+## Discovery boundary
+
+`discovery_files` walks Linux directory descriptors without following links. A
+stable tree is a caller precondition. Bound each walk to 32 directory levels,
+20,000 entries and 1 MiB cumulative relative path bytes. A traversal budget
+failure discards partial paths. Read configuration separately, with a 1 MiB
+maximum. Never execute or import the observed project.
+
+`discovery.reconcile` consumes typed targets and canonical regular paths. It
+compares claim counts and candidate sets in both directions. Each profile
+defines a filename contract only. This reducer never makes grant or execution
+coverage decisions. The Cyclopts adapter `discover_command` preserves traversal
+errors independently of path discrepancies. Keep unsupported profile
+generations, workspace ownership and execution verification at the relevant
+profile boundary. No digest or report is produced by enumeration.
+
+The reader probes regular file access with a nonblocking, no-follow descriptor
+and checks its kind before closing it. No bytes are consumed from observed
+files. The root Git exclusion also checks the kind first. The reducer omits
+unsafe declared targets and observed names before constructing diagnostics and
+reports an independent `unsafe_name` gap. Recognized lock names overlapping
+workflow YAML cause `ambiguous_kind`. The parser adapter uses the inventory
+envelope for invalid discovery options and internal failures while other
+commands retain their existing error contracts.
+
+Duplicate paths yield a `duplicate_path` gap even when their set agrees with
+the targets. Claim rules stay beside the profile tables because both use the
+same filename vocabulary and only reconciliation consumes them. The discovery
+command accepts a configuration reader and an inventory source. The file
+adapter accepts a descriptor opener and a readability probe. These seams let
+tests observe read-only operations without replacing process-wide functions.
+Only the command edge renders the inventory envelope and selects exit status.
+
+Use `discovery_io.FileAccess` to supply descriptor opening, directory listing,
+entry metadata and descriptor metadata for a single query. Pass it as `access`
+to `enumerate_inputs` or `read_configuration`. A separate `opener` argument
+takes precedence for compatibility. A custom readability probe still receives
+the selected opener. The traversal module re-exports the bounded configuration
+reader. It checks encoding and size without admitting TOML.
+
+Import `read_configuration` and `Opener` from `discovery_io` for new callers.
+The reader raises `ConfigurationReadError`, a `ValueError` with an empty
+message, for a non-regular file, an oversized file or a change in size. The
+`discover_command.admit_configuration` query returns a configuration or the
+specific reason `non_regular`, `oversized`, `size_changed`, `io`, `parse` or
+`wrong_kind`. Check the result type before use. The command maps every
+rejection to the same `invalid_configuration` gap and status
+3. Do not expose details of the private authority document.

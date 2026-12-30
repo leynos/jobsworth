@@ -1,9 +1,9 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is PARTIAL. The M10 local Git candidate passed local qualification with
-downstream candidate `672699c`. Remote live transport is unqualified and the
+Status is PARTIAL. The M12 local Git candidate passed local qualification with
+downstream candidate `0a8d8e0`. Remote live transport is unqualified and the
 roadmap remains unchecked. Hosted assessment is separate. The branch is
-`roadmap-3.1.2`, based on `f82d60c870ac98a6ac3ea9ccedf6a6e4221a379c`. The
+`roadmap-3.1.2`, based on `30c1bb5b6c99db4c04a33ce44f25490627ab5335`. The
 tracked plan is `docs/execplans/roadmap-3.1.2.md`.
 
 ## Purpose and big picture
@@ -187,6 +187,8 @@ not implied implementation permission to weaken verification.
 - [x] M8 isolate the Git adapter and remove the command re-export.
 - [x] M9 protect directory ownership and preserve the first publication error.
 - [x] M10 integrate revised composition admission and authority validation.
+- [x] M11 exercise generated envelope identities and exact byte limits.
+- [x] M12 integrate updated authority, scope and composition controls.
 - [ ] Qualify bounded remote live transport.
 
 ## Surprises & discoveries
@@ -1527,3 +1529,56 @@ matched all 27 modules in the wheel with SHA-256
 `04d0fafe889195ba56e075c0627f27489f3f051582be075c5f545e0381defbdc`. Draft
 revocation replay and 31 interaction cases using the seven archived files from
 `672699c` passed. Hosted checks remain separate.
+
+## M11. Cache envelope properties
+
+The property assessment on `e0df119` identified missing generated codec
+evidence. Preserve every named malformed example and the original 64 cache and
+rejection tests. Reuse the tree builder for both Git object widths. Assume a
+well-formed proof and an explicit authority, commit and index. The decoder must
+reproduce the original object map and pin. Changing exactly one requested
+coordinate cannot satisfy the stored tuple. Check each coordinate independently
+and require the public rejection diagnostic.
+
+Derive the encoded width from standard base64 and the documented 1 MiB object
+bound. A byte above the decoded bound can share the same encoded width. Check
+both cases separately. For the 16 MiB aggregate, reserve space for the actual
+tree and commit bytes before filling the final distinct blob. The object IDs
+keep fixed widths when its contents change. Verify the total independently. Pad
+valid JSON with whitespace to exercise the exact 32 MiB storage boundary. Each
+boundary must accept equality and reject one step past it. Use no altered
+production limits. Only tests and this plan change.
+
+### M11 qualification
+
+Four early cases expected internal error codes. The public decoder normalizes
+all `ValueError` instances, including `ProofError`, to `invalid-cache`. Check
+that public code and the specific internal size errors separately. Retain two
+resolvable commits in every generated object set so a missing object cannot
+hide an unchecked commit substitution.
+
+Tree `0899a8f87a2bb5793212df1179822b5428c06e5a` passed the 70 focused tests,
+staged CodeScene, all nine Make gates and 577 tests. SlipCover replayed 577
+tests and measured 5,027 of 5,207 lines (96.54%) including tests. Branch
+coverage remains unverified. Only the test module and this plan changed. The
+M10 wheel and downstream receipts still apply to unchanged runtime code. Against
+`f82d60c` this task uses 2,629 net code lines in 20 non-plan files. Hosted
+results remain separate.
+
+## M12. Integrate the revised policy stack
+
+The ordinary merge of `d1283fd` and `30c1bb5` matched predicted tree
+`926e893246b646a50090c26a3e77d43155920227` before this receipt. The verified
+bundle in leased `cache-m12` preserves both parents. All 16 non-document files
+changed on the cache branch and all 12 changed on the incoming branch matched
+their respective parent blobs. The user guide retains the updated policy error
+diagnostics alongside cache guidance. The task still uses 2,629 net code lines
+in 20 non-plan files.
+
+Staged CodeScene, 70 focused cases, all nine Make gates and 590 tests passed.
+SlipCover replayed 590 tests and measured 5,084 of 5,264 lines (96.58%)
+including tests. Branch coverage remains unverified. The fresh installation
+matched all 27 modules of the wheel with SHA-256
+`6fc65140f777811648cd15e3341fccbcc011308ac71b6501fb6d8a6c4741eefd`. Draft
+revocation replay and 31 interaction tests passed with the seven archived files
+verified against `0a8d8e0`. Hosted checks remain separate.

@@ -1,8 +1,8 @@
 # Verify policy authority and lifecycle interactions (3.2.3)
 
-Local Git policy interaction qualification is complete for the M9 merge of
-`672699c` with cache predecessor `e0df119`. The tested tree before this plan
-update was `9ebc1807e9fa14053c0c430e8f0cab5a0e4c8ae6`. Hosted checks on the
+Local Git policy interaction qualification is complete for the M10 merge of
+`0a8d8e0` with cache predecessor `ac83495`. The tested tree before this plan
+update was `a261851dabd6b161607f420b3ad5442e8f2069c9`. Hosted checks on the
 merge, remote authority and consumer qualification remain open.
 
 ## Purpose and context
@@ -160,6 +160,8 @@ sources and the exact candidate delta. Reuse valid exact predecessor receipts.
   split from `5aeba5e`. The local receipt below covers the merged tree.
 - [x] 2026-12-30. M9 integrated cache directory ownership and the revised
   composition checks without changing the seven interaction files.
+- [x] 2026-12-30. M10 replayed all interaction witnesses against the revised
+  policy runtime and cache envelope controls.
 
 ## Surprises & discoveries
 
@@ -174,6 +176,26 @@ Keep audit-dependent roadmap claims pending. Exercise actual local Git and
 cache adapters so mock-only success cannot stand for this boundary.
 
 ## Outcomes & retrospective
+
+M10 integrated `ac83495` by ordinary merge. The verified bundle in leased
+`e2e-draft/cache-m10` preserves both parents. All seven interaction files match
+`0a8d8e0` and every production module matches `ac83495`. Each guide retains its
+complete incoming content followed by the unchanged local interaction section.
+The task still adds 1,116 code lines across seven files and 31 guide lines.
+
+All code and documentation Make gates and staged CodeScene passed. The
+two-worker suite passed 621 tests, including 31 interaction cases. SlipCover
+replayed all 621 tests and measured 5,665 of 5,887 lines (96.23 percent)
+including tests. Both runs used private tmpfs for temporary files. Branch
+coverage remains unverified.
+
+[Assessment 8210228314](https://github.com/leynos/jobsworth/pull/74#issuecomment-8210228314)
+found no confirmed local implementation gap on M9 but could not compare the
+tested tree. Local comparison of `9ebc1807e9fa14053c0c430e8f0cab5a0e4c8ae6`
+against `0a8d8e0` found only this plan changed. For M10, run
+`git merge-tree --write-tree 0a8d8e0 ac83495` to recreate the tested tree from
+published parents. Compare that tree to the merge commit with
+`git diff --name-only`. Only this plan should differ.
 
 M9 preserves every production module from `e0df119` and every interaction test
 and feature from `672699c` byte for byte. The verified recovery bundle in leased

@@ -1115,3 +1115,22 @@ without changing code. No release has been selected, and the repository has no
 published releases or tags at this review. A migration guide naming 0.1.0 and
 0.2.0 would imply an unverified release boundary. Revisit the guide when the
 release and its predecessor are known.
+
+## Revision 9 — authority boundaries and Git request guards
+
+Assessment 8208634787 identified two terse module descriptions. Explain the
+relationship between the TOML decoder, the object port, the transaction and its
+immutable result. No runtime logic changes.
+
+- [x] Check existing coverage. The real Git branch movement test rejects a
+  malformed ref with a generic authority error and checks an excessive object
+  limit. It does not assert the exact name error or the runner call sequence.
+- [x] Reuse the injected Git runner fixture pattern to check malformed names,
+  a parent path, a negative blob budget and a tag object. The first four
+  requests must make zero calls. A tag must stop after the type query. The
+  focused test passed with 26 deselected.
+- [ ] Verify the final revision through local checks and hosted review.
+
+The change adds 37 net code lines in existing files. It introduces no adapter,
+dependency or command helper. Earlier wheel receipts identify their original
+candidate and do not qualify the revised module bytes.

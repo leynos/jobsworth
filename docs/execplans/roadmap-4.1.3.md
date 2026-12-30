@@ -1,6 +1,7 @@
 # Admit a bounded Bun text inventory (4.1.3)
 
-Status: Integrated with the JavaScript profiles. Qualification in progress.
+Status: Integrated with the JavaScript profiles. Integrated baseline qualified
+locally.
 
 ## Purpose / big picture
 
@@ -435,3 +436,27 @@ JavaScript decoders. Promote the existing pair hook in js_wire and translate
 its error to the Bun diagnostic. This removes the second implementation without
 a suppression or a new dependency. Retain the distinct byte limits, trailing
 comma rules and graph semantics.
+
+## Revision note 18
+
+The integrated tree at 47000ca, unchanged by the CI trigger 08262fa, passed
+formatting, format checks, lint, type checking, tests, audit, spelling,
+Markdown lint and Nixie. CodeScene found no issues. Both the standard and
+SlipCover runs passed 685 cases. SlipCover reported 7,012 of 7,292 lines
+including tests. Branch coverage remains unverified.
+
+Preserve the six nested duplicate cases and six distinct key controls in
+`tests/test_js_document_keys.py`. One matrix supplies the same dependency map
+to the three public readers, changing only the second key and version. Both
+equal and conflicting versions must reject a repeated name. Distinct names must
+retain both values. All twelve focused cases passed. The earlier gate counts
+describe the integrated baseline before these new tests.
+
+Removing only the pair count check in an isolated archive failed all six
+repeated key cases and passed all six distinct key controls. Restoring the
+shared reader passed all twelve cases.
+
+With the permanent matrix, all nine Make gates passed. The ordinary and
+instrumented runs each passed 697 tests. SlipCover 1.1.0 recorded 7,038 of
+7,321 lines including tests. Branch coverage remains unverified. The change
+uses 1,732 net code and feature lines and 14 non-plan files against d1cc2b0.

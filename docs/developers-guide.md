@@ -457,9 +457,10 @@ print(len(result.slots), result.gaps)
 The observation includes all locked platform variants. Resolution follows full
 nested slots, then successive enclosing scopes and finally root slots. A
 missing optional dependency is permissible. A missing required edge is a gap.
-The adapter checks direct version requests and exact overrides. It does not
-replicate Bun's transitive version solver. Unknown sources, mismatched names
-and unclassified slots prevent treating this as a verified installation.
+The adapter checks direct version requests and both exact and range overrides.
+It does not replicate Bun's transitive version solver. Unknown sources,
+mismatched names and unclassified slots prevent treating this as a verified
+installation.
 
 The immutable `Inventory.missing_edges` tuple records sorted, unique (owner
 path, dependency name) pairs. The graph resolves all locked records once before

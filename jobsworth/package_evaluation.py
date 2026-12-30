@@ -141,6 +141,17 @@ def _mismatches(facts: PackageOccurrence, match: policy.Match) -> tuple[str, ...
     )
 
 
+def _scope_fact(value: str | None) -> str | None:
+    """Map absent evidence to unknown without changing any known identity.
+
+    Returns
+    -------
+    str | None
+        For example, a tab becomes None while " cargo" keeps its space.
+    """
+    return value if value and value.strip() else None
+
+
 def _compose(
     occurrence: PackageOccurrence, policy_input: PackagePolicy
 ) -> composition.CompositionResult:
@@ -152,9 +163,9 @@ def _compose(
         All grants, for example including those scoped to another repository.
     """
     target = ScopeContext(
-        occurrence.repository,
-        occurrence.target_path,
-        occurrence.profile,
+        _scope_fact(occurrence.repository),
+        _scope_fact(occurrence.target_path),
+        _scope_fact(occurrence.profile),
         policy_input.local_repository,
     )
     context = composition.CompositionContext(

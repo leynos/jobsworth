@@ -73,7 +73,14 @@ def _capture(
             "id": item.identifier,
             "features": [],
             "dependencies": edges,
-            "deps": [{"pkg": child} for child in edges],
+            "deps": [
+                {
+                    "pkg": child,
+                    "name": f"dep_{i}",
+                    "dep_kinds": [{"kind": None, "target": None}],
+                }
+                for i, child in enumerate(edges)
+            ],
         })
     raw = json.dumps({
         "version": 1,
@@ -231,6 +238,7 @@ def test_outside_workspace(
     "raw",
     [
         b"",
+        b'version=4\n[[package]]\nname="9bad"\nversion="1.0.0"\n',
         b"\xff",
         b"version=3",
         b"version=4\npackage=1",
@@ -252,6 +260,8 @@ def test_outside_workspace(
 def test_rejection(raw: bytes) -> None:
     """Reject the entire projection when any row is unusable."""
     assert inventory(raw) is None, "Malformed lock accepted"
+    result = _bind(Reference("lib", "1.0.0", _A), lock=raw)
+    assert result == Binding(State.UNKNOWN), "Malformed lock bound"
 
 
 @hp.given(st.permutations((_LOCAL, _row(_A), _row(_B), _row(_C))))
@@ -326,24 +336,6 @@ def test_shared_manifest() -> None:
     raw = _LOCK + _LOCAL.replace("root", "alias").encode()
     result = _bind(Reference("lib", "1.0.0", _A), _SELECTED | {alias}, raw)
     assert result.state is State.UNKNOWN, "Local manifest alias admitted"
-
-
-@pytest.mark.parametrize(
-    "version",
-    [
-        "01.0.0",
-        "1.00.0",
-        "1.0.01",
-        "1.0.0-01",
-        "1.0.0-a..b",
-        "1.0.0+build_1",
-        "1.0.0+build.",
-    ],
-)
-def test_bad_version(version: str) -> None:
-    """One invalid version invalidates all otherwise valid rows."""
-    extra = _LOCAL.replace("root", "alias").replace("1.0.0", version)
-    assert inventory(_LOCK + extra.encode()) is None, "Malformed SemVer accepted"
 
 
 @pytest.mark.parametrize(

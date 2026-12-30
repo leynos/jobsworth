@@ -247,3 +247,16 @@ after admission does it delegate to `cargo_binding.select_reference`. This
 domain function compares an admitted inventory, reference and validated
 selection directly. It does not interpret file formats or authenticate caller
 assertions. Never call it on unverified data.
+
+The adapter now projects each authenticated graph package into a
+`SelectedPackage`. Only local entries carry a `LocalManifest`, which validates
+the workspace-relative relationship and exact POSIX spelling. `Selection`
+rejects duplicate identifiers, lock keys and local paths before any index is
+built. Domain selection imports neither the graph nor the wire adapter. Both
+use the same unresolved result. Malformed inventory and contradictory selection
+evidence remain unknown to callers of `bind_reference`.
+
+Rejected lock bytes produce `None` from `inventory`. The `Binding` result from
+`bind_reference` carries a `State`. Only `SELECTED` sets `identifier`. A known
+unselected external source yields `LOCK_ONLY`. Any failed admission step yields
+`UNKNOWN`, which includes missing local path evidence.

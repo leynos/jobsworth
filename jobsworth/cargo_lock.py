@@ -9,21 +9,23 @@ without resolving dependencies or inferring selection from lock contents.
 
 import dataclasses as dc
 import hashlib
-import pathlib
 import re
 import tomllib
 import urllib.parse
 
 from jobsworth.cargo_binding import (
+    UNKNOWN,
     Binding,
+    InvalidIdentityError,
     Inventory,
+    LocalManifest,
     Reference,
-    State,
+    SelectedPackage,
+    Selection,
     select_reference,
 )
+from jobsworth.cargo_binding import State as State
 from jobsworth.cargo_graph import Capture, CargoSelection, bind_metadata
-
-_UNKNOWN = Binding(State.UNKNOWN)
 
 _MAX_LOCK = 8 * 1024 * 1024
 _MAX_METADATA = 32 * 1024 * 1024
@@ -212,20 +214,26 @@ def inventory(raw: bytes) -> Inventory | None:
         return None
 
 
-def _local_manifest(path: str, workspace: str) -> bool:
-    """Require an exact workspace manifest, for example /work/Cargo.toml.
+def _selection(selection: CargoSelection) -> Selection:
+    """Translate a validated capture without importing its graph into binding.
 
     Returns
     -------
-    bool
-        Whether the path is inside the workspace.
+    Selection
+        Admitted opaque identifiers and their source-qualified keys.
     """
-    manifest = pathlib.PurePosixPath(path)
-    return (
-        manifest.name == "Cargo.toml"
-        and manifest.is_relative_to(workspace)
-        and ".." not in manifest.parts
-        and str(manifest) == path
+    return Selection(
+        selection.lock_digest,
+        tuple(
+            SelectedPackage(
+                item.identifier,
+                Reference(item.name, item.version, item.source),
+                LocalManifest(item.manifest_path, selection.workspace_root)
+                if item.source is None
+                else None,
+            )
+            for item in selection.packages
+        ),
     )
 
 
@@ -252,13 +260,14 @@ def bind_reference(
     """
     lock = inventory(evidence.lock)
     if lock is None or lock.digest != selection.lock_digest:
-        return _UNKNOWN
+        return UNKNOWN
     if (
         len(evidence.metadata) > _MAX_METADATA
         or bind_metadata(evidence.metadata, selection, evidence.capture) is None
     ):
-        return _UNKNOWN
-    paths = (item.manifest_path for item in selection.packages if item.source is None)
-    if not all(_local_manifest(path, selection.workspace_root) for path in paths):
-        return _UNKNOWN
-    return select_reference(ref, lock, selection)
+        return UNKNOWN
+    try:
+        admitted = _selection(selection)
+    except InvalidIdentityError:
+        return UNKNOWN
+    return select_reference(ref, lock, admitted)

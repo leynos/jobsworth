@@ -1,6 +1,8 @@
 # Bind Cargo lock identities to selected packages (2.1.2)
 
-Status: Review repairs locally qualified. Hosted recheck pending.
+Status: The name grammar repair at a2e63e4 passed hosted checks. Domain
+boundary checks passed locally. Hosted recheck and native integration remain
+open.
 
 ## Purpose / big picture
 
@@ -32,6 +34,9 @@ projection only. No raw evidence in diagnostics.
 - [x] 2026-12-29. Inspect model and pinned inventory.
 - [x] Challenge and checkpoint plan.
 - [x] Implement and qualify inventory and binding.
+- [x] 2026-12-30. Address assessment 8202806143 at 33910dd.
+- [x] 2026-12-30. Repair the name grammar for 8203017426 at a2e63e4.
+- [x] 2026-12-30. Verify domain isolation and generated identity checks.
 
 ## Surprises & discoveries
 
@@ -50,7 +55,9 @@ coordinates from uniqueness.
 
 ## Outcomes & retrospective
 
-Real inventory replay covers lock identities only.
+The Axinite replay matched 999 tuples including 991 registry rows, three Git
+rows and five local rows. The supplied identity milestone preserves source
+distinctions. Native selection capture and task 2.1.1 remain open.
 
 ## Verification plan
 
@@ -203,3 +210,40 @@ lines (96.35%). Both Pylint passes scored 10.00. Staged CodeScene was clear.
 Branch coverage remains unverified. The Axinite replay matched the same 999
 identities. Final accounting is 860 code and feature lines and seven non-plan
 files. The hosted recheck remains pending at publication.
+
+## Domain boundary and generated identity controls
+
+The hosted checks on `a2e63e4` passed. The package initializer is identical to
+the predecessor's initializer. Its description is outside this Cargo change.
+This candidate names no release and introduces no migration between published
+versions. Review of the new modules did identify a dependency on graph types
+and incomplete malformed-lock controls.
+
+Keep wire validation at the adapter. Construct a distinct selection of package
+identifiers and source keys after capture validation. Its local manifest value
+must validate the exact workspace path. Distinct keys, identifiers and local
+paths ensure the index remains injective. Exercise generated Unicode names,
+versions, authorities, manifest components and selection labels including
+unused patches. Reuse the rejection table for malformed-lock bindings with
+freshly matching digests. No new parser, dependency or evidence producer is
+needed.
+
+## Domain qualification receipt
+
+The first domain suite failed to import the missing manifest type. The four
+initial adapter probes already failed closed, but lacked permanent coverage.
+Extending the rejection table detected omission of the missing-inventory guard
+in all 17 malformed cases via an in-memory mutation. A generated path and three
+isolated examples caught dropped canonicality checks during refactoring.
+Explicit predicate tuples restored all guards and removed two complexity
+findings. The direct tests use a single domain module import to avoid
+duplicating the adapter's import list.
+
+All eight Make gates passed on the integrated 9abf60f predecessor. The 187
+tests passed again under SlipCover, measuring 1,397 of 1,447 lines (96.54
+percent). Branch instrumentation remains unverified. Both Pylint passes scored
+10.00. Staged CodeScene was clear. All 88 focused cases also passed against the
+separate 2b05f60 runtime with named dependency edges and explicit dependency
+kinds. This was an isolated overlay, not a restack. The Axinite lock projection
+still matched all 999 identities. The candidate uses 1,075 net code and feature
+lines, 72 guide lines and eight non-plan files.

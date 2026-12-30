@@ -93,7 +93,7 @@ class PackageDecision:
         return evidence_complete(self.evidence_gaps)
 
 
-def _evidence_gaps(
+def evidence_gaps(
     facts: PackageOccurrence, validity: package_admission.CoordinateValidity
 ) -> tuple[str, ...]:
     """Describe missing facts, even if no grant exists.
@@ -242,7 +242,7 @@ def evaluate_package(
     -----
     A supplied instant without an offset raises ValueError.
     """
-    instant = _utc_instant(now)
+    instant = utc_instant(now)
     return _decide(
         _PackageAdmission(occurrence, _compose(occurrence, policy_input)), instant
     )
@@ -261,7 +261,7 @@ class GrantOutcome:
         return self.scope_matched and not self.reasons
 
 
-def _utc_instant(now: dt.datetime) -> dt.datetime:
+def utc_instant(now: dt.datetime) -> dt.datetime:
     """Require an explicit offset, for example +01:00.
 
     Returns
@@ -289,7 +289,7 @@ def _decide(admitted: _PackageAdmission, instant: dt.datetime) -> PackageDecisio
         Every assessment, including withdrawn and overlapping grants.
     """
     occurrence = admitted.occurrence
-    gaps = _evidence_gaps(occurrence, admitted.validity)
+    gaps = evidence_gaps(occurrence, admitted.validity)
     assessments = tuple(
         GrantAssessment(
             entry,
@@ -373,7 +373,7 @@ def evaluate_selected_package(
     An offset-free instant raises ValueError. Composition and admission errors
     propagate separately from incomplete acquisition.
     """
-    instant = _utc_instant(now)
+    instant = utc_instant(now)
     target = _target(occurrence, local.repository)
     selected = selected_policy.compose_selection(selection, local.ledgers, target)
     decision = None

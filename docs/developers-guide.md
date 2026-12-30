@@ -178,6 +178,27 @@ online by the helper: warm the cache once with `uv tool run` on that source.
 The helper was verified here with uv 0.13.7, which names the offline reason for
 a cold cache; an older uv needs that warm-up before the first `make` run.
 
+## Aggregating audit outcomes
+
+Use `jobsworth.outcomes.summarize` with typed tuples of required keys,
+observations for required capabilities and reported diagnostics. Keep optional
+observations separate. Supply the original sequences so duplicate keys remain
+detectable. Empty requirements, blank keys, missing or unexpected observations,
+duplicates and partial or failed states yield incomplete diagnostics. Pass
+blocking findings after policy evaluation. Keep accepted occurrences in the
+evidence store. The summary preserves all supplied diagnostics and observations
+in canonical order while choosing one exit according to the design. This pure
+library does not implement the audit command or authenticate evidence.
+
+Use `jobsworth.package_outcomes.summarize_packages` to connect supplied package
+decisions to this calculation. Pass each decision with its observed capability
+key. The caller must retain the complete original decisions and ensure every
+occurrence is supplied. Zero decisions can accompany a complete observation. A
+missing observation, repeated coordinate within one capability, mixed
+evaluation times or a decision evidence gap makes the result incomplete. The
+summary uses capability keys and stable reasons, never raw report fields. An
+unaccepted occurrence remains blocking even when another problem wins.
+
 ## Policy admission boundary
 
 `jobsworth.policy` holds immutable configuration, ledger, grant and selector
@@ -791,3 +812,19 @@ publishes the index last. Keep this low-level API private to trusted callers.
 Replay accepts the historical receipt without recomputing current policy.
 Retain original local bytes separately. Comments and whitespace in local policy
 are outside the effective policy reference.
+
+### Combining selection and package coverage
+
+Pass a `PackageBatch` to `jobsworth.package_outcomes.evaluate_batch` with one
+verified selection, admitted local policy and an aware evaluation time. Supply
+all required keys, observations, keyed occurrences and safe diagnostics. Keep
+the authority trace alongside the returned batch and keyed decisions. The
+summary is canonical. Decisions follow input order.
+
+Each occurrence determines its own scope. An empty batch checks composition
+with unknown target facts solely to detect policy errors. Acquisition failure
+withholds decisions across the batch. The shared coordinate check therefore
+operates directly on evidence. Withheld rows reuse the evaluator's identity and
+coordinate validation. Never pass a withheld row as a rejected decision to the
+lower-level summary. The caller still owns input admission, evidence retention
+and the completeness of the occurrence list.

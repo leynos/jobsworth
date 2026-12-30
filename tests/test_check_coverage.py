@@ -107,6 +107,12 @@ def test_invalid_pointer(pointer: str) -> None:
     "pair",
     [
         CheckPair("", _MAIN.rule),
+        CheckPair("main.tf ", _MAIN.rule),
+        CheckPair(" main.tf", _MAIN.rule),
+        CheckPair("a\x7fb", _MAIN.rule),
+        CheckPair("dir/ ../main.tf", _MAIN.rule),
+        CheckPair("C:main.tf", _MAIN.rule),
+        CheckPair("main.tf", "checkov:CKV_A!"),
         CheckPair("../main.tf", _MAIN.rule),
         CheckPair("/main.tf", _MAIN.rule),
         CheckPair("a//b", _MAIN.rule),
@@ -142,3 +148,32 @@ def test_permutations(expected: list[CheckPair], records: list[CheckRecord]) -> 
     assert reconcile_checks(tuple(expected), tuple(records)) == reconcile_checks(
         _EXPECTED, _RECORDS
     ), "order mattered"
+
+
+def test_shared_pointer_diagnostics() -> None:
+    """Every affected key receives exactly one reason per evidence gap."""
+    shared = dc.replace(_FAIL, pointer=_PASS.pointer)
+    result = reconcile_checks((_MAIN, _OTHER), (_PASS, shared))
+    actual = tuple((item.reason, item.key) for item in result.coverage.diagnostics)
+    expected = (
+        ("duplicate_pointer", "check:0"),
+        ("duplicate_pointer", "check:1"),
+        ("partial", "check:0"),
+        ("partial", "check:1"),
+    )
+    assert actual == expected, "shared pointer diagnostic distribution changed"
+
+
+def test_ruleless_parser_diagnostics() -> None:
+    """A missing rule preserves both the parser error and the identity gap."""
+    error = CheckRecord(CheckPair("main.tf", ""), "parsing_error", "/errors/1")
+    result = reconcile_checks((_MAIN,), (error,))
+    actual = tuple((item.reason, item.key) for item in result.coverage.diagnostics)
+    expected = (
+        ("invalid_pair", "check:0"),
+        ("missing", "check:1"),
+        ("parsing_error", "check:0"),
+        ("partial", "check:0"),
+        ("unexpected", "check:0"),
+    )
+    assert actual == expected, "parser evidence lost a coordinate or reason"

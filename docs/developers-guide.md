@@ -445,3 +445,11 @@ index the private sorted `pairs` tuple for this result only. Never publish the
 private records or use these ordinals as authorization selectors. The coverage
 status alone cannot authorize a finding. Repeated resource-level executions of
 one pair remain ambiguous pending native qualification.
+
+For configuration coordinates, both file policy and execution evidence use
+`policy_values.path` in file mode and `policy_values.checkov_rule`. These pure
+validators reject surrounding whitespace and control characters. Rule names
+after `checkov:` contain only ASCII letters, digits and underscores. Inventory
+paths additionally exclude colons and whitespace-padded traversal segments.
+Keep each diagnostic with its capability key, including every key that shares a
+report pointer.

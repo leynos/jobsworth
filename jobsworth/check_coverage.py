@@ -4,7 +4,7 @@ import dataclasses as dc
 import re
 from collections import Counter
 
-from jobsworth import outcomes
+from jobsworth import outcomes, policy_values
 
 
 @dc.dataclass(frozen=True, order=True, slots=True)
@@ -42,11 +42,14 @@ def _valid_pair(pair: CheckPair) -> bool:
     bool
         Whether both parts are usable as supplied.
     """
-    segments = pair.path.split("/")
-    return (
-        all(part.strip() not in {"", ".", ".."} for part in segments)
-        and not re.search(r"[\\:\x00-\x1f]", pair.path)
-        and re.fullmatch(r"checkov:[^:\s\x00-\x1f]+", pair.rule) is not None
+    try:
+        policy_values.path(pair.path, "/path", is_file=True)
+        policy_values.checkov_rule(pair.rule, "/rule")
+    except policy_values.InvalidDocumentError:
+        return False
+    # Keep the stricter inventory exclusions for drive names and padded traversal.
+    return ":" not in pair.path and all(
+        part.strip() not in {"", ".", ".."} for part in pair.path.split("/")
     )
 
 

@@ -147,9 +147,7 @@ def _file_subject(value: object, identifier: str, at: str) -> None:
     values.matching_text(
         subject["content_digest"], r"sha256:[0-9a-f]{64}", at + "/content_digest"
     )
-    values.matching_text(
-        identifier, r"checkov:[A-Za-z0-9_]+", at.rsplit("/", 1)[0] + "/identifier"
-    )
+    values.checkov_rule(identifier, at.rsplit("/", 1)[0] + "/identifier")
 
 
 def decode_match(value: object, at: str) -> domain.Match:

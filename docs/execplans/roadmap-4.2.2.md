@@ -2,9 +2,11 @@
 
 ## Purpose and status
 
-Approved for implementation under the roadmap mandate. This draft on #70
-(`5664cf9`) delivers the pure part of 4.2.2. Task 4.2.1 remains a prerequisite
-for native integration and roadmap completion. See the configuration coverage
+Draft [PR #84](https://github.com/leynos/jobsworth/pull/84) targets #70
+(`5664cf9cd6e2cf9ac89df4bd5b69e2d12c3ef830`). The roadmap mandate authorizes
+the pure implementation. The review repair below supersedes the first local
+receipts. Hosted qualification of the repair is pending. Task 4.2.1 remains a
+prerequisite for native integration and roadmap completion. See the coverage
 contract in [the design](../jobsworth-design.md) and ADR 0001.
 
 ## Scope and invariants
@@ -73,11 +75,30 @@ to import the absent module, then passed all 27 examples. An in-memory mutation
 treating skips as executed failed both the skipped behavioural example and its
 unit counterpart. The following receipts supersede that first run.
 
-All eight local Make gates passed. Both Pylint checks scored 10.00. The
-two-worker suite passed 571 tests. SlipCover replay passed 571 tests and
-covered 5168 of 5372 lines (96.20%). Branch coverage is unverified because the
-pytest hook rejected the installed signature. The initial 95.99% run included
-unexecuted multiline assertion messages. Extracting diagnostic sets and using
-shorter assertion messages preserved the assertions. Hosted checks, real
-scanner evidence and consumer parity remain open. No policy or release decision
-was made.
+On the initial implementation all eight local Make gates passed. Both Pylint
+checks scored 10.00. The two-worker suite passed 571 tests. SlipCover replay
+passed 571 tests and covered 5168 of 5372 lines (96.20%). Branch coverage is
+unverified because the pytest hook rejected the installed signature. The
+initial 95.99% run included unexecuted multiline assertion messages. Extracting
+diagnostic sets and using shorter assertion messages preserved the assertions.
+Hosted checks passed on that revision. Real scanner evidence and consumer
+parity remain open. No policy or release decision was made.
+
+## Review repair for #84
+
+[Assessment 8203600142](https://github.com/leynos/jobsworth/pull/84#issuecomment-8203600142)
+reviewed `9f78522c3c91e02c85832b72a1343c43379a792b` (tree
+`5cc06cd36a07cc4331afb68c56d315fd6bbb8267`, plan blob
+`f3da5fb76e7c3f1b22915a2657f2db33a3c55573`). Four new coordinate cases
+reproduced false completeness. Reusing the policy file path and qualified rule
+validators fixed all four. Keep stricter inventory exclusions for colons and
+padded traversal segments. All 35 targeted cases passed. Removing the second
+duplicate pointer diagnostic and the invalid coordinate diagnostic from a
+parser error in memory failed both new exact diagnostic tests.
+
+The repair passed formatting checks, lint, type checking, 579 tests, audit and
+staged CodeScene. The separate replay with SlipCover 1.1.0 passed the same 579
+cases, covering 5,189 of 5,393 lines (96.22%). Branch coverage remains
+unverified. Reuse of the existing policy validators and diagnostic types kept
+the change to 305 net code and feature lines across the full eight-file draft.
+No dependencies or scanner integrations changed.

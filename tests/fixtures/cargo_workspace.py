@@ -9,11 +9,11 @@ from jobsworth.cargo_graph import bind_metadata
 
 ROOT = "path+file:///work#app@1.0.0"
 
-_PUBLIC = "registry+https://public.example/index"
+PUBLIC = "registry+https://public.example/index"
 
 PRIVATE = "registry+https://private.example/index"
 
-LEAVES = frozenset(f"{source}#lib@1.0.0" for source in (_PUBLIC, PRIVATE))
+LEAVES = frozenset(f"{source}#lib@1.0.0" for source in (PUBLIC, PRIVATE))
 
 PACKAGES = (
     CargoPackage(ROOT, "app", "1.0.0", None, "/work/Cargo.toml", frozenset({"extra"})),
@@ -26,7 +26,7 @@ PACKAGES = (
             str(PurePosixPath("/cache") / str(index) / "lib" / "Cargo.toml"),
             frozenset(),
         )
-        for index, source in enumerate((_PUBLIC, PRIVATE))
+        for index, source in enumerate((PUBLIC, PRIVATE))
     ),
 )
 

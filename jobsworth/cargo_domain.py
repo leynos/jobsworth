@@ -2,27 +2,9 @@
 
 import dataclasses as dc
 import re
-import typing as typ
 from types import MappingProxyType
 
-if typ.TYPE_CHECKING:
-    import collections.abc as cabc
-
-
-@dc.dataclass(frozen=True, slots=True)
-class CargoGraph:
-    """Selected roots and complete outgoing edges, including empty leaves.
-
-    Attributes
-    ----------
-    roots : frozenset[str]
-        Selected workspace package IDs from the trusted request.
-    edges : Mapping[str, frozenset[str]]
-        Read-only outgoing package IDs for every node, including leaves.
-    """
-
-    roots: frozenset[str]
-    edges: cabc.Mapping[str, frozenset[str]]
+from jobsworth.ancestry import DependencyGraph as CargoGraph
 
 
 @dc.dataclass(frozen=True, slots=True)

@@ -320,3 +320,21 @@ preserved and lexical path/hostname restrictions are checked. Local-source
 resolution and version-to-module binding belong to profile qualification.
 Repository identities reject empty DNS labels and invalid label boundaries.
 These checks validate selectors without claiming scanner or source coverage.
+
+## Ancestry verification boundary
+
+The pure predicate in `jobsworth.ancestry` owns the shared dependency graph
+value and consumes a read-only projection of the bound graph described in
+section 6. It verifies reachability before deletion to prevent vacuous
+acceptance. Sorted breadth-first traversal chooses the lexicographically first
+shortest counterexample, including a one-package path for a target root. The
+producer retains responsibility for validating selection and identity before
+providing this view.
+
+The Python tests compare the full decision and ordered witness with an
+independent enumeration of simple paths. Enumeration is exhaustive through
+three vertices. Hypothesis samples graphs of four to eight vertices using the
+same oracle, including cycles and disconnected roots. Concrete execution checks
+Python ordering and set operations without symbolic expansion of every
+permutation. These finite checks support the proof sketch in the
+[ancestry plan](execplans/roadmap-5.2.2.md).

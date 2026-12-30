@@ -8,6 +8,7 @@ from fixtures.cargo_workspace import (
     LEAVES,
     PACKAGES,
     PRIVATE,
+    PUBLIC,
     ROOT,
     SELECTION,
     bind_workspace,
@@ -19,6 +20,7 @@ from hypothesis import given as generated
 from hypothesis import strategies as st
 from pytest_bdd import given, scenarios, then, when
 
+from jobsworth.ancestry import Decision, Verdict, all_paths_through_any
 from jobsworth.cargo_domain import CargoGraph, CargoSelection
 from jobsworth.cargo_graph import bind_metadata, inspect_binding
 
@@ -258,6 +260,27 @@ def test_invalid_json_member(cargo_metadata: bytes, prefix: bytes) -> None:
     """Reject repeated keys and non-standard numbers in a complete graph."""
     raw = cargo_metadata.replace(b"{", prefix, 1)
     assert bind_workspace(raw) is None, "Invalid JSON member accepted"
+
+
+def test_bound_ancestry(cargo_metadata: bytes) -> None:
+    """Bind the two sources and reject an incompatible platform."""
+    graph = bind_workspace(cargo_metadata)
+    target = f"{PUBLIC}#lib@1.0.0"
+    twin = f"{PRIVATE}#lib@1.0.0"
+    approved = frozenset({ROOT})
+    surviving = all_paths_through_any(graph, target, frozenset({twin}))
+    counterexample = Decision(Verdict.DISPROVEN, (ROOT, target))
+    unrelated = "An unrelated source cannot cut the selected source's route"
+    assert surviving == counterexample, unrelated
+
+    cut = all_paths_through_any(graph, target, approved)
+    assert cut == Decision(Verdict.PROVEN), "The sole root cuts every route"
+
+    incompatible = all_paths_through_any(
+        other_platform(cargo_metadata), target, approved
+    )
+    mismatch = "The same approval cannot repair incompatible selection"
+    assert incompatible == Decision(Verdict.UNKNOWN), mismatch
 
 
 def test_unowned_resolution() -> None:

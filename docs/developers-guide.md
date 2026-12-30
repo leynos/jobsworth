@@ -316,3 +316,21 @@ first failing stage returns one of `missing_capture`, `selection_mismatch`,
 `digest_mismatch`, `invalid_context`, `malformed_json` or `invalid_schema`.
 Every reason means unknown. Keep raw values out of diagnostics. The
 compatibility entry point maps all six reasons to `None`.
+
+## Dependency ancestry
+
+Use `jobsworth.ancestry.all_paths_through_any(graph, target, approved)` only
+with an admitted graph for the exact selection. Pass `None` if binding fails.
+The domain owns the frozen `jobsworth.ancestry.DependencyGraph` value. Both
+`jobsworth.cargo_domain` and the metadata adapter expose this class as
+`CargoGraph` for existing callers. Construct it through the binder for
+operational decisions. No adapter import is needed in the predicate. Roots and
+adjacency use opaque, source-qualified Cargo package identifiers. Include
+explicit empty adjacency for leaves. The caller must keep these inputs stable
+during the call.
+
+An unreachable target yields `UNKNOWN`. A reachable one yields `DISPROVEN` with
+a shortest surviving path or `PROVEN` when every path crosses an approved
+proper ancestor. The target cannot count as its own ancestor. Only the latter
+proof can satisfy this one condition of a grant. The library alone establishes
+neither grant validity nor application-level removal criteria.

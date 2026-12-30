@@ -2,6 +2,10 @@
 
 Generate nested scoped slots and noncanonical JSON formatting. The independent
 oracle indexes a list of ancestors without parsing a Bun path.
+
+Generate inputs for bun_profile.inventory to complement the fixed
+examples in test_bun_profile and the reconciliation cases.
+
 """
 
 import base64

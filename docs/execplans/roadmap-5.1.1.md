@@ -392,3 +392,31 @@ digest and all 29 runtime modules. The qualification tree
 and test subtree `d4b09e7a1ab457557841d0b5334571bd99b41a27`. Only this plan
 changed after qualification. Net code and fixture size is 1,348 lines. Leased
 logs are under `inputs511/command-gap`.
+
+## Revision note 12
+
+Checkpoint `39437f086d29ce54c2c713c8fbf66226168d435f` differs from the
+qualified command control only in this plan. A trial merge of `242035a` passed
+ordinary tests but failed to collect the Bun example under SlipCover. Both
+workers failed to import the frozen runpy module. Saved the recovery bundle and
+abandoned the trial merge. The repaired 4.1.3 parent
+`90bb34d8c5406f05424e56087ea08e97f2e03382` changed only its plan and that
+example test. Merged it into the checkpoint. Verified both guides and the
+design as the complete parent texts plus the exact discovery additions. All 19
+changed source and test files matched their respective branches.
+
+Tree `49006f4daac56fceeaf15a40db00a364d1ba92c6` passed all nine Make gates and
+staged CodeScene. Only this receipt changed afterwards. Verify the runtime and
+test subtrees with `git rev-parse HEAD:jobsworth HEAD:tests` at the merge
+commit. Expect `60efc8d5eef472fec3d6d075883c0c43cff8abe5` and
+`875f47e2558add27690b85ba10da2dea90307f9a`. Ordinary and two-worker SlipCover
+runs passed 595 tests. Raw XML included the virtual environment (50,417 of
+95,940 lines overall). Counting only jobsworth, scripts and tests gave 6,127 of
+6,371 lines. The pytest branch hook warned about its signature. Do not claim
+branch coverage.
+
+An early replay rejected a stale wheel on module mismatch. After rebuilding,
+wheel `dd4cf2922203e4a4870de7edb496c1bce9f77a61f57365904bcf24a4a2ca68c6`
+matched all 30 modules. Its installed command changed status from 0 to 2 on
+adding the FIFO with only the expected diagnostic. Both traversal mutants still
+failed independently. See leased logs in `inputs511/merge-90bb34d`.

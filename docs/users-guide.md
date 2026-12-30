@@ -276,6 +276,7 @@ establish that a specific audit occurrence is accepted.
 
 Call `jobsworth.bun_profile.inventory` with the original file bytes.
 
+<!-- tested-example: bun-inventory -->
 ```python
 from pathlib import Path
 
@@ -322,6 +323,13 @@ alone cannot excuse its absence. For package peers without a supplied manifest,
 inspect `result.uncertain_peers` for unresolved optionality. Each pair
 identifies the owning slot and peer name. Present peers still contribute to the
 observed classes.
+
+Jobsworth checks each flat override against every observed slot of that name.
+For example, `^1.0.0` matches `1.0.0` and leaves `2.0.0` with an `override`
+gap. Unparsable requests also leave a gap. A matching range cannot supply
+missing registry evidence. The
+[Wildside shadow](https://github.com/leynos/jobsworth/pull/91) uses
+`configVersion` 0, which this profile rejects.
 
 ## Compare a local file inventory
 

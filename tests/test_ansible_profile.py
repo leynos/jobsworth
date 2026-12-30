@@ -128,6 +128,7 @@ def test_wrong_owner(root: str, path: str) -> None:
         ("ops", "github-actions-v1", "configuration", "wrong_profile"),
         ("ops", "ansible-v1", "workflow-configuration", "wrong_profile"),
         ("unrelated", "ansible-v1", "configuration", "wrong_owner"),
+        ("op", "ansible-v1", "configuration", "wrong_owner"),
     ],
 )
 def test_decoded_scope(root: str, kind: str, capability: str, code: str) -> None:

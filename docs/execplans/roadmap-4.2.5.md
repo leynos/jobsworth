@@ -162,3 +162,61 @@ jobsworth, tests and scripts included the vendored gate and additional
 inherited statements, giving 5,800 of 6,563 lines. Workflow profile runtime
 coverage was 16 of 16. Branch coverage remains unverified. The leased
 workflow425 area retains both XML reports and replay logs.
+
+## Revision note 4
+
+Assessment 8209433022 requested a worked developer example, generated path
+equivalence controls and independently checkable provenance. The earlier tested
+tree differs from the published implementation at 00e71fb only in this plan's
+receipt. Keep the executable example in the developer guide. It shows the same
+failing check before and after independent schema rejection.
+
+- [x] 2026-12-30 04:09 UTC. Reuse the single-definition helper for ordinary
+  inputs. Vary generated stems with both extensions and include an explicit
+  ordinary YAML witness. Align declaration, capture and observation at every
+  spelling. Require only the canonical path to qualify and carry identity.
+- [x] 2026-12-30 04:09 UTC. Run thirteen focused cases. Removing the shared
+  canonical file guard lost the wrong-owner gap for the dot component and
+  failed the new property even though pair coverage still failed closed.
+
+The parent directory, redundant separator and dot aliases cannot replace the
+canonical path. The path spelling belongs to the identity. No runtime change is
+needed. Recheck the integrated predecessor, then record tracked object
+identifiers and replay instructions for the published head.
+
+## Revision note 5
+
+Integrated the published 4.2.4 revision by ordinary merge. The nine Make
+targets and staged CodeScene check passed. The two-worker test and separate
+one-worker SlipCover run each passed 656 tests. Dynamic XML measured 5,821 of
+6,031 lines (96.52 percent) for tracked modules including tests. The unexecuted
+vendored gate is absent. Environment-inclusive totals were 47,544 of 90,113
+lines. Branch instrumentation remains unverified.
+
+Verify the published inputs from a checkout with the following command.
+
+```sh
+git rev-parse HEAD:jobsworth HEAD:tests HEAD:docs/developers-guide.md
+```
+
+The expected runtime tree, test tree and guide blob respectively are
+
+```plaintext
+7c4e8f6d54afacf66d6fc323cb0f4364a0d668d8
+e2dacb8631d68e22f11bf86ef1597ad8ea64af43
+4248805ca5cab9b5d354f6c740ca0c8e38d5a845
+```
+
+Repeat the Make commands above and run the Python block in the developer
+guide's supplied workflow evidence section against the installed wheel. The
+unchanged wheel digest from revision 3 reproduced the example and all four
+previous controls. To reproduce the new negative control in a disposable
+checkout, remove only the canonical path condition in the declared input loop of
+`configuration_profile._file_gaps`, retaining ownership validation. Run
+`uv run --frozen pytest tests/test_workflow_profile.py -k equivalent_spellings`.
+The explicit ordinary YAML example failed for the dot alias as expected.
+
+The leased local log manifest has SHA-256
+`17f5b46465bbbff9c66405b7887e46387fefe5bbe5b4f93a98937ada220930a8`. These local
+logs are separate from hosted verification. The branch now adds 309 code and
+fixture lines and 82 guide lines in five non-plan files.

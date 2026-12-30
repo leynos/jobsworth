@@ -334,9 +334,16 @@ has no additional effect. Duplicate qualified grants invalidate composition.
 
 Composition checks each withdrawal component against the same identifier
 grammar as document admission. A malformed component raises `CompositionError`
-without a document coordinate. For capped grants,
-`composition_admission.review_interval` converts admitted instants to an exact
-duration. It leaves the original timestamp strings intact for replay.
+without a document coordinate. The public façade prepares each grant using
+`policy_values.timestamp`, the shared timestamp codec. Invalid direct grant
+intervals raise `CompositionError` even without a lifetime cap. The original
+strings remain intact for replay.
+
+The internal `composition_core.PreparedGrant` binds the original grant and
+origin to an exact duration. Only the admission façade constructs these values
+for evaluation. The core compares typed intervals without decoding documents or
+timestamps. Keep external callers on `compose_policy` so they cannot omit
+admission.
 
 Central guardrails require explicit local permission. Optional lifetime limits
 compare expiry minus review exactly, including microseconds. An absent limit
@@ -415,8 +422,10 @@ records from a client or treat them as authority selections.
 
 The `VerifiedCache` facade in `jobsworth/verified_cache.py` validates before
 publication and after retrieval. The injected `EnvelopeStorage` handles opaque
-bytes. `ProofCache` wires the private file adapter in
-`jobsworth/cache_files.py`. The `jobsworth/cache_codec.py` codec owns both
+bytes. `ProofCache` in `jobsworth/authority_wiring.py` binds admission to
+`file_storage` in `jobsworth/cache_storage.py`. The earlier
+`jobsworth.cache_files` import path remains available to consumers. The storage
+adapter does not select policy. The `jobsworth/cache_codec.py` codec owns both
 directions and binds the same format version to the key and envelope.
 Membership and Git object validation belong to `jobsworth/git_membership.py` and
 `jobsworth/git_proof_codec.py`.
@@ -441,6 +450,13 @@ The Git adapter defines `GitProof` values. Verified storage uses the cache
 codec's `cache_key`, `encode_envelope` and `decode_envelope` functions. Import
 `acquire_authority` from `jobsworth.authority_wiring` when migrating callers of
 the earlier draft re-export.
+
+Inject `FileOperations` per cache to exercise directory creation, relative
+opens, metadata and owner checks, stream construction, publication and cleanup.
+Both metadata checks compare the expected user ID before accepting the
+descriptor. On Linux, `FileOperations.stage` directs the temporary file factory
+to the pinned directory through `/proc/self/fd`. This preserves the directory
+binding if its path moves during staging.
 
 The private cache adapter owns each directory and entry descriptor in
 `_owned_descriptor` before reading metadata or wrapping a stream. The stream

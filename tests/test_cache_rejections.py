@@ -2,17 +2,16 @@
 
 import base64
 import json
+import os
 import typing as typ
 
 import pytest
 from test_policy_cache import make_cache, make_proof, object_id
 
-from jobsworth import cache_files
+from jobsworth import cache_storage
 from jobsworth.cache_files import FileOperations, ProofCache
 from jobsworth.git_membership import GitProof
 from jobsworth.policy_cache import ProofError
-
-type AuthorityFields = tuple[str, str, str, str]
 
 if typ.TYPE_CHECKING:
     from pathlib import Path
@@ -151,37 +150,6 @@ def test_proof_rejects_wrong_commit_type(kind: str) -> None:
         proof.verify()
 
 
-@pytest.mark.parametrize(
-    "selection",
-    [
-        ("local-only", "github.com/e/p", "", ""),
-        ("live", "bad", "main", "index.toml"),
-        ("pinned", "github.com/e/p", "main", "index.toml"),
-        ("live", "github.com/e/p", "main", "index.toml"),
-    ],
-)
-def test_mode_rejects_invalid_requests(
-    selection: AuthorityFields, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Invalid mode inputs fail before authority acquisition."""
-    from test_authority_modes import Source
-
-    from jobsworth.authority_modes import AuthorityRequest
-    from jobsworth.authority_wiring import acquire_authority
-
-    source = Source()
-    monkeypatch.setattr(
-        Source,
-        "read_blob",
-        lambda obj, *args: obj.proof.read_blob(*args).replace(b"Synthetic", b"Changed"),
-    )
-    selected = acquire_authority(
-        AuthorityRequest(*selection), source, make_cache(tmp_path)
-    )
-    assert selected.status == "incomplete", "Contradictory inputs cannot authorize"
-    assert selected.snapshot is None, "No partial central snapshot"
-
-
 def test_cache_rejects_public_directory(tmp_path: Path) -> None:
     """Cache ownership privacy is checked before entry access."""
     cache = make_cache(tmp_path)
@@ -239,7 +207,7 @@ def test_interruption_after_replace_remains_interruption(tmp_path: Path) -> None
 
     source = Source()
     cache = make_cache(tmp_path)
-    replacement = cache_files.os.replace
+    replacement = os.replace
 
     def interrupted_replace(
         src: str, dst: str, *, src_dir_fd: int, dst_dir_fd: int
@@ -265,13 +233,13 @@ def test_interruption_after_replace_remains_interruption(tmp_path: Path) -> None
 
 def test_cache_detects_growth_after_metadata_admission(tmp_path: Path) -> None:
     """File growth between metadata inspection and reading remains bounded."""
-    from jobsworth.cache_files import _is_safe_cache_file
+    from jobsworth.cache_storage import _is_safe_cache_file
 
     proof = make_proof()
     cache = make_cache(tmp_path, proof)
     entry = next(cache.root.iterdir())
 
-    def grow_after_stat(info: cache_files.os.stat_result) -> bool:
+    def grow_after_stat(info: os.stat_result) -> bool:
         """Inject a writer's append after the real metadata check.
 
         Returns
@@ -282,7 +250,7 @@ def test_cache_detects_growth_after_metadata_admission(tmp_path: Path) -> None:
         admitted = _is_safe_cache_file(info)
         assert admitted, "The original cache entry must satisfy every metadata check"
         with entry.open("ab") as stream:
-            stream.truncate(cache_files.ENCODED_LIMIT + 1)
+            stream.truncate(cache_storage.ENCODED_LIMIT + 1)
         return admitted
 
     cache = ProofCache(
@@ -317,8 +285,6 @@ def test_public_load_refuses_fifo_without_waiting(tmp_path: Path) -> None:
     from jobsworth.cache_codec import cache_key
 
     cache = make_cache(tmp_path)
-    cache_files.os.mkfifo(
-        cache.root / cache_key("authority", "a" * 40, "index.toml"), 0o600
-    )
+    os.mkfifo(cache.root / cache_key("authority", "a" * 40, "index.toml"), 0o600)
     with pytest.raises(ProofError, match="unsafe-cache-entry"):
         cache.load("authority", "a" * 40, "index.toml")

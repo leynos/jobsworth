@@ -1,9 +1,9 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is PARTIAL. The M12 local Git candidate passed local qualification with
-downstream candidate `0a8d8e0`. Remote live transport is unqualified and the
+Status is PARTIAL. The M15 local Git candidate passed local qualification with
+downstream candidate `1daeff6`. Remote live transport is unqualified and the
 roadmap remains unchecked. Hosted assessment is separate. The branch is
-`roadmap-3.1.2`, based on `30c1bb5b6c99db4c04a33ce44f25490627ab5335`. The
+`roadmap-3.1.2`, based on `4f9b26e84525141326fe4c7cb2104236b3e0e970`. The
 tracked plan is `docs/execplans/roadmap-3.1.2.md`.
 
 ## Purpose and big picture
@@ -189,6 +189,9 @@ not implied implementation permission to weaken verification.
 - [x] M10 integrate revised composition admission and authority validation.
 - [x] M11 exercise generated envelope identities and exact byte limits.
 - [x] M12 integrate updated authority, scope and composition controls.
+- [x] M13 discriminate pin rejections and isolate Linux cache storage.
+- [x] M14 isolate request admission and replay current C4 stream faults.
+- [x] M15 integrate typed composition admission and its usage example.
 - [ ] Qualify bounded remote live transport.
 
 ## Surprises & discoveries
@@ -1582,3 +1585,145 @@ matched all 27 modules of the wheel with SHA-256
 `6fc65140f777811648cd15e3341fccbcc011308ac71b6501fb6d8a6c4741eefd`. Draft
 revocation replay and 31 interaction tests passed with the seven archived files
 verified against `0a8d8e0`. Hosted checks remain separate.
+
+## M13. Pin admission and injected file operations
+
+[Review 8210653983](https://github.com/leynos/jobsworth/pull/73#issuecomment-8210653983)
+identified two missing controls. A malformed pin must fail with
+`full-commit-required` before any source or cache operation. A changed
+full-width publication pin must fail specifically at the resolved commit check
+before any store. Reuse the authority substitution witness, valid source and
+counting cache. Exercise each new test against a separate omitted check,
+preserving every existing rejection and successful publication.
+
+Entry metadata must follow the same injected operation as directory metadata.
+Reject an unexpected owner independently at each level. Exercise directory
+creation, opens and descriptor-relative staging with the actual Linux adapter.
+Keep the existing cache constructor for downstream callers while moving policy
+selection out of the byte storage adapter. Preserve query and command
+separation. Run focused tests before and after repair, then the full gates,
+wheel replay and archived interaction suite. Recovery starts at `ac83495`.
+
+### M13 qualification
+
+Isolated copies of `ac83495` omitted one guard at a time. Removing the
+full-commit check made both malformed pins fail the new assertion with
+`pin-mismatch`. Omitting the publication guard produced
+`publication-request-mismatch`. The unmodified implementation passed both
+controls. Before repair the injected second metadata failure never fired, and
+the two owner controls lacked an injection point. Both descriptors now close on
+an entry metadata failure. Renaming a real directory during staging keeps the
+generation in the original directory.
+
+Reuse the existing `EnvelopeStorage` callbacks and `FileOperations` for the
+Linux adapter in `cache_storage`. Keep `cache_files` as a compatibility import
+for existing callers. The authority composition root now binds `ProofCache` to
+admission. The task uses 2,777 net code lines in 21 non-plan files against
+`30c1bb5`. No ceiling changed.
+
+Tree `b5cf40122bb0b1a149b326dbf63772756a9c08db` passed staged CodeScene, 94
+focused tests (88 before the change), all nine Make gates and 596 tests.
+SlipCover replayed 596 tests and measured 5,161 of 5,344 lines (96.58%)
+including tests. Branch coverage remains unverified. The fresh installation
+matched all 28 modules of wheel SHA-256
+`50fa9f1d665c180d25ee54693f7476693aedb0de97984dbb3fc1b5d46d539eff`. Draft
+revocation replay and 31 interaction cases using the seven archived files from
+`1daeff6` passed. Hosted checks remain separate.
+
+## M14. Separate request validation from replay failure
+
+On `4d4ea37` the saved testing assessment identified a real discrimination gap.
+A temporary copy with only the query validation call omitted still passed all
+four original invalid-request examples. The valid live request and changed
+ledger belong in a separate replay test. For both live and pinned requests,
+change only the authority identity or index path. Use a valid source and
+counting cache. Require `invalid-authority-mode` and zero reads, resolutions,
+loads and stores. Preserve distinct diagnostics for contradictory local-only
+fields and malformed pins. Replay the omitted call and check the specific
+failed assertions before qualifying the clean candidate. No runtime or consumer
+change is intended.
+
+### C4 replay on the current adapter
+
+[Assessment 8211250408](https://github.com/leynos/jobsworth/pull/73#issuecomment-8211250408)
+correctly distinguished the earlier module patch from the current injection
+point. The M13 replay used CPython 3.14.7 and archived `jobsworth` and `tests`
+from `4d4ea3701be0b979ff1db3fb3eca959026acf8b2`. The storage blob was
+`07bc82bdeb826289871d6487f8b037ee19fbba5a`. The initial scratch parent
+propagated its set-group-ID bit. The adapter correctly refused that directory.
+Create a disposable cache with exact mode 0700 before replay.
+
+Use `make_central_authority_proof()` and retain an additional blob containing
+`b"distinct retained object"` under its Git ID for the replacement proof. Use
+authority `github.com/example/policy`, index `index.toml` and the same commit.
+Successfully publish and reload the distinct replacement, then restore the
+original and record its inode and bytes. Inject through
+`ProofCache(directory, operations=FileOperations(...))`. The `fdopen` callback
+wraps a real binary stream with `closefd=False`. Write half the candidate and
+raise `EIO`, or complete the write and raise `EIO` at flush. Delegate context
+exit to the real stream. Repeat both cases with a denied unlink.
+
+| Staging fault | Unlink  | Remaining entries            | Previous generation | Closed descriptors |
+| ------------- | ------- | ---------------------------- | ------------------- | ------------------ |
+| Partial write | Success | Original only                | Intact              | Both               |
+| Flush         | Success | Original only                | Intact              | Both               |
+| Partial write | EACCES  | Original and private staging | Intact              | Both               |
+| Flush         | EACCES  | Original and private staging | Intact              | Both               |
+
+All four cases preserved the original exception object, inode, bytes and
+verified reload. Replacement calls were zero. There was one unlink attempt. The
+stream closed and the staging and directory descriptors each closed once. Both
+failed subsequent `fstat` with `EBADF`. With unlink denied the staging file had
+mode 0600 and contained only the expected partial or complete bytes. The
+temporary directory removed it after observation.
+
+Repeated runs produced identical receipts. Leased `c4-4d4ea37/replay.py` has
+SHA-256 `db0465a0e2a1d0c1ed814406c440e156de49c74e82b0cbcf85a86bf9ba4ad626`. Its
+four-record `replay.jsonl` has SHA-256
+`434a2821de2482f94026be1e2b10e647cc95d4bf40619637f0a6d673a1e5c101`.
+
+### M14 qualification
+
+The existing rejection module had 395 lines. Move the request cases and the
+publication witness together to `tests/test_authority_requests.py`. Share the
+counting source and cache from the mode suite and assert exact refusal and zero
+port calls in one helper. This keeps the original malformed pins, contradictory
+local request and publication substitutions. The valid live request now changes
+only the ledger bytes. It reaches the source and rejects publication with
+`proof-snapshot-mismatch`.
+
+In a disposable copy remove only the call to `_validate_central_request` inside
+`query_authority`. All 18 live and pinned identity and path cases now fail at
+the intended assertion. Twelve malformed identities returned complete and six
+malformed paths returned `invalid-acquisition` instead of the early
+`invalid-authority-mode` diagnostic. The other six controls passed. Leased
+`cache-m14` retains both omission logs.
+
+Tree `e8c63a443a52741b5ab38bcb9c988490562ec990` passed the 87 focused cases,
+staged CodeScene, all nine Make gates and 613 tests. SlipCover replayed 613
+tests and measured 5,187 of 5,370 lines (96.59%) including tests. Branch
+coverage remains unverified. Only the tests and plan changed, so the M13 wheel
+and downstream receipts still apply to this runtime. Against `30c1bb5` the task
+uses 2,800 net code lines in 22 non-plan files. The newer predecessor `ed35cde`
+and hosted checks are outside this receipt.
+
+## M15. Integrate typed composition admission
+
+The verified bundle in leased `cache-m15` preserves `a2d4e17` and `4f9b26e`.
+The ordinary merge conflicted only at the end of the user guide. Retain the
+complete composition example immediately after the composition semantics,
+followed by authority trust modes and cache outcomes. Compare the merged
+non-document changes against each parent. All 18 cache-side paths and five
+incoming paths matched, including removal of the earlier admission module and
+the incoming typed interval preparation. This task still uses 2,800 net code
+lines in 22 non-plan files.
+
+Tree `79b11a0fd3ccb6b23697e9c8df273e0c8828ecb0` passed staged CodeScene, 78
+focused tests, all nine Make gates and 615 tests. SlipCover replayed 615 tests
+and measured 5,224 of 5,408 lines (96.60%) including tests. Branch coverage
+remains unverified. The four C4 stream faults reproduced the M14 receipt byte
+for byte on this tree. The fresh installation matched all 28 modules in wheel
+SHA-256 `b43a92c07a703e04863d42a8e1c7890497198acaa8d29b24b5b0e65a888af691`.
+Draft revocation replay and 31 interaction cases using the seven archived files
+from `1daeff6` passed. Only this plan changed after qualification. Hosted
+checks remain separate.

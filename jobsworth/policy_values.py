@@ -272,7 +272,7 @@ def _relative_path(value: object, at: str) -> PurePosixPath:
     return canonical
 
 
-def timestamp(value: object, at: str) -> None:
+def timestamp(value: object, at: str) -> dt.datetime:
     """Admit instants with ``timestamp('2026-01-01T00:00:00Z', '/')``.
 
     Parameters
@@ -282,10 +282,15 @@ def timestamp(value: object, at: str) -> None:
     at : str
         JSON pointer for diagnostics.
 
+    Returns
+    -------
+    dt.datetime
+        The exact UTC instant.
+
     Raises
     ------
     InvalidDocumentError
-        If a field violates its structural contract.
+        The wire value is malformed or cannot be represented in UTC.
     """
     pattern = (
         r"\d{4}-\d{2}-\d{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\.\d{1,6})?"
@@ -297,7 +302,7 @@ def timestamp(value: object, at: str) -> None:
     except ValueError as error:
         raise InvalidDocumentError(at, "invalid_timestamp") from error
     try:
-        instant.astimezone(dt.UTC)
+        return instant.astimezone(dt.UTC)
     except (OverflowError, ValueError) as error:
         raise InvalidDocumentError(at, "invalid_timestamp") from error
 

@@ -107,3 +107,63 @@ def test_unlink_failure_preserves_cause(
     _assert_descriptor_closed(unlink.call_args.kwargs["dir_fd"])
     _assert_descriptor_closed(sync.call_args.args[0])
     assert entry.read_bytes() == before, "Keep the previous complete generation"
+
+
+def test_entry_metadata_failure_closes_both_descriptors(tmp_path: Path) -> None:
+    """An entry stat failure propagates after closing both descriptors."""
+    proof, entry, _ = _previous_generation(tmp_path)
+    inspect = mock.Mock(side_effect=[entry.parent.stat(), OSError("entry metadata")])
+    cache = ProofCache(entry.parent, operations=FileOperations(fstat=inspect))
+    with pytest.raises(OSError, match="entry metadata"):
+        cache.load("authority", proof.commit, "policy.toml")
+    directory, opened = inspect.call_args_list
+    _assert_descriptor_closed(directory.args[0])
+    _assert_descriptor_closed(opened.args[0])
+
+
+@pytest.mark.parametrize("directory", [True, False])
+def test_owner_is_checked_at_both_levels(tmp_path: Path, *, directory: bool) -> None:
+    """The directory and entry independently obey the injected owner."""
+    from jobsworth.policy_cache import ProofError
+
+    proof, entry, _ = _previous_generation(tmp_path)
+    owner = entry.stat().st_uid
+    expected = [owner + 1] if directory else [owner, owner + 1]
+    getuid = mock.Mock(side_effect=expected)
+    cache = ProofCache(entry.parent, operations=FileOperations(getuid=getuid))
+    reason = "unsafe-cache-directory" if directory else "unsafe-cache-entry"
+    with pytest.raises(ProofError, match=reason):
+        cache.load("authority", proof.commit, "policy.toml")
+    assert getuid.call_count == len(expected), "Check each reached owner exactly once"
+
+
+def test_staging_uses_open_directory_after_rename(tmp_path: Path) -> None:
+    """A moved cache directory keeps the complete generation under its inode."""
+    import tempfile
+
+    root = tmp_path / "cache"
+    moved = tmp_path / "moved"
+    opened = mock.Mock(wraps=os.open)
+    mkdir = mock.Mock(wraps=type(root).mkdir)
+
+    def move_and_stage(**options: str) -> tuple[int, str]:
+        """Rename the directory before the Linux temporary file is created.
+
+        Returns
+        -------
+        tuple[int, str]
+            Descriptor and path within the original directory.
+        """
+        root.rename(moved)
+        root.mkdir(mode=0o700)
+        return tempfile.mkstemp(dir=options["dir"])
+
+    operations = FileOperations(open=opened, mkdir=mkdir, mkstemp=move_and_stage)
+    cache = ProofCache(root, operations=operations)
+    proof = make_proof()
+    cache.store("authority", "policy.toml", proof)
+    mkdir.assert_called_once_with(root, mode=0o700, exist_ok=True)
+    opened.assert_called_once_with(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    assert not list(root.iterdir()), "No bytes enter the replacement directory"
+    restored = ProofCache(moved).load("authority", proof.commit, "policy.toml")
+    assert restored == proof, "The original directory retains the verified generation"

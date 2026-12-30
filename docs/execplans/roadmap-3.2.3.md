@@ -162,6 +162,8 @@ sources and the exact candidate delta. Reuse valid exact predecessor receipts.
   composition checks without changing the seven interaction files.
 - [x] 2026-12-30. M10 replayed all interaction witnesses against the revised
   policy runtime and cache envelope controls.
+- [x] 2026-12-30. M11 replayed all 31 interaction cases against the typed
+  composition and cache integration in `c35b4cd`.
 
 ## Surprises & discoveries
 
@@ -176,6 +178,14 @@ Keep audit-dependent roadmap claims pending. Exercise actual local Git and
 cache adapters so mock-only success cannot stand for this boundary.
 
 ## Outcomes & retrospective
+
+M11 merged `c35b4cd` into `1daeff6`. Reproduce the initial tree with
+`git merge-tree --write-tree 1daeff6 c35b4cd`. The result was
+`423c5137d7ce423b4b3500ce883a793c35c6edb9`. All 31 focused tests passed on that
+tree. All seven interaction files match the first parent and production modules
+match the second parent byte for byte. Only this plan changes after the merge.
+Reuse the existing acquisition and disposition witnesses to test the typed
+boundary without duplicating the predecessor's validation tests.
 
 M10 integrated `ac83495` by ordinary merge. The verified bundle in leased
 `e2e-draft/cache-m10` preserves both parents. All seven interaction files match

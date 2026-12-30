@@ -243,6 +243,46 @@ for explanation. Lifetime ceilings, when explicitly configured by policy
 owners, use exact instants without rounding. These library semantics are
 implemented independently of the pending scanner and audit command integration.
 
+Use the acquired `snapshot` from the local authority example and a validated
+local `Ledger` named `local_ledger`. The first snapshot document is the index.
+Read the central ledgers, groups and guardrails from that same snapshot.
+Replace the example repository, target and profile with trusted values. Bind
+`local_repository` to the repository that owns the local ledger.
+
+```python
+from jobsworth.policy import Ledger
+from jobsworth.policy_authority import snapshot_guardrails
+from jobsworth.policy_composition import CompositionContext, compose_policy
+from jobsworth.policy_scopes import ScopeContext
+from jobsworth.toml_adapter import decode_document
+
+repository = "github.com/example/project"
+target = ScopeContext(repository, ".", "cargo-v1", local_repository=repository)
+context = CompositionContext(target, snapshot.groups, snapshot_guardrails(snapshot))
+central = []
+for document in snapshot.documents[1:]:
+    ledger = decode_document(document.content.decode("utf-8"))
+    if not isinstance(ledger, Ledger):
+        raise ValueError("Expected a central ledger")
+    central.append(ledger)
+
+result = compose_policy(tuple(central), (local_ledger,), context)
+for entry in result.entries:
+    print(entry.qualified_id, entry.reasons)
+```
+
+`snapshot_guardrails` requires explicit central permission settings and both
+lifetime ceilings in the index. Missing or invalid controls raise
+`AuthorityError`. When `allow_local_exceptions` is false, local entries remain
+visible with the `local_disabled` reason. Composition adds no default ceiling.
+A configured ceiling compares expiry minus review, allowing equality.
+
+`compose_policy` raises `CompositionError` for malformed withdrawal names or
+invalid review or expiry timestamps on directly constructed grants. A valid
+withdrawal names a grant as `namespace:identifier`. An empty reasons tuple
+means composition found no restriction. Lifecycle and occurrence checks still
+determine whether a grant authorizes a finding.
+
 ## Authority trust modes
 
 Policy authority integration currently exposes an internal application API for

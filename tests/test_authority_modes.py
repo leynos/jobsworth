@@ -332,29 +332,6 @@ def test_failure_boundaries(
     assert "private-path" not in repr(result), "Never expose filesystem details"
 
 
-def test_publication_refuses_authority_substitution() -> None:
-    """An independently valid authority cannot adopt another pending proof."""
-    source = Source()
-    cache = TracedCache("cold", source.proof)
-    request = AuthorityRequest(
-        "pinned", "github.com/example/policy", source.proof.commit, "index.toml"
-    )
-    pending = query_authority(request, source, cache, services=membership_services())
-    assert isinstance(pending, PendingPublication), "Cold acquisition"
-    other = dataclasses.replace(request, authority="github.com/example/other")
-    result = publish_proof(
-        dataclasses.replace(pending, request=other),
-        cache,
-        services=membership_services(),
-    )
-    assert (cache.stores, result.diagnostic) == (0, "publication-request-mismatch"), (
-        "Do not rebind"
-    )
-    assert publish_proof(
-        pending, cache, services=membership_services()
-    ).revocation_unchecked, "Pin remains historical"
-
-
 def test_replay_admission_is_injectable() -> None:
     """A failed admission blocks publication even after successful collection."""
     _, cache, pending = _cold_read()

@@ -37,7 +37,7 @@ paths only and never include file contents or exception values.
 - [x] 2026-12-29. Reconcile roadmap and typed configuration.
 - [x] 2026-12-29. Challenge and publish the checkpoint.
 - [x] 2026-12-29. Implement and qualify the inventory.
-- [ ] Verify hosted qualification.
+- [x] 2026-12-30. Verify hosted qualification of `3fdc93e` on `f5ddcf2`.
 
 ## Surprises & discoveries
 
@@ -111,13 +111,14 @@ pairs Cargo.toml and Cargo.lock (cargo-locked-v1), pyproject.toml and uv.lock
 exactly one corresponding bun.lock, package-lock.json or pnpm-lock.yaml
 (bun-locked-v1, npm-locked-v1 or pnpm-locked-v1), .tf and .tf.json
 (terraform-v1), and direct .github/workflows YAML (github-actions-v1). Other
-YAML, nested manifests, go.work, pnpm-workspace.yaml, yarn.lock, bun.lockb and
-unsupported ownership are incomplete. Other ordinary files, including
-jobsworth.toml, have no ambient claim. A configuration path is never exempted
-from candidate rules. Root Git metadata files and directories are skipped.
-Nested Git metadata, symlinks, special files, inaccessible files and unsafe
-names are incomplete. No atomic snapshot claim. Never output control, surrogate
-or bidi filenames. A directory cannot satisfy a file claim.
+YAML, nested manifests without established ownership, go.work,
+pnpm-workspace.yaml, yarn.lock, bun.lockb and unsupported ownership are
+incomplete. Other ordinary files, including jobsworth.toml, have no ambient
+claim. A configuration path is never exempted from candidate rules. Root Git
+metadata files and directories are skipped. Nested Git metadata, symlinks,
+special files, inaccessible files and unsafe names are incomplete. No atomic
+snapshot claim. Never output control, surrogate or bidi filenames. A directory
+cannot satisfy a file claim.
 
 Check status zero with coverage unverified and no diagnostics, two with sorted
 missing, unexpected or duplicate input diagnostics, and three with invalid
@@ -301,3 +302,121 @@ Wheel SHA-256
 tests invoke the console script for exits zero, two and three. For exit four,
 an isolated installed interpreter injects an internal failure at the traversal
 boundary and invokes the same entry point. No production fault flag is needed.
+
+## Revision note 9
+
+Review 8208230620 found that the shorthand about nested manifests omitted the
+ownership condition from the decision above. Keep the existing behaviour. Two
+nested roots that use the same manifest family still need workspace evidence.
+Explicit Cargo and uv pairs with disjoint owners can agree, but omitting the
+nested uv declaration must report both files as unexpected. This only concerns
+inventory, not workspace admission or execution coverage.
+
+Exercise the backslash, root and configuration profile guards independently. No
+new adapter or runtime dependency is needed. Retain the discovery command
+protocol used by the shadow candidate.
+
+Hosted runs 52666427654 and 52666427518 passed for `6228836`. The next
+candidate retained the executable syntax trees of all four production modules.
+Two shared diagnostic helpers removed duplication in the tests. The revision
+uses 1,317 net code and fixture lines against `f5ddcf2`.
+
+Tree `6ce2d11234f6aa2d246229ed195e47e4a0f3a63f` passed all nine Make gates and
+staged CodeScene. Both test runs passed 575 cases. SlipCover measured 5,914 of
+6,154 lines (96.10 percent). Branch coverage remains unverified. Five
+independent mutations exposed lost separator, owner, profile, empty-root and
+nested-family guards. The installed wheel with SHA-256
+`71910021ab31eab959f20f05ab25371c77352b8e4d3164dbae69d204564fab46` matched all
+29 source modules and repeated the previous command controls.
+
+## Revision note 10
+
+For
+[review 8208703035](https://github.com/leynos/jobsworth/pull/82#issuecomment-8208703035),
+verified successful
+[lint and test](https://github.com/leynos/jobsworth/actions/runs/52670264144)
+and
+[action validation](https://github.com/leynos/jobsworth/actions/runs/52670264126)
+runs for `3fdc93e` on `f5ddcf2`. CodeScene passed on that head. The difference
+from the earlier locally qualified tree `6ce2d112` was 13 lines of plan
+receipts only. Both 575-test logs and all five guard mutation logs were
+rechecked. No approval or hosted result transfers to a new head.
+
+The ordinary merge of Bun parent `823bd0d` into `3fdc93e` produced predicted
+tree `bc8f0ace0797863e6dbad6a9d28792f7ba2344cd`. The two sides retained every
+changed source and test byte. All three guides retained the parent text and the
+exact discovery additions. The recovery bundle passed verification.
+
+The merged tree passed all nine Make gates and staged CodeScene. Both test runs
+passed 585 cases. SlipCover measured 6,013 of 6,256 lines (96.12 percent). No
+branch coverage is claimed. The installed wheel with SHA-256
+`4bb2779d1ba6c35f448563631b1c8188cbd840c326757cd224e670abc32453bc` matched all
+29 source modules and reproduced the discovery controls. Exact inventory still
+leaves coverage unverified. Profile admission and native execution remain
+separate. Leased receipts are under `inputs511/merge-823bd0d`.
+
+## Revision note 11
+
+Checked review 8209432501 against the retained merge logs. On base
+`823bd0d3509aa28d5016e4ae1e01e12eabab306a`, head
+`5348f3b3952db34e090db9ef737c7feacf8faa11` passed lint and test run
+`52673774954`, action validation run `52673774902` and CodeScene delta
+`9117117`. Its tree `6ea45618656c88a89a55e43a6c4e1d1286089b95` differed from
+the local qualification tree `bc8f0ace` only in this plan. Reproduce the
+runtime and test IDs using `git rev-parse 5348f3b:jobsworth 5348f3b:tests`.
+These are `421f34884480c99f3c633065b921d0fc653c3f4b` and
+`f6462a6027a942c4df48b5e68d2f04d8bfd6939a`. Both 585-test runs, line counts,
+wheel digest and module count match revision note 10.
+
+The current testing check identified a missing command control. An exact Cargo
+inventory plus one unrelated FIFO returned status 2, the sole diagnostic
+`unsafe_entry` at `unrelated` and unchanged unverified coverage. The new
+`test_traversal_only_gap` passed against production. Two separate in-memory
+mutations failed that test. Dropping traversal lost the diagnostic and status.
+Deriving status from reconciliation alone retained the diagnostic but returned
+success.
+
+Clarified optional adoption in the users' guide. The documentation warning
+assumed releases 0.1.0 and 0.2.0. GitHub lists no releases. The style guide
+requires a migration document between actual release endpoints. Keep the
+local-store API guidance intact and defer naming the release until the release
+owner establishes those endpoints.
+
+The shared incomplete-inventory assertion now checks status and coverage for
+both the unexpected lock and the FIFO. Both mutants still failed after this
+extraction. All nine Make gates and staged CodeScene passed. Ordinary and
+SlipCover runs passed 586 tests. SlipCover measured 6,027 of 6,270 lines (96.12
+percent), with no branch measurement. The installed wheel matched the prior
+digest and all 29 runtime modules. The qualification tree
+`bc8c0f42fe706a8a0e9ccf62d735858b03664696` has the unchanged runtime subtree
+and test subtree `d4b09e7a1ab457557841d0b5334571bd99b41a27`. Only this plan
+changed after qualification. Net code and fixture size is 1,348 lines. Leased
+logs are under `inputs511/command-gap`.
+
+## Revision note 12
+
+Checkpoint `39437f086d29ce54c2c713c8fbf66226168d435f` differs from the
+qualified command control only in this plan. A trial merge of `242035a` passed
+ordinary tests but failed to collect the Bun example under SlipCover. Both
+workers failed to import the frozen runpy module. Saved the recovery bundle and
+abandoned the trial merge. The repaired 4.1.3 parent
+`90bb34d8c5406f05424e56087ea08e97f2e03382` changed only its plan and that
+example test. Merged it into the checkpoint. Verified both guides and the
+design as the complete parent texts plus the exact discovery additions. All 19
+changed source and test files matched their respective branches.
+
+Tree `49006f4daac56fceeaf15a40db00a364d1ba92c6` passed all nine Make gates and
+staged CodeScene. Only this receipt changed afterwards. Verify the runtime and
+test subtrees with `git rev-parse HEAD:jobsworth HEAD:tests` at the merge
+commit. Expect `60efc8d5eef472fec3d6d075883c0c43cff8abe5` and
+`875f47e2558add27690b85ba10da2dea90307f9a`. Ordinary and two-worker SlipCover
+runs passed 595 tests. Raw XML included the virtual environment (50,417 of
+95,940 lines overall). Counting only jobsworth, scripts and tests gave 6,127 of
+6,371 lines. The pytest branch hook warned about its signature. Do not claim
+branch coverage.
+
+An early replay rejected a stale wheel on module mismatch. After rebuilding,
+wheel `dd4cf2922203e4a4870de7edb496c1bce9f77a61f57365904bcf24a4a2ca68c6`
+matched all 30 modules. Its installed command changed status from 0 to 2 on
+adding the FIFO with only the expected diagnostic. Both traversal mutants still
+failed independently. See leased logs in `inputs511/merge-90bb34d`.

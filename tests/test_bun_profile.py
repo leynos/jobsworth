@@ -1,4 +1,9 @@
-"""Exercise Bun root admission and source gaps independently."""
+"""Exercise Bun root admission and source gaps independently.
+
+Exercise bun_profile.inventory on a shared graph in the Bun feature
+and compare class membership against an independent closure. The companion
+reconciliation suite checks manifest and lock agreement.
+"""
 
 import base64
 import json
@@ -73,6 +78,8 @@ def check_classes(graph: bytes) -> None:
 @pytest.mark.parametrize(
     ("key", "value", "reason"),
     [
+        ("extra", 1, "generation"),
+        ("workspaces", {"": _ROOT | {"extra": "*"}}, "ownership"),
         ("configVersion", True, "generation"),
         ("lockfileVersion", 2, "generation"),
         ("workspaces", {"": _ROOT, "sub": {}}, "ownership"),
@@ -82,13 +89,18 @@ def check_classes(graph: bytes) -> None:
 )
 def test_bad_lock(key: str, value: object, reason: str) -> None:
     """Reject malformed input atomically."""
+    _reject_document(_lock() | {key: value}, _ROOT, reason)
+
+
+def _reject_document(lock: object, manifest: object, reason: str) -> None:
+    """Require one exact rejection and no derived inventory or edge evidence."""
     result = inventory(
-        "bun.lock",
-        json.dumps(_lock() | {key: value}).encode(),
-        json.dumps(_ROOT).encode(),
+        "bun.lock", json.dumps(lock).encode(), json.dumps(manifest).encode()
     )
     assert result.gaps == (reason,), "wrong admission diagnostic"
     assert not result.slots, "partial inventory leaked"
+    assert not result.missing_edges, "rejected document produced missing edges"
+    assert not result.uncertain_peers, "rejected document produced uncertain peers"
 
 
 def _closure(bits: list[bool]) -> list[list[bool]]:
@@ -177,6 +189,9 @@ def test_patch() -> None:
     assert "patch" in inventory("bun.lock", raw, manifest).gaps, (
         "missing patch accepted"
     )
+    empty = inventory("bun.lock", raw, manifest, {"fix.patch": b""})
+    assert empty.gaps == ("patch", "unknown-registry"), "empty patch was admitted"
+    assert empty.slots[0].patch_digest is None, "empty patch received a digest"
     first = inventory("bun.lock", raw, manifest, {"fix.patch": b"one"})
     second = inventory("bun.lock", raw, manifest, {"fix.patch": b"two"})
     assert first.gaps == ("unknown-registry",), "opaque patch not bound"
@@ -230,20 +245,27 @@ def test_root_name() -> None:
     assert "root-name" in result.gaps, "root mismatch went unnoticed"
 
 
-def test_override() -> None:
-    """An ineffective override remains incomplete despite matching text."""
-    options = {"overrides": {"a": "2.0.0", "x": "1.0.0"}}
+@pytest.mark.parametrize(
+    ("overrides", "gaps"),
+    [
+        (
+            {"a": "2.0.0", "x": "1.0.0"},
+            ("override", "unknown-registry", "unused-override", "version-request"),
+        ),
+        ({"c": "^1.0.0"}, ("unknown-registry",)),
+        ({"c": "^2.0.0"}, ("override", "unknown-registry")),
+    ],
+)
+def test_override(overrides: dict[str, str], gaps: tuple[str, ...]) -> None:
+    """Check direct pins and shared transitive ranges against observed slots."""
+    options = {"overrides": overrides}
     result = inventory(
         "bun.lock",
         json.dumps(_lock() | options).encode(),
         json.dumps(_ROOT | options).encode(),
     )
-    assert result.gaps == (
-        "override",
-        "unknown-registry",
-        "unused-override",
-        "version-request",
-    ), "override gaps incomplete"
+    assert result.gaps == gaps, "override gaps incomplete"
+    assert len(result.slots) == 3, "override discarded inventory"
 
 
 def test_replay_order() -> None:
@@ -291,6 +313,7 @@ def test_single_class(kind: str | None) -> None:
 @pytest.mark.parametrize(
     ("field", "value", "reason"),
     [
+        (2, {"optionalPeers": ["absent"]}, "metadata"),
         (0, "a@latest", "version"),
         (1, None, "registry"),
         (2, {"alien": 1}, "metadata"),
@@ -302,11 +325,7 @@ def test_invalid_record(field: int, value: object, reason: str) -> None:
     record = _slot("a")
     record[field] = value
     data = _lock() | {"packages": {"a": record}}
-    result = inventory(
-        "bun.lock", json.dumps(data).encode(), json.dumps(_ROOT).encode()
-    )
-    assert result.gaps == (reason,), "incorrect tuple diagnostic"
-    assert not result.slots, "incorrect tuple diagnostic"
+    _reject_document(data, _ROOT, reason)
 
 
 def test_unreferenced_patch() -> None:
@@ -319,3 +338,32 @@ def test_unreferenced_patch() -> None:
     )
     assert result.gaps == ("patch",), "undeclared patch ignored"
     assert not result.slots, "partial patch inventory"
+
+
+@pytest.mark.parametrize("name", ["", 17])
+def test_invalid_root_name(name: object) -> None:
+    """Matching declarations cannot make a malformed root identity valid."""
+    root = _ROOT | {"name": name}
+    lock = _lock() | {"workspaces": {"": root}}
+    _reject_document(lock, root, "manifest")
+
+
+def test_public_edge_states() -> None:
+    """Preserve the public edge values independently of internal enums."""
+    slot = _slot("a")
+    slot[2] = {
+        "dependencies": {"c": "*"},
+        "optionalDependencies": {"d": "*"},
+        "peerDependencies": {"e": "*"},
+        "optionalPeers": ["e"],
+    }
+    data = _lock() | {"packages": {"a": slot}}
+    result = inventory(
+        "bun.lock", json.dumps(data).encode(), json.dumps(_ROOT).encode()
+    )
+    (observed,) = result.slots
+    assert isinstance(observed.registry, str), "public registry must remain a string"
+    assert not observed.registry, "unknown registry representation changed"
+    assert observed.edges == (("c", False), ("d", True), ("e", None)), (
+        "edge optionality was lost in the public view"
+    )

@@ -277,3 +277,140 @@ staged CodeScene delta is clear. SlipCover 1.1.0 recorded 5,205 of 5,412 lines
 (96.18 percent). Its pytest hook warning leaves branch coverage unverified. The
 change uses 1,334 code and feature lines across six files. Hosted checks and
 4.1.2 integration remain outstanding.
+
+## Revision note 11
+
+Assessment 8207487801 on f5ddcf2 identified an empty-map comparison and two
+zero-resolution paths. All three failed before repair. Compare missing groups
+as empty maps, validate declarations before considering the filtered root sets,
+and allow the existing graph walk to emit missing edges on empty slot maps.
+Reuse its diagnostic collection even when optional omissions leave only
+unclassified slots. The positive controls retain a required missing root and an
+unrelated slot with its own missing edge. Malformed declarations still fail.
+Generated JSON documents exercise key permutations, quoted punctuation, nested
+scoped lookup and invalid slot spellings. The user guide includes the public
+byte adapter.
+
+## Revision note 12
+
+The two-worker Make sequence passed all eight gates, including 521 tests.
+Staged CodeScene was clear. Six isolated changes failed the intended tests,
+including removal of the invalid slot insertion. The pinned Simulacat replay
+retained 113 runtime-only, 524 development-only and 39 shared slots, plus 23
+unresolved peers with uncertain optionality. This revision uses 1,467 net code
+and feature lines across seven files and ten non-plan files in all.
+
+An initial instrumented run exceeded the inherited document refresh deadline.
+Worker-based instrumentation yielded empty XML and was discarded. Two serial
+attempts also exceeded the 200 ms deadline under contention. One example took
+267 ms and then 76 ms on replay. The isolated property passed with its saved
+examples. The final serial SlipCover 1.1.0 replay placed document refresh first
+with private temporary storage and unchanged deadlines. Sorted collection
+identifiers matched the default order's multiset of 521 tests. All 521 passed,
+covering 5,294 of 5,504 lines (96.18 percent), excluding only the virtual
+environment. Branch coverage remains unverified. Receipts are under
+`bun-profile/empty` in the leased evidence directory. Hosted review and full
+ecosystem integration remain outstanding.
+
+## Revision note 13
+
+Review of 66693eb identified five unguarded admission cases. Reuse the existing
+lock and tuple parameter tables, graph fixture and patch test. Independent
+copies removed each of six checks in turn. Unknown lock keys, unknown workspace
+fields, undeclared optional peers, non-string root names and empty root names
+each produced exactly one regression. A sixth mutation accepted zero-byte
+patches. That fixture already lacks registry identity, so its exact expected
+gaps are `patch` and `unknown-registry`. No patch digest is available. The
+malformed declaration cases publish no slots.
+
+The pinned Simulacat replay again matched the independent closure across all
+676 slots. There were 113 runtime-only, 524 development-only and 39 shared
+slots, plus 23 uncertain peers. The root-name mismatch and unknown registry
+remain visible. The supplied patch digest changed when its bytes changed. This
+is inventory evidence only.
+
+All 77 focused cases passed. The one-worker test suite passed 526 cases. The
+local lint gate failed on duplication. Staged CodeScene was clear. The separate
+SlipCover run passed 526 tests and measured 5,307 of 5,517 lines (96.19
+percent). Branch coverage remains unverified. The change uses 1,483 net code
+and feature lines across seven files and ten non-plan files in all. The leased
+`bun-recheck` receipts include the isolated mutations and the pilot replay.
+
+## Revision note 14
+
+The initial summary overstated the local result. The raw local lint log for
+383ebfd and
+[hosted run 52670821171](https://github.com/leynos/jobsworth/actions/runs/52670821171)
+both reported the same repeated operation and assertions. The hosted checkout
+was 2e2b0e0, merging head 383ebfd into b571fdf. A local merge-tree calculation
+reproduced its tree 99daefb1. Both trees contained the same test blob 88e4bc7.
+
+The lock, tuple and malformed-name tests now share one document rejection
+helper. It also checks that no missing-edge or uncertain-peer observations
+escape rejection. The 77 focused cases passed and each of the six isolated
+guard removals still failed its intended case. No suppression was added.
+
+The repair passed all eight sequential Make gates. The lint log explicitly
+records the Nose 0.20.0 duplication pass. Staged CodeScene was clear. Both the
+one-worker test run and the separate coverage run passed 526 cases. SlipCover
+measured 5,304 of 5,514 lines (96.19 percent). Branch coverage remains
+unverified. The revised total is 1,482 net code and feature lines.
+
+## Revision note 15
+
+At 823bd0d the hosted lint and test run 52672793389, workflow validation
+52672793293 and CodeScene check 9117046 passed. These checks cover that head
+only.
+
+The matching transitive override case failed before this repair. A literal
+comparison incorrectly reported an override gap for 1.0.0 under ^1.0.0. Reusing
+the direct request matcher for every affected slot avoids a second range
+implementation. The opposite range ^2.0.0 still reports the gap.
+
+Move tuple validation and semantic version matching to bun_records. Keep
+bun_profile as the byte adapter so existing callers retain the same entry
+point, gap codes and immutable observations. It passes only records and two
+sets of root names into bun_graph. Parsing failures stay in the adapters. A
+second set of domain error codes would duplicate this translation without
+adding information to the traversal. Module documentation now names each entry
+point and its collaborators.
+
+Exercise the published Python fence with both an optional and a required absent
+package. The shared test loader enforces one immediately marked Python example
+in this section. The pinned Simulacat replay again reproduced all 676 slots and
+23 uncertain peers. The
+[Wildside shadow](https://github.com/leynos/jobsworth/pull/91) reports
+configVersion 0. No new generation is admitted. Branch coverage remains
+unverified.
+
+Use explicit edge optionality and an absent registry in graph records. The
+adapter projects these to the original public slot fields. This also removes
+recursive dataclass copying. The existing typed InvalidBunError separates
+admission failures before the public wrapper maps them into the documented
+inventory result. The filename check remains in that wrapper. The graph
+requires no decoder port because its inputs are already decoded.
+
+The shared Package fields remove repeated identity and private URL handling
+from the graph record and public slot. One table covers exact pins and ranges.
+The Nose duplication gate passed without exceptions. The graph-only probe
+traversed a cycle and all three edge states without importing either adapter or
+the semantic version library. All six isolated guard removals still failed the
+intended checks. The independent replay matched the earlier counts and patch
+digests byte for byte. The 86 Bun cases and the 535-case one-worker run passed,
+along with lint, type checking and the dependency audit. The change uses 1,680
+code and feature lines and 12 non-plan files against cb6e745.
+
+## Revision note 16
+
+The 535-case serial SlipCover run on 242035a missed a collection failure in the
+worker process. With SlipCover 1.1.0, branch instrumentation and pytest xdist,
+importing the frozen runpy module triggered an AttributeError for
+get_resource_reader. The same six guide cases reproduced the failure on this
+branch independently of the integration in pull request 82.
+
+Load the exact extracted script with the standard library source loader in a
+fresh module for each invocation. Both the integration and behavioural examples
+still execute and assert the printed diagnostics. All six cases passed under
+the same coverage command with one automatic worker. No instrumentation,
+discovery or coverage exclusion changed. SlipCover warns that the pytest branch
+hook cannot be activated. Branch coverage remains unverified.

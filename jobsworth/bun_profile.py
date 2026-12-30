@@ -1,4 +1,10 @@
-"""Admit supplied Bun inventories independently of policy and coverage."""
+"""Admit supplied Bun inventories independently of policy and coverage.
+
+Call inventory with the original lock, manifest and optional patch bytes.
+This adapter verifies the root with bun_document, binds packages through
+bun_records and gives bun_graph typed records and root names. Its immutable
+Inventory exposes classified Slot values and independent evidence gaps.
+"""
 
 import dataclasses
 import hashlib
@@ -13,11 +19,12 @@ from .bun_document import (
     require,
     strings,
 )
-from .bun_graph import Record, reachable, records, satisfies
+from .bun_graph import Package, reachable
+from .bun_records import records, satisfies
 
 if typ.TYPE_CHECKING:
     from .bun_document import Document
-    from .bun_graph import MissingEdges
+    from .bun_graph import MissingEdges, Record
 
 _CLASSES = (
     "dependencies",
@@ -30,9 +37,12 @@ _OPTIONS = ("patchedDependencies", "overrides")
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
-class Slot(Record):
+class Slot(Package):
     """Retain both classes and independent patch identity for one slot."""
 
+    registry: str
+    integrity: str
+    edges: tuple[tuple[str, bool | None], ...]
     runtime: bool
     development: bool
     patch_digest: str | None
@@ -118,7 +128,7 @@ def _root(lock: Document, manifest: Document) -> Document:
     require(root.keys() <= set(_FIELDS), "ownership")
     require(isinstance(root.get("name"), str) and bool(root["name"]), "manifest")
     for key in _CLASSES:
-        require(root.get(key) == manifest.get(key), "manifest")
+        require(root.get(key, {}) == manifest.get(key, {}), "manifest")
     _options(lock, manifest)
     return root | {"optionalPeers": _optional_peers(root, manifest, lock)}
 
@@ -191,7 +201,7 @@ def _classes(
         names = _requests(root, key, slots)
         _versions(names, slots, overrides, gaps)
         (development if key == "devDependencies" else runtime).update(names)
-    require(bool(runtime or development), "empty")
+    require(any(root.get(key) for key in _CLASSES), "empty")
     return reachable(runtime, development, slots)
 
 
@@ -201,9 +211,9 @@ def _check_sources(
     """Keep unknown registry and ineffective overrides visible."""
     seen = set()
     for slot in slots.values():
-        if not slot.registry:
+        if slot.registry is None:
             gaps.add("unknown-registry")
-        if slot.name in overrides and slot.version != overrides[slot.name]:
+        if slot.name in overrides and not satisfies(slot.version, overrides[slot.name]):
             gaps.add("override")
         seen.add(slot.name)
     if overrides.keys() - seen:
@@ -234,12 +244,18 @@ def _admit(lock: Document, manifest: Document, patches: dict[str, bytes]) -> Inv
         gaps.add("unclassified")
     items = tuple(
         Slot(
-            **dataclasses.asdict(slots[path]),
+            path=path,
+            name=record.name,
+            version=record.version,
+            registry=record.registry or "",
+            integrity=record.integrity,
+            edges=tuple((name, status.value) for name, status in record.edges),
+            package_url=record.package_url,
             runtime=path in runtime,
             development=path in development,
             patch_digest=digests.get(path),
         )
-        for path in sorted(slots)
+        for path, record in sorted(slots.items())
     )
     return Inventory(
         items, tuple(sorted(gaps)), tuple(sorted(missing)), tuple(sorted(uncertain))

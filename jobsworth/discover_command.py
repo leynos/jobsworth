@@ -1,4 +1,9 @@
-"""Expose local file reconciliation as private deterministic JSON."""
+"""Connect the discovery command registered in cli.py to inventory queries.
+
+Use toml_adapter to admit policy configuration and discovery_files to supply
+observations to discovery. Render the private envelope and choose discovery
+exit status here so the domain does not depend on the command protocol.
+"""
 
 import collections.abc as cabc
 import dataclasses

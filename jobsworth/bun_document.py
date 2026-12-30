@@ -1,4 +1,9 @@
-"""Decode the supported Bun JSON subset without executing package scripts."""
+"""Decode the supported Bun JSON subset without executing package scripts.
+
+The profile adapter calls decode for both manifest and lock bytes.
+The bun_records adapter shares mapping and string validation with the
+profile so malformed declarations always raise InvalidBunError.
+"""
 
 import json
 import re

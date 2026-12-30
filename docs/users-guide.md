@@ -274,6 +274,24 @@ establish that a specific audit occurrence is accepted.
 
 ## Bun text inventory preview
 
+Call `jobsworth.bun_profile.inventory` with the original file bytes.
+
+<!-- tested-example: bun-inventory -->
+```python
+from pathlib import Path
+
+from jobsworth.bun_profile import inventory
+
+lock = Path("bun.lock")
+result = inventory(lock.name, lock.read_bytes(), Path("package.json").read_bytes())
+print(len(result.slots), result.gaps, result.missing_edges)
+```
+
+Omitted declaration maps and empty maps are equivalent. A missing required root
+appears in `missing_edges` even when no package resolved. A root with only
+omitted optional dependencies can have zero slots. Empty declarations produce
+the `empty` gap. None of these inventories proves scan coverage.
+
 The Python library accepts one root package.json paired with bun.lock
 (lockfileVersion and configVersion both 1). It rejects bun.lockb and additional
 workspaces. Matching direct declarations and overrides are required. Slots
@@ -306,7 +324,17 @@ inspect `result.uncertain_peers` for unresolved optionality. Each pair
 identifies the owning slot and peer name. Present peers still contribute to the
 observed classes.
 
+Jobsworth checks each flat override against every observed slot of that name.
+For example, `^1.0.0` matches `1.0.0` and leaves `2.0.0` with an `override`
+gap. Unparsable requests also leave a gap. A matching range cannot supply
+missing registry evidence. The
+[Wildside shadow](https://github.com/leynos/jobsworth/pull/91) uses
+`configVersion` 0, which this profile rejects.
+
 ## Compare a local file inventory
+
+Discovery is a new, optional command. Existing callers can try it alongside
+their current checks without changing policy or replacing a required gate.
 
 On Linux, point `jobsworth discover` at a stable project tree and a trusted
 version-one configuration file. A clean checkout avoids build artefacts and
@@ -339,7 +367,10 @@ diagnostic. Interruption returns 130 silently.
 - `terraform-v1` covers direct .tf and .tf.json filenames. Use
   `github-actions-v1` at .github/workflows for direct .yml and .yaml files.
   Other YAML files, binary Bun locks, workspace markers and nested project
-  roots of the same family need separate ownership or profile evidence.
+  roots of the same family need separate ownership or profile evidence. A
+  declared Cargo pair at the root and a separately declared uv pair under
+  `sub/` can agree because the manifest families and file claims are disjoint.
+  Without the nested declaration, both uv inputs are unexpected.
 - The command opens regular files to check access without reading contents.
   A denied open gives `unreadable`. A dependency YAML file inside the workflow
   directory gives `ambiguous_kind` even with a dependency owner. It cannot

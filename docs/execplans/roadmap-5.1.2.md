@@ -1,6 +1,7 @@
 # Exercise protected-base discovery in a reusable shadow (5.1.2)
 
-Local qualification is complete. The branch is `roadmap-5.1.2`, based on #82 at
+The branch is `roadmap-5.1.2`, integrating #82 at
+`c903cf0274bba679885ee8aeaa64e81a735ac250`. The shadow tool stays pinned to
 `6228836bdb7365fa7b7ca4e7abbebd02107cb35d`.
 
 ## Purpose / big picture
@@ -206,3 +207,44 @@ deadline. An unchanged replay with private memory-backed test inputs passed all
 unverified. Staged CodeScene was clear. The developer guide records the example
 bounds. The delta uses 279 workflow and test lines across two files. No hosted
 caller or trusted enforcement is claimed.
+
+## Revision 4. Separate the workflow pin from the integration base
+
+Review 8208987630 found no missing local case at
+`b1b0d134adb8106c6dcae4f4af43725a016abcff`. Lint and test run 52671280924,
+workflow validation run 52671280948 and CodeScene delta 9116914 passed for that
+head. Retain the verified recovery bundle. The ordinary merge preserved both
+guide suffixes byte for byte before this clarification. No caller, workflow,
+test or required check changed relative to the original shadow addition. The
+workflow blob remains `58b55602c10dfe67aae7daa5b0eb0646d4908b2c`.
+
+Use separate archives of the shadow tool and its updated parent. In each, run
+`uv sync --frozen --no-dev --no-editable --no-cache` with uv 0.13.2 and CPython
+3.14.7. Verified all runtime and manifest bytes against Git and each installed
+module against its archive (31 and 32 files respectively including the two
+manifests). ShellCheck passed for the literal checking step.
+
+With each installation the literal step accepted matching inventory despite
+invalid proposed policy. A new module returned 2, falling to 0 on deliberate
+authority substitution. Invalid base policy took precedence with 3. Invalid
+base configuration also changed 2 to 3, reverting to 2 on substitution. Missing
+or linked copies of either base document returned 3. A FIFO alone returned 2.
+Undeclared nested pairs returned 2. Declaring the nested uv pair under a Cargo
+root returned 0, while nested Cargo still returned 2. Both streams stayed empty
+and the proposed command sentinel stayed absent. These are specific local
+observations. No general equivalence, hosted caller, protected-branch
+enforcement or evidence publication is established.
+
+The separate pinned installation also passed eight generated authority
+precedence examples. Both runs of the merged project suite passed 601 tests.
+All nine Make gates and staged CodeScene passed. SlipCover XML includes the
+virtual environment (50,602 of 96,069 lines overall). Counting jobsworth,
+scripts and tests gives 6,254 of 6,500 lines. The pytest branch hook warning
+remains, so branch coverage is unverified.
+
+Qualification tree `82658dde611ce137104243f09a5cabc5d23ee192` differs from the
+merge commit only in this plan. Verify the runtime and test subtrees with
+`git rev-parse HEAD:jobsworth HEAD:tests` at that commit. Expect
+`60efc8d5eef472fec3d6d075883c0c43cff8abe5` and
+`5e6633f65abbe0098cfb70b70d615c3802666194`. The leased receipts under
+`ci512/merge-c903cf0` include both installation logs and the replay results.

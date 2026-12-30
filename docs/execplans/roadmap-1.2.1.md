@@ -124,11 +124,12 @@ Task 1.2.1 implements strict structural validation, static safe diagnostics,
 cross-document qualified-ID uniqueness and the installed Cyclopts command.
 Temporal eligibility remains assigned to 1.2.2. Source validation is pure and
 the CLI performs filesystem reads at its adapter boundary. The review repair
-uses 1,995 net code lines, 150 configuration lines and 141 documentation lines
+uses 2,352 net code lines, 150 configuration lines and 145 documentation lines
 across 20 non-plan files against main 560fa553. Every Python file is under 400
 lines. Earlier receipts below retain their exact historical candidates. The
 original 900-line estimate and later 1,100-line ceiling were revised by the
-owner through 1,650, 1,900 and 1,950 to 2,075 for the approved review repairs.
+owner through 1,650, 1,900 and 1,950 to 2,075. Revision 36 applied the owner's
+standing doubling rule to reach the current limit of 4,150.
 
 Initial `qualified3` receipts show passing formatting, full lint, type
 checking, 80 tests, dependency audit, Markdown/spelling, Mermaid and release
@@ -820,3 +821,29 @@ unchanged. SlipCover measured 1,603 of 1,655 lines (96.86%). Branch coverage
 remains unverified. Totals against 560fa553 are 2,203 code lines, 150
 configuration lines and 143 prose lines in 20 non-plan files. The lead owns
 hosted qualification and reassessment.
+
+## Revision 38, formal review
+
+The guide marks lifecycle evaluation as planned for task 1.2.2. Public command,
+admission and decoder docstrings describe inputs and failure contracts. The
+installed-wheel helper now uses pathlib containment for PATH entries. No
+runtime validator was added or copied. The dependency rule in
+`.rules/python-pyproject.md` requires exact or bounded requirements. Bound the
+three minimum-only declarations below their next major releases. Offline
+resolution changed only three metadata specifiers and preserved the locked
+versions and hashes. The change fits all existing limits.
+
+CodeScene flagged repeated parameter documentation and command complexity.
+Describe array-specific validation and isolate file reading in a private CLI
+helper. It preserves unreadable document positions for the existing decoder.
+NumPy Notes describe propagated errors. Explicit SystemExit retains status
+three and the same JSON output. No second decoder or output path is needed.
+
+All Make gates including the release build passed, with 242 tests and a clear
+staged CodeScene delta. The first coverage run hit a documentation refresh
+deadline (562 ms then 38 ms on the same input). Fresh temporary storage
+preserved the deadline and all 242 tests passed. SlipCover measured 1,606 of
+1,658 lines (96.86%). Branch instrumentation remains unverified. Wheel
+`103c2179e66311d5d4c8d85c30b6c2f78cc67c07a198512c9b11d318797ba2b3` matched all
+module bytes. Its metadata admits the locked versions and excludes the next
+major versions. Hosted review remains separate.

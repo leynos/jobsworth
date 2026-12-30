@@ -157,6 +157,13 @@ def _file_subject(value: object, identifier: str, at: str) -> None:
 def decode_match(value: object, at: str) -> domain.Match:
     """Decode an exact identity, e.g. ``decode_match({}, '/match')`` rejects absence.
 
+    Parameters
+    ----------
+    value : object
+        Decoded TOML value to validate.
+    at : str
+        JSON pointer for diagnostics.
+
     Returns
     -------
     domain.Match

@@ -33,11 +33,11 @@ def _environment() -> dict[str, str]:
         if not key.startswith(("GIT_", "GH_", "GITHUB_", "PYTHON"))
         and key != "BASH_ENV"
     }
-    lody = str(Path.home() / ".lody")
+    lody = Path.home() / ".lody"
     environment["PATH"] = os.pathsep.join(
         entry
         for entry in environment.get("PATH", "").split(os.pathsep)
-        if entry != lody and not entry.startswith(lody + os.sep)
+        if not Path(entry).is_relative_to(lody)
     )
     return environment
 

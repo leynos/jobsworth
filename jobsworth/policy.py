@@ -229,6 +229,13 @@ class Ledger:
 def admit_ids(ids: list[tuple[str, str]], seen: set[tuple[str, str]]) -> None:
     """Atomically admit unique IDs with ``admit_ids([('local', 'FIX')], set())``.
 
+    Parameters
+    ----------
+    ids : list[tuple[str, str]]
+        Namespace and grant ID pairs from the incoming ledger.
+    seen : set[tuple[str, str]]
+        Identities from earlier ledgers, updated only on success.
+
     Raises
     ------
     PolicyViolationError
@@ -243,6 +250,19 @@ def admit_ids(ids: list[tuple[str, str]], seen: set[tuple[str, str]]) -> None:
 def admit_document(
     document: Configuration | Ledger, seen: set[tuple[str, str]]
 ) -> None:
-    """Admit IDs against only ``seen``, e.g. ``admit_document(ledger, seen)``."""
+    """Admit IDs against only ``seen``, e.g. ``admit_document(ledger, seen)``.
+
+    Parameters
+    ----------
+    document : Configuration | Ledger
+        Validated configuration or ledger.
+    seen : set[tuple[str, str]]
+        Identities from earlier ledgers, updated only on success.
+
+    Notes
+    -----
+    A repeated identity propagates ``PolicyViolationError`` from ``admit_ids``.
+    The caller's identity set remains unchanged on failure.
+    """
     if isinstance(document, Ledger):
         admit_ids(list(document.qualified_ids), seen)

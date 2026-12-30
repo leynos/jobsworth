@@ -291,3 +291,11 @@ integrated87-88/87 has SHA-256
 `0625eeb04f79b58bccaf0f7520dcbdbc2e01e69682b5972d5650725e90225ecf`. These
 checks establish supplied evidence behaviour only. Branch coverage and native
 qualification remain unverified.
+
+## Design review follow-up, 30 December 2026
+
+The review of 926a214 requested an architectural account of the shared
+configuration boundary. The design now explains how the fixed playbook adapter
+combines independent capture and check evidence, including the effect of a
+missing file on unrelated attribution. The calling convention remains in the
+developer guide. This revision changes documentation only.

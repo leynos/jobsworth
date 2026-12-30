@@ -336,6 +336,17 @@ path and SHA-256 digest of every byte. Missing or malformed evidence leaves
 identity unknown. Coverage, scope, lifecycle and authorization remain separate
 decisions.
 
+The shared boundary `jobsworth.configuration_profile.reconcile_profile` combines
+`check_coverage.reconcile_checks` over declared files and selected rules with
+independent checks of ownership, admission and whole-file digests. The playbook
+adapter `ansible_profile.reconcile_playbooks` fixes the `ansible-v1` profile,
+`configuration` capability and ownership predicate. Only unambiguous executions
+with valid target and file evidence receive an identity. A missing file leaves
+coverage incomplete without erasing a valid failure on another file. Retain the
+supplied records, diagnostics and gaps even when no failure can be attributed.
+The caller must bound the inventory and verify provenance and pointers before
+reconciliation.
+
 Python grant names must already have the normalized PyPA spelling. Cargo names
 preserve case and Unicode alphanumeric code points without applying
 crates.io-only publishing restrictions. npm, pnpm and Bun names preserve exact

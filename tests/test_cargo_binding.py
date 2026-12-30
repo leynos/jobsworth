@@ -75,7 +75,14 @@ def _document() -> dict[str, object]:
                     "id": _ROOT,
                     "features": ["extra"],
                     "dependencies": sorted(_LEAVES),
-                    "deps": [{"pkg": leaf} for leaf in sorted(_LEAVES)],
+                    "deps": [
+                        {
+                            "pkg": leaf,
+                            "name": f"dep_{index}",
+                            "dep_kinds": [{"kind": None, "target": None}],
+                        }
+                        for index, leaf in enumerate(sorted(_LEAVES))
+                    ],
                 },
                 *(
                     {"id": leaf, "features": [], "dependencies": [], "deps": []}
@@ -308,7 +315,16 @@ def test_dangling_edge() -> None:
     """Both edge representations can agree while the destination is missing."""
     doc = json.loads(workspace_bytes())
     leaf = doc["resolve"]["nodes"][-1]
-    leaf.update(dependencies=["missing"], deps=[{"pkg": "missing"}])
+    leaf.update(
+        dependencies=["missing"],
+        deps=[
+            {
+                "pkg": "missing",
+                "name": "missing",
+                "dep_kinds": [{"kind": None, "target": None}],
+            }
+        ],
+    )
     assert selected_graph(json.dumps(doc).encode()) is None, "Dangling edge admitted"
 
 

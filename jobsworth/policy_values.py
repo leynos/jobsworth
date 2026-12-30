@@ -163,7 +163,20 @@ def hostname(value: object, at: str, *, code: str = "invalid_repository") -> Non
 
 
 def checkov_rule(value: object, at: str) -> None:
-    """Admit a qualified file rule, for example ``checkov:CKV_A``."""
+    """Admit a qualified file rule, for example ``checkov:CKV_A``.
+
+    Parameters
+    ----------
+    value : object
+        Candidate scanner-qualified rule identifier.
+    at : str
+        Diagnostic location of the field in the input document.
+
+    Notes
+    -----
+    The shared text validator raises ``InvalidDocumentError`` at ``at``
+    if the value is not a string matching the qualified rule grammar.
+    """
     matching_text(value, policy.CHECKOV_RULE, at)
 
 

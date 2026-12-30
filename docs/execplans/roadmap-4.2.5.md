@@ -248,3 +248,25 @@ lines. Branch coverage remains unverified. The wheel digest remained unchanged.
 Its installed example and four replay cases passed again. The branch adds 327
 code and fixture lines and 83 guide lines in five non-plan files. Native
 qualification remains outstanding.
+
+## Revision 7. Integrate supplied coverage, 30 December 2026
+
+Integrating 23ca840 into a1372b1 yielded
+`f971a350277179071836aadcad4bf75fd7f88a98`. Only the parent plan differs from
+the earlier downstream trial e86d8ec. The workflow adapter and tests match
+a1372b1. The shared checks match 23ca840. The workflow profile retains its own
+capability and ownership predicate.
+
+The downstream documentation branch 731951f diverged at 0d0213f. Combining it
+directly with 23ca840 omitted the latest workflow property and ran only 100
+focused tests. Instead, applying its four documentation changes with a
+three-way temporary index on the integrated tree produced
+`963e847ccfb0ef097d5fb614d8794bf32fab5c38`. All 101 focused checks passed in
+that archive, including the stale digest control. This establishes supplied
+evidence behaviour only.
+
+The formatted integration tree `35a5e4220758cf22ce6b63011aad0aac5ef123f4`
+passed the nine Make gates and staged CodeScene. Both test runs passed 667
+tests. SlipCover measured 5,914 of 6,124 tracked lines including tests,
+excluding the unexecuted vendored gate. Branch coverage remains unverified.
+Only this receipt changed afterwards.

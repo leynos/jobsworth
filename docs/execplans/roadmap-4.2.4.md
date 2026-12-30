@@ -249,3 +249,24 @@ tracked lines (96.53 percent) including tests. It omitted the unexecuted
 vendored gate. Environment-inclusive totals were 47,440 of 90,017 lines. Branch
 coverage remains unverified. The revision totals 672 net code and fixture lines
 with the existing eight non-plan files.
+
+## Reconcile the supplied coverage boundary, 30 December 2026
+
+Integrating fe83b5a into 53cdbbc produced tree
+`10e8570e84dfb0ad5da90a437c34c8b72c22d401`. The diff against fe83b5a adds only
+`executed_pairs` to the coverage module. Its enumeration uses the same sorted
+union as the diagnostic keys in `reconcile_checks`. Expected pairs and supplied
+records remain independent multisets. The inherited policy value changes and
+coverage tests match fe83b5a.
+
+The downstream overlay of a1372b1 and fe83b5a produced
+`e86d8ec4e82f9bd83b6f912d01783e1b8b41fe89`. Only workflow additions differ from
+the integration tree. The focused coverage, playbook and workflow suites passed
+101 tests in the archived overlay. This is supplied evidence only. Native
+qualification and consumer parity remain open.
+
+The formatted integration tree `4ad137f259d05b89adfc52eabeeaf0ea09f886d2`
+passed all nine Make gates and staged CodeScene. The suite and SlipCover replay
+each passed 653 tests. SlipCover measured 5,745 of 5,951 tracked lines
+including tests. It omitted the unexecuted vendored gate. Branch coverage
+remains unverified. Only this receipt changed after qualification.

@@ -2,7 +2,7 @@
 
 Status is partial. PR #71 integrates the supplied coverage milestone from PR
 [84](https://github.com/leynos/jobsworth/pull/84) at
-`6f48fd0b68d2017be6c31ee7eb320e171db6f013`. The following historical receipts
+`293f6117aaf74bd5642627f90b04e0d7cad160ac`. The following historical receipts
 describe earlier candidates. Native evidence and final authorization remain
 outside this milestone.
 
@@ -191,3 +191,31 @@ runtime or tests. Task 4.2.3 remains open.
 [delta]: https://github.com/leynos/jobsworth/compare/92ae3f1...bbc180b
 [tests]: https://github.com/leynos/jobsworth/actions/runs/52670574752
 [actions]: https://github.com/leynos/jobsworth/actions/runs/52670574720
+
+## Revision note on the coverage parent
+
+The parent updated the validator documentation beside the shared rule grammar.
+GitHub reported a merge conflict. Preserve both changes in an ordinary merge
+from `293f611` into `1819d14`. A verified recovery bundle retains both tips.
+Before updating this plan, the staged merge matched the predicted tree
+`9e83a0d1bdc28d5286ad74d43c9dc7207f2e6834`.
+
+The exact byte check replaced only the original validator docstring in the
+previous file identity candidate with its parent revision. This matched the
+merged policy values module byte for byte. The parent's only change to that
+module was the same docstring substitution. Keep the upstream path tests and
+verify both file comparison and supplied coverage together. Native input
+qualification remains open.
+
+All 67 focused cases passed. The nine Make targets and staged CodeScene check
+passed. The two-worker test and one-worker SlipCover replay each passed 611
+tests. Dynamic XML measured 5,400 of 5,606 tracked lines (96.33 percent)
+including tests. The unexecuted vendored gate was absent. Including the
+environment gives 47,120 of 89,688 lines. Branch coverage remains unverified.
+
+The new runtime and test trees are `a7d389daefc3be1b2740e2e4204ac7f475b3e236`
+and `8685faa6e83592c014fa26b2dbd59ad510c38146`. The CPython 3.14.7 installation
+of wheel `ba21d09a34690f6d4345c1bcf2b941f0f24f28c304192fd2abd9b5642845d43f`
+matched all 28 modules. It reproduced exact and changed byte comparisons plus
+five coverage controls for a literal dot prefix, a skip, repeated separators, a
+dot alias and padded traversal.

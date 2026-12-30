@@ -1,9 +1,9 @@
 # Verify policy authority and lifecycle interactions (3.2.3)
 
-M12 integrates `d7518d0` and extends the generated properties. The tested M11
-tree is `64c9bb442311870e335d8a0f2d3cfe9b9f7bbfd2`, formed by integrating cache
-predecessor `c35b4cd` into `1daeff6`. M10 history is recorded below. Hosted
-checks passed for M11. Remote authority and consumer qualification remain open.
+M13 passed local and hosted checks at `8989145` on cache parent `b57c9f1`. The
+subsequent parent `055e0cf` changes only tests and documentation. The local Git
+interaction milestone is qualified. Remote authority and consumer qualification
+remain open.
 
 ## Purpose and context
 
@@ -164,6 +164,12 @@ sources and the exact candidate delta. Reuse valid exact predecessor receipts.
   policy runtime and cache envelope controls.
 - [x] 2026-12-30. M11 replayed all 31 interaction cases against the typed
   composition and cache integration in `c35b4cd`.
+- [x] 2026-12-30. M12 added three generated properties and repaired the Git
+  failure controls. All 34 cases passed on the installed parent wheel.
+- [x] 2026-12-30. M13 integrated acquisition events. Both runs passed 811
+  tests. Hosted validation passed. Comparing the tested tree `d620c2e` with
+  `8989145` shows only the seven receipt lines appended to this plan.
+- [ ] Qualify the interactions with bounded direct HTTPS retrieval.
 
 ## Surprises & discoveries
 

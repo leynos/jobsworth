@@ -632,3 +632,8 @@ deliberately to avoid disclosing new selector fields. Only the adapter renders
 the private schema and serializes UTC timestamps. Unexpected projection
 failures return 4 with empty standard output and the fixed `internal_error`
 category on standard error. Exception class names and messages are private.
+
+The offline command loads the cache adapter through `open_proof_cache` only for
+a pinned request. Platforms without an owner identity operation must refuse the
+cache read. Keep CLI help and policy validation independent of these cache
+capabilities.

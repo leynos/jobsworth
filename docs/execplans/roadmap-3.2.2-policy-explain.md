@@ -412,3 +412,20 @@ excluding scripts/uv_gate.py. Branch coverage remains unverified. The isolated
 CPython 3.14.7 installation matched all 42 package modules and passed 354 tests
 with one snapshot. The wheel SHA-256 was
 `fcfd93a8325a0091b45d2a09c2641fd9073e149fdf93e90c24686a515566cf89`.
+
+## Keep CLI startup independent of cache capabilities
+
+The assessment identified an eager import of the Unix ownership operation. A
+fresh import without os.getuid failed before CLI dispatch. Defer the cache
+import until a pinned request needs it and reject unavailable ownership checks
+through the existing file error boundary. The fresh import test now obtains
+help, receives the expected missing-document diagnostic and checks the cache
+refusal. All 55 focused tests and a snapshot passed. This simulates one absent
+capability on Linux. It does not qualify Windows.
+
+All ten Make gates including build-release and staged CodeScene passed. Both
+runs passed 897 tests and two snapshots. SlipCover measured 8,109 of 8,410
+tracked lines including tests, excluding scripts/uv_gate.py. Branch coverage
+remains unverified. CPython 3.14.7 matched all 42 installed modules and passed
+355 cases and one snapshot. The wheel SHA-256 was
+`df636c2f5eea0d79aedd40195393f4b3d681a999cd603716fa9806cab6318a54`.

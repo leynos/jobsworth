@@ -350,6 +350,7 @@ integration tests and behavioural steps. The development dependency
 `markdown-it-py` locates fences. Close with the same character at least as many
 times as it opens. Keep the marker immediately above the opening fence.
 Exercise commands with controlled arguments and disposable inputs. The workflow
-example checks Make argument propagation without launching a workflow. The
+example dry-runs the repository test recipe with and without the opt-in. It
+checks the pytest environment assignment without launching a workflow. The
 refresh test supplies the published preview option to the real CLI with an
 offline archive.

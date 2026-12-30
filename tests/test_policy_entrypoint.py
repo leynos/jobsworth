@@ -165,23 +165,37 @@ bdd.scenarios("features/guide.feature")
 
 
 @bdd.when("I pass the published arguments to Make", target_fixture="make_output")
-def run_published_make(tmp_path: Path) -> str:
-    """Exercise Make without launching recursive tests or workflow containers.
+def run_published_make() -> tuple[bool, bool]:
+    """Expand the real recipe without launching pytest or workflow containers.
 
     Returns
     -------
-    str
-        Value seen by the disposable test target.
+    tuple[bool, bool]
+        Whether pytest receives the opt-in with and without the published flag.
     """
     arguments = example("local-workflow").split()
     assert arguments == ["make", "test", "WITH_ACT=1"], "Unexpected Make invocation"
-    (tmp_path / "Makefile").write_text("test:\n\t@echo $(WITH_ACT)\n", encoding="utf-8")
-    result = _run(arguments, tmp_path)
-    assert result.exit_code == 0, result.stderr
-    return (result.stdout or "").strip()
+    repository = Path(__file__).resolve().parents[1]
+
+    def opted_in(command: list[str]) -> bool:
+        """Inspect the single pytest invocation, excluding tool availability checks.
+
+        Returns
+        -------
+        bool
+            True when Make sets the workflow environment flag for pytest.
+        """
+        result = _run([*command, "--dry-run"], repository)
+        assert result.exit_code == 0, result.stderr
+        recipes = (result.stdout or "").splitlines()
+        [pytest_command] = [line for line in recipes if " run -- pytest " in line]
+        prefix, _, _ = pytest_command.partition(" run -- pytest ")
+        return "RUN_ACT_VALIDATION=1" in prefix.split()
+
+    return opted_in(arguments), opted_in(arguments[:-1])
 
 
 @bdd.then("the test target receives the workflow opt-in")
-def verify_make_flag(make_output: str) -> None:
-    """Verify the published invocation opts into workflow validation."""
-    assert make_output == "1", "Expected the workflow flag"
+def verify_make_flag(make_output: tuple[bool, bool]) -> None:
+    """Verify that only the published opt-in enables the workflow."""
+    assert make_output == (True, False), "Expected conditional workflow validation"

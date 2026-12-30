@@ -124,3 +124,17 @@ Both runs passed 656 cases. All nine Make gates and staged CodeScene passed.
 SlipCover measured 6,032 of 6,270 tracked lines including tests, excluding the
 unmeasured vendored script. Branch coverage remains unverified. All nine
 selection cases passed against the previously verified installed wheel.
+
+## Module documentation review
+
+Expand the module summary to identify how acquisition, snapshot controls and
+composition fit together. Keep the original API and the separate lifecycle
+step. The roadmap still requires downstream integration beyond this library
+milestone. No new release or migration guide is implied by these additions.
+
+Both runs passed 656 tests with unchanged measured line counts. All nine Make
+gates and staged CodeScene passed. Rebuilding after the module documentation
+change produced wheel SHA-256
+`a4c7826c1ad6729ced828f0c607e4ae6c96aa1079d763f57a3bffcf990147c8c`. All 29
+installed modules matched. Dependency compatibility and 41 installed selection
+and policy interaction cases passed on CPython 3.14.7.

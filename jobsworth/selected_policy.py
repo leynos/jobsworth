@@ -1,4 +1,15 @@
-"""Compose policy from the final output of verified authority acquisition."""
+"""Compose central and local policy from one verified authority selection.
+
+The authority_modes module supplies AuthoritySelection and PendingPublication.
+Failed acquisition and pending publication yield no composition. Only explicit
+local-only mode omits central policy. Using one snapshot for indexed ledgers,
+groups and guardrails prevents a newer ledger inheriting stale permissions.
+
+The policy_authority adapter reads snapshot controls. The policy_composition
+module applies them using context and result types from composition_core.
+SelectedPolicy keeps the original selection with the result and diagnostic.
+The caller supplies the evaluation instant separately to lifecycle checks.
+"""
 
 import dataclasses as dc
 import re

@@ -160,9 +160,9 @@ Every supplied document rejects unknown fields, including nested fields. Ledger
 namespace and ID pairs must be unique across the invocation. All stored states
 (`draft`, `active`, `withdrawn`) require complete metadata. Dates are quoted
 ISO-8601 offset timestamps with at most six fractional second digits. Unquoted
-TOML datetimes are rejected to avoid precision loss in TOML parsing. Temporal
-ordering and lifetime eligibility are planned for a separate lifecycle
-evaluator.
+TOML datetimes are rejected to avoid precision loss. `policy check` does not
+run the [lifecycle evaluator](#grant-lifecycle), which checks timestamp
+ordering and eligibility. An expired grant can pass structural validation.
 
 An authority declaration is mandatory. Explicit local-only validation uses
 `[authority]` with `mode = "local-only"` alone. Live and pinned declarations
@@ -190,3 +190,12 @@ codec silently merges these occurrence identities. Invalid names produce
 lowercase DNS labels, with no empty labels or leading/trailing hyphens. These
 are syntax checks; source identity and scanner coverage require separate
 qualification.
+
+## Grant lifecycle
+
+Temporal eligibility uses a single caller-supplied UTC instant. A grant must be
+active and satisfy `created_at <= reviewed_at <= now < expires_at`. At the
+exact expiry instant it becomes ineligible. Draft and withdrawn records never
+become eligible. Lifecycle evaluation retains every failed condition in
+deterministic order. Eligibility still requires complete evidence and exact
+occurrence matching in the audit evaluator.

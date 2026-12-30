@@ -367,3 +367,26 @@ bytes, blank feature, malformed JSON and a disconnected extra node each
 produced their distinct diagnostic. All six returned unknown through
 `bind_metadata`. The leased `69-wheel-4b246f6` evidence contains the probe,
 checksums and gate transcripts. This local wheel remains unpublished.
+
+### Lifecycle integration, 30 December 2026
+
+The new base is main 1cf1732. Both guide edits appended to the same original
+bytes. Keeping the main text followed by the Cargo section retained both
+contracts. The first combined run passed 502 tests but measured 2,583 of 2,691
+tracked lines, below the line floor. The revised diagnostic table now checks
+both public queries for every reason. The precedence test combines malformed
+JSON with a missing capture, a different platform or a stale digest. None may
+fall through to parsing.
+
+Tree `6d7233313523f2abf2892fe4935bdc30a99763c6` passed all nine Make gates
+including Nixie, staged CodeScene and 503 tests twice. Excluding untracked
+environment files, SlipCover measured 2,598 of 2,702 lines including tests. The
+vendored gate was absent. Branch coverage remains unverified. Only this receipt
+changed after the full run.
+
+The unpublished wheel from the first combined tree has SHA-256
+`388e847589f8ea4931b769c4303aa70acaa4c52de22a399d7431341989e60327`. All eleven
+modules matched the installed files and final source. The offline CPython
+3.14.7 installation passed dependency checks and CLI help. The read-only graph,
+source twins and all six diagnostic and compatibility cases passed again. This
+verifies supplied observations only.

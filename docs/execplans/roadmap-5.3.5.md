@@ -149,3 +149,18 @@ automatic merge independently. The first statement comparison retained two
 obsolete imports. Accounting for deletions as well as additions produced an
 exact match. The evidence note records the selection and observed process
 launches. This wheel predates the subsequent portability repair on #85.
+
+## Fourth preview
+
+Use the provider merge of #106 and #107 to check discovery and retained
+decisions together. The retained wheel from #107 has the matching 54 modules.
+Reproduce the merge tree from the binary patch and check each module in an
+offline runtime. Reuse the second preview's fixture replacement, selecting both
+entry-point modules by requested fixture. Fourteen command cases and 720
+installed library cases passed separately. The latter exclude the additional PR
+93 matrix. Keep the two denominators distinct.
+
+A successful exit from audit help proved misleading. It reproduced the root
+help exactly. Require registration and a command-specific usage line. Keep the
+release, migration and full CLI milestones open. See the fourth preview in the
+evidence note for inputs, command results, limits and process timings.

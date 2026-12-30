@@ -365,3 +365,73 @@ deletions from c4fe996 and 650f6fa, rejecting incompatible changes. All 27
 resulting statements matched the preview syntax trees without location
 attributes. This check is insensitive to ordering. Import and behavioural
 checks cover the resulting order separately.
+
+## Fourth preview with inventory and selected policy
+
+This preview puts discovery and retained explanations in the same installed
+package. It still fails full command qualification. In particular,
+`jobsworth audit --help` exited zero but printed the top-level help byte for
+byte. Require command-specific usage and registration before counting a command
+as present. No audit was run.
+
+### Reconstruct the measured inputs
+
+Merge #107 at `d6c5125da6dadb70bd53987106ffac289a63446d` into #106 at
+`0728fdba3fc429cfe2acb44f86b70290caf8f2df`. GitHub's merge commit
+`d166a5d3234f7fd3b6645d1920ae90743d386257` reported the same tree as the local
+automatic merge. Export the patch with `git diff --binary --full-index` from
+the base to that tree. Applying it with `git apply --cached` to a separate
+index loaded from the base reproduced the tree. Unset the alternate index
+before starting any Git fixtures.
+
+| Input                               | Digest                                                             |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| Merge tree                          | `9f6a62524dac7cde74cc817a70a4accc6801c08c`                         |
+| Patch SHA-256                       | `60c4c3a4cd72864dc5704c557d1e7e45093bf10f611010d197f30ece62116c41` |
+| Wheel SHA-256                       | `2e8a7f9ba97582c562c47c3d613472fa0bdc1e85aa5fdc83a4b595d58f49f3f2` |
+| Policy entry-point tests SHA-256    | `bbab4c52d5c838645b98973cecd68674d99d2058ba3db306b54020d3a8a15a44` |
+| Discovery entry-point tests SHA-256 | `68035fad2126af6fe3515d8308424b514c8d4a890a78aa6e53aab3d721a43775` |
+
+The wheel came from the earlier #107 integration. The lock digest matches the
+first preview. Use the retained wheel by digest and the offline runtime export
+as in the second replay. No repeat-build claim follows from module equality.
+The CPython 3.14.7 runtime passed the package check with 12 distributions. All
+54 Python modules matched the merge, archive and runtime before and after the
+command tests.
+
+### Separate library and command results
+
+From the merge tree export only the tests. In the installed test environment,
+repeat the third preview selection with the inventory outcome, discovery,
+discovery files, discovery properties and discovery failures test modules. The
+merge already includes the outcome property tests. It excludes the additional
+package matrix from #93. This selection passed 720 tests with one snapshot. The
+833 cases reported separately on #107 include the extra matrix and must not be
+attributed to this merge.
+
+For the runtime checks, reuse the second preview's provisioning plugin. Select
+items requesting `installed_jobsworth` from both entry-point modules using
+`item.fixturenames` during collection. All 14 passed. The Python subprocess
+audit hook saw twelve installed command invocations and two isolated
+interpreter invocations. These include the command failure cases. Separately,
+an invalid policy instant, missing policy file and unknown discovery option
+each returned three. A valid discovery reported both Cargo files and unverified
+coverage. The historical explanation returned the accepted decision. The policy
+explanation used local-only mode.
+
+### Fresh process costs
+
+Repeat the first preview timing method and inputs on the same host, with
+initial one-minute load 7.85. Check both configuration and extracted ledger in
+one policy check. Each group had ten successful runs after warmup, no standard
+error and identical output within the group. This comparison cannot isolate the
+effect of code changes from host contention.
+
+| Probe             | Median milliseconds | Range in milliseconds |
+| ----------------- | ------------------: | --------------------: |
+| python -I -c pass | 10.30               | 9.67–10.97            |
+| jobsworth --help  | 200.57              | 195.23–222.46         |
+| policy check      | 141.49              | 133.42–150.96         |
+| policy explain    | 140.94              | 133.56–171.93         |
+| explain           | 147.94              | 134.22–221.65         |
+| discover          | 134.68              | 130.20–141.12         |

@@ -1,0 +1,64 @@
+name: Jobsworth inventory shadow
+"on":
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    name: Inventory agreement only (coverage unverified)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch the independent Jobsworth candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: leynos/jobsworth
+          ref: 67e0421b8f3065580bf79d3fa1708c1a8d015bc8
+          path: tool
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Select CPython
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.14.7"
+      - name: Select uv without shared caches
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.13.2"
+          enable-cache: false
+      - name: Install only the pinned tool
+        working-directory: tool
+        run: uv sync --frozen --no-dev --no-editable --no-cache
+      - name: Fetch the authority documents
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Fetch proposed files as data
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: proposed
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Check base syntax and proposed inventory privately
+        shell: bash
+        run: |
+          set -eu
+          exec >/dev/null 2>&1
+          export PYTHONSAFEPATH=1
+          config=base/jobsworth.toml
+          ledger=base/jobsworth.exceptions.toml
+          for file in "$config" "$ledger"; do
+            [[ -f "$file" && ! -L "$file" ]] || exit 3
+          done
+          tool/.venv/bin/jobsworth policy check "$config" "$ledger"
+          tool/.venv/bin/jobsworth discover proposed --config "$config"

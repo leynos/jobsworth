@@ -447,3 +447,19 @@ reports an independent `unsafe_name` gap. Recognized lock names overlapping
 workflow YAML cause `ambiguous_kind`. The parser adapter uses the inventory
 envelope for invalid discovery options and internal failures while other
 commands retain their existing error contracts.
+
+## Verify discovery shadow isolation
+
+The reusable inventory workflow installs the pinned candidate under `tool`
+before checking out either consumer revision. It uses the event's base and head
+commit IDs in separate directories. All checkouts disable persistent
+credentials, submodules and large file storage (LFS). The checking step runs
+only the installed entry point from the runner workspace, with safe Python path
+handling. Keep the runner ephemeral and the workflow unprivileged.
+
+When updating the tool revision, verify its lock and installation separately.
+Run `uv run --frozen pytest tests/test_discovery_shadow.py` on Linux. These
+tests exercise the literal checking step with an installed command and confirm
+that a proposed configuration would mask a new input if substituted for the
+base. They cannot establish GitHub event provenance, protected branch
+enforcement, evidence access or actual hosted invocation.

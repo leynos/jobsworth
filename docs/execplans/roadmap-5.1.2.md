@@ -1,6 +1,6 @@
 # Exercise protected-base discovery in a reusable shadow (5.1.2)
 
-Status is approved after review. The branch is `roadmap-5.1.2`, based on #82 at
+Local qualification is complete. The branch is `roadmap-5.1.2`, based on #82 at
 `67e0421b8f3065580bf79d3fa1708c1a8d015bc8`.
 
 ## Purpose / big picture
@@ -31,8 +31,8 @@ static status. Keep proposed files outside tool installation directories.
 ## Progress
 
 - [x] 2026-12-30. Confirmed public candidate, commands and GitHub action pins.
-- [ ] Checkpoint the challenged plan.
-- [ ] Qualify the workflow and local replay.
+- [x] Checkpoint the challenged plan.
+- [x] Qualify the workflow and local replay.
 
 ## Surprises and discoveries
 
@@ -48,7 +48,7 @@ Accept no caller-supplied paths or executable inputs.
 
 ## Outcomes and retrospective
 
-Pending. No published wheel or managed policy authority is assumed.
+EP-M1 passed locally. No published wheel or managed policy authority is assumed.
 
 ## Context and orientation
 
@@ -133,3 +133,27 @@ even with valid proposed copies. A malformed base ledger must return 3 before a
 discovery mismatch can return 2. Verify that deliberately using proposed
 configuration would instead yield zero and that both streams withhold the
 sentinel. These refinements leave the milestone unchanged.
+
+## Revision after replay
+
+The four missing-workflow tests failed first. The first replay detected an
+invalid empty withdrawals array in the base fixture. Omitting that optional
+field preserved strict validation and all four tests passed. A separate
+installation from an archive of the pinned tree used the workflow's exact
+frozen sync command. Its CLI returned zero with invalid proposed policy, two
+for the new input, zero after deliberate proposed configuration substitution
+and three when base syntax failed. No command output escaped. Hosted event
+semantics and the required gate remain unverified.
+
+## Local receipt on 30 December 2026
+
+All eight Make gates passed. The two-worker test run exceeded the existing 200
+ms documentation refresh deadline once. A single worker passed all 558 tests
+without changing that deadline. Separate SlipCover 1.1.0 verification also
+exceeded the deadline before both the temporary directory and pytest base
+directory used private memory-backed storage. The replay passed all 558 tests
+with 5,798 of 6,032 lines covered (96.12 percent). Branch coverage remains
+unverified. The first 95.79 percent report exposed multiline failure messages.
+Naming the action pins allowed the same assertions to fit on one line.
+ShellCheck passed on the extracted Bash block. The hosted caller, trust
+enforcement and evidence controls remain unverified.

@@ -350,3 +350,30 @@ diagnostic. Interruption returns 130 silently.
   make the inventory incomplete. Only a regular root .git file or directory is
   excluded. Unsafe paths are withheld from diagnostics. Keep paths private.
   This command makes no atomic snapshot guarantee.
+
+## Try the inventory shadow on a pull request
+
+The reusable `.github/workflows/discovery-shadow.yml` workflow compares the
+proposed checkout with the pull request's base configuration. It is an optional
+diagnostic. Keep all existing required checks. A caller can alter or omit the
+call, and a successful result leaves scan coverage unverified.
+
+Use a protected base with regular, non-symlink files `jobsworth.toml` and
+`jobsworth.exceptions.toml` at its root. These names are a convention for this
+example only. The first file must configure the accepted inventory. Both files
+undergo generic policy syntax validation. This does not establish the second
+file's role, evaluate grants or retrieve a central ledger.
+
+Call the workflow from a `pull_request` job using
+`leynos/jobsworth/.github/workflows/discovery-shadow.yml@REVISION`. Substitute
+a reviewed full commit ID containing the workflow for `REVISION`. Grant only
+`contents: read`, with no inputs or inherited secrets. The workflow skips other
+events. It uses a separate public Jobsworth candidate at
+`67e0421b8f3065580bf79d3fa1708c1a8d015bc8` from pull request #82, with CPython
+3.14.7 and uv 0.13.2 on Ubuntu. No release is implied.
+
+An unsuccessful comparison fails the job. The checking step withholds both
+command streams and publishes no artefacts. To investigate privately, repeat
+the policy check on the two base files and run discovery on the exact head
+checkout with the base configuration. Review proposed policy changes
+separately. Never run the proposed checkout's scripts for this comparison.

@@ -40,6 +40,7 @@ root and profile pair. Ignore display IDs for scope.
 - [x] Revision 5 deferred flag checks and added the mixed expiry scenario.
 - [x] Revision 6 integrated the dispatcher and passed 610 local tests.
 - [x] Revisions 7 and 8 verified projection and decoder failures separately.
+- [x] Revision 9 integrated 8c2afd0 and separated loading and rendering.
 
 ## Surprises & discoveries
 
@@ -262,3 +263,31 @@ local and pinned results. Missing proof returned two. Invalid UTF-8 and
 malformed TOML returned three. Both unexpected decoder errors returned four
 with empty standard output and only the internal error category on standard
 error. The delta uses 1,143 code and test lines and 16 non-plan files.
+
+## Revision 9. Keep eligibility in the domain
+
+The verified recovery bundle preserves 0719e7c and 8c2afd0. The only conflict
+concerns the previous temporal helper. Keep the parent package evaluator
+unchanged and reuse its admitted grant times and lifecycle evaluation. This
+frees the file slot for the reader, which binds authority mode and proof
+loading before projection. Derive each decision once. Rendering must preserve
+all decisions, reasons and canonical order even for mixed grant states.
+Exercise both invalid UTF-8 paths, installed command dispatch and a generated
+state and time matrix. No new dependency or public command is required.
+
+All 51 focused cases passed. The installed distribution supplies the console
+entry point for the in-process command scenarios. Both invalid UTF-8 cases
+failed when the loader bypassed classification. Removing either composition or
+timing from eligibility independently failed the mixed-state property.
+
+All nine Make gates and staged CodeScene passed. The suite and SlipCover replay
+each passed 643 tests. The replay covered 6,318 of 6,545 tracked lines
+(96.53%). Including the virtual environment gave 51,619 of 97,266 lines. Branch
+instrumentation remains unverified. The change uses 1,275 net code and test
+lines across 16 non-plan files against 8c2afd0.
+
+The fresh CPython 3.14.7 console script from wheel SHA-256
+`8d2376f5761e096f5529bc3cb742f0508a91ae51022d63685f861cfcf866f9a2` reproduced
+the previous local and pinned output digests and the same missing proof,
+invalid document and unexpected error statuses. Native Windows and live refresh
+remain outside qualification.

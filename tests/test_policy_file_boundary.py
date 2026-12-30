@@ -1,7 +1,13 @@
-"""Verify direct and nested inputs at the local policy adapter boundary."""
+"""Verify file and command boundaries.
+
+Test missing reader capabilities and provide the installed entry point runner
+for policy review scenarios.
+"""
 
 import os
+import sys
 import typing as typ
+from importlib.metadata import distribution
 
 import pytest
 
@@ -67,3 +73,38 @@ def test_unavailable_directory_support(
     monkeypatch.setattr(os, "supports_dir_fd", set())
     with pytest.raises(OSError, match="safe policy reads unavailable"):
         policy_files.read_policy_file(tmp_path, "ledger")
+
+
+def run_installed_policy(
+    monkeypatch: pytest.MonkeyPatch, config: Path, at: str, extra: tuple[str, ...]
+) -> int:
+    """Invoke the installed console script callable with a real argument vector.
+
+    Returns
+    -------
+    int
+        Exit code, for example three for malformed policy.
+    """
+    scripts = distribution("jobsworth").entry_points
+    (entry,) = scripts.select(group="console_scripts", name="jobsworth")
+    argv = [
+        "jobsworth",
+        "policy",
+        "explain",
+        "--config",
+        str(config),
+        "--root",
+        ".",
+        "--profile",
+        "cargo-locked-v1",
+        "--at",
+        at,
+        *extra,
+    ]
+    monkeypatch.setattr(sys, "argv", argv)
+    status = 0
+    try:
+        entry.load()()
+    except SystemExit as error:
+        status = int(str(error.code))
+    return status

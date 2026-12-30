@@ -189,3 +189,80 @@ persists and branch coverage remains unverified. Both changed Python files
 scored 10.00 and the staged CodeScene delta was clear. This revision uses 541
 net code and feature lines and 31 non-plan documentation lines across eight
 files including this plan.
+
+## Revision for PR 75 review
+
+On 30 December 2026 the property review exposed a contradiction. Supplying two
+spaces as the advisory produced both missing and mismatch reasons. The
+regression failed before repair. Whitespace-only facts are now unknown.
+Nonblank values still compare exactly, including surrounding whitespace.
+
+The public occurrence stays unchanged for callers and replay. A package adapter
+translates admitted timestamps into the existing lifecycle type and delivers
+typed digest and pointer validity independently. It preserves the original
+evidence and does not resolve pointers. This reuses the existing policy and
+lifecycle models without introducing another parser or dependency. The selector
+properties share the existing grant fixture. Independent oracles use token
+splitting, character sets and exact membership. Offset replays compare the
+entire decision. All 54 focused cases passed after repair.
+
+The two-worker run hit the existing documentation refresh deadline. One worker
+and private memory-backed test inputs passed all 504 tests with the same
+deadline. SlipCover 1.1.0 separately passed 504 tests and reported 4,851 of
+5,045 lines (96.15%) including tests. Branch coverage is unverified. The other
+Make gates, including the release build, and CodeScene passed. Four isolated
+mutations broke exactly the pointer, digest, blank selector and alternative
+membership assertions. Leased evidence under `eval75r` includes the controls.
+Three-way overlays of the evaluator and adapter passed 11 package outcome tests
+against 5664cf9 and 63 explanation cases against 06915e7. These are targeted
+downstream checks only. The revision totals 678 net code and feature lines, 41
+guide lines and eight non-plan files. Hosted review remains open.
+
+## Revision for the hosted coverage failure
+
+Run 52666489075 tested 517 cases on the proposed merge, exceeding the earlier
+504-case local scope. GitHub's merge commit b7a2e8e has parents 29829df3 and
+c83de3f and tree 2e69da6. The four-worker reproduction on that exported tree
+measured 5,232 of 5,449 lines (96.02 percent), below the 96.04 percent floor.
+
+The new interaction starts with three independent gaps and four known selector
+mismatches. It requires the complete ordered rejection trace and checks that
+removing policy cannot erase gaps. Three isolated mutations suppressed
+contradictions on incomplete evidence, truncated the gaps or hid gaps without
+ledgers. Each failed the new case. Existing tests now check per-grant identity
+and completeness directly. Naming individual assessments exposes dropped or
+duplicated grants and avoids multiline failure-only messages.
+
+All nine Make gates passed on the candidate, including 505 tests with one
+worker. Staged CodeScene was clear. The matching synthetic merge replay changed
+only the test module, retaining the same Python 3.14.7 environment and
+SlipCover 1.1.0 command with four xdist workers. All 518 cases passed with
+5,269 of 5,471 lines covered (96.31 percent). Both XML files report 412 of 436
+branches, but the pytest branch hook warning prevents a branch coverage claim.
+The replay used private temporary storage and unchanged thresholds. The leased
+evidence directory `eval75r` retains both XML files and logs. The revision
+totals 709 net code and feature lines and eight non-plan files. No production
+behaviour changed. Hosted verification remains pending.
+
+## Revision for blank scope evidence
+
+Review 8208512552 identified contradictory scope diagnostics. Before the
+repair, whitespace-only facts produced known mismatches despite missing
+evidence. Adapt only the three occurrence scope values for composition. An
+empty value has the same scope meaning as absence. Any nonblank value retains
+every character so padding cannot create a match. Keep the original occurrence
+and the existing scope reducer. Check each dimension and a known profile
+mismatch alongside missing repository and target facts.
+
+The focused run passed 56 tests. Bypassing any of the three conversions or
+trimming the nonblank profile failed the new case independently. All nine Make
+gates passed with 506 tests. The exported merge tree 612a99d against b571fdf
+with both candidate Python files overlaid passed 522 cases. SlipCover measured
+5,320 of 5,526 lines including tests (96.27 percent). The pytest hook warning
+leaves branch coverage unverified.
+
+Focused downstream overlays passed 119 cases against b92ab0a and 159 against
+5fb0b96. The latter used the child environment after the parent environment
+lacked the snapshot fixture. The leased evidence under `eval75r` includes the
+rejection controls and coverage XML. This revision uses 740 net code and
+feature lines and eight non-plan files. Hosted verification is pending.

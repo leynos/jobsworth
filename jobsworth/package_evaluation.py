@@ -1,11 +1,15 @@
-"""Evaluate supplied package facts without reading evidence or consulting a clock."""
+"""Decide whether composed grants accept a supplied package occurrence.
+
+Policy composition and scope matching identify applicable entries. Lifecycle
+evaluation checks each entry at the same instant. The result retains every
+rejection reason and separate evidence gaps for downstream explanations.
+"""
 
 import dataclasses
 import datetime as dt
-import re
 import typing as typ
 
-from jobsworth import lifecycle
+from jobsworth import lifecycle, package_admission
 from jobsworth import policy_composition as composition
 from jobsworth.policy_scopes import ScopeContext
 
@@ -88,7 +92,9 @@ class PackageDecision:
         return evidence_complete(self.evidence_gaps)
 
 
-def _evidence_gaps(facts: PackageOccurrence) -> tuple[str, ...]:
+def _evidence_gaps(
+    facts: PackageOccurrence, validity: package_admission.CoordinateValidity
+) -> tuple[str, ...]:
     """Describe missing facts, even if no grant exists.
 
     Returns
@@ -111,10 +117,9 @@ def _evidence_gaps(facts: PackageOccurrence) -> tuple[str, ...]:
         for key, value in identities.items()
         if not (value or "").strip()
     ]
-    if not re.fullmatch(r"sha256:[a-f0-9]{64}", facts.report_digest or ""):
+    if not validity.has_digest:
         gaps.append("invalid_report_digest")
-    pointer = facts.pointer or ""
-    if not pointer.startswith("/") or re.search(r"~(?![01])", pointer):
+    if not validity.has_pointer:
         gaps.append("invalid_pointer")
     return tuple(gaps)
 
@@ -139,25 +144,19 @@ def _mismatches(facts: PackageOccurrence, match: policy.Match) -> tuple[str, ...
     return tuple(
         key + "_mismatch"
         for key, value, allowed in checks
-        if value and value not in allowed
+        if value and value.strip() and value not in allowed
     )
 
 
-def temporal_reasons(grant: policy.Grant, instant: dt.datetime) -> tuple[str, ...]:
-    """Apply the existing lifecycle to admitted timestamps.
+def _scope_fact(value: str | None) -> str | None:
+    """Map absent evidence to unknown without changing any known identity.
 
     Returns
     -------
-    tuple[str, ...]
-        All temporal reasons, for example expired at the exclusive bound.
+    str | None
+        For example, a tab becomes None while " cargo" keeps its space.
     """
-    times = lifecycle.LifecycleTimes(
-        grant.state,
-        dt.datetime.fromisoformat(grant.created_at),
-        dt.datetime.fromisoformat(grant.reviewed_at),
-        dt.datetime.fromisoformat(grant.expires_at),
-    )
-    return lifecycle.evaluate_lifecycle(times, instant).reasons
+    return value if value and value.strip() else None
 
 
 def _compose(
@@ -171,9 +170,9 @@ def _compose(
         All grants, for example including those scoped to another repository.
     """
     target = ScopeContext(
-        occurrence.repository,
-        occurrence.target_path,
-        occurrence.profile,
+        _scope_fact(occurrence.repository),
+        _scope_fact(occurrence.target_path),
+        _scope_fact(occurrence.profile),
         policy_input.local_repository,
     )
     context = composition.CompositionContext(
@@ -205,12 +204,17 @@ def evaluate_package(
         raise ValueError(msg)
     instant = now.astimezone(dt.UTC)
     composed = _compose(occurrence, policy_input)
-    gaps = _evidence_gaps(occurrence)
+    validity = package_admission.coordinates(
+        occurrence.report_digest, occurrence.pointer
+    )
+    gaps = _evidence_gaps(occurrence, validity)
     assessments = tuple(
         GrantAssessment(
             entry,
             entry.reasons
-            + temporal_reasons(entry.grant, instant)
+            + lifecycle.evaluate_lifecycle(
+                package_admission.grant_times(entry.grant), instant
+            ).reasons
             + gaps
             + _mismatches(occurrence, entry.grant.match),
         )

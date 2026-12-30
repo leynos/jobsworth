@@ -1,14 +1,18 @@
-"""Exercise the Cyclopts policy explanation boundary with disposable policy."""
+"""Exercise the installed policy command.
+
+Supply real files and verified proofs. Check the dispatcher status and both
+output streams for local and pinned reviews.
+"""
 
 import json
-import sys
 import typing as typ
 
 import pytest
 from pytest_bdd import given, scenarios, then, when
 from test_authority_modes import Source
+from test_policy_file_boundary import run_installed_policy
 
-from jobsworth import cli, policy_explain_command
+from jobsworth import policy_explain_command, policy_loader
 from jobsworth.cache_files import ProofCache
 
 if typ.TYPE_CHECKING:
@@ -88,26 +92,7 @@ def invoke(
         tuple[int, str, str]
             Status and both streams.
         """
-        argv = [
-            "jobsworth",
-            "policy",
-            "explain",
-            "--config",
-            str(config),
-            "--root",
-            ".",
-            "--profile",
-            "cargo-locked-v1",
-            "--at",
-            at,
-            *extra,
-        ]
-        monkeypatch.setattr(sys, "argv", argv)
-        status = 0
-        try:
-            cli.main()
-        except SystemExit as error:
-            status = int(str(error.code))
+        status = run_installed_policy(monkeypatch, config, at, extra)
         streams = capsys.readouterr()
         return status, streams.out, streams.err
 
@@ -270,7 +255,15 @@ def test_unsafe_ledger(config: Path, invoke: Invoke, damage: str) -> None:
 
 @pytest.mark.parametrize(
     "mutation",
-    ["profile", "root", "duplicate", "config", "ledger", "invalid", "central"],
+    [
+        "profile",
+        "root",
+        "duplicate",
+        "config",
+        "ledger",
+        "invalid",
+        "central",
+    ],
 )
 def test_invalid_configuration(config: Path, invoke: Invoke, mutation: str) -> None:
     """Reject ambiguous targets, incorrect document roles and malformed TOML."""
@@ -319,14 +312,14 @@ def test_read_boundary(config: Path, invoke: Invoke) -> None:
         """Fail on any attempt to instantiate a cache."""
         pytest.fail("Offline and live requests must not consult the cache")
 
-    reader = policy_explain_command.PolicyReader(trace, forbidden)
+    reader = policy_loader.PolicyReader(trace, forbidden)
     load = reader.configured_policy
     load(config, ".", "cargo-locked-v1", None)
     assert reads == [config.name, "policy/local.toml"], "Read policy once"
     reads.clear()
     cache = _pin(config)
     config.write_text(config.read_text().replace("pinned", "live"))
-    with pytest.raises(policy_explain_command.LiveAuthorityError):
+    with pytest.raises(policy_loader.LiveAuthorityError):
         load(config, ".", "cargo-locked-v1", str(cache))
     assert reads == [config.name], "Live rejection must precede local policy access"
     assert invoke("--cache", str(cache)) == _INCOMPLETE, "No live fallback"
@@ -365,7 +358,8 @@ def test_interrupted_or_failed(
         """Inject one outer failure."""
         raise error
 
-    monkeypatch.setattr(policy_explain_command, stage, fail)
+    module = policy_loader if stage == "decode_document" else policy_explain_command
+    monkeypatch.setattr(module, stage, fail)
     code, out, err = invoke()
     assert code == status, "The outer CLI must preserve failure priority"
     assert not out, "Failures cannot include a partial explanation"
@@ -395,4 +389,11 @@ def test_duplicate_grant(config: Path, invoke: Invoke) -> None:
     """A repeated later ID invalidates the entire explanation."""
     later_grant(config)
     later_grant(config)
+    _assert_invalid_policy(invoke)
+
+
+@pytest.mark.parametrize("relative", ["jobsworth.toml", "policy/local.toml"])
+def test_invalid_utf8(config: Path, invoke: Invoke, relative: str) -> None:
+    """Invalid byte sequences are invalid documents at either boundary."""
+    (config.parent / relative).write_bytes(b"SECRET\xff")
     _assert_invalid_policy(invoke)

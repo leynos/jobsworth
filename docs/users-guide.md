@@ -274,6 +274,9 @@ establish that a specific audit occurrence is accepted.
 
 ## Package decision library
 
+A blank package selector produces a missing-evidence reason. Only a known value
+that contradicts a grant also produces a mismatch reason.
+
 The package evaluation library explains supplied package records. It compares
 the exact advisory, ecosystem, canonical name, resolved source and version at
 one explicit instant. For example, an accepted version from one registry does

@@ -1,4 +1,8 @@
-"""Generate exact UTC instants and bounded file reads at the review adapter."""
+"""Check input bounds for offline policy review.
+
+Generate time and size boundaries for the parser and file reader used by the
+CLI and policy loader.
+"""
 
 import datetime as dt
 import pathlib

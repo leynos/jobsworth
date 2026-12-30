@@ -1,18 +1,17 @@
-"""Render private policy reviews for the CLI without raw selectors or credentials."""
+"""Render private version-one policy JSON.
+
+Map domain decisions to the CLI field list. Omit selectors and retain reasons
+without repeating the eligibility evaluation.
+"""
 
 import dataclasses
 import typing as typ
 
-from jobsworth.package_evaluation import temporal_reasons
-
 if typ.TYPE_CHECKING:
-    import datetime as dt
-
-    from jobsworth.policy_composition import CompositionEntry
-    from jobsworth.policy_explanation import PolicyReview
+    from jobsworth.policy_explanation import PolicyReview, ReviewedGrant
 
 
-def _grant_details(entry: CompositionEntry, instant: dt.datetime) -> dict[str, object]:
+def _grant_details(reviewed: ReviewedGrant) -> dict[str, object]:
     """Project accountability fields, excluding all raw occurrence selectors.
 
     Returns
@@ -20,8 +19,8 @@ def _grant_details(entry: CompositionEntry, instant: dt.datetime) -> dict[str, o
     dict[str, object]
         One review record, for example an expired and withdrawn grant.
     """
+    entry = reviewed.entry
     grant = entry.grant
-    timing = temporal_reasons(grant, instant)
     return {
         "qualified_id": entry.qualified_id,
         "is_local": entry.is_local,
@@ -31,8 +30,8 @@ def _grant_details(entry: CompositionEntry, instant: dt.datetime) -> dict[str, o
         "scope_status": entry.scope.status,
         "scope_reasons": entry.scope.reasons,
         "composition_reasons": entry.reasons,
-        "timing_reasons": timing,
-        "eligible": not (entry.reasons or timing),
+        "timing_reasons": reviewed.timing,
+        "eligible": reviewed.eligible,
         "owner": grant.owner,
         "issue": grant.issue,
         "rationale": grant.rationale,
@@ -52,7 +51,6 @@ def render_review(inputs: PolicyReview) -> dict[str, object]:
     dict[str, object]
         A version-one object, for example a private local-only review.
     """
-    result = inputs.result
     instant = inputs.instant
     target = inputs.context.target
     pinned = inputs.commit is not None
@@ -68,6 +66,6 @@ def render_review(inputs: PolicyReview) -> dict[str, object]:
             "revocation_unchecked": pinned,
         },
         "guardrails": dataclasses.asdict(inputs.context.guardrails),
-        "unmatched_withdrawals": result.unmatched_withdrawals,
-        "grants": [_grant_details(entry, instant) for entry in result.entries],
+        "unmatched_withdrawals": inputs.unmatched_withdrawals,
+        "grants": [_grant_details(entry) for entry in inputs.grants],
     }

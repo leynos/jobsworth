@@ -395,6 +395,13 @@ composition to the occurrence's own repository, root and profile, then checks
 lifecycle and every literal selector. This prevents reuse of a composition
 built for a different target. No data is read from the filesystem or clock.
 
+The application converts admitted grant strings into existing lifecycle
+instants through `package_admission.grant_times`. Its `coordinates` function
+checks reference syntax once and supplies independent digest and pointer
+validity to the evaluator. Both helpers are specific to supplied package
+evidence. The public occurrence preserves the original strings for replay. A
+blank selector is missing evidence and carries no known mismatch reason.
+
 Each assessment retains the original entry and all rejection reasons. The
 decision also preserves unmatched withdrawals and evidence gaps independently.
 An exact central match can coexist with unknown local scope. Such a decision
@@ -435,6 +442,7 @@ Treat `jobsworth.explanation` as the private output adapter. Its public
 ID and two immutable byte strings. The implementation in
 `jobsworth.explanation_json` checks the closed envelope and version,
 identifier, original digest, resolved pointer, UTC instant and grant fields. It
+uses `package_admission.coordinates` for pointer syntax before resolution. It
 returns a typed `VerifiedRecord` containing fields, grant outcomes and evidence
 gaps. The explanation adapter derives both status fields and renders canonical
 ASCII JSON. The JSON adapter owns strict decoding, canonical encoding,
@@ -460,22 +468,32 @@ trusts a sidecar to authorize an audit.
 ## Offline policy explanation
 
 The `policy_explain` command in `jobsworth.policy_explain_command` binds a
-`PolicyReader` to the verified proof cache and `jobsworth.policy_files` for
-bounded configuration and ledger reads. The reader walks components using
-directory descriptors with link following disabled and reads only regular
-files. The operator supplies trusted parent directories. Pinned mode uses the
-existing `ProofCache.load` read boundary and reconstructs the snapshot from
-that verified in-memory proof. No source adapter or cache writer is available
-through this command. Safe opening requires O_NOFOLLOW, O_DIRECTORY, O_NONBLOCK
-and descriptor-relative open. If a capability is absent, policy reads fail with
-`incomplete_evidence` and exit 2 without a fallback. Native Windows execution
-remains unverified.
+`jobsworth.policy_loader.PolicyReader` to the verified proof cache and
+`jobsworth.policy_files` for bounded configuration and ledger reads. The reader
+walks components using directory descriptors with link following disabled and
+reads only regular files. The operator supplies trusted parent directories.
+Pinned mode uses the existing `ProofCache.load` read boundary and reconstructs
+the snapshot from that verified in-memory proof. No source adapter or cache
+writer is available through this command. Safe opening requires O_NOFOLLOW,
+O_DIRECTORY, O_NONBLOCK and descriptor-relative open. If a capability is
+absent, policy reads fail with `incomplete_evidence` and exit 2 without a
+fallback. Native Windows execution remains unverified.
 
 `jobsworth.policy_explanation.describe_policy` composes admitted policy for one
-scope context and UTC instant. It preserves composition order, qualifies IDs
-through `compose_policy`. The rendering adapter shares `temporal_reasons` with
-package evaluation. An entry is eligible only when both reason lists are empty.
-Extend the explicit field list in `jobsworth.policy_review_json.render_review`
+scope context and UTC instant. It takes `PolicyInputs` from
+`PolicyReader.configured_policy`, which requires a unique root and profile.
+`jobsworth.policy_composition.Guardrails.local_only()` allows local exceptions
+with no central limits only in explicit local-only mode. Pinned mode requires
+the selected verified proof. `jobsworth.policy_files.read_policy_file` reads
+bounded UTF-8 documents. The loader classifies missing evidence separately from
+invalid text and never falls back to another authority.
+
+The command binds a `Request` and uses `parse_instant` to require exact UTC.
+The returned `PolicyReview` preserves qualified order and unmatched
+withdrawals. Each `ReviewedGrant` shares `package_admission.grant_times` and
+`lifecycle.evaluate_lifecycle` with package evaluation. Its `eligible` property
+is true only when composition and timing reasons are both empty. Extend the
+explicit field list in `jobsworth.policy_review_json.render_review`
 deliberately to avoid disclosing new selector fields. Only the adapter renders
 the private schema and serializes UTC timestamps. Unexpected projection
 failures return 4.

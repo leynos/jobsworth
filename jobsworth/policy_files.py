@@ -1,4 +1,8 @@
-"""Bounded local policy reads anchored to a trusted directory."""
+"""Read bounded policy files from a trusted directory.
+
+Reject links, special files and excessive input before decoding the bytes
+supplied to the offline policy loader.
+"""
 
 import contextlib
 import os

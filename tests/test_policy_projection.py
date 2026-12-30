@@ -1,4 +1,8 @@
-"""Properties of private policy explanations in every composition order."""
+"""Verify stable offline policy projection.
+
+Compare rendered domain decisions with independent expectations for grant
+states, review instants and scope knowledge.
+"""
 
 import dataclasses
 import datetime as dt
@@ -25,6 +29,7 @@ def _projection(
     order: cabc.Sequence[str],
     target_path: str | None,
     instant: dt.datetime | None = None,
+    drafts: frozenset[str] = frozenset(),
 ) -> list[dict[str, object]]:
     """Review one order of active central grants.
 
@@ -39,7 +44,11 @@ def _projection(
     )
     assert isinstance(document, policy.Ledger), "A central witness must be a ledger"
     grants = tuple(
-        dataclasses.replace(document.grants[0], identifier=key, state="active")
+        dataclasses.replace(
+            document.grants[0],
+            identifier=key,
+            state="draft" if key in drafts else "active",
+        )
         for key in order
     )
     target = ScopeContext("github.com/example/product", target_path, "cargo-locked-v1")
@@ -96,3 +105,24 @@ def test_eligibility_boundary(day: int, offset: int) -> None:
     assert row["eligible"] is not bool(
         row["composition_reasons"] or row["timing_reasons"]
     ), "Eligibility requires both reason lists to be empty"
+
+
+@given(
+    st.permutations(["A", "B", "C"]),
+    st.frozensets(st.sampled_from(["A", "B", "C"])),
+    st.sampled_from([".", None]),
+    st.integers(min_value=-1, max_value=86400),
+)
+def test_mixed_eligibility(
+    order: cabc.Sequence[str], drafts: frozenset[str], root: str | None, seconds: int
+) -> None:
+    """Keep inactive, expired and scope-unknown grants visible and ineligible."""
+    instant = dt.datetime(2026, 1, 1, tzinfo=dt.UTC) + dt.timedelta(seconds=seconds)
+    rows = _projection(order, root, instant, drafts)
+    for key, row in zip(sorted(order), rows, strict=True):
+        expected = key not in drafts and root is not None and 0 <= seconds < 86400
+        assert row["qualified_id"] == f"central:{key}", "Preserve sorted identity"
+        assert row["eligible"] is expected, "Require all independent conditions"
+        assert row["eligible"] is not bool(
+            row["composition_reasons"] or row["timing_reasons"]
+        ), "Preserve the domain reasons"

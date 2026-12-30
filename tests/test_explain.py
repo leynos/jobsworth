@@ -178,7 +178,9 @@ def test_read_failure(
         case "fifo":
             os.mkfifo(source)
         case "symlink":
-            source.symlink_to(sidecar)
+            target = tmp_path / "valid-report"
+            target.write_bytes(REPORT)
+            source.symlink_to(target)
         case "directory":
             source.mkdir()
         case "large":
@@ -374,3 +376,17 @@ def test_grant_predicates(
     refusal = GrantOutcome(scope_matched=True, reasons=("withdrawn",))
     assert any_grant_matches((*outcomes, match, refusal)), "rejection cancelled match"
     assert evidence_complete(tuple(gaps)) is (len(gaps) == 0), "incorrect completeness"
+
+
+def test_fifo_rejected_before_stream_open(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Empty reads from a nonblocking pipe must never reach the decoder."""
+    fifo = tmp_path / "private-pipe"
+    os.mkfifo(fifo)
+    with mock.patch.object(os, "fdopen", wraps=os.fdopen) as stream:
+        with pytest.raises(SystemExit) as caught:
+            explain_command.explain("id", sidecar=str(fifo), report="unused")
+        stream.assert_not_called()
+    assert caught.value.code == 2, "A pipe cannot supply complete evidence"
+    assert not capsys.readouterr().out, "A pipe cannot produce an explanation"

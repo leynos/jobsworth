@@ -407,3 +407,26 @@ isolated selection and the joint graph with an independently saturated set of
 memberships. An explicit development-only root must never escape into runtime.
 This milestone changes only tests. Preserve the existing source projection for
 comparison clients and address manifest binding separately.
+
+## Revision 18. Keep syntax at the input boundary
+
+All 568 tests passed for the preceding test checkpoint. The closure property
+completed 100 examples. Each of six isolated alterations to depth, size or
+package mode failed exactly the targeted assertion. Retain the same admission
+API while moving manifest decoding and direct binding to `python_manifest`.
+Reuse the previously qualified binding functions and existing packaging parser.
+No new declaration model or duplicated parser is needed because the binding
+step returns the existing typed node index and group roots. Only that typed
+graph crosses into selection. Keep the compatibility spelling on the profile
+projection for inventory clients. It has no dependency from the domain, whose
+selected records retain only typed source identity.
+
+The revision passed staged CodeScene and every Make gate. Both test runs passed
+568 cases. SlipCover measured 5,445 of 5,648 lines (96.41%). Its pytest hook
+warning leaves branch instrumentation unverified. Importing the selector under
+Python with site packages disabled loaded neither packaging nor TOML nor any of
+the three adapters. Rechecked the pinned Ghillie input digests. All four
+inventory projections and seventeen negative controls matched the earlier
+receipts byte for byte. Evidence lives in the leased `uv221-review17`
+directory. Totals are 1,882 net code and feature lines and 84 guide lines
+across thirteen non-plan files. No ceiling increase was needed.

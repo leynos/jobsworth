@@ -34,10 +34,11 @@ visible. Preserve concurrent work and keep each code file below 400 lines.
 
 Compare against the integrated predecessor using git diff --numstat. Allow 600
 net code lines in six files, zero configuration lines and 100 net prose lines
-in two documentation files. ExecPlans are excluded. Code includes tests. No
-comparable completed scope plan exists. The survey expects one pure module,
-unit and property tests, and a behavioural feature with steps. Limits include
-lint documentation. Escalate before exceeding a limit or altering ADRs.
+in four documentation files. The prefix follow-up records the increase from two
+files. ExecPlans are excluded. Code includes tests. No comparable completed
+scope plan exists. The survey expects one pure module, unit and property tests,
+and a behavioural feature with steps. Limits include lint documentation.
+Escalate before exceeding a limit or altering ADRs.
 
 ## Risks
 
@@ -116,7 +117,10 @@ after implementation. No machine checked proof is claimed.
 - [x] 2026-12-30 Verified the two finite products, both negative controls,
   all nine Make gates, CodeScene and installed-wheel replay.
 - [x] Integrate af643e2 and verify the installed wheel in revision 6.
-- [ ] Task 2.1.3 occurrence integration and hosted review of the merge.
+- [x] 2026-12-30 Verified the hosted integration checks and reviewed assessment
+  8219247049 for `ff440ce`. The two follow-up items are recorded below.
+- [ ] Verify the new pre-merge checks and formal review on the repaired head.
+- [ ] Task 2.1.3 occurrence integration remains separate.
 
 ## Surprises & discoveries
 
@@ -399,3 +403,36 @@ CodeScene passed. Both runs passed 611 tests. SlipCover measured 3,643 of 3,774
 tracked lines with the existing rewrite warning. The earlier preview on
 `7e5275b` also passed locally but failed the parent workflow check on GitHub.
 Only the corrected parent is used here.
+
+## Exact prefix witnesses and library guidance
+
+For `ff440ce` on `7d9df75`, hosted lint-test, act-validation and CodeScene
+passed. CodeRabbit and Sourcery skipped their checks. The
+[assessment](https://github.com/leynos/jobsworth/pull/67#issuecomment-8219247049)
+found no implementation gap within the pure matcher. The saved pre-merge
+report still requested stronger exactness controls and library guidance.
+
+A selector containing a complete identifier cannot authorize a sibling or
+descendant sharing its prefix. Keep the independent equality oracle. Across
+four scope kinds and two selected roots it now compares five repository values,
+five target values and three profiles, giving 600 combinations. The four
+explicit witnesses require the exact rejection reason. All 71 focused tests
+passed. In separate archives a repository prefix mutation failed four cases and
+a target prefix mutation failed six. Each mutation failed the two corresponding
+witnesses and the independent product. Focused Ruff and ty checks passed.
+Branch coverage remains unverified.
+
+Under the standing owner direction, double the documentation file ceiling from
+two to four while retaining the 100-line prose limit. The third file is the
+users' guide. Link to the existing developer contract instead of repeating
+field definitions or introducing an example harness. This additive pre-release
+library entry point changes no existing invocation or stored data. No next
+release migration note is required. Reuse the validated fixture and product
+oracle without adding dependencies or a new generator. Against `7d9df75` the
+change uses 580 code and feature lines across five files, 56 prose lines across
+three files and no configuration changes.
+
+Tree `e75af3ecc4aec5b7421c5098134aa7257f31eff0` passed the sequential local
+gates, release build and staged CodeScene. Both runs passed 619 tests.
+SlipCover measured 3,655 of 3,786 tracked lines with the existing rewrite
+warning. These results cover the exact matcher and its guide.

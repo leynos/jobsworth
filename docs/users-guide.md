@@ -202,6 +202,21 @@ become eligible. Lifecycle evaluation retains every failed condition in
 deterministic order. Eligibility still requires complete evidence and exact
 occurrence matching in the audit evaluator.
 
+## Scope matching
+
+Call `jobsworth.policy_scopes.match_scope` with a validated `Scope`, a
+`ScopeContext` and the group definitions from `AuthoritySnapshot.groups`. A
+result of `matched` means every dimension matches. A known mismatch returns
+`unmatched` even if another dimension is unknown. Otherwise incomplete evidence
+returns `unknown`. Failed dimensions appear in repository, target and profile
+order.
+
+Local membership is unknown without a trusted `local_repository` binding. An
+undefined group leaves membership unknown unless another referenced group
+establishes membership. Scope eligibility alone cannot authorize an occurrence.
+See the [caller contract](developers-guide.md#exact-scope-evaluation) for the
+required facts.
+
 ## Local authority library
 
 `jobsworth.authority.acquire_snapshot` reads an existing local Git object store

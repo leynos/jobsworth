@@ -327,6 +327,15 @@ JSON pointers. Scope and grant records contain no document coordinates.
 `policy_match` owns ecosystem name/version parsing. The domain imports only the
 standard library, and lifecycle timestamp evaluation remains separate.
 
+`jobsworth.file_identity.compare_file` compares an admitted file selector with
+complete file evidence. The policy domain owns the canonical text, relative
+path and qualified Checkov rule checks. Both the document adapters and file
+comparison use these checks so they agree on valid coordinates without
+requiring the domain to decode documents. Identity requires the exact rule,
+path and SHA-256 digest of every byte. Missing or malformed evidence leaves
+identity unknown. Coverage, scope, lifecycle and authorization remain separate
+decisions.
+
 Python grant names must already have the normalized PyPA spelling. Cargo names
 preserve case and Unicode alphanumeric code points without applying
 crates.io-only publishing restrictions. npm, pnpm and Bun names preserve exact

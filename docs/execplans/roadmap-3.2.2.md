@@ -496,3 +496,52 @@ The candidate wheel SHA-256 was
 CPython 3.14.7 installation with locked runtime dependencies passed dependency
 checks and CLI help. All 19 installed modules matched the archive and source
 bytes. Hosted checks on the merge and review remain separate.
+
+## Revision. Prepare typed intervals before composition
+
+The architecture review of `30c1bb5` exposed a dependency from guardrail
+comparison to a timestamp adapter. Preserving replay strings was appropriate.
+Calling the adapter inside the comparison left admission incomplete.
+
+Keep the public `compose_policy` signature and the existing Grant and ledger
+shapes. The façade first collects unique qualified identities and then prepares
+every grant using the same timestamp codec as document admission. Reject
+invalid direct grants as a composition error, including when no cap applies.
+Preserve document error pointers for wire inputs. The internal `PreparedGrant`
+binds origin, original evidence and typed duration. Scope and lifetime
+evaluation now use the prepared inventory. No policy limits change.
+
+The representation invariant is that each qualified key retains exactly its
+original grant and origin. Subtracting validated UTC instants preserves the
+elapsed duration across offsets. Comparing integral days, seconds and
+microseconds avoids rounding and avoids constructing an overflowing duration
+from an arbitrary cap. A focused test keeps the original grant fixed and varies
+only the typed duration by one microsecond at the cap while the timestamp
+parser is unavailable. A second test rejects an impossible direct review date.
+The first test failed before the new interface existed. All 54 composition
+tests then passed.
+
+Independent review confirmed the original grant and public signature remain
+intact. Clarify that the façade is the admission adapter. Return the UTC
+instant already calculated by `policy_values.timestamp` instead of adding a
+forwarding alias or a second timestamp grammar. The TOML adapter continues to
+validate and retain the original strings. The previous interval adapter is
+removed. Compared with `0c886c1`, this uses 1,144 net code and feature lines in
+eight files, 52 guide lines and zero configuration changes.
+
+Tree `c8360b1b45cf42bbd13243c4dba3d2f60941583d` passed formatting, lint, type
+checking, 497 tests, audit, Markdown, Mermaid, staged CodeScene and release
+build. SlipCover replayed 497 tests and measured 3,757 of 3,899 lines in
+`jobsworth`, `tests` and `scripts`. The unfiltered XML also included 464
+virtual environment files. The pytest hook warning leaves branches unverified.
+A fresh CPython 3.14.7 installation with locked dependencies passed CLI help
+and dependency checks. All 19 installed modules matched source and candidate
+wheel bytes. The wheel SHA-256 was
+`f9d8ad2c095fd76f053b8c1defe9d67da0ffdd8cf98a1d41a4ba6cb6e1b298d2`.
+
+Separate downstream archive overlays removed the old adapter and supplied the
+three revised runtime modules. The cache and mode selection passed 101 tests on
+`4d4ea3701be0b979ff1db3fb3eca959026acf8b2`. The cache, interaction and evidence
+selection passed 126 tests on `1daeff6811e4aa0fdaa8e1074125485f8cac3bf5`. These
+overlapping selections establish local compatibility. Hosted review remains
+separate. Only this plan changes after qualification.

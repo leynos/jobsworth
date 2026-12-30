@@ -171,7 +171,9 @@ def test_capture_binding() -> None:
     assert updated.findings[0].identity != identity, "New identity unchanged"
 
 
-def _single_definition(root: str, path: str, state: str) -> profile.ProfileResult:
+def _single_definition(
+    root: str, path: str, state: str, *, is_reusable: bool = True
+) -> profile.ProfileResult:
     """Align the file declaration, capture and observation.
 
     Returns
@@ -181,7 +183,7 @@ def _single_definition(root: str, path: str, state: str) -> profile.ProfileResul
     """
     data = _request()
     target = dc.replace(data.target, path=root, inputs=(path,))
-    source = dc.replace(data.files[1], path=path)
+    source = dc.replace(data.files[1 if is_reusable else 0], path=path)
     record = checks.CheckRecord(checks.CheckPair(path, _RULE), state, "/results/0")
     return reconcile_workflows(
         profile.ProfileInput(target, (_RULE,), (source,), (record,))
@@ -226,3 +228,31 @@ def test_rejected_failure_has_no_identity() -> None:
     result = reconcile_workflows(dc.replace(data, records=(first, failed)))
     assert not result.complete, "A failure cannot restore schema admission"
     assert profile.Finding(failed, None) in result.findings, "Unsafe attribution"
+
+
+@hp.given(
+    stem=st.from_regex(r"[a-z]{1,14}", fullmatch=True),
+    suffix=st.sampled_from([".yml", ".yaml"]),
+)
+@hp.example(stem="ordinary", suffix=".yaml")
+def test_equivalent_spellings(stem: str, suffix: str) -> None:
+    """Only the exact direct path attributes an ordinary workflow failure."""
+    data = _request()
+    name = stem + suffix
+    canonical = f"{_ROOT}/{name}"
+    ordinary = data.files[0]
+    for prefix in ("", "./", "/", "nested/../"):
+        path = f"{_ROOT}/{prefix}{name}"
+        result = _single_definition(_ROOT, path, "failed", is_reusable=False)
+        expected = path == canonical
+        assert result.complete is expected, "Path spelling changed admission"
+        (finding,) = result.findings
+        assert (finding.identity is not None) is expected, "Alias gained identity"
+        if expected:
+            assert finding.identity == policy.Match(
+                "file", _RULE, path=canonical, content_digest=ordinary.digest
+            ), "Ordinary workflow identity changed"
+        else:
+            assert profile.ProfileGap("wrong_owner", path) in result.gaps, (
+                "Alias admitted"
+            )

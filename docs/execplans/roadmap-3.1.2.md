@@ -1,6 +1,6 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is PARTIAL. The M10 local Git candidate passed local qualification with
+Status is PARTIAL. The M11 local Git candidate passed local qualification with
 downstream candidate `672699c`. Remote live transport is unqualified and the
 roadmap remains unchecked. Hosted assessment is separate. The branch is
 `roadmap-3.1.2`, based on `f82d60c870ac98a6ac3ea9ccedf6a6e4221a379c`. The
@@ -187,6 +187,7 @@ not implied implementation permission to weaken verification.
 - [x] M8 isolate the Git adapter and remove the command re-export.
 - [x] M9 protect directory ownership and preserve the first publication error.
 - [x] M10 integrate revised composition admission and authority validation.
+- [x] M11 exercise generated envelope identities and exact byte limits.
 - [ ] Qualify bounded remote live transport.
 
 ## Surprises & discoveries
@@ -1527,3 +1528,38 @@ matched all 27 modules in the wheel with SHA-256
 `04d0fafe889195ba56e075c0627f27489f3f051582be075c5f545e0381defbdc`. Draft
 revocation replay and 31 interaction cases using the seven archived files from
 `672699c` passed. Hosted checks remain separate.
+
+## M11. Cache envelope properties
+
+The property assessment on `e0df119` identified missing generated codec
+evidence. Preserve every named malformed example and the original 64 cache and
+rejection tests. Reuse the tree builder for both Git object widths. Assume a
+well-formed proof and an explicit authority, commit and index. The decoder must
+reproduce the original object map and pin. Changing exactly one requested
+coordinate cannot satisfy the stored tuple. Check each coordinate independently
+and require the public rejection diagnostic.
+
+Derive the encoded width from standard base64 and the documented 1 MiB object
+bound. A byte above the decoded bound can share the same encoded width. Check
+both cases separately. For the 16 MiB aggregate, reserve space for the actual
+tree and commit bytes before filling the final distinct blob. The object IDs
+keep fixed widths when its contents change. Verify the total independently. Pad
+valid JSON with whitespace to exercise the exact 32 MiB storage boundary. Each
+boundary must accept equality and reject one step past it. Use no altered
+production limits. Only tests and this plan change.
+
+### M11 qualification
+
+Four early cases expected internal error codes. The public decoder normalizes
+all `ValueError` instances, including `ProofError`, to `invalid-cache`. Check
+that public code and the specific internal size errors separately. Retain two
+resolvable commits in every generated object set so a missing object cannot
+hide an unchecked commit substitution.
+
+Tree `0899a8f87a2bb5793212df1179822b5428c06e5a` passed the 70 focused tests,
+staged CodeScene, all nine Make gates and 577 tests. SlipCover replayed 577
+tests and measured 5,027 of 5,207 lines (96.54%) including tests. Branch
+coverage remains unverified. Only the test module and this plan changed. The
+M10 wheel and downstream receipts still apply to unchanged runtime code. Against
+`f82d60c` this task uses 2,629 net code lines in 20 non-plan files. Hosted
+results remain separate.

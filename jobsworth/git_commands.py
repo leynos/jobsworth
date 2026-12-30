@@ -79,24 +79,6 @@ class MetadataSink(io.StringIO):
         self.is_exceeded = self.is_exceeded or size > METADATA_LIMIT
         return len(text) if self.is_exceeded else super().write(text)
 
-    def validate_completion(self, *, is_successful: bool) -> None:
-        """Reject incomplete output before publishing a command receipt.
-
-        Parameters
-        ----------
-        is_successful : bool
-            Whether the Git invocation succeeded.
-
-        Raises
-        ------
-        AuthorityError
-            Metadata exceeded its bound or the command failed.
-        """
-        if self.is_exceeded:
-            raise AuthorityError("metadata-limit")
-        if not is_successful:
-            raise AuthorityError("git-object-unavailable")
-
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class GitInvocation:
@@ -106,6 +88,23 @@ class GitInvocation:
     arguments: tuple[str, ...]
     sink: MetadataSink
     output: Path | None
+
+
+def git_output(output: Path | None) -> RunOutputOptions:
+    """Discard diagnostics even when raw object output goes to a private file.
+
+    Returns
+    -------
+    RunOutputOptions
+        A metadata stream for None or an explicit object destination.
+    """
+    return RunOutputOptions(
+        capture=False,
+        echo_stdout=output is None,
+        max_echo_line_bytes=None,
+        stdout=None if output is None else StdioTarget.path(output),
+        stderr=StdioTarget.path(Path("/dev/null")),
+    )
 
 
 def execute_git(invocation: GitInvocation) -> bool:
@@ -123,18 +122,11 @@ def execute_git(invocation: GitInvocation) -> bool:
 
     Notes
     -----
-    Execution and decoding errors propagate to GitCommands.run for
+    Execution and decoding errors propagate to the invocation helper for
     translation into static authority diagnostics.
     """
     settings = invocation.settings
-    output = invocation.output
-    options = RunOutputOptions(
-        capture=False,
-        echo_stdout=output is None,
-        max_echo_line_bytes=None,
-        stdout=None if output is None else StdioTarget.path(output),
-        stderr=StdioTarget.path(Path("/dev/null")),
-    )
+    options = git_output(invocation.output)
     catalogue = ProgramCatalogue.from_programs(
         settings.program, name="authority-objects"
     )
@@ -177,21 +169,6 @@ class GitCommands:
     settings: GitSettings = dataclasses.field(default_factory=GitSettings)
     execute: cabc.Callable[[GitInvocation], bool] = execute_git
 
-    def _log_failure(self, operation: str, started: float, code: str) -> None:
-        """Log a fixed category, for example object-size-mismatch, without argv."""
-        label = (
-            operation if operation in {"rev-parse", "ls-tree", "cat-file"} else "other"
-        )
-        logging.getLogger(__name__).debug(
-            "Authority Git operation failed",
-            extra={
-                "operation": label,
-                "category": code,
-                "elapsed_s": time.monotonic() - started,
-                "timeout_s": self.settings.timeout,
-            },
-        )
-
     def capture(self, kind: str, object_id: str, size: int) -> bytes:
         """Capture preflighted object bytes in a private temporary directory.
 
@@ -218,63 +195,107 @@ class GitCommands:
         try:
             with tempfile.TemporaryDirectory(prefix="jobsworth-policy-") as temporary:
                 destination = Path(temporary) / "object"
-                self.run("cat-file", kind, object_id, output=destination)
+                _invoke(
+                    self, ("cat-file", kind, object_id), MetadataSink(), destination
+                )
                 if destination.stat().st_size != size:
-                    self._log_failure("cat-file", started, "object-size-mismatch")
+                    _log_failure(
+                        self.settings, "cat-file", started, "object-size-mismatch"
+                    )
                     raise AuthorityError("object-size-mismatch")
                 return destination.read_bytes()
         except OSError:
-            self._log_failure("cat-file", started, "git-execution-failed")
+            _log_failure(self.settings, "cat-file", started, "git-execution-failed")
             raise AuthorityError("git-execution-failed") from None
 
-    def run(self, *arguments: str, output: Path | None = None) -> str:
-        """Run fixed Git plumbing with ambient configuration excluded.
+    def run(self, *arguments: str) -> str:
+        """Query bounded metadata, for example an object size.
 
         Parameters
         ----------
         *arguments : str
             Trusted plumbing command and its individual arguments.
-        output : Path | None
-            Private file for raw bytes, or None for metadata.
 
         Returns
         -------
         str
-            Bounded metadata text, empty for redirected output.
+            Complete metadata text.
 
-        Raises
-        ------
-        AuthorityError
-            The command failed or returned invalid or excessive metadata.
+        Notes
+        -----
+        A failed command or excessive metadata raises AuthorityError.
         """
-        started = time.monotonic()
-        operation = arguments[0] if arguments else "other"
         sink = MetadataSink()
-        try:
-            argv = (
-                "--no-pager",
-                "--no-optional-locks",
-                "--git-dir",
-                str(self.git_dir.resolve()),
-                "-c",
-                "core.hooksPath=/dev/null",
-                *arguments,
-            )
-            successful = self.execute(GitInvocation(self.settings, argv, sink, output))
-        except UnicodeDecodeError:
-            self._log_failure(operation, started, "invalid-git-metadata")
-            raise AuthorityError("invalid-git-metadata") from None
-        except OSError as error:
-            code = (
-                "metadata-limit"
-                if sink.is_exceeded
-                else _execution_code(error, self.settings)
-            )
-            self._log_failure(operation, started, code)
-            raise AuthorityError(code) from None
-        try:
-            sink.validate_completion(is_successful=successful)
-        except AuthorityError as error:
-            self._log_failure(operation, started, str(error))
-            raise
+        _invoke(self, arguments, sink, None)
         return sink.getvalue()
+
+
+def _argv(git_dir: Path, arguments: tuple[str, ...]) -> tuple[str, ...]:
+    """Bind plumbing arguments to the local object store.
+
+    Returns
+    -------
+    tuple[str, ...]
+        Fixed flags followed by the command, for example rev-parse.
+    """
+    return (
+        "--no-pager",
+        "--no-optional-locks",
+        "--git-dir",
+        str(git_dir.resolve()),
+        "-c",
+        "core.hooksPath=/dev/null",
+        *arguments,
+    )
+
+
+def _log_failure(
+    settings: GitSettings, operation: str, started: float, code: str
+) -> None:
+    """Log a fixed category, for example object-size-mismatch, without argv."""
+    label = operation if operation in {"rev-parse", "ls-tree", "cat-file"} else "other"
+    logging.getLogger(__name__).debug(
+        "Authority Git operation failed",
+        extra={
+            "operation": label,
+            "category": code,
+            "elapsed_s": time.monotonic() - started,
+            "timeout_s": settings.timeout,
+        },
+    )
+
+
+def _invoke(
+    commands: GitCommands,
+    arguments: tuple[str, ...],
+    sink: MetadataSink,
+    destination: Path | None,
+) -> None:
+    """Run a query or capture and record only static failure categories.
+
+    Raises
+    ------
+    AuthorityError
+        For example, an oversized reply takes precedence over Git failure.
+    """
+    started = time.monotonic()
+    operation = arguments[0] if arguments else "other"
+    try:
+        argv = _argv(commands.git_dir, arguments)
+        successful = commands.execute(
+            GitInvocation(commands.settings, argv, sink, destination)
+        )
+    except UnicodeDecodeError:
+        code = "invalid-git-metadata"
+    except OSError as error:
+        code = (
+            "metadata-limit"
+            if sink.is_exceeded
+            else _execution_code(error, commands.settings)
+        )
+    else:
+        if successful and not sink.is_exceeded:
+            return
+        code = "metadata-limit" if sink.is_exceeded else "git-object-unavailable"
+    _log_failure(commands.settings, operation, started, code)
+    raise AuthorityError(code) from None

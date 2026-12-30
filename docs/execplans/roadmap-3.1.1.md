@@ -31,7 +31,7 @@ scope matching. This task validates the facts those later tasks will consume.
 
 Task 1.2.1 now supplies the strict configuration and ledger codecs. The
 implementation is stacked on lifecycle task 1.2.2, accounting predecessor
-b677e20521a0b343f60509d6d581e74f2b7ce43b. Published repair
+1cf17324fa4b77d03fe0967a6b795f9baab8c9dd. Published repair
 cf1454f3577bff8ef9f459acc258f395d496f4c5 qualifies the typed transaction and
 installed wheel locally. The architectural boundary is immutable Git object
 access plus format decoding. Git metadata and TOML are untrusted data. Runtime
@@ -1413,3 +1413,28 @@ feature lines plus 44 test fixture lines, or 2,802 net code lines. The manifest
 and lockfile add three lines. The guides and design add 134 lines and the
 roadmap has no net change. The ExecPlan is excluded. This clarification changes
 only the plan and leaves all tested inputs unchanged.
+
+## Separate Git metadata queries from private writes
+
+The metadata query accepts arguments only. Capture creates its own private
+destination. Both paths reuse the existing invocation record, executor and
+bounded sink. A private invocation helper translates failures and calls a
+shared logging function. The sink only buffers and tracks overflow. Monotonic
+time measures diagnostic duration only and never enters policy evaluation.
+
+The descriptor capture test detected explicit inheritance of Git stderr in a
+disposable archive. Removing the stderr setting alone did not reproduce that
+leak with the installed Cuprum defaults, even under capfd. A second check
+requires explicit discard for metadata and raw capture. It failed when the
+setting was deleted. Both tests passed on the restored tree, with all 149
+focused authority and Git tests passing. The repair reuses existing records
+without a new port. Against 1cf17324 the 20 source and test files account for
+2,830 lines, within the 2,900 limit.
+
+The command repair passed all ten Make gates including build-release, plus
+staged CodeScene. Both test runs passed 531 cases with private temporary
+storage. SlipCover measured 3,262 of 3,386 tracked lines including tests,
+excluding scripts/uv_gate.py. Branch coverage remains unverified. A fresh
+CPython 3.14.7 installation matched all 15 package modules and passed 149
+authority and Git tests. The wheel SHA-256 was
+`14bdeaf4821e7a801eec09facee807a078b60519bc48d0910c24e71d8aca6138`.

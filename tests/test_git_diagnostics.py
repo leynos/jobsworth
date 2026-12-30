@@ -2,17 +2,16 @@
 
 import logging
 import typing as typ
+from pathlib import Path
 from unittest import mock
 
 import pytest
 from cuprum import Program
 
 from jobsworth.authority_types import AuthorityError
-from jobsworth.git_commands import GitCommands, GitSettings
+from jobsworth.git_commands import GitCommands, GitSettings, git_output
 
 if typ.TYPE_CHECKING:
-    from pathlib import Path
-
     from jobsworth.git_commands import GitInvocation
 
 
@@ -106,9 +105,17 @@ def test_capture_rejects_mismatched_output(
     _check_event(caplog, "cat-file", "object-size-mismatch", 15)
 
 
-def test_no_default_output(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_no_default_output(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
     """A real non-zero exit keeps command stderr and private paths off the CLI."""
     runner = GitCommands(tmp_path / "SECRET-store")
     with pytest.raises(AuthorityError, match=r"^git-object-unavailable$"):
         runner.run("rev-parse", "--verify", "SECRET-ref")
-    assert capsys.readouterr() == ("", ""), "subprocess failure wrote to a stream"
+    assert capfd.readouterr() == ("", ""), "subprocess failure wrote to a stream"
+
+
+def test_explicit_diagnostic_destination(tmp_path: Path) -> None:
+    """Raw and metadata commands opt out of ambient stderr routing."""
+    for output in (None, tmp_path / "object"):
+        target = git_output(output).stderr
+        assert target is not None, "Do not depend on default stream handling"
+        assert target.path_value == Path("/dev/null"), "Discard private diagnostics"

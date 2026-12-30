@@ -1,11 +1,9 @@
 # Implement pure lifecycle and UTC evaluation (1.2.2)
 
-The locally qualified implementation on `roadmap-1.2.2` is
-`64d0d8ba795407aa0e140c1ceb4f960fdcac16d3`. It integrates schema parent
-`31e3cd3f8c932becbbd6e2258ab8ffb691e88beb` into
-`fad4c041017b43303079cbd1d744b57cfafe555f`. The documentation follow-up
-reconciles that integration's receipts and clarifies the command boundary.
-Hosted checks and review of this follow-up remain separate.
+The current candidate integrates schema parent
+`4b575e2d00d12b717b69f41fdc0d910f32e00f93` into
+`d3444d94285492bbc60808161877a4c9d9b8875a` on `roadmap-1.2.2`. Local
+qualification passed. Hosted checks and review remain separate.
 
 The earlier independent review covered merge tree
 `14544996f4625ce4e201c372fc1979761b8229f7`, with first parent
@@ -26,8 +24,8 @@ immutable `LifecycleTimes`, immutable `LifecycleResult` and
 `evaluate_lifecycle`. Unit boundaries, Gregorian integer-oracle properties, and
 BDD scenarios live in `tests/test_lifecycle.py`,
 `tests/test_lifecycle_properties.py`, `tests/test_lifecycle_behaviour.py` and
-`tests/features/policy_lifecycle.feature`. The current integration passed 290
-tests. SlipCover measured 1,865 of 1,932 lines (96.53 percent). Branch coverage
+`tests/features/policy_lifecycle.feature`. The current integration passed 382
+tests. SlipCover measured 1,980 of 2,054 lines (96.40 percent). Branch coverage
 remains unverified. The frozen predecessor provides the real typed schema
 through `jobsworth.toml_adapter.decode_document` and `check_documents`, with
 immutable models in `jobsworth.policy`. Grants retain validated timestamp
@@ -46,7 +44,7 @@ lines in three files, with the ExecPlan excluded.
 The basis is roadmap task 1.2.2 in `docs/roadmap.md`, design section 4 in
 `docs/jobsworth-design.md`, G1 and G3 in `docs/terms-of-reference.md`, and
 accepted ADR 0001 in `docs/adrs/adr-0001-scanner-and-policy-boundary.md`. The
-current conformance base is `31e3cd3f8c932becbbd6e2258ab8ffb691e88beb`. G3 and
+current conformance base is `4b575e2d00d12b717b69f41fdc0d910f32e00f93`. G3 and
 design section 4 map to milestone M1 and tests of the exact exclusive expiry
 boundary. G1 requires the caller to retain the original validated grant,
 including its identity and owner, alongside the lifecycle result.
@@ -166,11 +164,13 @@ matching and central composition, assigned to later roadmap tasks.
 - [x] 2026-12-29 Freeze repaired predecessor 149c2f2 and API mapping.
 - [x] 2026-12-29 Obtain expert review and commit plan d96ff94.
 - [x] 2026-12-29 Execute local M1 and record acceptance receipts.
+- [x] 2026-12-30 Integrate schema 4b575e2 and verify both guides and all tests.
 
 ## Surprises & discoveries
 
-The predecessor schema is under active development. Exact API selection must
-wait for that implementation to avoid duplicating its model.
+The predecessor schema was under active development at the initial checkpoint.
+Freezing each integration identified the exact API without duplicating its
+model.
 
 ## Decision log
 
@@ -582,9 +582,9 @@ records and final independent review. Hosted acceptance remains separate.
 
 The
 [assessment](https://github.com/leynos/jobsworth/pull/65#issuecomment-8209690776)
-identified stale integration details and guide wording. The current status
-above now matches the integration receipt. The guide distinguishes structural
-validation from the implemented lifecycle evaluator.
+identified stale integration details and guide wording. The status at d3444d9
+matched that integration receipt. The guide distinguishes structural validation
+from the implemented lifecycle evaluator.
 
 All 24 entries of the `refresh-fad` checksum manifest verified. The raw test
 and SlipCover logs each record 290 passes. Coverage XML records 1,865 of 1,932
@@ -596,3 +596,20 @@ committed tree. The
 [hosted test run](https://github.com/leynos/jobsworth/actions/runs/52675105263/job/163015420428)
 covers that same commit. This documentation repair reuses the unchanged
 implementation evidence. Generated examples provide sampled evidence.
+
+## Schema integration on 4b575e2
+
+The ordinary merge presented the predicted developer guide conflict. Keep the
+schema parent's field validator and codec text and append the unchanged
+lifecycle section. The user guide merged cleanly, preserving adoption advice
+and the distinction between structural validation and lifecycle evaluation. A
+verified recovery bundle retains both parents. The leased evidence directory is
+`lifecycle-receipts/merge-4b575e2`.
+
+All five lifecycle source and test paths match the first parent byte for byte.
+Tree `74b6630655e796969e2421ce806aa89f4e4a809a` passed the eight sequential
+Make gates and staged CodeScene. The one-worker suite and serial instrumented
+replay each passed 382 tests. SlipCover reported 1,980 of 2,054 lines (96.40
+percent). Its pytest branch hook remained unavailable. Only this plan changed
+after that run. The comparison with 4b575e2 retains 468 code and feature lines,
+22 net guide and roadmap lines and zero configuration changes.

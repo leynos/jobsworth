@@ -41,11 +41,11 @@ links on rollback if later sections still need them.
 ## Progress
 
 - [x] 2026-12-30 04:04 UTC. Review scope and predecessor.
-- [ ] Verify the pilot evidence and publish the recommendation.
+- [x] 2026-12-30 04:06 UTC. Verify inputs and record the recommendation.
 
 ## Surprises & discoveries
 
-Pending review.
+A pin identifies the revision but supplies no dependency inventory.
 
 ## Decision log
 
@@ -53,4 +53,5 @@ Keep the evidence assessment separate from roadmap acceptance.
 
 ## Outcomes & retrospective
 
-Pending verification.
+Verified six candidate revisions. Keep the extension deferred. Hosted checks
+remain separate.

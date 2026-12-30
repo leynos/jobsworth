@@ -10,6 +10,8 @@ Start here to find the project's requirements, design, and delivery plans.
 - [Technical design](jobsworth-design.md): scanner contracts, policy
   composition, expiry, and evidence.
 - [GIST roadmap](roadmap.md): phased delivery.
+- [Deferred extension recommendations](deferred-extensions.md) and pilot
+  evidence.
 - [ADR 0001](adrs/adr-0001-scanner-and-policy-boundary.md): Python 3.14,
   Trivy, and Checkov.
 - [User guide](users-guide.md): how to use the project and its public build and

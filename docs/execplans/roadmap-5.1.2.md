@@ -34,6 +34,13 @@ static status. Keep proposed files outside tool installation directories.
 - [x] 2026-12-30. Confirmed public candidate, commands and GitHub action pins.
 - [x] Checkpoint the challenged plan.
 - [x] Qualify the workflow and local replay.
+- [x] Revision 3. Prove configuration failure precedence.
+- [x] Revision 4. Separate the tool pin from the integration base.
+- [x] Revision 5. Integrate the traversal repair and strengthen the sentinel.
+- [x] Revision 6. Qualify sibling preservation before moving the pin.
+- [x] Revision 7. Install and test the descriptor adapter at
+      `d8f94cf98ccac5edc7a561697307e4b5cced5335`.
+- [x] Revision 8. Check the static outcome and private streams locally.
 
 ## Surprises and discoveries
 
@@ -49,7 +56,10 @@ Accept no caller-supplied paths or executable inputs.
 
 ## Outcomes and retrospective
 
-EP-M1 passed locally. No published wheel or managed policy authority is assumed.
+The shadow uses the independently qualified descriptor adapter from revision
+7. Revision 8 adds one path-free status line without forwarding tool output.
+The latest focused replay passed against the pinned installation. No hosted
+caller, published release or managed policy authority is assumed.
 
 ## Context and orientation
 
@@ -355,3 +365,30 @@ Both integrated runs passed 796 tests and the snapshot. All nine Make gates and
 staged CodeScene passed. SlipCover measured 8,123 of 8,448 tracked lines
 including tests, excluding the unmeasured vendored script. Branch coverage and
 execution by a hosted consumer remain unverified.
+
+## Revision 8. Report the first failing status privately
+
+The saved review concerned 889f4da. Preserve the later revision 7 pin. Record
+the diagnostic trust decisions in section 7 of the design and reference the
+accepted ADR. No new scanner, policy, workflow permission or caller is needed.
+
+Seven noisy command controls failed before the status change. Scope both
+redirections to each invocation. Capture the first failing exit status
+immediately and skip later commands. Never copy a log descriptor to the child.
+Select a literal message even for an unexpected result and return the original
+exit code. The exact stream checks cover both tools, success, interruption and
+status 42. The seven controls and seven existing tests passed. Both literal
+shell blocks passed standalone ShellCheck, and focused Ruff and ty passed.
+
+The frozen installation still matched 40 modules and both manifests. The
+revised workflow passed the fixed controls, denied-directory and FIFO replay
+and eight generated examples on that installation. Earlier empty stream
+receipts describe prior revisions. Both command streams remain private. Only
+the checking step itself emits the new status.
+
+The first lint run requested a simpler empty-string assertion. Check both
+streams together so missing capture cannot pass as empty output. All nine Make
+gates and staged CodeScene passed. Both runs passed 803 cases and one snapshot.
+SlipCover measured 8,145 of 8,472 tracked lines including tests, excluding the
+unmeasured vendored script. Branch coverage and execution by a hosted caller
+remain unverified.

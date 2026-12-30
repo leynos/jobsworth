@@ -53,12 +53,25 @@ jobs:
         shell: bash
         run: |
           set -eu
-          exec >/dev/null 2>&1
+          status=0
           export PYTHONSAFEPATH=1
           config=base/jobsworth.toml
           ledger=base/jobsworth.exceptions.toml
           for file in "$config" "$ledger"; do
-            [[ -f "$file" && ! -L "$file" ]] || exit 3
+            [[ -f "$file" && ! -L "$file" ]] || status=3
           done
-          tool/.venv/bin/jobsworth policy check "$config" "$ledger"
-          tool/.venv/bin/jobsworth discover proposed --config "$config"
+          if (( status == 0 )); then
+            tool/.venv/bin/jobsworth policy check "$config" "$ledger" >/dev/null 2>&1 || status=$?
+          fi
+          if (( status == 0 )); then
+            tool/.venv/bin/jobsworth discover proposed --config "$config" >/dev/null 2>&1 || status=$?
+          fi
+          case "$status" in
+            0) echo 'Inventory agrees (exit 0)' ;;
+            2) echo 'Inventory incomplete (exit 2)' ;;
+            3) echo 'Invalid configuration or policy (exit 3)' ;;
+            4) echo 'Internal error (exit 4)' ;;
+            130) echo 'Interrupted (exit 130)' ;;
+            *) echo 'Unexpected command failure' ;;
+          esac
+          exit "$status"

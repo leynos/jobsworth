@@ -482,9 +482,19 @@ events. It uses a separate public Jobsworth candidate at
 3.14.7 and uv 0.13.2 on Ubuntu. No release is implied.
 
 An unsuccessful comparison fails the job. The checking step withholds both
-command streams and publishes no artefacts. To investigate privately, repeat
-the policy check on the two base files and run discovery on the exact head
-checkout with the base configuration. Review proposed policy changes
+command streams and publishes no artefacts. It prints one of these fixed lines
+without paths, file contents or tool diagnostics.
+
+- `Inventory agrees (exit 0)`
+- `Inventory incomplete (exit 2)`
+- `Invalid configuration or policy (exit 3)`
+- `Internal error (exit 4)`
+- `Interrupted (exit 130)`
+- `Unexpected command failure` for any other status
+
+The step preserves the first failing exit code. To investigate privately,
+repeat the policy check on the two base files and run discovery on the exact
+head checkout with the base configuration. Review proposed policy changes
 separately. Never run the proposed checkout's scripts for this comparison.
 
 The tool retains observations from readable siblings when a directory cannot be

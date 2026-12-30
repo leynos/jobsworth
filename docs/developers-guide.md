@@ -92,6 +92,9 @@ future contributors need to follow.
 The generated repository includes GitHub Actions workflows and local composite
 actions under `.github/`.
 
+- `.github/workflows/discovery-shadow.yml` provides an opt-in reusable
+  diagnostic for pull requests. See
+  [shadow isolation](#verify-discovery-shadow-isolation).
 - `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. It
   sets up the selected `python_version` baseline (at least 3.12), installs
   `uv`, validates the generated `Makefile` with `mbake`, installs CLI tools,
@@ -575,6 +578,12 @@ The project test environment exercises the current branch. To verify the actual
 shadow pin separately, archive its exact Git revision into an empty tool
 directory and run the workflow's frozen installation there. Point the replay
 workspace at that installation. Check the installed Python modules against the
-archive before comparing exit statuses, empty streams and the proposed
+archive before comparing exit statuses, fixed status lines and the proposed
 executable sentinel. Repeat for the proposed replacement revision before
 considering any pin change.
+
+Redirect each tool command separately. Preserve its exit status immediately,
+stop before discovery on a base failure and map the result to one fixed
+message. Do not retain a descriptor to the job log in the child process. The
+test double writes private markers to both streams. The assertions require
+exactly one approved line on standard output and empty standard error.

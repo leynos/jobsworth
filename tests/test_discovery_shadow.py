@@ -151,7 +151,17 @@ def _status(root: Path, *, substitute: bool = False) -> int:
         result = sh.make(bash)("-eo", "pipefail", "-c", script).run_sync(
             context=context, timeout=30
         )
-    assert result.stdout == result.stderr == "", "CLI output must stay private"
+    messages = {
+        0: "Inventory agrees (exit 0)",
+        2: "Inventory incomplete (exit 2)",
+        3: "Invalid configuration or policy (exit 3)",
+        4: "Internal error (exit 4)",
+        130: "Interrupted (exit 130)",
+    }
+    expected = messages.get(result.exit_code, "Unexpected command failure")
+    assert (result.stdout, result.stderr) == (expected + "\n", ""), (
+        "Only the fixed status may be public"
+    )
     assert not (root / "executed").exists(), "The proposed executable must never run"
     return result.exit_code
 
@@ -232,3 +242,35 @@ def test_masked_proposed_execution(
     with pytest.raises(AssertionError, match="The proposed executable must never run"):
         _status(root)
     assert (root / "executed").is_file(), "Missing independent execution marker"
+
+
+@pytest.mark.parametrize(
+    ("command", "status"),
+    [
+        ("policy", 3),
+        ("policy", 130),
+        ("discover", 2),
+        ("discover", 4),
+        ("discover", 130),
+        ("discover", 42),
+        ("discover", 0),
+    ],
+)
+def test_private_streams(checkout: Path, command: str, status: int) -> None:
+    """A noisy tool can affect the exit status but cannot supply log text."""
+    environment = checkout / "tool/.venv"
+    assert environment.is_symlink(), "Expected an isolated fixture link"
+    environment.unlink()
+    binary = environment / "bin/jobsworth"
+    binary.parent.mkdir(parents=True)
+    binary.write_text(
+        "#!/bin/bash\n"
+        "echo private-output\n"
+        "echo private-error >&2\n"
+        "if [[ -e /proc/self/fd/3 ]]; then exit 99; fi\n"
+        f'if [[ "$1" == "{command}" ]]; then exit {status}; fi\n'
+        "exit 0\n",
+        encoding="utf-8",
+    )
+    binary.chmod(0o700)
+    assert _status(checkout) == status, "The original command status was lost"

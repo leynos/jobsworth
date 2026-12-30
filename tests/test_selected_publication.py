@@ -22,8 +22,8 @@ from jobsworth.package_publication import (
     publish_package,
     publish_selected_package,
 )
-from jobsworth.report_store import RetentionError, retain
-from jobsworth.retained_decision import replay_record
+from jobsworth.report_store import RECEIPT_LIMIT, RetentionError, retain
+from jobsworth.retained_decision import publish_record, replay_record
 from tests.composition_support import make_ledger
 from tests.test_package_evaluation import FACTS, GRANT, NOW, POLICY, REPOSITORY
 from tests.test_report_store import Memory, provenance
@@ -281,3 +281,44 @@ def test_local_withdrawal_changes_binding(tmp_path: Path) -> None:
     ledger = dc.replace(original.local.ledgers[0], withdrawals=("central:SECOND",))
     other = dc.replace(original.local, ledgers=(ledger,))
     _reject(original, dc.replace(original, local=other))
+
+
+def test_historical_opaque_prefix() -> None:
+    """Replay bytes published by 7ef9014 before the prefix was reserved."""
+    path = Path(__file__).with_name("fixtures") / "legacy-selected.json"
+    frozen = json.loads(path.read_bytes())
+    store = Memory()
+    for kind, key, content in frozen["objects"]:
+        store.put(kind, key, content.encode())
+    before = store.objects.copy()
+    raw = replay_record(store, frozen["occurrence"], frozen["digest"])
+    assert json.loads(raw)["accepted"] is True, "Preserve the historical decision"
+    assert store.objects == before, "Replay must not migrate old records"
+
+
+def test_oversized_support_precedes_binding() -> None:
+    """Refuse an oversized diagnostic before touching a selected receipt."""
+    store = Memory()
+    key = _receipt(store, _POLICY)
+    initial = store.objects.copy()
+    with pytest.raises(RetentionError, match="supporting-size"):
+        publish_record(
+            store,
+            "unused",
+            key,
+            sidecar=b"",
+            coverage=b"",
+            diagnostics=b"x" * (RECEIPT_LIMIT + 1),
+        )
+    assert store.objects == initial, "Oversized support must not be stored"
+
+
+def test_incomplete_support_precedes_binding() -> None:
+    """A dynamic caller omitting diagnostics must not imply empty diagnostics."""
+    store = Memory()
+    key = _receipt(store, _POLICY)
+    initial = store.objects.copy()
+    support = {"sidecar": b"", "coverage": b""}
+    with pytest.raises(RetentionError, match="supporting-fields"):
+        publish_record(store, "unused", key, **support)
+    assert store.objects == initial, "Incomplete support must not be stored"

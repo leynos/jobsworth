@@ -16,7 +16,7 @@ opaque Cargo IDs as unique within one verified capture only.
 
 ## Tolerances (exception triggers)
 
-Allow 900 net code lines for parser, records and tests, 80 net documentation
+Allow 1,800 net code lines for parser, records and tests, 80 net documentation
 lines and zero configuration changes. Count additions minus deletions by
 extension after staging with
 `git diff --cached --numstat 560fa553 -- . ':!docs/execplans'`. Stop for scope
@@ -49,7 +49,10 @@ between both Cargo edge representations.
 
 ## Outcomes & retrospective
 
-The pure binding plateau passes 127 tests. No consumer qualification claimed.
+All 145 tests passed on the revision 4 implementation. SlipCover measured 957
+of 992 lines (96.47%). Branch coverage remains unverified. The new assertions
+detected all nine mutations in disposable copies. Task 5.2.1 stays unchecked
+until task 2.1.2 capture integration and consumer qualification are complete.
 
 ## Context and orientation
 
@@ -75,8 +78,8 @@ Map a receipt, expected selection and bytes to unknown or a finite graph.
 
 Equality with the independently supplied selection prevents context drift.
 Unique package and node keys with equal domains give one node per identity.
-Checking all destinations and selected roots against that domain proves closure
-even for cycles. No intermediate graph escapes on rejection.
+Test closure by comparing every root and edge with generated adjacency,
+including cycles. Reject the entire graph on incomplete evidence.
 
 ### Axioms (trusted, not verified here)
 
@@ -205,3 +208,107 @@ CodeScene check passed. SlipCover measured 848 of 869 lines (97.58%). Its
 branch hook remains unverified. The change against 560fa553 uses 815 code and
 feature lines and 40 guide lines. The leased `metadata-modes` evidence refers
 to the original `metadata-review` captures and the new replay script.
+
+## Revision 4. Validate matching malformed evidence
+
+Earlier negative cases could pass through receipt mismatch alone. Apply each
+malformation to both the independent expectation and the supplied bytes, then
+refresh the receipt. Confirm that canonical inputs remain admissible. Generate
+graph projections with a shared leaf and cycles and compare with the original
+adjacency. This tests binding only. Task 5.2.2 owns path traversal.
+
+The previous 900-line limit left 85 lines. The owner authorizes doubling the
+reached limit to 1,800. Reuse existing workspace fixtures and the receipt
+constructor for matched inputs. Use Hypothesis to vary records instead of
+storing a matrix of serialized documents. Use the existing public binder,
+without a second parser or a second traversal oracle. Add no dependencies.
+
+All 18 additional tests passed, including 100 examples for each of the three
+generated properties. Nine independent changes in disposable copies triggered
+the expected assertions. These rejected empty feature requests, omitted path
+validation at either boundary, accepted blank package names, versions or
+sources, admitted duplicate features, discarded adjacency or ignored unknown
+dependency kinds. All 14 joint malformed identity cases detected the relevant
+change. The leased `metadata-properties` directory holds the mutation driver,
+output and gate logs.
+
+All 145 tests passed. Local format, lint, type, audit, Markdown, Mermaid and
+staged CodeScene checks passed. SlipCover reported 957 of 992 lines (96.47%).
+Its pytest branch hook remained unavailable. The change against 560fa553 uses
+992 code and feature lines and 48 guide and design lines. Hosted checks and
+integrated capture remain separate.
+
+## Revision 5. Verify read-only adjacency
+
+Assessment 8210592774 identified a missing interface test at `90da053`. The
+original candidate passed hosted checks.
+
+- [Lint and tests](https://github.com/leynos/jobsworth/actions/runs/52679251767)
+- [Validation](https://github.com/leynos/jobsworth/actions/runs/52679251725)
+- [CodeScene](https://codescene.io/projects/89744/delta/results/9117634)
+
+The module documentation assessment treated that head as a root commit. Its
+parent was `7d38dea75af144264fbc74c7b1a074a1c4099123`, and the merge base was
+`560fa5531d3811a729c886aab216474a6fc1c8cc`. The flagged package initializer had
+the same blob at both ends of the pull request,
+`320c568108680946dc13ffcd7609a094ff11b028`. GitHub also omitted it from the
+eight changed files. Leave the unrelated scaffold unchanged.
+
+Use the existing workspace fixture and require a bound root with a real
+outgoing edge. Replacement and deletion must each raise `TypeError` and leave
+the original adjacency intact. The focused test passed. An isolated pytest
+process replaced `MappingProxyType` with `dict` in the binder. The same test
+failed because replacement succeeded. No production code changed.
+
+Tree `6993b0a6c23b494a878bcf878a54e2ee1c6fa031` passed formatting, lint, type
+checking, 146 tests, audit, Markdown and Mermaid. Local SlipCover replayed 146
+tests and covered 970 of 1,005 project lines in `jobsworth`, `tests` and
+`scripts`. The unfiltered XML also included 297 virtual environment files. The
+pytest hook warning leaves branch coverage unverified.
+
+The release build initially lacked the Python build frontend. Supplying isolated
+`build` 1.6.1 on `PYTHONPATH` for that command alone let `make build-release`
+pass without changing dependencies. The wheel SHA-256 was
+`196478ea682fa01f891474881961f5865bd1f674345b8bc830878db254b7e37b`. All three
+installed modules in a fresh CPython 3.14.7 environment matched the archive and
+source bytes. Only this plan changes after qualification. Hosted checks and
+review remain separate.
+
+## Formal review of 56be865
+
+Review 5094743846 requests the trust and size contracts on each public record
+and the binding function. Preserve the adapter signatures. For 5094743854 move
+the shared workspace into test fixtures and inject the immutable bytes through
+pytest. Separate ordinary binding helpers from the behaviour steps. For
+5094743863 use PurePosixPath for generated paths and keep the parent segment in
+the rejection witness. CodeGraph found the two other collected test modules
+importing the step module. Reuse the existing workspace and receipt instead of
+duplicating builders. The three Cargo modules passed 115 cases before editing.
+Repeat those checks, verify the downstream merge trees and run the full gates.
+Recover from 56be865.
+
+The immutable module-scoped fixture now supplies the original document. The
+first edit shadowed the receipt builder with a local variable. Renaming that
+variable restored all 115 focused cases. Vulture then identified an unused step
+function. Registering it explicitly with pytest-bdd retained the fixture and
+restored the gate without a suppression. The staged diff against 560fa553 uses
+1,150 code and feature lines and 48 guide lines.
+
+Tree `2caa7ac822463197a6af8635f4bc98e83ecca64d` passed staged CodeScene and all
+nine Make gates with 146 tests. Wheel SHA-256
+`0e8e1662ba12f6d2bcb2c45161d086bf94fa6da8d424bcf5202d708f2b8fd3e3` matched all
+three installed modules on fresh CPython 3.14.7. Enumerating evaluated
+annotations hit the existing type-only Mapping import. Checking the dataclass
+fields instead verified the structured attribute documentation and the binder's
+parameters.
+
+The downstream graph alias and appended ancestry case need manual integration
+in #68. Disposable overlays kept the alias, adopted the fixture and imported
+the public source identity. The focused Cargo and ancestry suites passed 123
+cases on d195988 and 213 on cd87a6a. Neither downstream branch changed.
+
+Earlier instrumentation attempts used incorrect options or the wrong
+interpreter. The corrected CPython 3.14.7 serial run passed 146 tests.
+SlipCover 1.1.0 recorded 993 of 1,028 lines in 13 tracked files including
+tests. The pytest branch hook warning leaves branch coverage unverified. Only
+this receipt changes after the tested tree.

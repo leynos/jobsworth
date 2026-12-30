@@ -13,7 +13,16 @@ from collections import deque
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class DependencyGraph:
-    """Selected roots and complete outgoing edges, including empty leaves."""
+    """Selected roots and complete outgoing edges, including empty leaves.
+
+    Attributes
+    ----------
+    roots : frozenset[str]
+        Selected workspace package IDs from the trusted request.
+    edges : Mapping[str, frozenset[str]]
+        Outgoing package IDs for every node, including leaves. The Cargo
+        binder supplies a read-only mapping.
+    """
 
     roots: frozenset[str]
     edges: cabc.Mapping[str, frozenset[str]]

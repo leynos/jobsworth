@@ -8,13 +8,12 @@ import dataclasses as dc
 import json
 
 import pytest
-from test_cargo_binding import (
-    _LEAVES,
-    _ROOT,
-    _SELECTION,
-    _receipt,
-    selected_graph,
-    workspace_bytes,
+from fixtures.cargo_workspace import (
+    LEAVES,
+    ROOT,
+    SELECTION,
+    bind_workspace,
+    receipt,
 )
 
 from jobsworth.cargo_graph import CargoPackage, bind_metadata
@@ -37,31 +36,29 @@ from jobsworth.cargo_graph import CargoPackage, bind_metadata
         ("dep_kinds", [{"kind": "dev", "target": False}]),
     ],
 )
-def test_invalid_edge(field: str, value: object) -> None:
+def test_invalid_edge(cargo_metadata: bytes, field: str, value: object) -> None:
     """An invalid expanded dependency invalidates the complete resolution."""
-    doc = json.loads(workspace_bytes())
+    doc = json.loads(cargo_metadata)
     doc["resolve"]["nodes"][0]["deps"][0][field] = value
-    assert selected_graph(json.dumps(doc).encode()) is None, "Invalid edge admitted"
+    assert bind_workspace(json.dumps(doc).encode()) is None, "Invalid edge admitted"
 
 
 @pytest.mark.parametrize("field", ["name", "pkg", "dep_kinds"])
-def test_missing_edge_field(field: str) -> None:
+def test_missing_edge_field(cargo_metadata: bytes, field: str) -> None:
     """The compact dependency list cannot supply missing expanded evidence."""
-    doc = json.loads(workspace_bytes())
+    doc = json.loads(cargo_metadata)
     del doc["resolve"]["nodes"][0]["deps"][0][field]
-    assert selected_graph(json.dumps(doc).encode()) is None, "Missing field admitted"
+    assert bind_workspace(json.dumps(doc).encode()) is None, "Missing field admitted"
 
 
-def test_workspace_cycle() -> None:
+def test_workspace_cycle(cargo_metadata: bytes) -> None:
     """Two local roots form a cycle while sharing a dependency."""
-    doc = json.loads(workspace_bytes())
+    doc = json.loads(cargo_metadata)
     peer = CargoPackage(
         "peer", "peer", "1.0.0", None, "/work/peer/Cargo.toml", frozenset()
     )
-    roots = frozenset({_ROOT, peer.identifier})
-    selection = dc.replace(
-        _SELECTION, roots=roots, packages=_SELECTION.packages | {peer}
-    )
+    roots = frozenset({ROOT, peer.identifier})
+    selection = dc.replace(SELECTION, roots=roots, packages=SELECTION.packages | {peer})
     doc["workspace_members"] = sorted(roots)
     doc["packages"].append({
         "id": peer.identifier,
@@ -77,39 +74,39 @@ def test_workspace_cycle() -> None:
         "pkg": peer.identifier,
         "dep_kinds": [{"kind": "build", "target": "cfg(unix)"}],
     })
-    shared = min(_LEAVES)
+    shared = min(LEAVES)
     nodes.append({
         "id": peer.identifier,
         "features": [],
-        "dependencies": [_ROOT, shared],
+        "dependencies": [ROOT, shared],
         "deps": [
             {
                 "name": "back",
-                "pkg": _ROOT,
+                "pkg": ROOT,
                 "dep_kinds": [{"kind": "dev", "target": None}],
             },
             {**nodes[0]["deps"][0], "name": "shared"},
         ],
     })
     raw = json.dumps(doc).encode()
-    graph = bind_metadata(raw, selection, _receipt(raw, selection))
+    graph = bind_metadata(raw, selection, receipt(raw, selection))
     assert graph is not None, "Closed cyclic workspace rejected"
     assert graph.roots == roots, "Workspace root lost"
-    assert graph.edges[_ROOT] == _LEAVES | {peer.identifier}, "Forward edge lost"
-    assert graph.edges[peer.identifier] == {_ROOT, shared}, "Back edge lost"
+    assert graph.edges[ROOT] == LEAVES | {peer.identifier}, "Forward edge lost"
+    assert graph.edges[peer.identifier] == {ROOT, shared}, "Back edge lost"
 
 
-def test_alias_and_multiple_kinds() -> None:
+def test_alias_and_multiple_kinds(cargo_metadata: bytes) -> None:
     """An alias shares a destination, but every kind still needs evidence."""
-    doc = json.loads(workspace_bytes())
+    doc = json.loads(cargo_metadata)
     edges = doc["resolve"]["nodes"][0]["deps"]
     kinds = [{"kind": None, "target": None}, {"kind": "build", "target": "cfg(unix)"}]
     edges.append({**edges[0], "name": "renamed", "dep_kinds": kinds})
-    graph = selected_graph(json.dumps(doc).encode())
+    graph = bind_workspace(json.dumps(doc).encode())
     assert graph is not None, "Alias lost"
-    assert graph.edges[_ROOT] == _LEAVES, "Alias changed adjacency"
+    assert graph.edges[ROOT] == LEAVES, "Alias changed adjacency"
     del kinds[1]["target"]
-    assert selected_graph(json.dumps(doc).encode()) is None, "Later kind unchecked"
+    assert bind_workspace(json.dumps(doc).encode()) is None, "Later kind unchecked"
 
 
 _MODES = [(False, False), (False, True), (True, False), (True, True)]
@@ -118,12 +115,12 @@ _MODES = [(False, False), (False, True), (True, False), (True, True)]
 @pytest.mark.parametrize("requested", _MODES)
 @pytest.mark.parametrize("recorded", _MODES)
 def test_feature_receipts(
-    requested: tuple[bool, bool], recorded: tuple[bool, bool]
+    cargo_metadata: bytes, requested: tuple[bool, bool], recorded: tuple[bool, bool]
 ) -> None:
     """Identical bytes and literal feature names cannot erase invocation flags."""
-    raw = workspace_bytes()
+    raw = cargo_metadata
     literal = dc.replace(
-        _SELECTION,
+        SELECTION,
         features=frozenset({"default", "all-features", "no-default-features"}),
     )
     expected = dc.replace(
@@ -132,17 +129,17 @@ def test_feature_receipts(
     captured = dc.replace(
         literal, no_default_features=recorded[0], all_features=recorded[1]
     )
-    result = bind_metadata(raw, expected, _receipt(raw, captured))
+    result = bind_metadata(raw, expected, receipt(raw, captured))
     assert (result is not None) == (requested == recorded), "Feature mode conflated"
 
 
 @pytest.mark.parametrize("field", ["no_default_features", "all_features"])
-def test_integer_flags(field: str) -> None:
+def test_integer_flags(cargo_metadata: bytes, field: str) -> None:
     """Python compares zero equal to False, but neither side may coerce it."""
-    raw = workspace_bytes()
-    malformed = dc.replace(_SELECTION)
+    raw = cargo_metadata
+    malformed = dc.replace(SELECTION)
     object.__setattr__(malformed, field, 0)
-    assert bind_metadata(raw, malformed, _receipt(raw)) is None, "Bad request accepted"
-    assert bind_metadata(raw, _SELECTION, _receipt(raw, malformed)) is None, (
+    assert bind_metadata(raw, malformed, receipt(raw)) is None, "Bad request accepted"
+    assert bind_metadata(raw, SELECTION, receipt(raw, malformed)) is None, (
         "Bad receipt accepted"
     )

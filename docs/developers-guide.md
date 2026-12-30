@@ -560,3 +560,32 @@ followed by the lower-case SHA-256 hex digest. Reading verifies the exact
 receipt encoding and both object digests. A missing file raises `OSError`.
 Invalid evidence raises `RetentionError`. Treat either as incomplete and retain
 other diagnostics. Do not retry with a different receipt.
+
+### Bind the trusted decision record
+
+Use `jobsworth.retained_decision` when the trusted publisher has the original
+receipt, the version-one decision and supporting bytes for one occurrence.
+Given the `ReportFiles` store and the receipt key returned by `retain`, the
+following calls publish and verify the association.
+
+```python
+from jobsworth.explanation import explain_record
+from jobsworth.retained_decision import publish_record, replay_record
+
+record = publish_record(
+    store, occurrence, key, sidecar=decision, coverage=manifest, diagnostics=diagnostics
+)
+assert replay_record(store, occurrence, record) == explain_record(occurrence, decision, report)
+```
+
+Keep `record` in the trusted audit log. Supply bytes for each document, even
+when diagnostics are empty. Each has a separate 1 MiB maximum. The index is
+limited to 1 KiB. Preserve the original bytes and restrict access to all
+objects. Supporting bytes are opaque. Their presence cannot establish that a
+capability ran or that the scanner succeeded.
+
+Publication checks the decision against the retained report and its UTC
+evaluation instant. It writes the index last. Retry with the same inputs if
+publication fails, even if an index is visible after a failed directory sync.
+Do not infer success from the existence of files. Keep the externally recorded
+key separate from the store and never choose it by listing files.

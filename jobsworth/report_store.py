@@ -12,8 +12,11 @@ from jobsworth.explanation_json import canonical, decode_json, digest, members
 from jobsworth.package_admission import coordinates
 
 REPORT_LIMIT = 32 * 1024 * 1024
+RECORD_LIMIT = 1024
 RECEIPT_LIMIT = 1024 * 1024
-type ObjectKind = typ.Literal["report", "receipt"]
+type ObjectKind = typ.Literal[
+    "report", "receipt", "record", "sidecar", "coverage", "diagnostics"
+]
 
 
 class RetentionError(ValueError):

@@ -24,9 +24,9 @@ assumptions or public predecessor formats.
 ## Progress
 
 - [x] Reconcile the CLI and storage seams with two independent reviews.
-- [ ] Commit this checkpoint after review and documentation gates.
-- [ ] Bind the decision and supporting bytes and integrate the CLI.
-- [ ] Qualify the installed wheel and record evidence.
+- [x] Commit checkpoint `ebf7031` after review and documentation gates.
+- [x] Bind the decision and supporting bytes and integrate the CLI.
+- [x] Qualify the installed wheel and record evidence.
 
 ## Design and invariants
 
@@ -102,3 +102,48 @@ fallback. Rehash changed sidecars and indexes in semantic controls to reach the
 time and coordinate checks. Apply stricter timestamp admission only to retained
 records. A trusted publisher choosing a different valid receipt changes the
 key, even if its report and instant match.
+
+## Implementation evidence
+
+The four object kinds reuse the private file adapter, bounded reads, digest
+checks, link and synchronization rules. The two replay modes share the verified
+decision renderer. The retained path checks the existing policy timestamp
+grammar before comparing instants so extra precision cannot silently disappear.
+The CLI keeps the previous private dispatch.
+
+All 32 focused binding cases passed. In a disposable checkout, five rehashed
+inconsistency controls passed before removing only the evaluation-time
+comparison. The one-microsecond mismatch then survived and exactly that test
+failed. This distinguishes semantic validation from a digest failure. An
+independent review checked the binding and raised an unknown-option case. The
+CLI rejected the extra option with status three and no private output. A
+checkout replay rejected each of six independently changed files.
+
+## Qualification and retrospective
+
+The first gates caught a five-argument fixture, a type-only import and
+duplicate stream assertions. Move the policy substitution into its own
+publication call and share the failure assertion. The fourth run passed 797
+cases, but CodeScene flagged four CLI complexity issues. Use one typed option
+set and exact key comparisons to dispatch both modes. Unknown keys from direct
+Python callers now fail before storage access too.
+
+Tree `49a55651953e4ffde0a5d58b539da3444012e0c7` passed the nine Make gates and
+staged CodeScene with no findings. The one-worker suite and SlipCover replay
+each passed 797 cases and two snapshots. SlipCover 1.1.0 recorded 7,498 of
+7,750 tracked lines in 85 files (96.75 percent). It reported no branch counts.
+Only this plan changed after testing.
+
+Wheel SHA-256
+`02133012ca151a0abe279be4ae0b44c03679ae2acbec2528361b743331c59824` installed
+offline with hash-checked dependencies on CPython 3.14.7. All 39 modules
+matched. The developer example and both CLI modes produced the same
+explanation. An unexpected option and a mixed empty report path each returned
+three. Appending a byte to each of six files separately returned two with empty
+standard output and only `incomplete_evidence` on standard error. Restoring
+those bytes restored the original output.
+
+The candidate uses 836 net code and feature lines and 67 guide and design lines
+across eleven non-plan files. No ceiling changed. The leased receipts are under
+`replay222`. Hosted checks and review remain open. No native report producer,
+consumer migration or audit-wide coverage is claimed.

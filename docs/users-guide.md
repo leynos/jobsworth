@@ -316,6 +316,28 @@ Linux reader refuses final symbolic links and special files. No native audit
 producer is available yet. The Python projection in the developers' guide
 creates a record from an existing package decision.
 
+### Replay without extracting a report
+
+When the publisher gives you a trusted record digest, use the same private
+store and source directory as the original capture.
+
+```sh
+jobsworth explain "$OCCURRENCE" --record "$RECORD" --store "$STORE" --source-root "$SOURCE"
+```
+
+Obtain the record digest through a trusted channel. It identifies one decision
+and its supporting evidence. The report or receipt digest alone cannot select
+that decision. Keep the source directory available for the storage boundary
+check. Replay does not scan it or read current policy.
+
+Choose either the two file options or the three retained options. Empty, mixed
+or incomplete options and a malformed record digest return three. Missing,
+damaged or inconsistent evidence returns two, even when the report alone would
+verify. The command never falls back to another record. Successful output
+matches file replay byte for byte. It omits the private coverage document and
+diagnostics. Check those separately before drawing conclusions about the whole
+audit.
+
 ## Explain configured policy
 
 Inspect grants and withdrawals at one explicit UTC instant. Supply a trusted

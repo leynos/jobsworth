@@ -42,6 +42,7 @@ and measured costs. Keep local measurements distinct from portfolio costs.
 
 - [x] 2026-12-30 04:04 UTC. Review scope and predecessor.
 - [x] 2026-12-30 04:09 UTC. Verify inputs and record the recommendation.
+- [x] 2026-12-30 04:53 UTC. Merge f28090b and specify ORT access boundaries.
 
 ## Surprises & discoveries
 
@@ -52,6 +53,10 @@ Pilot counts establish inventory size only.
 Keep the evidence assessment separate from roadmap acceptance.
 
 ## Outcomes & retrospective
+
+The revised pilot notes include nine Axinite lock inventories. The ORT
+reopening conditions now distinguish resolution permissions from access to
+supporting evidence. No access rights have been assigned.
 
 Verified the three pinned pilot notes. No portfolio cost or named retirement
 function is measured. Both options remain deferred. Hosted checks remain

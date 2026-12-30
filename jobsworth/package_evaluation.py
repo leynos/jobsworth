@@ -9,12 +9,13 @@ import dataclasses
 import datetime as dt
 import typing as typ
 
-from jobsworth import lifecycle, package_admission
+from jobsworth import lifecycle, package_admission, selected_policy
 from jobsworth import policy_composition as composition
 from jobsworth.policy_scopes import ScopeContext
 
 if typ.TYPE_CHECKING:
     from jobsworth import policy
+    from jobsworth.authority_modes import AuthoritySelection, PendingPublication
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -159,6 +160,24 @@ def _scope_fact(value: str | None) -> str | None:
     return value if value and value.strip() else None
 
 
+def _target(
+    occurrence: PackageOccurrence, local_repository: str | None
+) -> ScopeContext:
+    """Derive target facts for each call, including an unknown repository.
+
+    Returns
+    -------
+    ScopeContext
+        The occurrence's own scope and the trusted local repository.
+    """
+    return ScopeContext(
+        _scope_fact(occurrence.repository),
+        _scope_fact(occurrence.target_path),
+        _scope_fact(occurrence.profile),
+        local_repository,
+    )
+
+
 def _compose(
     occurrence: PackageOccurrence, policy_input: PackagePolicy
 ) -> composition.CompositionResult:
@@ -169,12 +188,7 @@ def _compose(
     CompositionResult
         All grants, for example including those scoped to another repository.
     """
-    target = ScopeContext(
-        _scope_fact(occurrence.repository),
-        _scope_fact(occurrence.target_path),
-        _scope_fact(occurrence.profile),
-        policy_input.local_repository,
-    )
+    target = _target(occurrence, policy_input.local_repository)
     context = composition.CompositionContext(
         target, policy_input.groups, policy_input.guardrails
     )
@@ -194,11 +208,12 @@ class _PackageAdmission:
     entries: tuple[tuple[composition.CompositionEntry, lifecycle.LifecycleTimes], ...]
     unmatched_withdrawals: tuple[str, ...]
 
-    def __init__(self, facts: PackageOccurrence, policy_input: PackagePolicy) -> None:
+    def __init__(
+        self, facts: PackageOccurrence, composed: composition.CompositionResult
+    ) -> None:
         """Translate exactly once, including when there are no grants."""
         object.__setattr__(self, "occurrence", facts)
         validity = package_admission.coordinates(facts.report_digest, facts.pointer)
-        composed = _compose(facts, policy_input)
         entries = tuple(
             (entry, package_admission.grant_times(entry.grant))
             for entry in composed.entries
@@ -223,16 +238,14 @@ def evaluate_package(
     PackageDecision
         Stable, ordered assessments and original evidence coordinates.
 
-    Raises
-    ------
-    ValueError
-        If the supplied instant lacks an offset.
+    Notes
+    -----
+    A supplied instant without an offset raises ValueError.
     """
-    if now.utcoffset() is None:
-        msg = "evaluation requires an aware instant"
-        raise ValueError(msg)
-    instant = now.astimezone(dt.UTC)
-    return _decide(_PackageAdmission(occurrence, policy_input), instant)
+    instant = _utc_instant(now)
+    return _decide(
+        _PackageAdmission(occurrence, _compose(occurrence, policy_input)), instant
+    )
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -246,6 +259,25 @@ class GrantOutcome:
     def is_match(self) -> bool:
         """Exclude an unmatched target even in the absence of other reasons."""
         return self.scope_matched and not self.reasons
+
+
+def _utc_instant(now: dt.datetime) -> dt.datetime:
+    """Require an explicit offset, for example +01:00.
+
+    Returns
+    -------
+    datetime
+        The same instant in UTC.
+
+    Raises
+    ------
+    ValueError
+        If no offset is available.
+    """
+    if now.utcoffset() is None:
+        msg = "evaluation requires an aware instant"
+        raise ValueError(msg)
+    return now.astimezone(dt.UTC)
 
 
 def _decide(admitted: _PackageAdmission, instant: dt.datetime) -> PackageDecision:
@@ -280,6 +312,24 @@ def _decide(admitted: _PackageAdmission, instant: dt.datetime) -> PackageDecisio
     )
 
 
+@dataclasses.dataclass(frozen=True, slots=True)
+class LocalPolicy:
+    """Bind admitted local ledgers to their trusted repository identity."""
+
+    ledgers: tuple[policy.Ledger, ...]
+    repository: str | None
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class SelectedPackageDecision:
+    """Record provenance even when authority acquisition prevents a decision."""
+
+    occurrence: PackageOccurrence
+    evaluated_at: dt.datetime
+    policy: selected_policy.SelectedPolicy
+    decision: PackageDecision | None
+
+
 def any_grant_matches(matches: tuple[GrantOutcome, ...]) -> bool:
     """Check independent matches without cancelling overlaps.
 
@@ -289,6 +339,48 @@ def any_grant_matches(matches: tuple[GrantOutcome, ...]) -> bool:
         False for an empty policy, true for one match alongside a rejection.
     """
     return any(item.is_match for item in matches)
+
+
+def evaluate_selected_package(
+    occurrence: PackageOccurrence,
+    selection: AuthoritySelection | PendingPublication,
+    local: LocalPolicy,
+    now: dt.datetime,
+) -> SelectedPackageDecision:
+    """Evaluate one occurrence under its own scope and one verified selection.
+
+    For example, a failed live lookup retains its diagnostic without evaluating
+    local grants. An explicitly empty policy still yields a package decision.
+
+    Parameters
+    ----------
+    occurrence : PackageOccurrence
+        Normalized facts from the caller's verified report.
+    selection : AuthoritySelection | PendingPublication
+        Result from the trusted acquisition path.
+    local : LocalPolicy
+        Admitted local ledgers and their trusted repository, if known.
+    now : datetime
+        A single aware instant after evidence collection.
+
+    Returns
+    -------
+    SelectedPackageDecision
+        The original occurrence, UTC instant, policy trace and optional decision.
+
+    Notes
+    -----
+    An offset-free instant raises ValueError. Composition and admission errors
+    propagate separately from incomplete acquisition.
+    """
+    instant = _utc_instant(now)
+    target = _target(occurrence, local.repository)
+    selected = selected_policy.compose_selection(selection, local.ledgers, target)
+    decision = None
+    if selected.composition is not None:
+        admitted = _PackageAdmission(occurrence, selected.composition)
+        decision = _decide(admitted, instant)
+    return SelectedPackageDecision(occurrence, instant, selected, decision)
 
 
 def evidence_complete(gaps: tuple[str, ...]) -> bool:

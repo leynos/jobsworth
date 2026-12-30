@@ -33,14 +33,26 @@ def _assert_incomplete(
     assert result.diagnostic == diagnostic, "Retain the reason for incomplete policy"
 
 
-def test_pending_policy_must_be_published(tmp_path: Path) -> None:
-    """A fully read cold proof still requires successful cache publication."""
+def pending_selection(tmp_path: Path) -> PendingPublication:
+    """Acquire disposable Git evidence for composition and package tests.
+
+    Returns
+    -------
+    PendingPublication
+        An acquired cold proof awaiting publication.
+    """
     fixture = support.active_fixture(tmp_path)
     request = AuthorityRequest("live", support.IDENTITY, "main", support.INDEX)
     pending = query_authority(
         request, fixture.source, fixture.cache, services=membership_services(None)
     )
     assert isinstance(pending, PendingPublication), "Cold selection must be pending"
+    return pending
+
+
+def test_pending_policy_must_be_published(tmp_path: Path) -> None:
+    """A fully read cold proof still requires successful cache publication."""
+    pending = pending_selection(tmp_path)
     _assert_incomplete(pending, "publication-pending")
 
 
@@ -74,14 +86,28 @@ def test_inconsistent_provenance_cannot_supply_grants(tmp_path: Path) -> None:
     )
 
 
-def test_same_local_grant_tracks_the_selected_revision(tmp_path: Path) -> None:
-    """A new deny control applies alongside deletion while the old pin replays."""
+def revision_selections(
+    tmp_path: Path,
+) -> tuple[AuthoritySelection, AuthoritySelection, AuthoritySelection]:
+    """Acquire disposable Git evidence for composition and package tests.
+
+    Returns
+    -------
+    tuple
+        The original, changed and replayed selections.
+    """
     fixture = support.active_fixture(tmp_path)
     original = support.acquire(fixture, "live", "main")
     current = support.acquire_committed(
         fixture, fixture.commit(first=False, allow_local=False)
     )
     pinned = support.retained_pin(fixture, original)
+    return original, current, pinned
+
+
+def test_same_local_grant_tracks_the_selected_revision(tmp_path: Path) -> None:
+    """A new deny control applies alongside deletion while the old pin replays."""
+    original, current, pinned = revision_selections(tmp_path)
     local = (support.local_ledger(),)
     instant = support.EXPIRY - dt.timedelta(microseconds=1)
     eligible = {

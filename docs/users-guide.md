@@ -474,3 +474,36 @@ a failed publication, retry the same capture. A private object may remain even
 when the caller received no success confirmation. A corrupt object requires
 operator investigation. The library never overwrites it. Operators control
 access and retention independently of grant expiry.
+
+## Evaluate a package under selected policy
+
+Call `evaluate_selected_package(occurrence, selection, local, now)` from
+`jobsworth.package_evaluation` with the trusted acquisition result,
+`LocalPolicy(ledgers, repository)` and an aware evaluation time. Use the same
+instant for every occurrence in a report. Supply the trusted repository for the
+local ledgers independently of the package being checked.
+
+When `result.decision is None`, retain the diagnostic in `result.policy`. The
+authority is incomplete or publication is pending. Do not retry with local
+grants alone. An admitted empty policy still yields a package decision. Check
+its evidence gaps independently of any grant. This Python call takes supplied
+observations and does not run an audit.
+
+## Retain a selected decision
+
+For a trusted Python publisher, pair the acquisition result with the admitted
+local ledgers in `SelectedPackagePolicy`. For a successful selection use
+`policy.reference()` as the policy field of the private report provenance.
+Retain the report, then pass the receipt key and the same instant to
+`publish_selected_package` in `jobsworth.package_publication`.
+
+A pending or failed selection has no usable reference. The publisher returns
+the evaluation trace and no publication without touching the store. A valid
+empty policy produces a record. Keep the returned occurrence identifier and
+record digest in trusted storage for historical explanation. Protect the
+receipt and supporting bytes separately from public output.
+
+New publications using a plain receipt cannot claim the reserved `selected-v1:`
+prefix. Existing records remain readable. A reference proves neither
+acquisition freshness nor coverage. A trusted caller still has to obtain the
+original policy and supply accurate occurrence and report facts.

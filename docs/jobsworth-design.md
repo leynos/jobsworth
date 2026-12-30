@@ -413,3 +413,23 @@ decision. The caller still owns the mapping between the selected report object
 and the package facts. A different valid pointer identifies another occurrence,
 even if its contents are identical. Changing only supporting coverage changes
 the record digest while preserving the explanation.
+
+## Selection and package scope
+
+A trusted acquisition result can serve multiple packages. A composition belongs
+to the target used to select its grants. The selected package evaluator
+therefore derives scope from the current occurrence and the trusted local
+repository before composing policy. It accepts no separate target, group list
+or replacement central controls. Only an admitted composition can reach package
+evaluation.
+
+### Bind selected policy to retained package decisions
+
+The selected publisher derives the effective policy reference independently of
+the stored receipt. It compares the two before any supporting write. The
+reference binds the acquisition mode, central commit and document identity,
+group membership and admitted local policy. Withheld composition preserves the
+diagnostic without publishing a decision. A policy mismatch fails even when
+both policies would reach the same conclusion. This is a consistency check
+within the trusted publisher boundary. Readers still require an independently
+protected record digest.

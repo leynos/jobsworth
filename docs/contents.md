@@ -25,6 +25,9 @@ Start here to find the project's requirements, design, and delivery plans.
 
 ## Engineering practice
 
+- [Combined command-line wheel preview](wheel-preview.md) records local
+  evidence.
+
 - [Complexity antipatterns and refactoring strategies][complexity-antipatterns]:
   cognitive complexity, the bumpy-road antipattern, and refactoring approaches.
 - [Local validation of GitHub Actions with act and pytest][act-validation]:

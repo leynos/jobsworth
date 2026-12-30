@@ -12,7 +12,7 @@ policy edits, publication or scanner execution.
 
 ## Constraints and tolerances
 
-Allow two non-plan Markdown files and 160 guide lines. Reuse existing commands,
+Allow two non-plan Markdown files and 320 guide lines. Reuse existing commands,
 fixtures and build tooling. No tracked runtime changes here. Keep temporary
 integration and its patch in leased evidence. Never install consumer code.
 Report failed checks, unresolved conflicts and unknowns.
@@ -20,8 +20,13 @@ Report failed checks, unresolved conflicts and unknowns.
 ## Progress
 
 - [x] Pin PR 65 at 64d0d8b, #85 at ea7599c and #82 at 5348f3b.
-- [ ] Qualify the combined wheel and measure process costs.
-- [ ] Record evidence, check links and publish the reviewed note.
+- [x] Measure the available commands on the first combined wheel.
+- [x] Publish the first evidence note at `5e55e96` and check its links.
+- [x] Address the
+      [review](https://github.com/leynos/jobsworth/pull/93#issuecomment-8210144228)
+      with a second build including PR 83 and separately verified imports.
+- [ ] Obtain renewed review. The missing audit command still fails the
+      complete preview criterion.
 
 ## Verification and proof sketch
 
@@ -56,7 +61,7 @@ in the disposable tree only. No supported release is inferred.
 
 ## Outcomes and retrospective
 
-Pending replay.
+Local replay complete.
 
 ## Expert challenge and revision
 
@@ -75,3 +80,31 @@ stream and status assertions before measuring. Check every sample. Use one
 warmup, compare python -I -c pass and time process launch through exit
 including output capture. Report CPU, load and filesystem warming limits. Audit
 absence fails release readiness.
+
+## Local receipt
+
+The [preview](../wheel-preview.md) records both clean replay and installed
+results. The first checkout passed 148 targeted tests. Four installed command
+paths and help produced stable results. Three injected private exception types
+returned sanitized categories. Audit remained absent. The preview is
+unpublished and the roadmap remains open.
+
+## Assessment follow-up
+
+The original 160 guide lines cannot retain both measurements and explain the
+new source and installed test boundaries. Apply the authorized doubling to 320
+lines. Reuse the same fixtures, lock, test modules, environment exports and
+timing procedure. Record only the changed reconstruction and additional
+assertions. No second harness or runtime patch enters the project.
+
+Keep the first receipt. Its base branch supplies no evidence that the first
+wheel included PR 83. For the second build, merge PR 83 into PR 85 before
+applying the other two deltas. Verify both outcome modules against PR 83.
+Require the independent replay tree, wheel member bytes, installed imports and
+every probe assertion before reporting a measurement. A missing test namespace
+blocked initial installed collection. Exposing just the test tree fixed
+collection without installing the source package.
+
+Both targeted runs passed 317 tests. The second preview still lacks audit. Keep
+the roadmap open for complete command coverage, scanner qualification, consumer
+evidence, the hosted matrix and release approval.

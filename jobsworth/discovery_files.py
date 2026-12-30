@@ -18,8 +18,12 @@ _DIRECTORY = _FLAGS | os.O_DIRECTORY
 _DEPTH = 32
 
 
+type Opener = cabc.Callable[..., int]
+type Probe = cabc.Callable[[int, str, Opener], bool]
+
+
 @contextlib.contextmanager
-def _directory(path: pathlib.Path) -> cabc.Generator[int]:
+def _directory(path: pathlib.Path, opener: Opener) -> cabc.Generator[int]:
     """Open path components without following links, e.g. project/subdir.
 
     Yields
@@ -28,18 +32,18 @@ def _directory(path: pathlib.Path) -> cabc.Generator[int]:
         A borrowed directory descriptor.
     """
     parts = path.parts
-    descriptor = os.open(path.anchor or ".", _DIRECTORY)
+    descriptor = opener(path.anchor or ".", _DIRECTORY)
     try:
         for name in parts[int(bool(path.anchor)) :]:
             previous = descriptor
-            descriptor = os.open(name, _DIRECTORY, dir_fd=previous)
+            descriptor = opener(name, _DIRECTORY, dir_fd=previous)
             os.close(previous)
         yield descriptor
     finally:
         os.close(descriptor)
 
 
-def read_configuration(path: pathlib.Path) -> str:
+def read_configuration(path: pathlib.Path, *, opener: Opener = os.open) -> str:
     """Read one bounded regular file from the supplied configuration path.
 
     Returns
@@ -52,8 +56,8 @@ def read_configuration(path: pathlib.Path) -> str:
     ValueError
         If the input is special, oversized or changes size.
     """
-    with _directory(path.parent) as parent:
-        descriptor = os.open(path.name, _FLAGS, dir_fd=parent)
+    with _directory(path.parent, opener) as parent:
+        descriptor = opener(path.name, _FLAGS, dir_fd=parent)
     with os.fdopen(descriptor, "rb") as stream:
         info = os.fstat(descriptor)
         if not stat.S_ISREG(info.st_mode) or info.st_size > _BYTES:
@@ -64,7 +68,7 @@ def read_configuration(path: pathlib.Path) -> str:
     return raw.decode("utf-8")
 
 
-def _readable(parent: int, name: str) -> bool:
+def _readable(parent: int, name: str, opener: Opener) -> bool:
     """Probe read access without consuming file contents.
 
     Returns
@@ -73,13 +77,31 @@ def _readable(parent: int, name: str) -> bool:
         False if opening a lock is denied or its kind changed.
     """
     try:
-        descriptor = os.open(name, _FLAGS, dir_fd=parent)
+        descriptor = opener(name, _FLAGS, dir_fd=parent)
         try:
             return stat.S_ISREG(os.fstat(descriptor).st_mode)
         finally:
             os.close(descriptor)
     except OSError:
         return False
+
+
+def _admit(parent: int, name: str, path: str) -> str:
+    """Classify a directory entry without following a link.
+
+    Returns
+    -------
+    str
+        For example, only a regular root metadata file or directory yields skip.
+    """
+    if discovery.unsafe_name(name):
+        return "unsafe_name"
+    mode = os.stat(name, dir_fd=parent, follow_symlinks=False).st_mode
+    if stat.S_IFMT(mode) not in {stat.S_IFDIR, stat.S_IFREG}:
+        return "unsafe_entry"
+    if name == discovery.ROOT_METADATA:
+        return "skip" if path == name else "unsafe_entry"
+    return "file" if stat.S_ISREG(mode) else "directory"
 
 
 class _LimitError(Exception):
@@ -90,6 +112,8 @@ class _LimitError(Exception):
 class _Walk:
     """Track limits and relative paths across descriptor recursion."""
 
+    opener: Opener
+    probe: Probe
     remaining: int = 20_000
     budget: int = _BYTES
     paths: list[str] = dataclasses.field(default_factory=list)
@@ -100,13 +124,15 @@ class _Walk:
         with os.scandir(parent) as entries:
             for entry in entries:
                 name = entry.name
-                if not prefix and name == ".git":
-                    metadata = os.stat(name, dir_fd=parent, follow_symlinks=False)
-                    if stat.S_IFMT(metadata.st_mode) in {stat.S_IFDIR, stat.S_IFREG}:
-                        continue
                 path = prefix + name
+                kind = _admit(parent, name, path)
+                if kind == "skip":
+                    continue
                 self.reserve(path)
-                self.record(parent, name, path, depth)
+                if kind == "directory":
+                    self.descend(parent, name, path, depth)
+                else:
+                    self.record(parent, name, path, kind)
 
     def reserve(self, path: str) -> None:
         """Charge each entry including ignored files, e.g. README.
@@ -121,27 +147,21 @@ class _Walk:
         if min(self.remaining, self.budget) < 0:
             raise _LimitError
 
-    def record(self, parent: int, name: str, path: str, depth: int) -> None:
-        """Admit one entry, for example a regular manifest file."""
-        if discovery.unsafe_name(name):
-            self.gaps.append(discovery.Gap("unsafe_name"))
-            return
-        mode = os.stat(name, dir_fd=parent, follow_symlinks=False).st_mode
-        if name == ".git" or stat.S_IFMT(mode) not in {stat.S_IFDIR, stat.S_IFREG}:
-            self.gaps.append(discovery.Gap("unsafe_entry", path))
-        elif stat.S_ISREG(mode):
+    def record(self, parent: int, name: str, path: str, kind: str) -> None:
+        """Record a regular manifest or a diagnostic for an unsafe entry."""
+        if kind == "file":
             self.paths.append(path)
-            if not _readable(parent, name):
+            if not self.probe(parent, name, self.opener):
                 self.gaps.append(discovery.Gap("unreadable", path))
         else:
-            self.descend(parent, name, path, depth)
+            self.gaps.append(discovery.Gap(kind, "" if kind == "unsafe_name" else path))
 
     def descend(self, parent: int, name: str, path: str, depth: int) -> None:
         """Enter a subdirectory, e.g. src, within the recursion limit."""
         if depth >= _DEPTH:
             self.gaps.append(discovery.Gap("depth_limit", path))
             return
-        child = os.open(name, _DIRECTORY, dir_fd=parent)
+        child = self.opener(name, _DIRECTORY, dir_fd=parent)
         try:
             self.visit(child, path + "/", depth + 1)
         finally:
@@ -150,17 +170,20 @@ class _Walk:
 
 def enumerate_inputs(
     root: pathlib.Path,
+    *,
+    opener: Opener = os.open,
+    probe: Probe = _readable,
 ) -> tuple[tuple[str, ...], tuple[discovery.Gap, ...]]:
-    """Collect regular paths from a stable project tree.
+    """Collect regular paths without detecting concurrent modifications.
 
     Returns
     -------
     tuple[tuple[str, ...], tuple[discovery.Gap, ...]]
         For example, an unreadable root returns no paths and an unreadable gap.
     """
-    walk = _Walk()
+    walk = _Walk(opener=opener, probe=probe)
     try:
-        with _directory(root) as directory:
+        with _directory(root, opener) as directory:
             walk.visit(directory)
     except _LimitError:
         return (), (discovery.Gap("inventory_limit"),)

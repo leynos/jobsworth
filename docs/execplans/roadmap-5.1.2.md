@@ -1,7 +1,7 @@
 # Exercise protected-base discovery in a reusable shadow (5.1.2)
 
 Local qualification is complete. The branch is `roadmap-5.1.2`, based on #82 at
-`67e0421b8f3065580bf79d3fa1708c1a8d015bc8`.
+`6228836bdb7365fa7b7ca4e7abbebd02107cb35d`.
 
 ## Purpose / big picture
 
@@ -157,3 +157,24 @@ unverified. The first 95.79 percent report exposed multiline failure messages.
 Naming the action pins allowed the same assertions to fit on one line.
 ShellCheck passed on the extracted Bash block. The hosted caller, trust
 enforcement and evidence controls remain unverified.
+
+## Integrate the revised discovery command
+
+The original receipt used `67e0421b8f3065580bf79d3fa1708c1a8d015bc8`. An
+ordinary merge of #82 at `6228836bdb7365fa7b7ca4e7abbebd02107cb35d` preserves
+the new application boundary and advances the tool pin. The verified recovery
+bundle holds both parents. Resolve the developer guide by taking the new
+parent's entire text followed by the unchanged shadow section. Verify the same
+union for the users' guide before changing its candidate ID. Repeat the exact
+frozen installation and workflow replay before publication.
+
+## Revision receipt for the merged candidate
+
+The new parent and shadow suffixes matched byte for byte except for the
+deliberate pin update. The runtime tree matches #82. The independently
+installed candidate reproduced the original four statuses and returned 3 for
+missing and linked copies of each document. All eight Make gates passed,
+including 571 tests with one worker. Staged CodeScene and ShellCheck on the
+extracted step passed. SlipCover passed all 571 tests and measured 5,971 of
+6,209 lines (96.17 percent). The pytest plug-in warning leaves branch coverage
+unverified. This remains a local replay without hosted trust enforcement.

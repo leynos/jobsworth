@@ -448,6 +448,14 @@ workflow YAML cause `ambiguous_kind`. The parser adapter uses the inventory
 envelope for invalid discovery options and internal failures while other
 commands retain their existing error contracts.
 
+Duplicate paths yield a `duplicate_path` gap even when their set agrees with
+the targets. Claim rules stay beside the profile tables because both use the
+same filename vocabulary and only reconciliation consumes them. The discovery
+command accepts a configuration reader and an inventory source. The file
+adapter accepts a descriptor opener and a readability probe. These seams let
+tests observe read-only operations without replacing process-wide functions.
+Only the command edge renders the inventory envelope and selects exit status.
+
 ## Verify discovery shadow isolation
 
 The reusable inventory workflow installs the pinned candidate under `tool`

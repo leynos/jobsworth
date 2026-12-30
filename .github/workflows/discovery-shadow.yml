@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: leynos/jobsworth
-          ref: 67e0421b8f3065580bf79d3fa1708c1a8d015bc8
+          ref: 6228836bdb7365fa7b7ca4e7abbebd02107cb35d
           path: tool
           persist-credentials: false
           lfs: false

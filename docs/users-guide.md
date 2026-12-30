@@ -369,7 +369,7 @@ Call the workflow from a `pull_request` job using
 a reviewed full commit ID containing the workflow for `REVISION`. Grant only
 `contents: read`, with no inputs or inherited secrets. The workflow skips other
 events. It uses a separate public Jobsworth candidate at
-`67e0421b8f3065580bf79d3fa1708c1a8d015bc8` from pull request #82, with CPython
+`6228836bdb7365fa7b7ca4e7abbebd02107cb35d` from pull request #82, with CPython
 3.14.7 and uv 0.13.2 on Ubuntu. No release is implied.
 
 An unsuccessful comparison fails the job. The checking step withholds both

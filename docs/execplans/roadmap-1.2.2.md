@@ -1,9 +1,10 @@
 # Implement pure lifecycle and UTC evaluation (1.2.2)
 
-The current candidate integrates schema parent
-`4b575e2d00d12b717b69f41fdc0d910f32e00f93` into
-`d3444d94285492bbc60808161877a4c9d9b8875a` on `roadmap-1.2.2`. Local
-qualification passed. Hosted checks and review remain separate.
+The reviewed candidate was `9803a8cc5c6099907716b12c69eaf9527b413de5` on
+`main`, after #64 landed. It retains the lifecycle implementation from the
+earlier integration based on `4b575e2d00d12b717b69f41fdc0d910f32e00f93`. The
+integration tree qualified locally before the merge from main. Hosted checks
+passed for the current candidate. The reviewer found no lifecycle defect.
 
 The earlier independent review covered merge tree
 `14544996f4625ce4e201c372fc1979761b8229f7`, with first parent
@@ -613,3 +614,24 @@ replay each passed 382 tests. SlipCover reported 1,980 of 2,054 lines (96.40
 percent). Its pytest branch hook remained unavailable. Only this plan changed
 after that run. The comparison with 4b575e2 retains 468 code and feature lines,
 22 net guide and roadmap lines and zero configuration changes.
+
+## Review reconciliation, 2026-12-30
+
+The assessment of head `9803a8cc5c6099907716b12c69eaf9527b413de5` confirmed
+that this tree changes only the inherited 1.2.1 plan after the earlier
+lifecycle qualification. It records that distinction above. The reviewer
+verified 382 hosted tests on the current head. Local expert-review and gate
+receipts for the tested tree `74b6630655e796969e2421ce806aa89f4e4a809a` were
+unavailable to the hosted reviewer, who could not confirm them independently.
+Branch coverage also remains unverified because the hosted SlipCover hook did
+not activate. The generated properties are sampled evidence. Temporal
+eligibility still requires a caller to check identity, owner and scope before
+authorization.
+
+The lead independently rechecked both manifests in the leased
+`lifecycle-receipts/merge-4b575e2` directory. The final manifest has SHA-256
+`66b22f335bddc2be1e279d2f163a811c7070cdd50359f8c99af42a5742acafb3`. Both local
+runs passed 382 tests. The independent review approved tree
+`8aed66186f940416c09d387883e5962e1d86bc3c`. Only this plan differs from the
+tested tree. Only the inherited 1.2.1 plan changed between that review and the
+integration at 9803a8c.

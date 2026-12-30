@@ -587,3 +587,29 @@ installed-wheel, mutation and downstream-overlay receipts listed earlier were
 not independently available during that assessment. Branch coverage remains
 unverified. Keep the roadmap item unchecked until its dependent scanner and
 occurrence work is qualified.
+
+### Lifetime property review, 30 December 2026
+
+The earlier permutation oracle covered identity and withdrawal, while the
+ceiling checks used fixed examples. The generated lifetime test now sets a
+positive duration in integer microseconds before encoding each endpoint with
+opposite offsets. The elapsed time must survive this representation change. For
+each origin a configured limit is exceeded exactly when the original integer
+exceeds the limit multiplied by 86,400,000,000. An absent ceiling contributes
+no rejection. Swapping the limits exercises both origins with the same grant
+interval. The test reuses the ledgers and context from the existing fixture
+module and calls the public composition function.
+
+With Hypothesis seed 128 the focused property passed. Replacing the private
+duration comparison in an isolated Python process with inclusive rejection
+failed at exactly one day. Dropping microseconds failed one microsecond later.
+Both mutations were process-local and left production code untouched. The
+change adds 42 test lines, taking code and features to 1,186 net lines in eight
+files against 0c886c1. No budget increase is needed.
+
+The local gates passed on formatted tree
+`f659040416a239f43f2e6428e6829c7f793f9bba`. Both runs passed 498 tests.
+SlipCover measured 3,784 of 3,928 tracked lines including tests, excluding the
+unmeasured vendored `scripts/uv_gate.py`. Branch coverage remains unverified.
+Staged CodeScene reported no issues. These checks exercise caller-supplied
+limits and establish no policy defaults.

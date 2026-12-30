@@ -376,3 +376,17 @@ for the array of report digest and pointer. The digest uses the same prefix
 over unmodified report bytes. Python JSON encoding uses ASCII escapes and no
 separator whitespace. The immutable report remains separate. These coordinates
 do not change when a grant expires or a policy is withdrawn.
+
+## Private evidence publication
+
+The [report retention adapter](developers-guide.md#retain-a-supplied-report)
+accepts opaque bytes independently of collection. It publishes the original
+report before its canonical receipt. Both objects use separate namespaces. The
+digest of a receipt binds one capture, while the report digest and JSON pointer
+identify the original occurrence. Two policy revisions may refer to the same
+report. Never select a receipt by report digest alone.
+
+Private files use mode 0600. Publication requires a directory sync before the
+receipt can be linked and another before success is reported. Old objects are
+verified on retry. Successful publication preserves bytes without
+authenticating the writer or attesting to scanner coverage.

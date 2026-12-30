@@ -15,6 +15,13 @@ class InventoryError(ValueError):
 def require(condition: object, code: str = "malformed") -> None:
     """Reject invalid facts, for example require(False, "ownership").
 
+    Parameters
+    ----------
+    condition : object
+        Predicate that must hold.
+    code : str
+        Stable diagnostic for a false predicate.
+
     Raises
     ------
     InventoryError
@@ -30,7 +37,21 @@ MAX_STATES = 50_000
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class Package:
-    """Preserve an opaque slot identifier independently of package identity."""
+    """Preserve an opaque slot identifier independently of package identity.
+
+    Attributes
+    ----------
+    slot : str
+        Exact installation path or snapshot key.
+    name : str
+        Canonical package identifier.
+    version : str
+        Resolved semantic version.
+    source : str | None
+        Tarball URL when supplied.
+    integrity : str | None
+        Declared integrity evidence when supplied.
+    """
 
     slot: str
     name: str
@@ -41,7 +62,17 @@ class Package:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class Occurrence:
-    """Bind a slot to one workspace and category, for example tools/dev."""
+    """Bind a slot to one workspace and category, for example tools/dev.
+
+    Attributes
+    ----------
+    owner : str
+        Workspace path or dot for the root.
+    category : str
+        Runtime or development classification.
+    package : Package
+        Installed identity reached from the owner.
+    """
 
     owner: str
     category: str
@@ -50,7 +81,15 @@ class Occurrence:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class Inventory:
-    """Keep structural errors and evidence gaps visible beside known rows."""
+    """Keep structural errors and evidence gaps visible beside known rows.
+
+    Attributes
+    ----------
+    rows : tuple[Occurrence, ...]
+        Stable owner and category projections.
+    errors : tuple[str, ...]
+        Diagnostic codes for rejected or incomplete evidence.
+    """
 
     rows: tuple[Occurrence, ...] = ()
     errors: tuple[str, ...] = ()
@@ -58,7 +97,21 @@ class Inventory:
 
 @dataclasses.dataclass(slots=True)
 class Graph:
-    """Build bounded exact adjacency before freezing the inventory."""
+    """Build bounded exact adjacency before freezing the inventory.
+
+    Attributes
+    ----------
+    packages : dict[str, Package]
+        Installed packages by slot.
+    edges : dict[str, set[str]]
+        Direct targets by parent slot.
+    seeds : dict[tuple[str, str], set[str]]
+        Direct targets by owner and category.
+    gaps : set[str]
+        Evidence gaps recorded during traversal.
+    count : int
+        Attempted edges, including unresolved references.
+    """
 
     packages: dict[str, Package] = dataclasses.field(default_factory=dict)
     edges: dict[str, set[str]] = dataclasses.field(default_factory=dict)
@@ -67,7 +120,15 @@ class Graph:
     count: int = 0
 
     def add(self, parent: str | tuple[str, str], slot: str | None) -> None:
-        """Register an edge, for example add((".", "dev"), "app@1.0.0")."""
+        """Register an edge, for example add((".", "dev"), "app@1.0.0").
+
+        Parameters
+        ----------
+        parent : str | tuple[str, str]
+            Installed slot or workspace and category pair.
+        slot : str | None
+            Resolved target or None for a missing edge.
+        """
         self.count += 1
         require(self.count <= MAX_EDGES, "limit")
         if slot is None:
@@ -82,7 +143,8 @@ class Graph:
 
         Returns
         -------
-        The reachable slot identifiers.
+        set[str]
+            The reachable slot identifiers.
         """
         seen = seeds.copy()
         pending = list(seeds)
@@ -98,7 +160,8 @@ class Graph:
 
         Returns
         -------
-        Sorted occurrences and all evidence gaps.
+        Inventory
+            Sorted occurrences and all evidence gaps.
         """
         rows: list[Occurrence] = []
         used: set[str] = set()
@@ -115,7 +178,13 @@ class Graph:
         return Inventory(tuple(rows), tuple(sorted(self.gaps)))
 
     def register(self, item: Package) -> None:
-        """Retain known identities even when a registry URL is missing."""
+        """Retain known identities even when a registry URL is missing.
+
+        Parameters
+        ----------
+        item : Package
+            Validated package with a unique slot identifier.
+        """
         if item.source is None:
             self.gaps.add("missing-source")
         if item.integrity is None:

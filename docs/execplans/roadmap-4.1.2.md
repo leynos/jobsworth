@@ -431,3 +431,44 @@ The independent single-process SlipCover run passed the same 599 tests and
 covered 6,088 of 6,329 lines (96.19%). Branch coverage remains unverified. The
 rebuilt wheel digest matches revision 5. The change totals 1,912 net code and
 feature lines across 17 non-plan files against 31397e0. No ceiling changed.
+
+## Revision note 7
+
+Reconcile the six formal review threads on d1cc2b0. Nine focused cases failed
+before the repair. Two concerned an omitted empty workspace list, five
+concerned member names and installation marker suffixes, one lost an installed
+child and one scanned all owners 64 times.
+
+Partition raw paths on complete components. Reject empty components before
+binding the owner and every ancestor. A non-root owner may omit its name only
+when the directory basename equals the manifest name. Never infer the root name
+or replace an explicit value. Normalize only an absent root workspace list to
+the empty list. Keep all source checks unchanged.
+
+Index owners by immediate parent once. A terminal wildcard selects exactly the
+bucket that the original parent predicate selected. Existing nonempty,
+disjointness and total coverage checks still reject ambiguous ownership. The
+work is linear in owners, selectors and selected paths. A local CPython probe
+reconciled 20,000 disjoint groups in 0.085 seconds. Repeated, missing,
+unmatched and overlapping declarations each failed with ownership. Keep the
+deterministic traversal count in tests rather than a timing threshold.
+
+Document public parameters, return types and graph attributes. Preserve a
+single summary line for private routines. Removing the required return sections
+from value-returning private functions failed the repository Ruff gate,
+including `_read`, `_slot` and `_walk`. Retain the typed sections and keep lint
+settings unchanged. Move two admission checks to the admission suite so the
+fixture file remains below 400 lines.
+
+All 93 JavaScript tests passed. Focused Ruff and ty checks passed. The change
+measures 2,313 net code and feature lines against 31397e0 and uses 17 non-plan
+files. No ceiling or dependency changed.
+
+Both runs passed 616 tests. Correcting Markdown code spans in this plan
+resolved the only documentation gate failure. All nine Make gates and staged
+CodeScene passed. SlipCover measured 6,164 of 6,414 tracked lines including
+tests, excluding the unmeasured vendored script. Branch coverage remains
+unverified. The CPython 3.14.7 wheel from 0c35891 matched all 32 modules. Its
+SHA-256 was `d5a033bcd4a536cf48a369acca68407835e6ab664dbe1c76f9ab593e4a25bbac`.
+All 93 archived JavaScript tests passed. A separate integrated preview with the
+Bun branch passed 199 cases and one snapshot.

@@ -423,6 +423,12 @@ propagates runtime and development seeds independently. Its 20,000-edge and
 policy grants, native findings and CLI status selection.
 
 The shared workspace module translates manifest fields for both adapters.
+Workspace reconciliation indexes each supplied owner by its immediate parent
+once. Literal selectors and one-level wildcards must still cover every owner
+exactly once. The npm adapter partitions the raw lock keys before binding
+slots. Preserve empty path components until validation so repeated separators
+cannot silently change the installation path.
+
 Registry syntax and integrity declarations belong to the wire adapter. The
 graph receives opaque identifiers and supplies the rejection contract without
 importing the decoders. In pnpm documents, reject peer-qualified snapshot keys

@@ -42,17 +42,21 @@ def _slot(path: str, owners: set[str]) -> str:
 
     Returns
     -------
-    The canonical leaf package name.
+    str
+        The canonical leaf package name.
     """
-    parts = path.split("node_modules/")
-    require(len(parts) > 1, "ownership")
-    first = parts.pop(0)
+    # Raw components preserve empty segments that path normalization would hide.
+    components = path.split("/")
+    require(all(components), "ownership")
+    first = components.index("node_modules")
     if first:
-        require(first.endswith("/") and directory(first[:-1]) in owners, "ownership")
-    for ancestor in parts[:-1]:
-        require(ancestor.endswith("/"), "ownership")
-        package(ancestor[:-1])
-    return package(parts[-1])
+        require(directory("/".join(components[:first])) in owners, "ownership")
+    start = first + 1
+    for index in range(start, len(components)):
+        if components[index] == "node_modules":
+            package("/".join(components[start:index]))
+            start = index + 1
+    return package("/".join(components[start:]))
 
 
 def _find(parent: str, name: str, graph: _Installed) -> str | None:
@@ -60,7 +64,8 @@ def _find(parent: str, name: str, graph: _Installed) -> str | None:
 
     Returns
     -------
-    The nearest installed slot or None.
+    str | None
+        The nearest installed slot or None.
     """
     current = parent
     while True:
@@ -88,11 +93,18 @@ def _edges(graph: _Installed, parent: str, row: Document, field: str) -> None:
             graph.add((parent or ".", CATEGORIES[field]), slot)
 
 
-def _owner(manifest: Document, row: Document) -> None:
+def _owner(path: str, manifest: Document, row: Document) -> None:
     """Reject stale ownership and missing or extra direct declarations."""
     supported(row)
-    for key in ("name", "version", "workspaces"):
-        require(manifest.get(key) == row.get(key), "ownership")
+    fallback = path.rpartition("/")[2] if path else None
+    require(manifest.get("name") == row.get("name", fallback), "ownership")
+    require(manifest.get("version") == row.get("version"), "ownership")
+    if path:
+        require("workspaces" not in row, "ownership")
+    else:
+        require(
+            manifest.get("workspaces", []) == row.get("workspaces", []), "ownership"
+        )
     for key in CATEGORIES:
         require(bindings(manifest, key) == bindings(row, key), "conflict")
 
@@ -143,27 +155,36 @@ def _external(graph: _Installed, path: str, name: str, row: Document) -> None:
 def npm_inventory(manifests: dict[str, Document], lock: Document) -> Inventory:
     """Reconcile a supplied npm root and installed lock slots.
 
+    Parameters
+    ----------
+    manifests : dict[str, Document]
+        Decoded manifest map indexed by workspace path.
+    lock : Document
+        Decoded package-lock.json with its installed path table.
+
     Returns
     -------
-    The inventory for this npm workspace.
+    Inventory
+        The inventory for this npm workspace.
     """
     records = _packages(lock)
-    _check_members(manifests, records)
+    installed = {
+        key: value for key, value in records.items() if "node_modules" in key.split("/")
+    }
+    owners = {key or "." for key in records if key not in installed}
+    _check_members(manifests, records, owners)
     graph = _Installed()
-    _register(
-        graph,
-        manifests,
-        {key: value for key, value in records.items() if "node_modules/" in key},
-    )
+    _register(graph, manifests, installed)
     for path in graph.packages:
         _edges(graph, path, mapping(records[path]), "dependencies")
     _seed_roots(graph, manifests, records)
     return graph.inventory()
 
 
-def _check_members(manifests: dict[str, Document], records: Document) -> None:
+def _check_members(
+    manifests: dict[str, Document], records: Document, owners: set[str]
+) -> None:
     """Bind the owner table and every required workspace link."""
-    owners = {key or "." for key in records if "node_modules/" not in key}
     require("" in records and "." not in records, "ownership")
     reconcile(manifests, manifests.get(".", {}).get("workspaces", []), owners)
     for owner, manifest in manifests.items():
@@ -177,7 +198,8 @@ def _packages(lock: Document) -> Document:
 
     Returns
     -------
-    The installed path table.
+    Document
+        The installed path table.
     """
     require(
         type(lock.get("lockfileVersion")) is int
@@ -194,6 +216,6 @@ def _seed_roots(
     """Seed each workspace independently for runtime and development."""
     for owner, manifest in manifests.items():
         path = "" if owner == "." else owner
-        _owner(manifest, mapping(records[path]))
+        _owner(path, manifest, mapping(records[path]))
         for field in CATEGORIES:
             _edges(graph, path, manifest, field)

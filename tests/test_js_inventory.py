@@ -12,28 +12,18 @@ from jobsworth.js_graph import Inventory
 from jobsworth.js_inventory import admit_npm, admit_pnpm
 
 
-def test_npm_owner() -> None:
-    """A missing workspace cannot look like an empty root."""
-    manifests = {".": b'{"workspaces":["apps/*"]}'}
-    lock = b'{"lockfileVersion":3,"packages":{"":{"workspaces":["apps/*"]}}}'
-    result = admit_npm(manifests, lock)
-    assert result.errors == ("ownership",), "missing owner accepted"
-    assert not result.rows, "invalid owner leaked rows"
-
-
-@pytest.mark.parametrize("version", ["8.0", "10.0"])
-def test_pnpm_generation(version: str) -> None:
-    """Only generation nine can supply pnpm snapshot edges."""
-    result = admit_pnpm({".": b"{}"}, f"lockfileVersion: '{version}'".encode())
-    assert result.errors == ("unsupported-version",), "unsupported generation accepted"
-
-
 def encode(value: object) -> bytes:
     """Encode a fixture as JSON, also valid flow-style YAML.
 
+    Parameters
+    ----------
+    value : object
+        Fixture value to serialize.
+
     Returns
     -------
-    The UTF-8 bytes.
+    bytes
+        The UTF-8 bytes.
     """
     return json.dumps(value).encode()
 
@@ -48,9 +38,15 @@ NAMES = ("app", "tool", "shared")
 def resolution(name: str) -> dict[str, str]:
     """Build package metadata for the inert test registry.
 
+    Parameters
+    ----------
+    name : str
+        Synthetic package identifier for the tarball.
+
     Returns
     -------
-    The synthetic tarball and integrity declaration.
+    dict[str, str]
+        The synthetic tarball and integrity declaration.
     """
     return {"tarball": f"https://example.org/{name}.tgz", "integrity": SRI}
 
@@ -60,7 +56,8 @@ def member() -> dict[str, object]:
 
     Returns
     -------
-    The member manifest.
+    dict[str, object]
+        The member manifest.
     """
     return {
         "name": "web",
@@ -73,7 +70,8 @@ def npm_rows() -> dict[str, dict[str, object]]:
 
     Returns
     -------
-    The package-lock packages table.
+    dict[str, dict[str, object]]
+        The package-lock packages table.
     """
     rows: dict[str, dict[str, object]] = {
         "": {"workspaces": ["apps/*"]},
@@ -93,9 +91,15 @@ def npm_rows() -> dict[str, dict[str, object]]:
 def npm(rows: dict[str, dict[str, object]]) -> Inventory:
     """Admit an npm fixture against its independent manifest pair.
 
+    Parameters
+    ----------
+    rows : dict[str, dict[str, object]]
+        Installed package paths and their metadata.
+
     Returns
     -------
-    The public profile result.
+    Inventory
+        The public profile result.
     """
     return admit_npm(
         {".": encode({"workspaces": ["apps/*"]}), OWNER: encode(member())},
@@ -108,7 +112,8 @@ def pnpm_lock() -> dict[str, object]:
 
     Returns
     -------
-    The pnpm document before serialization.
+    dict[str, object]
+        The pnpm document before serialization.
     """
     importer = {
         field: {name: {"specifier": VERSION, "version": VERSION}}
@@ -132,9 +137,15 @@ def pnpm_lock() -> dict[str, object]:
 def pnpm(lock: dict[str, object]) -> Inventory:
     """Exercise the pnpm profile against supplied workspace bytes.
 
+    Parameters
+    ----------
+    lock : dict[str, object]
+        Importer and snapshot fixture to admit.
+
     Returns
     -------
-    The public profile result.
+    Inventory
+        The public profile result.
     """
     return admit_pnpm(
         {".": b"{}", OWNER: encode(member())},
@@ -174,7 +185,8 @@ def _nested_dependency(
 
     Returns
     -------
-    The expected installed path and the observed npm inventory.
+    tuple[str, Inventory]
+        The expected installed path and the observed npm inventory.
     """
     rows = npm_rows()
     slot = f"node_modules/app/node_modules/{name}"

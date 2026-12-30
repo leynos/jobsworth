@@ -27,7 +27,8 @@ def _five_slot_inventory(edges: set[tuple[int, int]]) -> Inventory:
 
     Returns
     -------
-    Inventory with at least two rows even for an empty edge set.
+    Inventory
+        Inventory with at least two rows even for an empty edge set.
     """
     packages: dict[str, object] = {
         "": {"dependencies": {"p0": "*"}, "devDependencies": {"p1": "*"}}
@@ -104,7 +105,8 @@ def _workspace_graph(edges: set[tuple[int, int]]) -> Inventory:
 
     Returns
     -------
-    The result of public npm admission.
+    Inventory
+        The result of public npm admission.
     """
     root = {"workspaces": ["apps/*"]}
     manifests = {".": json.dumps(root).encode()}
@@ -164,7 +166,8 @@ def _snapshots(edges: set[tuple[int, int]]) -> dict[str, object]:
 
     Returns
     -------
-    The pnpm adjacency table.
+    dict[str, object]
+        The pnpm adjacency table.
     """
     adjacency: list[dict[str, str]] = [{}, {}, {}, {}]
     for origin, target in edges:
@@ -177,7 +180,8 @@ def _importer(index: int, starts: list[int]) -> tuple[bytes, dict[str, object]]:
 
     Returns
     -------
-    Manifest bytes and the corresponding lock record.
+    tuple[bytes, dict[str, object]]
+        Manifest bytes and the corresponding lock record.
     """
     direct = {
         "dependencies": f"p{starts[index * 2]}",
@@ -196,7 +200,8 @@ def _pnpm_graph(edges: set[tuple[int, int]], starts: list[int]) -> Inventory:
 
     Returns
     -------
-    The public pnpm inventory.
+    Inventory
+        The public pnpm inventory.
     """
     snapshots = _snapshots(edges)
     manifests = {}
@@ -217,7 +222,8 @@ def _warshall(edges: set[tuple[int, int]]) -> set[tuple[int, int]]:
 
     Returns
     -------
-    The reflexive transitive closure of the four-vertex relation.
+    set[tuple[int, int]]
+        The reflexive transitive closure of the four-vertex relation.
     """
     paths = edges | {(i, i) for i in range(4)}
     for pivot in range(4):
@@ -232,7 +238,8 @@ def _expected_slots(
 
     Returns
     -------
-    The complete expected occurrence set.
+    set[tuple[str, str, str]]
+        The complete expected occurrence set.
     """
     keys = [
         (".", "runtime"),

@@ -23,9 +23,15 @@ MAX_TEXT = 1024
 def mapping(value: object) -> Document:
     """Narrow a decoded object, for example mapping({}) returns {}.
 
+    Parameters
+    ----------
+    value : object
+        Decoded value expected to be a JSON object.
+
     Returns
     -------
-    A dictionary with string keys.
+    Document
+        A dictionary with string keys.
 
     Raises
     ------
@@ -40,9 +46,15 @@ def mapping(value: object) -> Document:
 def text(value: object) -> str:
     """Require a bounded nonempty string, for example text("app").
 
+    Parameters
+    ----------
+    value : object
+        Candidate nonempty string within the profile limit.
+
     Returns
     -------
-    The bounded nonempty input.
+    str
+        The bounded nonempty input.
 
     Raises
     ------
@@ -71,7 +83,8 @@ def _yaml(node: yaml.Node, depth: int) -> object:
 
     Returns
     -------
-    The scalar, sequence or mapping value.
+    object
+        The scalar, sequence or mapping value.
     """
     require(depth <= MAX_DEPTH, "limit")
     match node:
@@ -91,7 +104,8 @@ def _load_yaml(raw: str) -> object:
 
     Returns
     -------
-    Plain values without aliases or constructor dispatch.
+    object
+        Plain values without aliases or constructor dispatch.
 
     Raises
     ------
@@ -112,7 +126,8 @@ def _check_size(value: object, depth: int = 0) -> int:
 
     Returns
     -------
-    The number of visited values.
+    int
+        The number of visited values.
     """
     require(depth <= MAX_DEPTH, "limit")
     match value:
@@ -133,9 +148,17 @@ def _invalid_number(_token: str) -> None:
 def decode(raw: bytes, *, is_yaml: bool = False) -> Document:
     """Decode one mapping, for example decode(b'{}') returns {}.
 
+    Parameters
+    ----------
+    raw : bytes
+        UTF-8 document bytes.
+    is_yaml : bool
+        Select the restricted YAML reader instead of JSON.
+
     Returns
     -------
-    The validated mapping.
+    Document
+        The validated mapping.
 
     Raises
     ------
@@ -163,9 +186,15 @@ def decode(raw: bytes, *, is_yaml: bool = False) -> Document:
 def directory(path: str) -> str:
     """Allow safe relative workspace directories, for example apps/web.
 
+    Parameters
+    ----------
+    path : str
+        Repository-relative workspace path with literal segments.
+
     Returns
     -------
-    The unchanged canonical directory.
+    str
+        The unchanged canonical directory.
     """
     require(
         bool(
@@ -183,9 +212,15 @@ def directory(path: str) -> str:
 def package(value: object) -> str:
     """Check a canonical package name, for example @team/web.
 
+    Parameters
+    ----------
+    value : object
+        Candidate scoped or unscoped package identifier.
+
     Returns
     -------
-    The canonical name.
+    str
+        The canonical name.
     """
     name = text(value)
     require(
@@ -200,7 +235,8 @@ def _optional(raw: object, pattern: str) -> str | None:
 
     Returns
     -------
-    The validated field, or None for absent evidence.
+    str | None
+        The validated field, or None for absent evidence.
 
     Raises
     ------
@@ -217,9 +253,15 @@ def _optional(raw: object, pattern: str) -> str | None:
 def source(raw: object) -> str | None:
     """Accept an exact HTTPS tarball URL without user info or query data.
 
+    Parameters
+    ----------
+    raw : object
+        Optional registry tarball URL.
+
     Returns
     -------
-    The original URL or None when absent.
+    str | None
+        The original URL or None when absent.
     """
     url = _optional(raw, r"https://[A-Za-z0-9.-]+/[A-Za-z0-9._~@/+-]+")
     if url is not None:
@@ -230,8 +272,14 @@ def source(raw: object) -> str | None:
 def integrity(raw: object) -> str | None:
     """Retain single SHA-512 SRI declarations without asserting verification.
 
+    Parameters
+    ----------
+    raw : object
+        Optional SHA-512 integrity declaration.
+
     Returns
     -------
-    The integrity declaration or None when absent.
+    str | None
+        The integrity declaration or None when absent.
     """
     return _optional(raw, r"sha512-[a-zA-Z0-9+/]{86}==")

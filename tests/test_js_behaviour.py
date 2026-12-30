@@ -25,7 +25,8 @@ def shared_workspace() -> Inputs:
 
     Returns
     -------
-    The manifest and matching lock bytes.
+    Inputs
+        The manifest and matching lock bytes.
     """
     root = {"dependencies": {"app": "*"}, "devDependencies": {"tool": "*"}}
     rows: dict[str, object] = {"": root, "node_modules/shared": {"version": "1.0.0"}}
@@ -44,9 +45,15 @@ def shared_workspace() -> Inputs:
 def invalid_workspace(problem: str) -> Inputs:
     """Select the specified invalid workspace.
 
+    Parameters
+    ----------
+    problem : str
+        Scenario label selecting an invalid declaration.
+
     Returns
     -------
-    Manifest and lock bytes for one rejection.
+    Inputs
+        Manifest and lock bytes for one rejection.
     """
     if problem == "missing owner":
         return {
@@ -59,16 +66,28 @@ def invalid_workspace(problem: str) -> Inputs:
 def admit(inputs: Inputs) -> Inventory:
     """Apply the supported profile to supplied bytes.
 
+    Parameters
+    ----------
+    inputs : Inputs
+        Supplied manifest map and lock bytes.
+
     Returns
     -------
-    The observed decision.
+    Inventory
+        The observed decision.
     """
     return admit_npm(*inputs)
 
 
 @then("shared at 1.0.0 belongs to both categories of that owner")
 def shared(outcome: Inventory) -> None:
-    """Prove both root categories retain the same exact installed version."""
+    """Prove both root categories retain the same exact installed version.
+
+    Parameters
+    ----------
+    outcome : Inventory
+        Inventory produced by the scenario.
+    """
     assert {
         (row.owner, row.category, row.package.version)
         for row in outcome.rows
@@ -80,7 +99,15 @@ def shared(outcome: Inventory) -> None:
 
 @then(parsers.parse("no package rows survive the {reason} failure"))
 def atomic_error(outcome: Inventory, reason: str) -> None:
-    """Check atomic structural rejection."""
+    """Check atomic structural rejection.
+
+    Parameters
+    ----------
+    outcome : Inventory
+        Inventory produced by the scenario.
+    reason : str
+        Expected diagnostic code.
+    """
     assert outcome == Inventory(errors=(reason,)), "unexpected structural result"
 
 

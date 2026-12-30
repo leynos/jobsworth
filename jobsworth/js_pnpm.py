@@ -15,7 +15,8 @@ def _records(graph: Graph, lock: Document) -> Document:
 
     Returns
     -------
-    The exact snapshot adjacency documents.
+    Document
+        The exact snapshot adjacency documents.
     """
     packages = workspace_rules.bindings(lock, "packages")
     snapshots = workspace_rules.bindings(lock, "snapshots")
@@ -47,7 +48,8 @@ def _target(graph: Graph, name: str, actual: object) -> str | None:
 
     Returns
     -------
-    The snapshot key or None for a missing slot.
+    str | None
+        The snapshot key or None for a missing slot.
     """
     key = f"{package(name)}@{workspace_rules.version(actual)}"
     return key if key in graph.packages else None
@@ -73,9 +75,19 @@ def pnpm_inventory(
 ) -> Inventory:
     """Reconcile supplied importers and their selected pnpm snapshot graph.
 
+    Parameters
+    ----------
+    manifests : dict[str, Document]
+        Decoded manifest map indexed by workspace path.
+    lock : Document
+        Decoded pnpm-lock.yaml with importers and snapshots.
+    workspace : Document
+        Decoded pnpm-workspace.yaml with ownership selectors.
+
     Returns
     -------
-    The inventory for this pnpm workspace.
+    Inventory
+        The inventory for this pnpm workspace.
     """
     require(lock.get("lockfileVersion") == "9.0", "unsupported-version")
     workspace_rules.supported(lock)

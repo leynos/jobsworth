@@ -6,26 +6,14 @@ js_wire and js_workspace before passing edges to js_graph.
 """
 
 import dataclasses
+import itertools
+from pathlib import PurePosixPath
 
 from jobsworth.js_graph import Graph, Inventory, Package, require
-from jobsworth.js_wire import (
-    Document,
-    directory,
-    integrity,
-    mapping,
-    package,
-    source,
-    text,
-)
-from jobsworth.js_workspace import (
-    CATEGORIES,
-    bindings,
-    reconcile,
-    satisfies,
-    selector,
-    supported,
-    version,
-)
+from jobsworth.js_manifest import CATEGORIES, bindings, check_workspace, supported
+from jobsworth.js_values import Dependency, directory, integrity, package, source, text
+from jobsworth.js_wire import Document, mapping
+from jobsworth.js_workspace import satisfies, version
 
 LOCK_VERSION = 3
 
@@ -37,62 +25,90 @@ class _Installed(Graph):
     links: set[str] = dataclasses.field(default_factory=set)
 
 
+def _installed_path(path: str) -> bool:
+    """Distinguish installation markers from workspace name suffixes.
+
+    Returns
+    -------
+    bool
+        Whether a complete component marks an installed slot.
+    """
+    if not path:
+        return False
+    # Reject aliases before pathlib can discard empty or current segments.
+    bounded = f"/{path}/"
+    require(all(token not in bounded for token in ("//", "/./", "/../")), "ownership")
+    return "node_modules" in PurePosixPath(path).parts
+
+
 def _slot(path: str, owners: set[str]) -> str:
     """Check all ancestors of a nested installed path and return its name.
 
     Returns
     -------
-    The canonical leaf package name.
+    str
+        The canonical leaf package name.
     """
-    parts = path.split("node_modules/")
-    require(len(parts) > 1, "ownership")
-    first = parts.pop(0)
+    components = PurePosixPath(path).parts
+    first = components.index("node_modules")
     if first:
-        require(first.endswith("/") and directory(first[:-1]) in owners, "ownership")
-    for ancestor in parts[:-1]:
-        require(ancestor.endswith("/"), "ownership")
-        package(ancestor[:-1])
-    return package(parts[-1])
+        require(directory("/".join(components[:first])) in owners, "ownership")
+    start = first + 1
+    for index in range(start, len(components)):
+        if components[index] == "node_modules":
+            package("/".join(components[start:index]))
+            start = index + 1
+    return package("/".join(components[start:]))
 
 
-def _find(parent: str, name: str, graph: _Installed) -> str | None:
+def _resolve_slot(parent: str, name: str, graph: _Installed) -> str | None:
     """Use Node's nearest installed ancestor, never a sibling workspace.
 
     Returns
     -------
-    The nearest installed slot or None.
+    str | None
+        The nearest installed slot or None.
+
+    Notes
+    -----
+    Workspace alias keys raise unsupported-feature.
     """
-    current = parent
-    while True:
-        key = f"{current}/node_modules/{name}" if current else f"node_modules/{name}"
+    location = PurePosixPath(parent)
+    for current in itertools.chain((location,), location.parents):
+        if current.name == "node_modules":
+            continue
+        key = (current / "node_modules" / name).as_posix()
         require(key not in graph.links, "unsupported-feature")
         if key in graph.packages:
             return key
-        if not current:
-            return None
-        current = current.rpartition("/")[0]
-        if current.endswith("/node_modules"):
-            current = current.rpartition("/")[0]
+    return None
 
 
-def _edges(graph: _Installed, parent: str, row: Document, field: str) -> None:
-    """Bind every dependency to its nearest slot and check range consistency."""
+def _record_edges(graph: _Installed, parent: str, row: Document, field: str) -> None:
+    """Record graph edges after checking each nearest slot and its range."""
     for name, spec in bindings(row, field).items():
-        selector(spec)
-        slot = _find(parent, package(name), graph)
-        if slot is not None:
-            satisfies(graph.packages[slot].version, spec)
+        request = Dependency(package(name), text(spec), CATEGORIES[field])
+        slot = _resolve_slot(parent, request.name, graph)
+        actual = graph.packages[slot].version if slot is not None else None
+        satisfies(actual, request.spec)
         if parent in graph.packages:
             graph.add(parent, slot)
         else:
-            graph.add((parent or ".", CATEGORIES[field]), slot)
+            graph.add((parent or ".", request.category.value), slot)
 
 
-def _owner(manifest: Document, row: Document) -> None:
+def _owner(path: str, manifest: Document, row: Document) -> None:
     """Reject stale ownership and missing or extra direct declarations."""
     supported(row)
-    for key in ("name", "version", "workspaces"):
-        require(manifest.get(key) == row.get(key), "ownership")
+    fallback = PurePosixPath(path).name if path else None
+    require(manifest.get("name") == row.get("name", fallback), "ownership")
+    require(manifest.get("version") == row.get("version"), "ownership")
+    if path:
+        require("workspaces" not in row, "ownership")
+    else:
+        require(
+            manifest.get("workspaces", []) == row.get("workspaces", []), "ownership"
+        )
     for key in CATEGORIES:
         require(bindings(manifest, key) == bindings(row, key), "conflict")
 
@@ -110,7 +126,7 @@ def _register(
             _check_link(path, name, row, manifests)
             graph.links.add(path)
             continue
-        _external(graph, path, name, row)
+        _register_external(graph, path, name, row)
 
 
 def _check_link(
@@ -125,8 +141,8 @@ def _check_link(
     )
 
 
-def _external(graph: _Installed, path: str, name: str, row: Document) -> None:
-    """Bind the registry package name and evidence to the installed slot."""
+def _register_external(graph: _Installed, path: str, name: str, row: Document) -> None:
+    """Register the external package and its evidence at this slot."""
     require("link" not in row and row.get("name", name) == name, "unsupported-feature")
     require("devDependencies" not in row, "unsupported-feature")
     graph.register(
@@ -143,29 +159,36 @@ def _external(graph: _Installed, path: str, name: str, row: Document) -> None:
 def npm_inventory(manifests: dict[str, Document], lock: Document) -> Inventory:
     """Reconcile a supplied npm root and installed lock slots.
 
+    Parameters
+    ----------
+    manifests : dict[str, Document]
+        Decoded manifest map indexed by workspace path.
+    lock : Document
+        Decoded package-lock.json with its installed path table.
+
     Returns
     -------
-    The inventory for this npm workspace.
+    Inventory
+        The inventory for this npm workspace.
     """
     records = _packages(lock)
-    _check_members(manifests, records)
+    installed = {key: value for key, value in records.items() if _installed_path(key)}
+    owners = {key or "." for key in records if key not in installed}
+    _check_members(manifests, records, owners)
     graph = _Installed()
-    _register(
-        graph,
-        manifests,
-        {key: value for key, value in records.items() if "node_modules/" in key},
-    )
+    _register(graph, manifests, installed)
     for path in graph.packages:
-        _edges(graph, path, mapping(records[path]), "dependencies")
+        _record_edges(graph, path, mapping(records[path]), "dependencies")
     _seed_roots(graph, manifests, records)
     return graph.inventory()
 
 
-def _check_members(manifests: dict[str, Document], records: Document) -> None:
+def _check_members(
+    manifests: dict[str, Document], records: Document, owners: set[str]
+) -> None:
     """Bind the owner table and every required workspace link."""
-    owners = {key or "." for key in records if "node_modules/" not in key}
     require("" in records and "." not in records, "ownership")
-    reconcile(manifests, manifests.get(".", {}).get("workspaces", []), owners)
+    check_workspace(manifests, manifests.get(".", {}).get("workspaces", []), owners)
     for owner, manifest in manifests.items():
         if owner != ".":
             link = records.get(f"node_modules/{manifest['name']}", {})
@@ -177,7 +200,8 @@ def _packages(lock: Document) -> Document:
 
     Returns
     -------
-    The installed path table.
+    Document
+        The installed path table.
     """
     require(
         type(lock.get("lockfileVersion")) is int
@@ -191,9 +215,9 @@ def _packages(lock: Document) -> Document:
 def _seed_roots(
     graph: _Installed, manifests: dict[str, Document], records: Document
 ) -> None:
-    """Seed each workspace independently for runtime and development."""
+    """Record root edges independently for runtime and development."""
     for owner, manifest in manifests.items():
         path = "" if owner == "." else owner
-        _owner(manifest, mapping(records[path]))
+        _owner(path, manifest, mapping(records[path]))
         for field in CATEGORIES:
-            _edges(graph, path, manifest, field)
+            _record_edges(graph, path, manifest, field)

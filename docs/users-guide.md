@@ -317,6 +317,12 @@ package.json bytes. The caller must supply the complete manifest inventory. For
 example, a single package can use `{".": manifest_bytes}` and omit the pnpm
 workspace argument.
 
+npm may omit an empty root workspace list. An omitted workspace name in a
+non-root lock record means the directory basename. It must still match the
+manifest name and linked path. An explicit conflicting name rejects the
+inventory. Only a complete `node_modules` path component marks an installation.
+For example, `apps/my-node_modules/web` can still be a workspace.
+
 Rows retain the workspace, category, installed slot, package name, exact
 version, declared tarball URL and integrity string. A package reached from both
 development and runtime dependencies has two rows. A nonempty `errors` tuple

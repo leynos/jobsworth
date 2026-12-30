@@ -535,3 +535,28 @@ failures respectively across that suite. All nine Make gates and staged
 CodeScene passed. Both runs passed 705 tests and the snapshot. SlipCover
 measured 7,091 of 7,378 tracked lines including tests, excluding the unmeasured
 vendored script. Branch coverage remains unverified.
+
+## Integrate shared JavaScript value and ownership modules
+
+Merge #80 at de3016f into 73842da. Preserve the shared unique_pairs entry
+point, the updated workspace boundaries and the Bun replay instructions. The
+integrated adapter passed all 90 Bun tests and its snapshot. The Bun runtime
+modules are unchanged. Recheck both the shared decoder and the installed wheel
+before publishing the merge.
+
+All ten Make gates including build-release and staged CodeScene passed. Both
+runs passed 742 cases and one snapshot. SlipCover measured 7,310 of 7,609
+tracked lines including tests, excluding scripts/uv_gate.py. Branch coverage
+remains unverified. The first installed replay omitted the guide and six
+example tests failed. Including the same archived documentation made all 219
+installed JavaScript and Bun cases and one snapshot pass. All 39 modules
+matched. The CPython 3.14.7 wheel SHA-256 was
+`c23c7c0c0bdcd6050ad907efadb8d83cb4cfed3d90a2cd7b2ca29bc5e851ed03`.
+
+After verifying all three Simulacat input hashes the installed wheel again
+reported 676 slots in each case. Sorted JSON from dataclasses.asdict using
+default separators produced SHA-256
+`89556e170b0a18ab10a1b33c98e9e2e04c3fabf989c06965a0fed130bb170375` with patch
+bytes and `a0e29643b58c8166382141c77fe272a03c1956e20ee7b7b80460113c0501ea59`
+without them. Only the patch gap changed. Root name, uncertain peer and unknown
+registry gaps still prevent complete coverage.

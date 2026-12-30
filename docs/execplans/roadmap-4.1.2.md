@@ -19,7 +19,7 @@ raw input in diagnostics. Keep each Python file below 400 lines.
 
 ## Tolerances (exception triggers)
 
-Allow 2,500 net code lines including tests, 200 configuration lines including
+Allow 5,000 net code lines including tests, 200 configuration lines including
 lock changes, 200 prose lines excluding this plan, 22 non-plan files. Compare
 against integrated 2.2.1 using git diff --numstat. Escalate before exceeding
 any limit or adding dependencies beyond the existing PyYAML 6.0.3 pin.
@@ -431,3 +431,134 @@ The independent single-process SlipCover run passed the same 599 tests and
 covered 6,088 of 6,329 lines (96.19%). Branch coverage remains unverified. The
 rebuilt wheel digest matches revision 5. The change totals 1,912 net code and
 feature lines across 17 non-plan files against 31397e0. No ceiling changed.
+
+## Revision note 7
+
+Reconcile the six formal review threads on d1cc2b0. Nine focused cases failed
+before the repair. Two concerned an omitted empty workspace list, five
+concerned member names and installation marker suffixes, one lost an installed
+child and one scanned all owners 64 times.
+
+Partition raw paths on complete components. Reject empty components before
+binding the owner and every ancestor. A non-root owner may omit its name only
+when the directory basename equals the manifest name. Never infer the root name
+or replace an explicit value. Normalize only an absent root workspace list to
+the empty list. Keep all source checks unchanged.
+
+Index owners by immediate parent once. A terminal wildcard selects exactly the
+bucket that the original parent predicate selected. Existing nonempty,
+disjointness and total coverage checks still reject ambiguous ownership. The
+work is linear in owners, selectors and selected paths. A local CPython probe
+reconciled 20,000 disjoint groups in 0.085 seconds. Repeated, missing,
+unmatched and overlapping declarations each failed with ownership. Keep the
+deterministic traversal count in tests rather than a timing threshold.
+
+Document public parameters, return types and graph attributes. Preserve a
+single summary line for private routines. Removing the required return sections
+from value-returning private functions failed the repository Ruff gate,
+including `_read`, `_slot` and `_walk`. Retain the typed sections and keep lint
+settings unchanged. Move two admission checks to the admission suite so the
+fixture file remains below 400 lines.
+
+All 93 JavaScript tests passed. Focused Ruff and ty checks passed. The change
+measures 2,313 net code and feature lines against 31397e0 and uses 17 non-plan
+files. No ceiling or dependency changed.
+
+Both runs passed 616 tests. Correcting Markdown code spans in this plan
+resolved the only documentation gate failure. All nine Make gates and staged
+CodeScene passed. SlipCover measured 6,164 of 6,414 tracked lines including
+tests, excluding the unmeasured vendored script. Branch coverage remains
+unverified. The CPython 3.14.7 wheel from 0c35891 matched all 32 modules. Its
+SHA-256 was `d5a033bcd4a536cf48a369acca68407835e6ab664dbe1c76f9ab593e4a25bbac`.
+All 93 archived JavaScript tests passed. A separate integrated preview with the
+Bun branch passed 199 cases and one snapshot.
+
+## Revision note 8
+
+On 89f0ef2, four malformed slot cases returned the wrong rejection, querying
+the graph polluted its gap set and an over-budget edge incremented the count.
+Record those six failures before changing the implementation.
+
+Check the raw lock spelling for empty, current and parent components before
+using `PurePosixPath` for component identity, basename and ancestor traversal.
+The npm root retains its empty key. A top-level directory has no named parent,
+so only a literal selector may match it. Both adapters exercise that boundary.
+Iterate ancestors lazily to avoid constructing unused parents.
+
+Copy the evidence gaps when projecting an inventory. Derive empty and orphan
+gaps locally so an initial query cannot poison later results. Keep the existing
+traversal and budgets. Check edge capacity before incrementing and raise the
+documented limit error at the public query boundary if a walk exhausts the
+state budget. Repeated queries preserve both rows and evidence.
+
+The five existing JavaScript test modules passed all 101 cases. Focused Ruff
+and ty checks passed. The private routine summaries remain one line with the
+additional return sections required by Ruff as recorded in revision 7.
+
+Ten additional cases exercise package names, rejected workspace directories and
+a missing pnpm importer target. Isolated removal of either syntax check, the
+reserved directory component check or target membership failed a witness. The
+target mutation raised a key error instead of returning a missing edge. The
+combined change uses 2,448 net non-documentation lines and 18 non-plan files.
+The new test module uses the existing admission API and fixtures.
+
+Use the two expected development names to construct the ordered projection
+independently. This resolves the large inline assertion lint without dropping
+owner, category or slot checks. All nine Make gates and staged CodeScene
+passed. Both runs passed 634 tests. SlipCover measured 6,243 of 6,496 tracked
+lines including tests, excluding the unmeasured vendored script. Branch
+coverage remains unverified. All 32 installed modules matched the CPython
+3.14.7 wheel from 634ccb7. SHA-256 was
+`6409493fb5536a3cdf6c863c79b10eae649f3bb948ca1ec991e80c434c3fb923`. All 111
+installed JavaScript cases passed with compatible dependencies.
+
+## Native replay after the path and ownership repair
+
+The sole difference between 634ccb7 and 031c25b is this plan. The wheel digest
+recorded above verified again. All 32 installed modules matched the tracked
+source hashes at 031c25b. Recreate the two synthetic workspaces using the
+native comparison commands above. With scripts disabled and offline mode
+enabled, npm 10.9.9 and pnpm 10.33.2 each reproduced all four expected owner,
+category, name and version tuples. The npm comparison used manifest categories.
+The pnpm comparison used the native dependency groups. Both included shared
+version 1.0.0 once in each category for apps/web.
+
+The sorted arrays of four tuples serialized with Python json.dumps and no
+trailing newline both had SHA-256
+`306d62cfd0b2bd3881ff387026844b209e48f8a0f0ceb08bb7cf14d92a9652ac`. This
+establishes fixture inventory agreement only. Branch coverage remains
+unverified.
+
+## Separate graph construction and workspace rules
+
+The owner authorized doubling a reached ceiling with a reuse record. The first
+split used 2,519 code and test lines against 31397e0. Raise only the 2,500-line
+ceiling to 5,000. Keep one package.json adapter for npm and pnpm instead of
+duplicating their shared field and unsupported-feature mappings. Move existing
+path, source and integrity checks into js_values. Retain the existing
+semantic_version engine and hide its comparator behind the range check. No
+dependency or alternative SemVer implementation was added.
+
+Registration follows the same key validation as before and still precedes every
+snapshot edge. Graph registration and edge writes are explicit commands.
+Reconcile owner records without JSON or YAML. The first 111 JavaScript cases
+passed after the split. Additional direct tests exercise ownership overlap,
+name collision and absent versus invalid sources.
+
+The revision uses 2,537 net code and feature lines and 92 prose lines across 21
+non-plan files. The configuration delta is unchanged. The shared decoder
+exposes unique_pairs for the Bun adapter. Both public inventory calls still
+translate decoder errors to the documented stable codes. The 113 focused tests
+passed. Pinned Ruff, ty, Pylint and DF12 checks passed on the JavaScript
+modules and their tests. Full gates and the downstream merge remain separate.
+
+The separation passed all ten Make gates including build-release and staged
+CodeScene. The two-worker run and independent SlipCover replay each passed 636
+tests. SlipCover measured 6,307 of 6,560 tracked lines including tests,
+excluding scripts/uv_gate.py. Branch coverage remains unverified. A fresh
+CPython 3.14.7 installation matched all 35 modules and passed 113 JavaScript
+tests. The wheel SHA-256 was
+`1a12946a1a026cdcbe737e678020e8a598e3c33be36bef6f109855c076d7d286`. Both native
+offline comparisons repeated on the installed candidate. Each matched the same
+four rows and the same sorted tuple digest as the previous replay. The raw pnpm
+output includes the temporary directory path and its digest varies between runs.

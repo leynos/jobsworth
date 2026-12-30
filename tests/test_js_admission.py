@@ -4,22 +4,31 @@ Use dependency-free roots so the empty inventory diagnostic witnesses
 successful admission before any reachability or registry concerns.
 """
 
+import typing as typ
+
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 from jobsworth.js_graph import Inventory, InventoryError
 from jobsworth.js_inventory import admit_npm, admit_pnpm
+from jobsworth.js_manifest import check_workspace
+from jobsworth.js_ownership import reconcile
+from jobsworth.js_values import Owner, directory, source
 from jobsworth.js_workspace import satisfies
 from tests.test_js_inventory import encode
 
+if typ.TYPE_CHECKING:
+    import collections.abc as cabc
 
-def _npm(packages: dict[str, object]) -> bytes:
+
+def _npm(packages: cabc.Mapping[str, object]) -> bytes:
     """Encode the supplied package-lock v3 table.
 
     Returns
     -------
-    A JSON lock for the npm adapter.
+    bytes
+        A JSON lock for the npm adapter.
     """
     return encode({"lockfileVersion": 3, "packages": packages})
 
@@ -120,7 +129,8 @@ def _expected(members: dict[str, dict[str, object]], patterns: list[str]) -> Inv
 
     Returns
     -------
-    The rejection or the admitted workspace's empty diagnostic.
+    Inventory
+        The rejection or the admitted workspace's empty diagnostic.
     """
     claims = {patterns.count(path) + patterns.count("apps/*") for path in members}
     names = {row["name"] for row in members.values()}
@@ -163,3 +173,165 @@ def test_simple_ranges(major: int, minor: int) -> None:
         satisfies(start, prefix + start)
         with pytest.raises(InventoryError, match=r"^conflict$"):
             satisfies(end, prefix + start)
+
+
+@pytest.mark.parametrize("empty_side", ["manifest", "lock"])
+def test_empty_root_workspaces(empty_side: str) -> None:
+    """An omitted empty list must not invent or lose workspace claims."""
+    empty = {"workspaces": []}
+    manifest = empty if empty_side == "manifest" else {}
+    row = empty if empty_side == "lock" else {}
+    result = admit_npm({".": encode(manifest)}, _npm({"": row}))
+    assert result == Inventory(errors=("empty",)), "empty root metadata disagreed"
+
+
+@pytest.mark.parametrize(
+    "parent", ["apps", "apps/my-node_modules", "custom_node_modules"]
+)
+@pytest.mark.parametrize("omit_name", [False, True])
+def test_workspace_folder_name(parent: str, *, omit_name: bool) -> None:
+    """Bind the folder default without treating suffixes as installation markers."""
+    owner = f"{parent}/web"
+    root = {"workspaces": [f"{parent}/*"]}
+    member = {"name": "web"}
+    files = {".": encode(root), owner: encode(member)}
+    rows = {
+        "": root,
+        owner: {} if omit_name else member,
+        "node_modules/web": {"link": True, "resolved": owner},
+    }
+    assert admit_npm(files, _npm(rows)) == Inventory(errors=("empty",)), (
+        "valid workspace rejected"
+    )
+    for invalid in ("other", None, ""):
+        broken = {**rows, owner: {"name": invalid}}
+        assert admit_npm(files, _npm(broken)) == Inventory(errors=("ownership",)), (
+            "explicit workspace name mismatch ignored"
+        )
+
+
+def test_workspace_name_must_match_folder() -> None:
+    """An omitted name cannot hide a renamed workspace or unnamed root."""
+    root = {"workspaces": ["apps/*"]}
+    files = {".": encode(root), "apps/web": b'{"name":"other"}'}
+    rows = {
+        "": root,
+        "apps/web": {},
+        "node_modules/other": {"link": True, "resolved": "apps/web"},
+    }
+    expected = Inventory(errors=("ownership",))
+    assert admit_npm(files, _npm(rows)) == expected, "folder mismatch admitted"
+    assert admit_npm({".": b'{"name":"app"}'}, _npm({"": {}})) == expected, (
+        "missing root name inferred"
+    )
+
+
+def test_nested_suffix_installation() -> None:
+    """Preserve a package name ending in the installation marker."""
+    name = "my-node_modules"
+    path = f"node_modules/{name}"
+    child = f"{path}/node_modules/child"
+    root = {"dependencies": {name: "*"}}
+    lock = _npm({
+        "": root,
+        path: {"version": "1.0.0", "dependencies": {"child": "*"}},
+        child: {"version": "1.0.0"},
+    })
+    result = admit_npm({".": encode(root)}, lock)
+    assert {row.package.slot for row in result.rows} == {path, child}, (
+        "nested slot misclassified"
+    )
+
+
+def test_indexed_wildcards() -> None:
+    """Disjoint selectors must not scan the full owner set once per pattern."""
+
+    class CountedOwners(set[str]):
+        """Count whole-set iterations independently of machine speed."""
+
+        scans = 0
+
+        def __iter__(self) -> cabc.Iterator[str]:
+            """Observe one traversal of the supplied owner set.
+
+            Returns
+            -------
+            cabc.Iterator[str]
+                The original owner iterator.
+            """
+            self.scans += 1
+            return super().__iter__()
+
+    manifests: dict[str, dict[str, object]] = {".": {}}
+    patterns = []
+    for index in range(64):
+        manifests[f"group{index}/app"] = {"name": f"app{index}"}
+        patterns.append(f"group{index}/*")
+    owners = CountedOwners(manifests)
+    check_workspace(manifests, patterns, owners)
+    assert owners.scans <= 1, "wildcards repeatedly scanned all owners"
+
+
+def test_npm_owner() -> None:
+    """A missing workspace cannot look like an empty root."""
+    manifests = {".": b'{"workspaces":["apps/*"]}'}
+    lock = b'{"lockfileVersion":3,"packages":{"":{"workspaces":["apps/*"]}}}'
+    result = admit_npm(manifests, lock)
+    assert result.errors == ("ownership",), "missing owner accepted"
+    assert not result.rows, "invalid owner leaked rows"
+
+
+@pytest.mark.parametrize("version", ["8.0", "10.0"])
+def test_pnpm_generation(version: str) -> None:
+    """Only generation nine can supply pnpm snapshot edges."""
+    result = admit_pnpm({".": b"{}"}, f"lockfileVersion: '{version}'".encode())
+    assert result.errors == ("unsupported-version",), "unsupported generation accepted"
+
+
+@pytest.mark.parametrize(
+    "slot",
+    [
+        "/node_modules/app",
+        "./node_modules/app",
+        "node_modules/./app",
+        "node_modules/../app",
+        "node_modules/app/.",
+        "node_modules/app/..",
+        "apps//node_modules/app",
+        "node_modules//app",
+        "node_modules/app/",
+        "node_modules/app/node_modules/",
+        "undeclared/node_modules/app",
+    ],
+)
+def test_noncanonical_slot(slot: str) -> None:
+    """Raw segments must not collapse into an admitted installation."""
+    result = admit_npm({".": b"{}"}, _npm({"": {}, slot: {"version": "1.0.0"}}))
+    assert result == Inventory(errors=("ownership",)), "noncanonical slot admitted"
+
+
+def test_top_level_owner() -> None:
+    """A literal top-level owner must not be its own wildcard child."""
+    members: dict[str, dict[str, object]] = {"app": {"name": "app"}}
+    _assert_ownership(members, ["app"], Inventory(errors=("empty",)))
+    _assert_ownership(members, ["app/*"], Inventory(errors=("ownership",)))
+    _assert_ownership(members, ["./*"], Inventory(errors=("ownership",)))
+
+
+def test_workspace_identity_without_serialization() -> None:
+    """One named child and an unnamed root exhaust the declared selector."""
+    root = Owner(".", None)
+    member = Owner(directory("apps/web"), "web")
+    owners = {root.path, member.path}
+    reconcile((root, member), ("apps/*",), owners)
+    with pytest.raises(InventoryError, match=r"^ownership$"):
+        reconcile((Owner(".", "web"), member), ("apps/*",), owners)
+    with pytest.raises(InventoryError, match=r"^ownership$"):
+        reconcile((root, member), ("apps/*", "apps/web"), owners)
+
+
+def test_source_evidence_without_serialization() -> None:
+    """Keep unknown evidence separate from an invalid registry address."""
+    assert source(None) is None, "A missing address must remain unknown"
+    with pytest.raises(InventoryError, match=r"^unsupported-feature$"):
+        source("https://example.invalid/../web")

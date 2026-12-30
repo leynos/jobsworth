@@ -1,31 +1,36 @@
 """Decode bounded JSON and YAML documents for JavaScript inventories.
 
 The npm and pnpm adapters share these decoders. MAX_BYTES bounds input,
-MAX_DEPTH bounds nesting, MAX_ITEMS bounds traversal and MAX_TEXT limits
+MAX_DEPTH bounds nesting, MAX_ITEMS bounds traversal and the value layer limits
 individual strings before the adapters build their package graphs.
 """
 
 import json
-import re
 import typing as typ
 
 import yaml
 
 from jobsworth.js_graph import InventoryError, require
+from jobsworth.js_values import text
 
 type Document = dict[str, object]
 MAX_BYTES = 4 * 1024 * 1024
 MAX_DEPTH = 48
 MAX_ITEMS = 100_000
-MAX_TEXT = 1024
 
 
 def mapping(value: object) -> Document:
     """Narrow a decoded object, for example mapping({}) returns {}.
 
+    Parameters
+    ----------
+    value : object
+        Decoded value expected to be a JSON object.
+
     Returns
     -------
-    A dictionary with string keys.
+    Document
+        A dictionary with string keys.
 
     Raises
     ------
@@ -35,23 +40,6 @@ def mapping(value: object) -> Document:
     if not isinstance(value, dict):
         raise InventoryError("malformed")
     return typ.cast("Document", value)
-
-
-def text(value: object) -> str:
-    """Require a bounded nonempty string, for example text("app").
-
-    Returns
-    -------
-    The bounded nonempty input.
-
-    Raises
-    ------
-    InventoryError
-        If the supplied value violates the profile.
-    """
-    if not isinstance(value, str) or not 0 < len(value) <= MAX_TEXT:
-        raise InventoryError("malformed")
-    return value
 
 
 def unique_pairs(items: list[tuple[str, object]]) -> Document:
@@ -77,7 +65,8 @@ def _yaml(node: yaml.Node, depth: int) -> object:
 
     Returns
     -------
-    The scalar, sequence or mapping value.
+    object
+        The scalar, sequence or mapping value.
     """
     require(depth <= MAX_DEPTH, "limit")
     match node:
@@ -97,7 +86,8 @@ def _load_yaml(raw: str) -> object:
 
     Returns
     -------
-    Plain values without aliases or constructor dispatch.
+    object
+        Plain values without aliases or constructor dispatch.
 
     Raises
     ------
@@ -118,7 +108,8 @@ def _check_size(value: object, depth: int = 0) -> int:
 
     Returns
     -------
-    The number of visited values.
+    int
+        The number of visited values.
     """
     require(depth <= MAX_DEPTH, "limit")
     match value:
@@ -139,9 +130,17 @@ def _invalid_number(_token: str) -> None:
 def decode(raw: bytes, *, is_yaml: bool = False) -> Document:
     """Decode one mapping, for example decode(b'{}') returns {}.
 
+    Parameters
+    ----------
+    raw : bytes
+        UTF-8 document bytes.
+    is_yaml : bool
+        Select the restricted YAML reader instead of JSON.
+
     Returns
     -------
-    The validated mapping.
+    Document
+        The validated mapping.
 
     Raises
     ------
@@ -164,80 +163,3 @@ def decode(raw: bytes, *, is_yaml: bool = False) -> Document:
         raise
     except ValueError, RecursionError, yaml.YAMLError:
         raise InventoryError("malformed") from None
-
-
-def directory(path: str) -> str:
-    """Allow safe relative workspace directories, for example apps/web.
-
-    Returns
-    -------
-    The unchanged canonical directory.
-    """
-    require(
-        bool(
-            re.fullmatch(
-                r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(?:/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*",
-                text(path),
-            )
-        ),
-        "ownership",
-    )
-    require("node_modules" not in path.split("/"), "ownership")
-    return path
-
-
-def package(value: object) -> str:
-    """Check a canonical package name, for example @team/web.
-
-    Returns
-    -------
-    The canonical name.
-    """
-    name = text(value)
-    require(
-        bool(re.fullmatch(r"(?:@[a-z0-9-][a-z0-9._-]*/)?[a-z0-9-][a-z0-9._-]*", name)),
-        "unsupported-feature",
-    )
-    return name
-
-
-def _optional(raw: object, pattern: str) -> str | None:
-    """Distinguish absent metadata from unsupported syntax.
-
-    Returns
-    -------
-    The validated field, or None for absent evidence.
-
-    Raises
-    ------
-    InventoryError
-        If the declaration does not match the admitted format.
-    """
-    if raw is None:
-        return None
-    if not isinstance(raw, str) or not re.fullmatch(pattern, raw):
-        raise InventoryError("unsupported-feature")
-    return raw
-
-
-def source(raw: object) -> str | None:
-    """Accept an exact HTTPS tarball URL without user info or query data.
-
-    Returns
-    -------
-    The original URL or None when absent.
-    """
-    url = _optional(raw, r"https://[A-Za-z0-9.-]+/[A-Za-z0-9._~@/+-]+")
-    if url is not None:
-        require(not {"..", "."}.intersection(url.split("/")), "unsupported-feature")
-    return url
-
-
-def integrity(raw: object) -> str | None:
-    """Retain single SHA-512 SRI declarations without asserting verification.
-
-    Returns
-    -------
-    The integrity declaration or None when absent.
-    """
-    return _optional(raw, r"sha512-[a-zA-Z0-9+/]{86}==")

@@ -114,7 +114,8 @@ def _admit_single(
 
     Returns
     -------
-    The public pnpm inventory decision.
+    Inventory
+        The public pnpm inventory decision.
     """
     entry = {"specifier": spec, "version": "1.0.0"}
     lock = {

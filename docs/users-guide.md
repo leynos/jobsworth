@@ -149,6 +149,13 @@ Interruption exits with status 130. An invocation without arguments produces a
 missing-document diagnostic. Valid structure exits zero and does not authorize
 an exception or claim scanner coverage.
 
+When adding this command to an existing project, run it alongside the existing
+audit. Pass the configuration and all applicable ledgers together so duplicate
+IDs across files are visible. Check the process status before reading version 1
+JSON. Fix rejected fields at the reported document and location, then rerun the
+same command. Keep existing expiry, removal and coverage checks in place even
+when structural validation passes.
+
 Every supplied document rejects unknown fields, including nested fields. Ledger
 namespace and ID pairs must be unique across the invocation. All stored states
 (`draft`, `active`, `withdrawn`) require complete metadata. Dates are quoted

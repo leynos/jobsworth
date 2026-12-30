@@ -104,6 +104,11 @@ negative mutations, so rejecting every document cannot satisfy acceptance.
 - [x] 2026-12-29 qualify the hosted coverage repair with contractual tests.
 - [x] 2026-12-29 repair domain boundaries, names and hosts; qualify all guards.
 - [x] 2026-12-29 qualify permanent exact diagnostic and package/DNS controls.
+- [x] Revisions 36–37 cover metadata, closed choices and CLI diagnostics.
+- [x] Revisions 38–39 address formal review and propagated diagnostics.
+- [x] Revisions 40–41 cover scope boundaries and private exception details.
+- [x] Revision 42 checks closed tables, identity vocabularies and versions.
+- [x] Revision 43 verifies digest, pin, rule, grant and target identities.
 
 ## Surprises & discoveries
 
@@ -124,7 +129,7 @@ Task 1.2.1 implements strict structural validation, static safe diagnostics,
 cross-document qualified-ID uniqueness and the installed Cyclopts command.
 Temporal eligibility remains assigned to 1.2.2. Source validation is pure and
 the CLI performs filesystem reads at its adapter boundary. The review repair
-uses 2,590 net code lines, 150 configuration lines and 147 documentation lines
+uses 2,618 net code lines, 150 configuration lines and 174 documentation lines
 across 20 non-plan files against main 560fa553. No Python file exceeds 400
 lines. Earlier receipts below retain their exact historical candidates. The
 original 900-line estimate and later 1,100-line ceiling were revised by the
@@ -952,3 +957,33 @@ staged CodeScene. The one-worker suite and serial replay each passed 325 tests.
 SlipCover measured 1,726 of 1,786 lines (96.64 percent) with a pytest rewrite
 warning. Branch coverage remains unverified. The wheel digest matches revision
 40. Only the plan receipt follows that tested tree.
+
+## Revision 43. Verify exact identity boundaries
+
+The previous formal review's grammar correction is present in 5fa88d6. Exercise
+the existing pin width test with uppercase and non-hexadecimal letters. Reuse
+the valid ledger, single-field replacement and exact diagnostic assertion for
+digest length, digest case and Checkov identifiers. This adds no new
+validators, dependencies, fixtures or configuration. All 92 boundary tests
+passed. In disposable copies, widening the commit, digest and rule grammars
+caused four, three and two expected failures respectively.
+
+Document shared structural validators, identity codecs, uniqueness and the CLI
+boundary. The users' guide gives unversioned adoption steps alongside the
+version 1 output contract. The release owner still needs to confirm the release
+target before a versioned migration guide can be named and indexed.
+
+The refreshed assessment also requested grant and target ID tests. The
+duplication gate found two similar assertion bodies, so one ledger matrix now
+covers grant IDs, digests and rule IDs. Target IDs use the existing target
+matrix. Bypassing the grant identifier check in a disposable copy let a spaced
+ID through. The metadata guard still rejected an empty ID. Bypassing target ID
+validation admitted both. The tests detected both mutations with field-specific
+diagnostics.
+
+This addresses the grant and target ID finding in review 6555503893. Tree
+`f35faeb894ac78c69893533ed7f7beb656c96659` passed the nine Make gates and
+staged CodeScene. The one-worker suite and serial replay each passed 346 tests.
+SlipCover measured 1,743 of 1,803 lines (96.67 percent). Its pytest branch hook
+remained unavailable. The rebuilt wheel digest matches revision 40. Only the
+plan receipt follows that tested tree.

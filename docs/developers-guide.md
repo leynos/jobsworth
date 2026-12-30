@@ -183,6 +183,8 @@ a cold cache; an older uv needs that warm-up before the first `make` run.
 `jobsworth.policy` holds immutable configuration, ledger, grant and selector
 models. Constructors enforce scope, authority and inventory invariants.
 `admit_document` checks qualified-ID uniqueness across validated ledgers.
+`jobsworth.policy.admit_ids` updates the caller's seen set atomically and raises
+`PolicyViolationError` on duplicates within or across ledgers.
 `Ledger.qualified_ids` exposes their immutable namespace/ID view in record
 order. `jobsworth.toml_adapter.decode_document` converts TOML text to a typed
 `Configuration` or `Ledger`. `check_documents` in that adapter returns sorted
@@ -196,6 +198,11 @@ CLI reads files and serializes diagnostic records. Its private
 Only the CLI uses placeholders to align read errors with decoder output. Static
 codes and schema-owned locations exclude arbitrary keys and parser excerpts.
 Authority adapters retain the snapshot commit alongside the decoded ledger.
+
+The installed `jobsworth policy check` command enters through `main()` in
+`jobsworth/cli.py`. Status 0 means structurally valid policy, 3 means invalid
+or unreadable input, 4 means unexpected internal failure and 130 means
+interruption. Preserve the command's status when consuming the JSON output.
 
 `make build-release` uses the development-only `build` frontend to produce
 source and wheel distributions. Install the locked development group first. The
@@ -212,17 +219,26 @@ set. Installed CLI scenarios run outside the checkout. Qualified `@bdd.given`,
 decorator registrations cover these entry points without excluding their bodies
 or unrelated helpers.
 
-Policy field validators share `matching_text` for complete lexical grammars.
-Only implementation-owned expressions enter this helper. Policy documents
-cannot supply regular expressions or commands.
+`jobsworth.policy_values` holds the shared structural field validators.
+Failures raise `InvalidDocumentError` with a location and error code.
+
+- `table` checks required and permitted fields.
+- `nonempty_text` checks individual strings and `texts` checks selector arrays.
+- `choice` checks closed vocabularies and `identifier` checks ID components.
+- `hostname` checks DNS labels and lengths. `repository` checks repository
+  identity, including the host.
+- `path` checks canonical relative paths. `timestamp` checks offset instants.
+- `matching_text` matches a whole string against an implementation-owned
+  expression. Documents cannot supply regular expressions or commands.
 
 The existing field-table validator defaults to no optional fields and a root
 location. Required-only wire shapes reuse those defaults. Nested shapes supply
 their location and shapes with optional fields supply those fields explicitly.
 
-`jobsworth.policy_match` is the concrete finding-identity codec. It owns the
-ecosystem grammars and Packaging/semantic-version calls. `jobsworth.policy`
-imports only the standard library. Lexical field admission remains in the
-codecs, while model constructors protect cross-field policy constraints. Tests
-keep the shared ledger text and its mutation matrix in a declarative TOML
-fixture. Direct model tests require no serialized documents.
+`jobsworth.policy_match` applies ecosystem grammars and delegates version
+parsing to Packaging and semantic-version. Its `decode_match` builds an exact
+package or file selector and raises `InvalidDocumentError` for invalid fields
+or inconsistent selectors. The standard-library-only `jobsworth.policy`
+constructors protect cross-field policy constraints. Tests keep the shared
+ledger text and its mutation matrix in a declarative TOML fixture. Direct model
+tests require no serialized documents.

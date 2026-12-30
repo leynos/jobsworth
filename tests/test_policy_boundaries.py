@@ -135,6 +135,8 @@ def test_package_category_must_be_vulnerability() -> None:
 @pytest.mark.parametrize(
     ("before", "after", "field", "code"),
     [
+        ('id = "root"', 'id = ""', "id", "expected_nonempty_text"),
+        ('id = "root"', 'id = "bad id"', "id", "invalid_field"),
         *[
             ('path = "."', f"path = '{path}'", "path", "invalid_path")
             for path in ("../x", "/abs", "src//x", r"a\b")
@@ -307,15 +309,41 @@ def test_scope_path_rejection(path: str) -> None:
     ), "Scope path must be canonical"
 
 
+@pytest.mark.parametrize(
+    ("field", "value", "location", "code"),
+    [
+        ("id", "", "id", "expected_nonempty_text"),
+        ("id", "bad id", "id", "invalid_field"),
+        ("identifier", "checkov:bad-id", "match/identifier", "invalid_field"),
+        ("identifier", "checkov:bad id", "match/identifier", "invalid_field"),
+        *[
+            (
+                "content_digest",
+                f"sha256:{d}",
+                "match/subject/content_digest",
+                "invalid_field",
+            )
+            for d in ("A" * 64, "a" * 63, "a" * 65)
+        ],
+    ],
+)
+def test_ledger_identity(field: str, value: str, location: str, code: str) -> None:
+    """Reject malformed identities at the exact field in the grant."""
+    document = _replace_ledger_value(field, f'"{value}"')
+    _assert_ledger_error(document, f"/exceptions/0/{location}", code)
+
+
 @pytest.mark.parametrize("length", [39, 40, 41, 63, 64, 65])
-def test_pinned_commit_width(length: int) -> None:
-    """Only full Git object identifiers can pin authority."""
+@pytest.mark.parametrize("letter", ["a", "A", "g"])
+def test_pinned_commit_width(length: int, letter: str) -> None:
+    """Only full lowercase hexadecimal Git object identifiers can pin authority."""
     authority = (
         'mode = "pinned"\nrepository = "example/policy"\n'
-        f'ref = "{"a" * length}"\npath = "policy.toml"'
+        f'ref = "{letter * length}"\npath = "policy.toml"'
     )
     errors = check_documents([CONFIG.replace('mode = "local-only"', authority)])
-    expected = [] if length in {40, 64} else [("invalid_commit", "/authority/ref")]
+    valid = letter == "a" and length in {40, 64}
+    expected = [] if valid else [("invalid_commit", "/authority/ref")]
     assert [(e.code, e.location) for e in errors] == expected, "Pinned ref width"
 
 

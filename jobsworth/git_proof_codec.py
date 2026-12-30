@@ -1,4 +1,10 @@
-"""Decode Git object framing and verify raw membership identities."""
+"""Decode Git object framing and verify raw membership identities.
+
+The git_membership module uses these helpers to verify a proof without
+trusting cache storage. They read objects through policy_cache.ProofObjects
+and check paths with authority_types.canonical_path. Invalid evidence raises
+policy_cache.ProofError before the caller can reuse a snapshot.
+"""
 
 import typing as typ
 

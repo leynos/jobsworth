@@ -1760,3 +1760,30 @@ but no longer intercepted object capture. Updating only those child tests in a
 disposable copy to use the specific diagnostic and the typed execution port
 passed all 31 against the same installation. Preserve both logs in `cache-m16`.
 Task 3.2.3 must integrate that change before claiming parity.
+
+## M17. Explain the proof decoder boundary
+
+Assessment 8219756999 verified the M16 receipt and identified a documentation
+gap. Describe how the membership verifier checks objects without trusting
+storage. Its imports are internal helpers. The cache types supply the object
+source and failure category. Reuse the two authority fixture descriptions from
+`6cbf0ff` and document the composition witnesses. No executable statement or
+policy rule changes. Hosted lint-test, act-validation and CodeScene passed for
+`d7518d0`. The updated child `82081a9` passed 34 cases against that wheel.
+
+The three requested fixture descriptions bring the count to 25 non-plan files.
+Under the owner's standing instruction double the file ceiling from 24 to 48.
+All three are existing support modules. Copy the two reviewed docstring changes
+exactly to avoid conflicting guidance across branches. Keep the third
+description beside its fixture, with no new helper, module, dependency or
+configuration. The totals are 2,826 net code lines and 166 net documentation
+lines relative to `95751d5`.
+
+Tree `e7592035788397c56b878685e8ccad7110827b3d` passed the local gates, release
+build and staged CodeScene. Both runs passed 767 tests. SlipCover measured
+5,618 of 5,826 tracked lines with the existing rewrite warning. All 28 modules
+matched the installed wheel with SHA-256
+`612ec5d697b964b715550e57ab782b276d0ff78de2586a9e88f20df5a9181d5d`. The four
+stream-failure records matched M16 byte for byte. The revocation replay matched
+after excluding only the fixture directory and label. All 34 interaction and
+property tests from `82081a9` passed on this wheel.

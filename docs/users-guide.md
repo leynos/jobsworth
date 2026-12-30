@@ -354,3 +354,6 @@ leaves a gap. A failed rule still needs a policy decision.
 This library operation consumes supplied evidence. It does not run workflows,
 expand remote calls, assess third-party action dependencies or inspect
 repository settings. Native report qualification remains outstanding.
+
+See [workflow coverage boundaries](actions-coverage.md) to interpret checks on
+callers, reusable definitions and references to actions.

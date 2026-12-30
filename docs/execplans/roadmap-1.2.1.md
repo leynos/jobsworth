@@ -872,3 +872,34 @@ coverage remains unverified. The rebuilt wheel matched the source module bytes
 and retained dependency bounds. Its SHA-256 is
 `880894d61ca01485221116159810693215170dab9a94fa05217e69d72f9c199c`. Hosted
 verification remains separate.
+
+## Revision 40. Scope boundaries and failure categories
+
+The formal review of dbd47ee requested path and pin boundary witnesses and a
+bounded operational diagnostic. Reuse the valid ledger and configuration
+fixtures, the installed command matrix and the existing exception test. Check
+both adjacent lengths for each accepted object identifier width. Reject four
+noncanonical scope paths at the exact selector pointer. Admit a valid document
+only with an empty diagnostic list and check the usage heading.
+
+The stderr assertion failed on the unchanged CLI. Emit only the name of a fixed
+built-in category, since an arbitrary subclass name can contain private text.
+Keep the existing JSON and exit status unchanged. Verify interruption remains
+silent. The first 16 focused cases passed after repair. Add the I/O category
+witness and run all gates before publication.
+
+All nine Make gates and staged CodeScene passed. The one-worker Make run passed
+254 tests. Two supplemental instrumented runs hit the unchanged 200 ms
+documentation refresh deadline. The first enumerated all sources including the
+vendored gate (1,628 of 2,127 lines). The final serial replay passed all 254
+tests with the same deadline, covering 1,628 of 1,681 lines in 17 tracked
+files. Branch coverage remains unverified. Disabling path validation failed all
+four new scope cases. The wheel matched all eight modules. Three private
+exception subclasses produced the exact JSON, fixed categories and exit four.
+Wheel SHA-256 is
+`702046c2253bfa8f954a2f54f0e3d6e4f460424b30851c40bb801d4986ff64ec`.
+
+Totals against 560fa553 are 2,402 code and feature lines, 150 configuration
+lines and 147 documentation lines in 20 non-plan files. This change covers
+document admission. Direct construction of a scope alone does not establish
+lexical path validity.

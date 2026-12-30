@@ -143,9 +143,11 @@ writes one JSON object to stdout with `schema_version = 1`, a `valid` boolean
 and `diagnostics`. Diagnostics contain the zero-based document position, a
 schema-owned location and a static error code. Invalid or unreadable policy
 exits with status 3. Unexpected runtime failure exits with status 4 and
-publishes no policy value. Interruption exits with status 130. No arguments
-produces a missing-document diagnostic. Valid structure exits zero and does not
-authorize an exception or claim scanner coverage.
+publishes no policy value. Standard error names only the broad category
+(`ValueError`, `OSError` or `Exception`). The JSON on stdout is unchanged.
+Interruption exits with status 130. No arguments produces a missing-document
+diagnostic. Valid structure exits zero and does not authorize an exception or
+claim scanner coverage.
 
 Every supplied document rejects unknown fields, including nested fields. Ledger
 namespace and ID pairs must be unique across the invocation. All stored states

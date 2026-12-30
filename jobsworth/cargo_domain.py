@@ -1,6 +1,7 @@
 """Cargo identity and graph invariants independent of capture and decoding."""
 
 import dataclasses as dc
+import re
 import typing as typ
 from types import MappingProxyType
 
@@ -105,7 +106,11 @@ class Capture:
     digest: str
 
 
-def admits_context(selection: CargoSelection) -> bool:
+class CargoBindingError(ValueError):
+    """The selected workspace or graph lacks valid binding evidence."""
+
+
+def _explicit_scope(selection: CargoSelection) -> bool:
     """Check graph scope, for example rejecting a runtime-only selection.
 
     Returns
@@ -119,6 +124,33 @@ def admits_context(selection: CargoSelection) -> bool:
         and isinstance(selection.no_default_features, bool)
         and isinstance(selection.all_features, bool)
     )
+
+
+def _canonical_digest(value: str) -> bool:
+    """Check the lock fingerprint, rejecting uppercase or abbreviated hashes.
+
+    Returns
+    -------
+    bool
+        True for 64 lowercase hexadecimal digits, including leading zeroes.
+    """
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def require_context(selection: CargoSelection) -> None:
+    """Validate all context facts, for example rejecting a blank platform.
+
+    Raises
+    ------
+    CargoBindingError
+        If the selection lacks an explicit context or canonical lock digest.
+    """
+    msg = "invalid Cargo selection"
+    if not (_explicit_scope(selection) and _canonical_digest(selection.lock_digest)):
+        raise CargoBindingError(msg)
+    for label in (selection.platform, *selection.features):
+        if not isinstance(label, str) or not label.strip():
+            raise CargoBindingError(msg)
 
 
 def _closed_inventory(
@@ -152,13 +184,14 @@ def selected_graph(
 
     Raises
     ------
-    ValueError
+    CargoBindingError
         If identities disagree or, for example, an edge leaves the graph.
     """
-    if not admits_context(selection) or not selection.roots <= members <= edges.keys():
+    require_context(selection)
+    if not selection.roots <= members <= edges.keys():
         msg = "inconsistent Cargo workspace"
-        raise ValueError(msg)
+        raise CargoBindingError(msg)
     if identities != selection.packages or not _closed_inventory(identities, edges):
         msg = "inconsistent Cargo graph"
-        raise ValueError(msg)
+        raise CargoBindingError(msg)
     return CargoGraph(selection.roots, MappingProxyType(edges.copy()))

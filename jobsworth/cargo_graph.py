@@ -6,16 +6,16 @@ Opaque identifiers are local to one capture.
 """
 
 import hashlib
-import re
 import typing as typ
 from pathlib import PurePosixPath
 
 from jobsworth.cargo_domain import (
     Capture,
+    CargoBindingError,
     CargoGraph,
     CargoPackage,
     CargoSelection,
-    admits_context,
+    require_context,
     selected_graph,
 )
 from jobsworth.cargo_json import decode_metadata
@@ -212,15 +212,6 @@ def _graph(document: dict[str, object], selection: CargoSelection) -> CargoGraph
     return selected_graph(selection, members, frozenset(identities), edges)
 
 
-def _validate_context(selection: CargoSelection) -> None:
-    """Admit only explicit all-kind selections, for example a workspace build."""
-    _require(condition=admits_context(selection))
-    _text(selection.platform)
-    _require(condition=re.fullmatch(r"[0-9a-f]{64}", selection.lock_digest) is not None)
-    for feature in selection.features:
-        _text(feature)
-
-
 def bind_metadata(
     raw: bytes, expected: CargoSelection, capture: Capture | None
 ) -> CargoGraph | None:
@@ -277,14 +268,32 @@ def inspect_binding(
         return "digest_mismatch"
     try:
         # Equality alone admits integer flags because 0 == False and 1 == True.
-        _validate_context(expected)
-        _validate_context(capture.selection)
-    except ValueError, TypeError:
+        require_context(expected)
+        require_context(capture.selection)
+    except CargoBindingError, TypeError:
         return "invalid_context"
-    failure: BindingFailure = "malformed_json"
+    return _decode_graph(raw, expected)
+
+
+def _decode_graph(raw: bytes, expected: CargoSelection) -> CargoGraph | BindingFailure:
+    """Distinguish decoding failures from inconsistent graph evidence.
+
+    Returns
+    -------
+    CargoGraph | BindingFailure
+        A closed graph or a fixed reason, for example invalid_schema.
+    """
     try:
         document = decode_metadata(raw)
-        failure = "invalid_schema"
+    except ValueError, RecursionError, TypeError:
+        return "malformed_json"
+    try:
         return _graph(_fields(document), expected)
-    except ValueError, KeyError, RecursionError, TypeError:
-        return failure
+    except (
+        CargoBindingError,
+        _InvalidMetadataError,
+        KeyError,
+        RecursionError,
+        TypeError,
+    ):
+        return "invalid_schema"

@@ -265,6 +265,11 @@ closure independently of JSON, paths and hashing. Supply a complete document
 within the caller's byte limit. Neither public query nor the JSON decoder
 imposes that limit.
 
+The domain checks the selection in `require_context` before graph construction.
+`selected_graph` raises `CargoBindingError` on invalid context or graph facts.
+The adapter validates both receipt and expected context before decoding. It
+keeps JSON decoding failures distinct from inconsistent graph evidence.
+
 Use `jobsworth.cargo_graph.bind_metadata` as the sole adapter between supplied
 Cargo format 1 bytes and the ancestry graph. The caller must bound the bytes
 and independently authenticate a `Capture` containing their SHA-256 digest and

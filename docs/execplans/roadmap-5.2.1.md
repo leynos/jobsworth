@@ -480,3 +480,37 @@ tracked lines with the existing rewrite warning and missing vendored script.
 The wheel retained the SHA-256 digest recorded above. All twelve installed
 modules matched and all 122 Cargo cases passed, including the new input in the
 existing diagnostic table.
+
+### Selection checks at the domain boundary
+
+The
+[architecture review](https://github.com/leynos/jobsworth/pull/69#issuecomment-8185293585)
+at `dec92d5` found a remaining gap after `f842d23` moved graph closure and
+workspace checks into the domain. The earlier separation and the subsequent
+request for import isolation are recorded in
+[assessment 8214250368](https://github.com/leynos/jobsworth/pull/69#issuecomment-8214250368).
+Commit `b4d94a0` added the installed isolation and class identity test. Commit
+`dec92d5` covered the separate JSON recursion concern.
+
+Given a closed graph and identical package records, changing only a selection
+fact to a malformed value must prevent publication. Three direct tests for a
+non-hexadecimal digest, blank platform and blank feature failed before repair.
+Move those checks into the same domain operation used to admit both receipt
+contexts. Raise `CargoBindingError` on invalid context, workspace or inventory.
+Decode JSON separately so schema failures cannot be mistaken for malformed
+JSON. Keep the existing public failure reasons.
+
+The focused Cargo and installed isolation run passed 126 cases. Focused Ruff
+and ty checks passed. Reuse the selection fixture and the graph snapshot
+pattern, remove the adapter validator and keep one context rule set. Relative to
+`1cf1732` this uses 1,425 net code and fixture lines, 79 documentation lines
+and no configuration changes.
+
+CodeScene flagged a complex context check. Isolate the canonical digest
+predicate and apply one non-blank rule to the platform and feature labels. Tree
+`fc55d7dc596d33aa44547e367d85d96e5e97565e` passed the sequential gates, release
+build and staged CodeScene without findings. Both runs passed 508 tests.
+SlipCover measured 2,656 of 2,760 tracked lines with the existing rewrite
+warning. The fresh CPython 3.14.7 installation matched all 12 module digests
+and passed 125 Cargo cases. The wheel SHA-256 was
+`04e768b2b36ae312219ef9d94695568aec86524c6ff8d26692b327783a256523`.

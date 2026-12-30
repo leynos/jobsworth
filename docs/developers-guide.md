@@ -539,3 +539,13 @@ A known target mismatch can coexist with unknown repository authority. The
 combined scope status excludes the grant, while the independent scope_unknown
 gap keeps decision completeness false. Known exclusions alone leave no evidence
 gap.
+
+## Selected package decisions
+
+Use `jobsworth.package_evaluation.evaluate_selected_package` to apply the
+selection to each occurrence. Reuse acquisition across the report, but derive
+the target for every call. `LocalPolicy` keeps the local repository and its
+ledgers together. The returned `SelectedPackageDecision` retains the
+occurrence, UTC instant and policy trace even when acquisition withholds
+composition. Admission errors propagate to the caller. The shared admission and
+decision functions also serve the existing package evaluator.

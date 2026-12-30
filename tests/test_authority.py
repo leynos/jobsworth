@@ -343,3 +343,16 @@ def test_duplicate_tree_entries_are_bounded(git_repository: Path) -> None:
             commit, "index.toml", 1024
         )
     assert outcomes == [True], "Git completed once before metadata refusal"
+
+
+@pytest.mark.parametrize("section", ["index", "guardrails"])
+def test_unknown_index_key(authority: MemoryAuthority, section: str) -> None:
+    """An extra key cannot be ignored even when every required field is valid."""
+    extra = b"unrecognized = true\n"
+    authority.files["index.toml"] = (
+        extra + INDEX if section == "index" else INDEX + b"\n" + extra
+    )
+    with pytest.raises(AuthorityError, match=r"^invalid-index$") as failure:
+        acquire_snapshot(authority, "main", "index.toml")
+    assert failure.value.document == 0, "Identify the invalid index"
+    assert len(authority.commits) == 1, "Do not fetch a ledger after rejection"

@@ -1480,3 +1480,18 @@ Make gates including release build, staged CodeScene and 544 tests twice.
 SlipCover measured 3,345 of 3,471 tracked lines with the existing rewrite
 warning and unmeasured vendored gate. Against 1cf17324 the totals are 2,989
 code and fixture lines, six configuration lines and 157 documentation lines.
+
+## Unknown index fields
+
+Assessment 8218468298 requested separate unknown-key checks without removing
+any required field. Reuse the valid two-ledger index. Add a key before the
+first table or inside the final guardrails table. Both cases report
+`invalid-index` at document zero and read no ledger. In isolated copies,
+allowing the extra key at only one boundary failed exactly the corresponding
+test. The other boundary still rejected it. No decoder change was required. The
+extra 13 test lines bring the code and fixture total to 3,002.
+
+Tree a6a65355 passed the sequential Make gates including release build, staged
+CodeScene and 546 tests twice. SlipCover measured 3,354 of 3,480 tracked lines
+with the existing exclusions and rewrite warning. Only this receipt follows the
+formatted test tree.

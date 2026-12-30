@@ -1,6 +1,6 @@
 # Jobsworth technical design
 
-**Status:** proposed, revision 0.3, 2026-11-01. **Scope:** the local and
+**Status:** proposed, revision 0.4, 2026-12-29. **Scope:** the local and
 trusted-CI audit contract for the supported dependency and configuration
 inputs. **Audience:** maintainers implementing, reviewing, or operating the
 audit. **Runtime:** Python 3.14. See
@@ -183,6 +183,12 @@ receipt, changed selection, digest mismatch or malformed graph yields unknown.
 Only a complete binding supplies the selected roots and adjacency to ancestry
 evaluation. Capture integration and consumer qualification remain pending.
 
+The binding unit checks the receipt and context before decoding. Its private
+wire adapter in `jobsworth.cargo_json` rejects ambiguous JSON. The schema
+belongs with graph construction because closure depends on the selected
+inventory. The diagnostic query returns either the graph or a fixed failure
+reason. Only the graph is evidence for ancestry.
+
 Where Axinite-style exceptions need it, obtain complete source-qualified Cargo
 metadata for the selected target, roots, features, and platform.
 `all_paths_through_any` means every root-to-vulnerable-package path crosses an
@@ -191,6 +197,21 @@ roots; a surviving route is a counterexample. Cycles terminate through a
 visited set. Missing graph identity or incomplete context yields unknown. This
 proves dependency ancestry, **not** vulnerable-function unreachability.
 Preserve application-level removal tests during migration.
+
+### 6.1. Supplied Cargo reference binding
+
+Decision recorded on 30 December 2026 for task 2.1.2. The wire adapter
+`cargo_lock.inventory` projects bounded version 4 lock bytes into exact keys
+and unused patches. `cargo_lock.bind_reference` checks the lock digest and
+metadata receipt before translating the selection. Malformed input, missing
+evidence or disagreement yields an unknown binding.
+
+The pure domain function `cargo_binding.select_reference` consumes typed
+values. Every selected key must occur in the lock. A local package also
+requires the exact manifest path. A matching path cannot establish lock
+membership. An external source can be selected or lock-only. Ambiguity remains
+unknown. This boundary accepts supplied evidence only. Native capture and
+consumer qualification remain open.
 
 ## 7. CI and failure semantics
 
@@ -215,7 +236,8 @@ findings. Preserve all diagnostics even when only one exit code is returned.
 
 Proposed CLI: `jobsworth discover`, `jobsworth policy check`,
 `jobsworth policy explain`, `jobsworth audit`, and
-`jobsworth explain OCCURRENCE`. None is implemented in the current scaffold.
+`jobsworth explain OCCURRENCE`. `jobsworth policy check` implements structural
+admission. The other surfaces remain proposed.
 
 ## 8. Verification and migration
 
@@ -259,6 +281,56 @@ guard,[^6] Podbot's audit target,[^7] and the typos-config-builder design.[^8]
 [^6]: <https://github.com/leynos/axinite/blob/fff22f8a137bcd01cba2b5729ae698afe41c2461/scripts/verify_audit_ignore_paths.py>
 [^7]: <https://github.com/leynos/podbot/blob/6e46a97fd0640bc7608674a31d5e05398da1afca/Makefile>
 [^8]: <https://github.com/leynos/typos-config-builder/blob/ed29c47f3308a6197ebd5fe6be34e25442105963/docs/typos-config-builder-design.md>
+
+## Implemented structural policy admission
+
+Task 1.2.1 defines consumer and ledger validation through
+`jobsworth policy check FILE...`. The command validates structure independently
+of authority resolution and grant eligibility. Scope tables use `kind` equal to
+`local`, `global`, `repository` or `group`. Repository scope requires a nonempty
+`repositories` array and group scope requires a nonempty `groups` array. Local
+scope requires `target_paths` and `profiles`. Central scopes may restrict those
+dimensions too. Selectors within each array are alternatives. Unknown fields
+and empty selector arrays fail. Central group membership is validated during
+atomic authority resolution in task 3.1.1.
+
+The TOML adapter and finding codec share the structural field validators in
+`jobsworth.policy_values`. The codec adds ecosystem-specific checks before
+constructing a match.
+
+Package subject tables use `type = "package"`, `ecosystem`, `name`, `source`
+and nonempty `versions`. File subjects use the fields in section 4. Namespace
+and ID components contain ASCII letters, digits, dot, underscore or hyphen and
+start with a letter or digit. Namespace-qualified IDs are unique across all
+supplied ledgers. Every stored record requires full metadata, including for
+draft and withdrawn states. Timestamps are quoted offset strings with
+microsecond precision or less. Instants that cannot be represented in UTC fail
+admission.
+
+Structural admission constructs frozen configuration, ledger, grant and scope
+models in `jobsworth.policy`. TOML tables and parser failures belong to
+`jobsworth.toml_adapter`, which publishes typed documents only after complete
+validation. Syntax helpers admit exact versions through Packaging or
+semantic-version according to the documented ecosystem spelling. Unknown
+ecosystems and wildcard versions fail. Parser recursion and oversized integer
+failures produce static invalid-policy diagnostics without parser excerpts.
+
+Task 1.2.1 domain constructors own authority mode/selector compatibility,
+pinned full-object-ID constraints, required inventories and target-ID
+uniqueness. Domain violations identify logical fields. Adapter-owned
+`Diagnostic` records and `policy_diagnostics` translate those fields to stable
+JSON pointers. Scope and grant records contain no document coordinates.
+`policy_match` owns ecosystem name/version parsing. The domain imports only the
+standard library, and lifecycle timestamp evaluation remains separate.
+
+Python grant names must already have the normalized PyPA spelling. Cargo names
+preserve case and Unicode alphanumeric code points without applying
+crates.io-only publishing restrictions. npm, pnpm and Bun names preserve exact
+legacy URI-safe and scoped spellings, including case. Go module path case is
+preserved and lexical path/hostname restrictions are checked. Local-source
+resolution and version-to-module binding belong to profile qualification.
+Repository identities reject empty DNS labels and invalid label boundaries.
+These checks validate selectors without claiming scanner or source coverage.
 
 ## Ancestry verification boundary
 

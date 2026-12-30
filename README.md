@@ -2,10 +2,10 @@
 
 *Expiring exceptions for Trivy and Checkov audits.*
 
-Jobsworth is a proposed **Python 3.14** CLI that preserves native scanner
-evidence and evaluates local and centrally managed, scoped, time-limited
-exceptions. **The repository currently contains a scaffold, not an implemented
-audit CLI.**
+Jobsworth is a **Python 3.14** tool for expiring audit exceptions. The first
+implemented command, `jobsworth policy check`, validates consumer configuration
+and exception ledgers. Scanner execution, grant evaluation and centrally
+managed policy remain planned.
 
 Trivy will inspect Rust, Python, Go, Bun, npm, and pnpm dependency inputs.
 Checkov will inspect selected Terraform, Ansible, and GitHub Actions
@@ -22,7 +22,8 @@ uv sync --locked --group dev
 uv run --locked python -c "from jobsworth import hello; print(hello())"
 ```
 
-The greeting tests only the scaffold. Existing quality gates remain in place.
+The greeting exercises the scaffold. See the [user guide](docs/users-guide.md)
+for policy validation commands and diagnostic semantics.
 
 ## Documentation
 

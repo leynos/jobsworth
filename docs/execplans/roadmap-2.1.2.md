@@ -12,7 +12,7 @@ another source's identity.
 
 ## Constraints
 
-Build on #68 at cd83875. Follow ADR 0001, design sections 4 and 6, terms G4 and
+Build on #68 at e9f5491. Follow ADR 0001, design sections 4 and 6, terms G4 and
 G5. Keep 2.1.2 open for 2.1.1 and native integration. No scanner, consumer
 execution, resolution, dependency changes or authorization. Use pure Python
 3.14 and the existing bind_metadata receipt boundary.
@@ -336,3 +336,34 @@ from the basic graph yielded unknown because lock bytes alone cannot identify a
 local path. Omitting its manifest always gave unknown. All six crossed requests
 gave unknown, including the shared core. This tests the existing binding
 boundary and leaves actual Axinite selection outstanding.
+
+## Local membership review
+
+The review of `10197e6` found a surviving membership mutation (M3). Keep the
+local package, selection, manifest and supplied digest fixed in a domain test.
+Change only the inventory key from that package to a peer. Expect selected and
+then unknown. Using the existing domain values isolates the membership guard
+from the wire adapter's digest check. Section 6.1 of the design records this
+boundary.
+
+On 30 December 2026 an isolated archive of `10197e6` with only the
+`index.keys() <= lock.rows` guard removed returned selected for the missing
+key. The new test failed on that result. The unmodified implementation passed
+all five domain tests. The test reuses the existing module and requires no new
+fixture library or production changes.
+
+The merge of #68 at `e9f5491` preserved both additions to the users' guide. The
+shared opening and the policy section match the parent byte for byte. The Cargo
+section follows unchanged from `10197e6`.
+
+The merged policy module exposed duplication in the generated name oracle.
+Probe each continuation character separately after a valid prefix, allowing
+Cargo's hyphen and join controls explicitly. This avoids copying the policy
+implementation's translation and keeps the oracle independent.
+
+Before this receipt, tree `93b3cf1359a2c619689cbdf7f64f203147c80c83` passed the
+local gates. Both test runs passed 566 cases. SlipCover measured 3,110 of 3,226
+tracked lines including tests. Branch coverage remains unverified. The offline
+selection replay still matched the twelve expected outcomes. The M3 omission
+changed the missing-key result from unknown to selected, which the regression
+test rejected.

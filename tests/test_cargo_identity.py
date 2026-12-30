@@ -85,8 +85,10 @@ def test_domain_selection(digest: str, expected: Binding) -> None:
 @hp.given(st.text(max_size=35))
 def test_generated_name(name: str) -> None:
     """Unicode spelling survives admission, including hyphens and join controls."""
-    projection = name.translate(str.maketrans("-\u200c\u200d", "___"))
-    valid = name[:1].isidentifier() and projection.isidentifier()
+    # Probe each continuation independently using a valid identifier prefix.
+    valid = name[:1].isidentifier() and all(
+        char in "-\u200c\u200d" or ("a" + char).isidentifier() for char in name[1:]
+    )
     quoted = json.dumps(name, ensure_ascii=False)
     raw = f'version=4\n[[package]]\nname={quoted}\nversion="1.0.0"\n'
     admitted = inventory(raw.encode())

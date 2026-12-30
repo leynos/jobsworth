@@ -89,3 +89,20 @@ def test_package_invariants() -> None:
                 binding.SelectedPackage("one", local, path),
             ),
         )
+
+
+def test_local_selection_requires_lock_membership() -> None:
+    """A matching manifest cannot compensate for a missing local lock key."""
+    local = binding.Reference("lib", "1.0.0")
+    manifest = binding.LocalManifest("/work/Cargo.toml", "/work")
+    package = binding.SelectedPackage("local", local, manifest)
+    selection = binding.Selection(_DIGEST, (package,))
+    ref = binding.Reference(local.name, local.version, None, manifest.path)
+    other = binding.Reference("peer", "1.0.0")
+    for key, expected in (
+        (local, binding.State.SELECTED),
+        (other, binding.State.UNKNOWN),
+    ):
+        lock = binding.Inventory(_DIGEST, frozenset({key}), frozenset())
+        result = binding.select_reference(ref, lock, selection)
+        assert result.state is expected, "Manifest identity bypassed lock membership"

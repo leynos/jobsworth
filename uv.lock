@@ -21,6 +21,20 @@ wheels = [
 ]
 
 [[package]]
+name = "build"
+version = "1.6.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "colorama", marker = "os_name == 'nt'" },
+    { name = "packaging" },
+    { name = "pyproject-hooks" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/bd/67/4898a44ea4f3f8e213b0954ec0aa0a16971d62a6212d6ea3931e97115b99/build-1.6.1.tar.gz", hash = "sha256:51cc11666391ab6f092070437ac747002ff46f3e4113a3622177ee6b488bfc53", size = 113427, upload-time = "2026-09-10T07:56:00.417Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ad/9b/9fb3585dabcd73a1b2a6267f63f62649347c9e6d072c9fde365b105abb2c/build-1.6.1-py3-none-any.whl", hash = "sha256:ecd351a4be9d35a9eaaba244a7687143c9c7d4aea6ac964e7e7ddab20cbcf4e7", size = 31179, upload-time = "2026-09-10T07:55:59.148Z" },
+]
+
+[[package]]
 name = "cachecontrol"
 version = "0.14.4"
 source = { registry = "https://pypi.org/simple" }
@@ -157,6 +171,20 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/d8/53/6f443c9a4a8358a93a6792e2acffb9d9d5cb0a5cfd8802644b7b1c9a02e4/colorama-0.4.6.tar.gz", hash = "sha256:08695f5cb7ed6e0531a20572697297273c47b8cae5a63ffc6d6ed5c201be6e44", size = 27697, upload-time = "2022-10-25T02:36:22.414Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl", hash = "sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6", size = 25335, upload-time = "2022-10-25T02:36:20.889Z" },
+]
+
+[[package]]
+name = "cuprum"
+version = "0.2.0b2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ec/b7/d933ba32a658cef81b6c1aaefb2c938dea836c5ea0e1549092cca609ecf0/cuprum-0.2.0b2.tar.gz", hash = "sha256:325cc0e4d025f313ce09aece37a71267e590848536f6847a986eebf53b0331e3", size = 535661, upload-time = "2026-10-18T23:55:30.771Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3f/1a/efb78849a1eaa66a15fa74dbd138068ea1632fa3890f7cfaf6799a114126/cuprum-0.2.0b2-cp312-abi3-macosx_10_12_x86_64.whl", hash = "sha256:bcdfd81e870dbe7f5cf03f88b76c95b9e9a6387e8962f45ca0bd875e5e9c7bc2", size = 740636, upload-time = "2026-10-18T23:55:21.22Z" },
+    { url = "https://files.pythonhosted.org/packages/ec/93/11bb25c6485fd232f9970427571329e5994f234140e3e9fc7cf633eee18a/cuprum-0.2.0b2-cp312-abi3-macosx_11_0_arm64.whl", hash = "sha256:07e7087d3e7a6beaac460eb065eafd4326e317514f00e50876b630c88c3fbc83", size = 739060, upload-time = "2026-10-18T23:55:23.043Z" },
+    { url = "https://files.pythonhosted.org/packages/5b/7d/ed30accf7f030bb7409b68b7b8fe6c229956930e205166cb5b31cfd9dd09/cuprum-0.2.0b2-cp312-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:dfe32d6602c64a1513a2bf4bfe8a8a3f64c195b43df5fc670925c5fe1be34929", size = 781310, upload-time = "2026-10-18T23:55:24.533Z" },
+    { url = "https://files.pythonhosted.org/packages/1d/86/dd7fae1e28a2fed4851c3956b86eda9737728203e3d3d1cf61ead1999b98/cuprum-0.2.0b2-cp312-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:4fe9621790634e350e5735ddf3cb400247976bb565f72548e478049e9c1b839a", size = 779690, upload-time = "2026-10-18T23:55:26.423Z" },
+    { url = "https://files.pythonhosted.org/packages/bd/e1/2462d575c80d50e550c0178382689e934f45b59b306d8d1534b6a6ba4faa/cuprum-0.2.0b2-cp312-abi3-win_amd64.whl", hash = "sha256:c3258d254d7495797f06ed4eb23f46580f2bcc801f0ef56862d17644c0aefe0d", size = 629204, upload-time = "2026-10-18T23:55:27.973Z" },
+    { url = "https://files.pythonhosted.org/packages/54/b8/96703f2ff979d21a75c0d860de09caf99503f12191500625955f3aed5331/cuprum-0.2.0b2-py3-none-any.whl", hash = "sha256:723518f51e6242e04c6c7ce4ab4b31bf09d0bfa0b57b75d3c61dc23835db13bf", size = 517450, upload-time = "2026-10-18T23:55:29.295Z" },
 ]
 
 [[package]]
@@ -337,9 +365,16 @@ wheels = [
 name = "jobsworth"
 version = "0.1.0"
 source = { editable = "." }
+dependencies = [
+    { name = "cyclopts" },
+    { name = "packaging" },
+    { name = "semantic-version" },
+]
 
 [package.dev-dependencies]
 dev = [
+    { name = "build" },
+    { name = "cuprum" },
     { name = "cyclopts" },
     { name = "hypothesis" },
     { name = "interrogate" },
@@ -356,9 +391,16 @@ dev = [
 ]
 
 [package.metadata]
+requires-dist = [
+    { name = "cyclopts", specifier = "==4.25.2" },
+    { name = "packaging", specifier = ">=26.3,<27" },
+    { name = "semantic-version", specifier = ">=2.10.0,<3" },
+]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "build", specifier = ">=1.6.1,<2" },
+    { name = "cuprum", specifier = "==0.2.0b2" },
     { name = "cyclopts", specifier = "==4.25.2" },
     { name = "hypothesis" },
     { name = "interrogate" },
@@ -713,6 +755,15 @@ wheels = [
 ]
 
 [[package]]
+name = "pyproject-hooks"
+version = "1.3.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/6d/5d/f2ddeef4a855a102aaae5e97826a0260007522ab504421b75addfdb1517c/pyproject_hooks-1.3.3.tar.gz", hash = "sha256:defda19b854fa0d3bd4f76ea4ddcba8abd7dcfcdd585a6690ade050744fc5f43", size = 21013, upload-time = "2026-09-16T08:58:03.999Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/85/11/044d1ae1b4ec0d7af88ee5bc91e081be1022533032b906a7bdabdbb60977/pyproject_hooks-1.3.3-py3-none-any.whl", hash = "sha256:5fc53fdac9f7bd63fbcdc868fb5f90b4784d78a53a3d3388cd738b807441a20b", size = 10724, upload-time = "2026-09-16T08:58:02.96Z" },
+]
+
+[[package]]
 name = "pyright"
 version = "1.1.414"
 source = { registry = "https://pypi.org/simple" }
@@ -874,6 +925,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/68/99/0965ccbdb7243221b33c89b9a7a4fbe58b3097794eeef86bd38afd405b47/ruff-0.17.8-py3-none-win32.whl", hash = "sha256:50575bffb2dca4d030675804713f9530aa96d5051af66311d42e5d791c80fdbe", size = 10031236, upload-time = "2026-12-17T17:07:16.763Z" },
     { url = "https://files.pythonhosted.org/packages/78/5d/dea1523ad4c93242561f12253f1abf8007da8f065670190e1262fc6144a5/ruff-0.17.8-py3-none-win_amd64.whl", hash = "sha256:8113402adfdac5d658656755bc8c56f457d28a9396aa6668c97d14df7f6a46d2", size = 10492674, upload-time = "2026-12-17T17:07:19.532Z" },
     { url = "https://files.pythonhosted.org/packages/e8/96/70da578a24876784bc3f79f4b7a1fa1b62e223d5583df41edd8794b23929/ruff-0.17.8-py3-none-win_arm64.whl", hash = "sha256:905fbc444636ab1625d9344b7a73053224a1012d18341d589cdce69b8f924c04", size = 9975276, upload-time = "2026-12-17T17:07:22.226Z" },
+]
+
+[[package]]
+name = "semantic-version"
+version = "2.10.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/7d/31/f2289ce78b9b473d582568c234e104d2a342fd658cc288a7553d83bb8595/semantic_version-2.10.0.tar.gz", hash = "sha256:bdabb6d336998cbb378d4b9db3a4b56a1e3235701dc05ea2690d9a997ed5041c", size = 52289, upload-time = "2022-05-26T13:35:23.454Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6a/23/8146aad7d88f4fcb3a6218f41a60f6c2d4e3a72de72da1825dc7c8f7877c/semantic_version-2.10.0-py2.py3-none-any.whl", hash = "sha256:de78a3b8e0feda74cabc54aab2da702113e33ac9d9eb9d2389bcf1f58b7d9177", size = 15552, upload-time = "2022-05-26T13:35:21.206Z" },
 ]
 
 [[package]]

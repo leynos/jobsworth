@@ -5,6 +5,7 @@ sources. The python_profile entry point uses this adapter and its require
 helper to reject unsupported input before selection.
 """
 
+import dataclasses as dc
 import io
 import re
 import tokenize
@@ -16,7 +17,6 @@ from packaging.utils import canonicalize_name
 from packaging.version import Version
 
 from jobsworth.python_inventory import (
-    AdmissionError,
     Edge,
     GitSource,
     Node,
@@ -40,16 +40,38 @@ _METADATA = re.compile(_PINNED)
 _REGISTRY = re.compile(_HOST + r"(?:/[A-Za-z0-9_./-]*)?")
 
 
+class LockError(ValueError):
+    """Report a decoding or binding failure with a stable diagnostic."""
+
+
+@dc.dataclass(frozen=True, slots=True)
+class BoundMarker:
+    """Bind packaging's parsed comparison to an explicit target environment."""
+
+    marker: Marker
+    environment: Environment
+
+    def __call__(self, extra: str) -> bool:
+        """Evaluate the predicate for a particular activation such as db.
+
+        Returns
+        -------
+        bool
+            Whether this edge is active in the specified context.
+        """
+        return self.marker.evaluate({**self.environment, "extra": extra})
+
+
 def require(condition: object, code: str) -> None:
     """Fail closed, for example when a marker is malformed.
 
     Raises
     ------
-    AdmissionError
+    LockError
         If the input violates a profile invariant.
     """
     if not condition:
-        raise AdmissionError(code)
+        raise LockError(code)
 
 
 def table(value: object) -> Table:
@@ -62,11 +84,11 @@ def table(value: object) -> Table:
 
     Raises
     ------
-    AdmissionError
+    LockError
         If the supplied value is not a table.
     """
     if not isinstance(value, dict):
-        raise AdmissionError("invalid_table")
+        raise LockError("invalid_table")
     return typ.cast("Table", value)
 
 
@@ -80,11 +102,11 @@ def array(value: object) -> list[object]:
 
     Raises
     ------
-    AdmissionError
+    LockError
         If a scalar was supplied.
     """
     if not isinstance(value, list):
-        raise AdmissionError("invalid_array")
+        raise LockError("invalid_array")
     return typ.cast("list[object]", value)
 
 
@@ -98,11 +120,11 @@ def text(value: object) -> str:
 
     Raises
     ------
-    AdmissionError
+    LockError
         If text is missing or padded.
     """
     if not isinstance(value, str) or not value:
-        raise AdmissionError("invalid_text")
+        raise LockError("invalid_text")
     require(value.strip() == value, "invalid_text")
     return value
 
@@ -152,12 +174,12 @@ def _parse_git(value: object, pattern: re.Pattern[str], code: str) -> GitSource:
 
     Raises
     ------
-    AdmissionError
+    LockError
         If the input contains an unsupported qualifier.
     """
     match = pattern.fullmatch(text(value))
     if match is None:
-        raise AdmissionError(code)
+        raise LockError(code)
     return GitSource(match["repository"], match["revision"])
 
 
@@ -214,7 +236,7 @@ def _validate_variables(marker: Marker) -> None:
 
     Raises
     ------
-    AdmissionError
+    LockError
         If a name requires facts outside the metadata context.
     """
     allowed = Environment.__required_keys__ | {"extra", "and", "or", "not", "in"}
@@ -223,7 +245,7 @@ def _validate_variables(marker: Marker) -> None:
             if token.type == tokenize.NAME:
                 require(token.string in allowed, "unsupported_marker_variable")
     except tokenize.TokenError as exc:
-        raise AdmissionError("invalid_input") from exc
+        raise LockError("invalid_input") from exc
 
 
 def _edge(value: object, environment: Environment) -> Edge:
@@ -245,12 +267,7 @@ def _edge(value: object, environment: Environment) -> Edge:
     # Check operator support even for dormant edges. Only traversal decides
     # applicability, because it knows which extra is active.
     marker.evaluate({**environment, "extra": ""})
-    return Edge(
-        key,
-        extras,
-        lambda extra: marker.evaluate({**environment, "extra": extra}),
-        str(marker),
-    )
+    return Edge(key, extras, BoundMarker(marker, environment))
 
 
 def edges(value: object, environment: Environment) -> tuple[Edge, ...]:

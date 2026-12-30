@@ -278,9 +278,10 @@ def test_git_identity() -> None:
     assert result.packages[0].source_identity == GitSource(
         url.decode(), revision.decode()
     ), "Git evidence lost"
-    assert result.packages[0].source.endswith("#" + revision.decode()), (
-        "Commit fragment dropped"
-    )
+    assert (
+        result.packages[0].source
+        == (url + b"?rev=" + revision + b"#" + revision).decode()
+    ), "Commit fragment dropped"
     changed = manifest.replace(revision, b"b" * 40)
     assert admit_python(changed, lock, _environment()).error == "source_mismatch", (
         "Mismatched revision accepted"

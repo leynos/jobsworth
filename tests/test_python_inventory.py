@@ -4,7 +4,16 @@ Construct typed nodes and predicates directly to check python_inventory.select
 without depending on manifest parsing or the caller's platform.
 """
 
-from jobsworth.python_inventory import Edge, GitSource, Node, RegistrySource, select
+import pytest
+
+from jobsworth.python_inventory import (
+    AdmissionError,
+    Edge,
+    GitSource,
+    Node,
+    RegistrySource,
+    select,
+)
 
 
 def test_typed_graph() -> None:
@@ -21,6 +30,10 @@ def test_typed_graph() -> None:
     assert selected.source_identity == registry, "Registry identity changed"
     assert selected.groups == {"dev"}, "Predicate ignored extra"
     assert parent.source_identity == git, "Git revision lost"
-    assert parent.source == f"{git.repository}?rev={git.revision}#{git.revision}", (
-        "Source bytes changed"
-    )
+
+
+def test_local_source_is_a_domain_failure() -> None:
+    """A local root cannot appear in the selected package inventory."""
+    root = Node("root", "1.0", None, (), {})
+    with pytest.raises(AdmissionError, match=r"^local_dependency$"):
+        select({"root": root}, {"runtime": (Edge("root", frozenset(), None),)})

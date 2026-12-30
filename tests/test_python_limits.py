@@ -7,6 +7,7 @@ check exact diagnostics, atomic rejection and inclusive resource limits.
 import pytest
 from packaging.markers import Environment
 
+from jobsworth import python_lock
 from jobsworth.python_profile import admit_python
 
 _PROJECT = b"""
@@ -370,3 +371,28 @@ def test_root_cardinality(roots: int) -> None:
     lock = header + records + separator + rest
     assert lock.count(b'editable = "."') == roots, "Unexpected root count"
     _assert_rejected(_PROJECT, lock, "missing_or_multiple_roots")
+
+
+def test_direct_marker_binding() -> None:
+    """Compare parsed direct markers independently of quotation style."""
+    project = _PROJECT.replace(
+        b"client[http]", b"client[http]; sys_platform == 'linux'"
+    )
+    lock = _LOCKED.replace(
+        b'extra = ["http"]',
+        b"""extra = ["http"], marker = 'sys_platform == "linux"'""",
+    ).replace(
+        b'extras=["http"]',
+        b"""extras=["http"], marker="sys_platform == 'linux'" """,
+    )
+    selected = admit_python(project, lock, _target())
+    assert selected.error is None, "Equivalent marker declarations rejected"
+    assert len(selected.packages) == 2, "Selected extra missing"
+    altered = lock.replace(b'"linux"', b'"win32"')
+    _assert_rejected(project, altered, "marker_mismatch")
+
+
+def test_decoder_rejects_non_table() -> None:
+    """An invalid TOML shape is rejected before the domain receives a graph."""
+    with pytest.raises(python_lock.LockError, match=r"^invalid_table$"):
+        python_lock.table([])

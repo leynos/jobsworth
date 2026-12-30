@@ -20,11 +20,52 @@ from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 
 from jobsworth import python_lock as lock
-from jobsworth.python_inventory import AdmissionError, GitSource, select
+from jobsworth.python_inventory import AdmissionError, GitSource, RegistrySource, select
+from jobsworth.python_inventory import Package as SelectedPackage
 from jobsworth.python_lock import require
 
 if typ.TYPE_CHECKING:
-    from jobsworth.python_inventory import Edge, Node, Package
+    from jobsworth.python_inventory import Edge, Node
+
+
+AdmissionCode = typ.NewType("AdmissionCode", str)
+
+
+@dc.dataclass(frozen=True, slots=True)
+class Package(SelectedPackage):
+    """Expose the input source spelling alongside the selected typed identity."""
+
+    @property
+    def source(self) -> str:
+        """Preserve the exact source spelling, e.g. for inventory comparison.
+
+        Returns
+        -------
+        str
+            The registry URL or fully pinned uv Git source.
+        """
+        identity = self.source_identity
+        if isinstance(identity, RegistrySource):
+            return identity.url
+        return f"{identity.repository}?rev={identity.revision}#{identity.revision}"
+
+
+def _project(record: SelectedPackage) -> Package:
+    """Expose an inventory record, e.g. for comparison with the supplied lock.
+
+    Returns
+    -------
+    Package
+        The same memberships and typed identity with a source accessor.
+    """
+    return Package(
+        record.name,
+        record.version,
+        record.source_identity,
+        record.groups,
+        record.direct_groups,
+        record.extras,
+    )
 
 
 @dc.dataclass(frozen=True, slots=True)
@@ -32,7 +73,7 @@ class Admission:
     """Immutable inventory or a stable failure plus both input digests."""
 
     packages: tuple[Package, ...]
-    error: str | None
+    error: AdmissionCode | None
     manifest_sha256: str
     lock_sha256: str
 
@@ -56,8 +97,14 @@ def _check_python(environment: Environment, constraint: str) -> None:
 
 def _bind_requirement(req: Requirement, edge: Edge, node: Node) -> None:
     """Match declared bounds, markers, extras and Git pins, e.g. a direct URL."""
-    marker_text = str(req.marker) if req.marker is not None else None
-    require(marker_text == edge.marker_text, "marker_mismatch")
+    predicate = edge.predicate
+    if predicate is None:
+        require(req.marker is None, "marker_mismatch")
+    else:
+        require(
+            isinstance(predicate, lock.BoundMarker) and predicate.marker == req.marker,
+            "marker_mismatch",
+        )
     require({lock.name(item) for item in req.extras} == edge.extras, "extras_mismatch")
     require(Version(node.version) in req.specifier, "version_mismatch")
     expected = node.source if isinstance(node.source, GitSource) else None
@@ -173,7 +220,7 @@ def _inventory(
         "runtime": root.dependencies,
         **{key: partitions[key] for key in sorted(groups)},
     }
-    return select(nodes, roots)
+    return tuple(_project(item) for item in select(nodes, roots))
 
 
 def admit_python(
@@ -198,8 +245,8 @@ def admit_python(
         packages = _inventory(
             lock.decode(manifest), lock.decode(lockfile), environment, groups
         )
-    except AdmissionError as exc:
-        error = str(exc)
+    except (AdmissionError, lock.LockError) as exc:
+        error = AdmissionCode(str(exc))
     except (
         ValueError,
         RecursionError,
@@ -207,7 +254,7 @@ def admit_python(
         UndefinedComparison,
         UndefinedEnvironmentName,
     ):
-        error = "invalid_input"
+        error = AdmissionCode("invalid_input")
     return Admission(
         packages,
         error,

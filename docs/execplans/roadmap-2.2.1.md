@@ -59,9 +59,9 @@ variables during decoding before any group selection.
 
 Revisions 4–9 bind root metadata, bound traversal work, separate typed sources
 and marker predicates, and reject unsupported marker variables. Ghillie replay
-and seven original mutation controls remained unchanged. The guard follow-up
-passed 108 focused cases and 557 repository tests. SlipCover measured 5,276 of
-5,482 lines (96.24 percent). Branch coverage remains unverified.
+and seven original mutation controls remained unchanged. The adapter follow-up
+passed 111 focused cases. SlipCover passed all 560 tests and measured 5,321 of
+5,523 lines (96.34 percent). Branch coverage remains unverified.
 
 ## Context and orientation
 
@@ -365,3 +365,34 @@ eleven previous negative controls remained stable. Six further in-memory
 controls placed invalid comparisons on the optional asyncpg edge with and
 without dev. Each returned invalid_input and no packages. Logs use
 /tmp/uv221-comparison- and leased evidence uv221-comparisons.
+
+## Revision 15. Clarify adapter boundaries
+
+The live architecture review at 7cac41a identified uv serialization in the
+selected domain package, packaging text in the edge record and shared error
+vocabulary. Move the URL accessor to the application-facing result. Keep the
+exact spelling and typed identity returned by admit_python. Keep marker objects
+in the adapter-owned predicate. Compare parsed markers directly and expose
+typed stable diagnostic strings at the application boundary. Prove matching and
+mismatched marker declarations and preserve all previous receipts. No new
+dependency, selector or supported input is required.
+
+## Revision 16. Adapter receipts
+
+The lock adapter owns parsed markers and raises a separate decoding error. The
+application projects the selected typed identity to its source spelling. It
+keeps the original marker evaluator and selected package fields. Direct marker
+binding accepts equivalent quotations and rejects a changed platform. The exact
+Git spelling assertion now exercises the public admission result.
+
+Four Ghillie inventory projections and seventeen negative outcomes matched the
+comparison receipts byte for byte. The leased evidence directory is
+`uv221-domain`. This revision uses 1,675 code and feature lines and 80 guide
+lines across ten non-plan files. No dependency or profile changed.
+
+Two explicit raw regular expressions fixed lint findings in the new tests. The
+automatic worker count exceeded the 200 ms deadline for documentation refresh.
+With two workers and the same deadline, all 560 tests passed. Both Pylint
+passes scored 10.00. The staged CodeScene check was clear. All Make gates
+passed. SlipCover's pytest hook warning leaves branch coverage unverified. Logs
+use /tmp/uv221-domain2-.

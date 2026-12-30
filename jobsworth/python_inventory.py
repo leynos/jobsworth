@@ -42,7 +42,6 @@ class Edge:
     name: str
     extras: frozenset[str]
     predicate: cabc.Callable[[str], bool] | None
-    marker_text: str | None = None
 
     def applies(self, extra: str | None) -> bool:
         """Evaluate the bound predicate, e.g. for an extra activation.
@@ -76,20 +75,6 @@ class Package:
     groups: frozenset[str]
     direct_groups: frozenset[str]
     extras: frozenset[str]
-
-    @property
-    def source(self) -> str:
-        """Preserve the exact source spelling, e.g. for inventory comparison.
-
-        Returns
-        -------
-        str
-            The registry URL or fully pinned uv Git source.
-        """
-        identity = self.source_identity
-        if isinstance(identity, RegistrySource):
-            return identity.url
-        return f"{identity.repository}?rev={identity.revision}#{identity.revision}"
 
 
 @dc.dataclass(slots=True)

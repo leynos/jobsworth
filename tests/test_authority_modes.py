@@ -11,16 +11,17 @@ from test_policy_cache import make_cache, make_central_authority_proof
 from jobsworth.authority_modes import (
     AuthorityRequest,
     PendingPublication,
-    acquire_authority,
     publish_proof,
     query_authority,
 )
 from jobsworth.authority_types import AuthorityError, AuthorityObjects
-from jobsworth.authority_wiring import membership_services
-from jobsworth.policy_cache import GitProof, ProofError
+from jobsworth.authority_wiring import acquire_authority, membership_services
+from jobsworth.policy_cache import ProofError
 
 if typ.TYPE_CHECKING:
     from pathlib import Path
+
+    from jobsworth.git_membership import GitProof
 
 
 @dataclasses.dataclass(slots=True)

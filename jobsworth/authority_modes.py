@@ -1,6 +1,6 @@
 """Acquire live, pinned or local-only snapshots with explicit freshness status.
 
-authority.py validates; git_authority.py reads; policy_cache.py proves cache pins.
+authority.py validates; git_authority.py reads; git_membership.py proves pins.
 """
 
 import collections.abc as cabc
@@ -14,7 +14,6 @@ from jobsworth.authority_types import (
     AuthoritySnapshot,
     canonical_path,
 )
-from jobsworth.authority_wiring import acquire_authority as acquire_authority
 from jobsworth.policy_cache import ProofError
 
 if typ.TYPE_CHECKING:

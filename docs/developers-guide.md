@@ -387,22 +387,29 @@ publication and after retrieval. The injected `EnvelopeStorage` handles opaque
 bytes. `ProofCache` wires the private file adapter in
 `jobsworth/cache_files.py`. The `jobsworth/cache_codec.py` codec owns both
 directions and binds the same format version to the key and envelope.
-Membership and Git object validation belong to `jobsworth/policy_cache.py` and
+Membership and Git object validation belong to `jobsworth/git_membership.py` and
 `jobsworth/git_proof_codec.py`.
 
 Pass explicit `services=membership_services()` to both the mode query and
 publication. The application edge in `jobsworth/authority_wiring.py` supplies
 the admission and collection pair and the filesystem error boundary. Supply
-`admit=services` to `acquire_authority` to customize both steps. The command
-remains available from `jobsworth.authority_modes`. The default
-`git_membership` adapter in `jobsworth/policy_cache.py` alone requires raw Git
-object reads.
+`admit=services` to `acquire_authority` to customize both steps. Import the
+command directly from `jobsworth.authority_wiring`. The default
+`git_membership` adapter in `jobsworth/git_membership.py` alone requires raw
+Git object reads.
 
 Hosts can count one event per acquisition using the bounded
 [cache outcomes](users-guide.md#cache-outcomes). Count `published`,
 `publication-failed` and `miss` as cold reads. Use only known mode and
 diagnostic labels, mapping others to unknown. Never attach paths, identities,
 commits or raw errors to counters.
+
+The policy port in `jobsworth/policy_cache.py` supplies `ProofObjects` and the
+single `ProofError` shared by the codecs, storage boundary and mode service.
+The Git adapter defines `GitProof` values. Verified storage uses the cache
+codec's `cache_key`, `encode_envelope` and `decode_envelope` functions. Import
+`acquire_authority` from `jobsworth.authority_wiring` when migrating callers of
+the earlier draft re-export.
 
 The private cache file adapter owns each entry descriptor until its single
 close in `_borrow_stream`. Its binary stream borrows the descriptor with

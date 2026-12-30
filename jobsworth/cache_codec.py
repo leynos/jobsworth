@@ -5,8 +5,8 @@ import binascii
 import hashlib
 import json
 
-from jobsworth.git_proof_codec import ProofError
-from jobsworth.policy_cache import MAX_OBJECTS, OBJECT_LIMIT, PROOF_LIMIT, GitProof
+from jobsworth.git_membership import MAX_OBJECTS, OBJECT_LIMIT, PROOF_LIMIT, GitProof
+from jobsworth.policy_cache import ProofError
 
 BASE64_GROUP_BYTES = 3
 BASE64_PADDING_BYTES = 2
@@ -19,7 +19,7 @@ CACHE_FORMAT_VERSION = 1
 ENCODED_LIMIT = 32 * OBJECT_LIMIT
 
 
-def _decode(data: bytes, authority: str, commit: str, index: str) -> GitProof:
+def decode_envelope(data: bytes, authority: str, commit: str, index: str) -> GitProof:
     """Reject envelope substitution and malformed or excessive object data.
 
     Returns
@@ -124,7 +124,7 @@ def _decode_objects(records: object) -> dict[str, tuple[str, bytes]]:
     return objects
 
 
-def _key(authority: str, commit: str, index: str) -> str:
+def cache_key(authority: str, commit: str, index: str) -> str:
     """Return a hexadecimal cache key bound to exact request and format version.
 
     Returns
@@ -136,7 +136,7 @@ def _key(authority: str, commit: str, index: str) -> str:
     ).hexdigest()
 
 
-def _encode(authority: str, index: str, proof: GitProof) -> bytes:
+def encode_envelope(authority: str, index: str, proof: GitProof) -> bytes:
     """Encode a verified generation, e.g. for an immutable pin.
 
     Returns

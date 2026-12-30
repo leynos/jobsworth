@@ -1,8 +1,9 @@
 # Verify policy authority and lifecycle interactions (3.2.3)
 
-Status COMPLETE for the local policy scenarios on cache predecessor
-`3d0b1b784b25cddf0f8dc4873042faaf470ef0f1`. Earlier receipts cover their named
-candidates. Remote authority and consumer qualification remain open.
+Local Git policy interaction qualification is complete for the M8 merge of
+`b571fdf` with cache predecessor `5aeba5e`. The tested tree before this plan
+update was `2861c7ea1325322ff5f843655fda51f112ad6a90`. Hosted checks on the
+merge, remote authority and consumer qualification remain open.
 
 ## Purpose and context
 
@@ -147,6 +148,16 @@ sources and the exact candidate delta. Reuse valid exact predecessor receipts.
 - [x] M1 checkpoint 8f4d438 pushed and remote verified.
 - [x] M2 public-stage tests and deny-local negative control recorded.
 - [x] M3 local gates, coverage and CodeScene receipts recorded.
+- [x] 2026-12-29. Structured incomplete results on `e712f4b` passed 405
+  tests in `260e6c8`.
+- [x] 2026-12-29. Typed predecessor `3e4ca38` merged in `cb6e745` with 449
+  tests passing.
+- [x] 2026-12-30. M6 observer and digest controls in `29829df` passed 462
+  tests, including the selected-document and grant disposition checks.
+- [x] 2026-12-30. M7 replayed one offline pin across expiry in `b571fdf`.
+  Tree `24b10117d7413736923e84b71bc7be5e259aa7d9` passed 465 tests.
+- [x] 2026-12-30. M8 integrated the application wiring and Git membership
+  split from `5aeba5e`. The local receipt below covers the merged tree.
 
 ## Surprises & discoveries
 
@@ -162,19 +173,24 @@ cache adapters so mock-only success cannot stand for this boundary.
 
 ## Outcomes & retrospective
 
-All 30 task-specific cases pass, including actual Git/cache interactions,
-bounded failure injection and seeded faults proving probe non-vacuity. The full
-395-test suite passes using ephemeral private tmpfs test data and six workers.
-Formatting, lint, type checking and audit pass. Coverage improves from
-3818/3991 lines to 3989/4151 lines, or 96.10 percent, above the unchanged 96.04
-floor. Branch coverage remains unverified because of the recorded SlipCover
-pytest hook limitation.
+The M8 merge preserves all seven interaction test and feature files from
+`b571fdf` and the production modules from `5aeba5e` byte for byte. The
+interaction suite imports `acquire_authority` from `authority_wiring` and
+exercises the mode service without its former command re-export. The verified
+recovery bundle in leased `e2e-draft/cache-m8` holds both parents. The ordinary
+merge matched the predicted tree. The final receipt changes only this plan.
 
-The shared-disk Hypothesis timing failures remain retained with their faster
-replays. No deadline or assertion changed. Final documentation and CodeScene
-qualification also pass. The gated milestone can now be published. The roadmap
-checkbox stays unchecked because this assigned policy-only plateau does not
-qualify remote authority transport or scanner/audit integration.
+The M7 run passed 465 tests and covered 4,901 of 5,098 lines (96.14 percent).
+The M8 run passed 465 tests, including all 31 interaction cases. SlipCover
+replayed the full suite and measured 4,913 of 5,111 lines (96.13 percent)
+including tests. Branch coverage remains unverified. Formatting, lint, type
+checking, audit, documentation checks and staged CodeScene passed. No test
+deadline or assertion changed.
+
+Roadmap task 3.2.3 remains unchecked. The local Git and cache witnesses do not
+establish remote authority transport, scanner integration or consumer parity.
+
+## Historical receipts
 
 Revision note, 2026-12-29. Initial draft sets the integration boundary and
 non-vacuous freshness, expiry and revocation witnesses. Exact APIs and frozen
@@ -550,3 +566,7 @@ two workers and all 465 again under SlipCover. It measured 4,901 of 5,098 lines
 Both additional faults failed their intended assertions. The seven code and
 feature files use 1,116 lines. Guide changes remain 31 lines. This receipt
 changes only the plan. Hosted checks remain separate.
+
+Revision note, 2026-12-30. M8 retained the cache descriptor ownership repair
+from M7. The 31 downstream cases passed after the command moved to the
+application boundary. The merge receipt appears under Outcomes.

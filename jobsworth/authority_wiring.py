@@ -48,7 +48,7 @@ def membership_services(
         One consistent pair for query and publication.
     """
     from jobsworth.authority_modes import MembershipServices
-    from jobsworth.policy_cache import git_membership
+    from jobsworth.git_membership import git_membership
 
     if isinstance(admit, MembershipServices):
         return admit

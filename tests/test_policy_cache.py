@@ -10,8 +10,9 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from jobsworth.cache_files import ProofCache
-from jobsworth.git_proof_codec import GIT_SHA1_NAME, ProofError
-from jobsworth.policy_cache import GitProof
+from jobsworth.git_membership import GitProof
+from jobsworth.git_proof_codec import GIT_SHA1_NAME
+from jobsworth.policy_cache import ProofError
 
 if typ.TYPE_CHECKING:
     from pathlib import Path
@@ -177,12 +178,14 @@ def test_cache_round_trip_and_mutation(tmp_path: Path) -> None:
 
 def test_cache_rejects_symlink_entry(tmp_path: Path) -> None:
     """Cache lookup never follows a linked entry."""
-    from jobsworth.cache_codec import _key
+    from jobsworth.cache_codec import cache_key
 
     cache = make_cache(tmp_path)
     target = tmp_path / "target"
     target.write_text("{}")
-    (tmp_path / "cache" / _key("authority", "a" * 40, "index.toml")).symlink_to(target)
+    (tmp_path / "cache" / cache_key("authority", "a" * 40, "index.toml")).symlink_to(
+        target
+    )
     with pytest.raises(OSError, match="Too many levels of symbolic links"):
         cache.load("authority", "a" * 40, "index.toml")
 
@@ -248,7 +251,6 @@ def test_mode_service_accepts_document_only_membership() -> None:
         AuthorityRequest,
         PendingPublication,
         _Resolved,
-        acquire_authority,
         query_authority,
     )
     from jobsworth.verified_cache import EnvelopeStorage, VerifiedCache
@@ -262,7 +264,7 @@ def test_mode_service_accepts_document_only_membership() -> None:
     cache = VerifiedCache(EnvelopeStorage(data.get, data.__setitem__), acquire_snapshot)
     import dataclasses
 
-    from jobsworth.authority_wiring import membership_services
+    from jobsworth.authority_wiring import acquire_authority, membership_services
 
     services = membership_services()
     missing = query_authority(request, source, cache, services=services)
@@ -321,11 +323,13 @@ def test_pure_query_imports_without_concrete_adapters(
         "authority_wiring",
         "authority",
         "git_authority",
+        "git_membership",
+        "git_proof_codec",
         "cache_files",
     ):
         monkeypatch.delattr(jobsworth, name, raising=False)
         module = f"jobsworth.{name}"
-        if name in {"authority_modes", "authority_wiring"}:
+        if name == "authority_modes":
             monkeypatch.delitem(sys.modules, module, raising=False)
         else:
             monkeypatch.setitem(sys.modules, module, None)

@@ -1,7 +1,7 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is PARTIAL. The M7 local Git candidate passed local qualification with
-downstream candidate `29829df`. Remote live transport is unqualified and the
+Status is PARTIAL. The M8 local Git candidate passed local qualification with
+downstream candidate `b571fdf`. Remote live transport is unqualified and the
 roadmap remains unchecked. Hosted assessment is separate. The branch is
 `roadmap-3.1.2`, based on `6200642eac58c5321a60f16e62f72f8e7a5074a0`. The
 tracked plan is `docs/execplans/roadmap-3.1.2.md`.
@@ -184,6 +184,7 @@ not implied implementation permission to weaken verification.
 - [x] M5 composition defaults at `26503c7` with receipts in `cache-m5`.
 - [x] M6 isolate application wiring and consolidate the envelope codec.
 - [x] M7 retain descriptor ownership across stream construction.
+- [x] M8 isolate the Git adapter and remove the command re-export.
 - [ ] Qualify bounded remote live transport.
 
 ## Surprises & discoveries
@@ -1440,3 +1441,37 @@ installed modules matched and the local policy replay passed. After including
 the fixture root on the import path, all 30 downstream interaction tests
 passed. The seven fixture files matched `29829df`. The branch uses 2,438 net
 code lines. Hosted verification is pending.
+
+## M8. Separate membership adapters from mode selection
+
+Move the Git proof implementation to `git_membership` without changing the
+bounded object checks. Keep the existing object port and rejection type in
+`policy_cache`. Git framing and envelope codecs raise the same port error
+directly. Reuse that error instead of wrapping one identical exception in
+another. Expose the cache codec's three operations directly and preserve the
+single format version.
+
+Remove the command re-export from the mode service. The command keeps its
+signature at the application edge. Coordinate direct imports with the 3.2.3
+owner. Prove import isolation by making wiring, raw Git, Git membership and
+framing, file cache and TOML authority modules unavailable during an injected
+query. Recheck installed draft revocation, every mode and the downstream
+interaction suite against an exact revision. Retain the M7 receipt as the
+recovery boundary. Do not change wire formats or allow remote transport.
+
+### M8 qualification
+
+Moving Git membership exposed a CodeScene complexity finding. Extracting the
+independent replay of the completed witness preserves collection order and
+avoids a second implementation. The focused cache and mode suite passed 85
+cases. After the extraction all nine Make gates, staged CodeScene and 434 tests
+passed. The separate SlipCover replay passed 434 tests and measured 4,328 of
+4,488 lines (96.43%) including tests. Branch coverage is unverified.
+
+The new wheel SHA-256 was
+`6bb29d618c4f428fcda2593690cc5d5e89728af4590141410830460a25eee770`. The fresh
+locked installation matched all 26 modules and passed draft revocation replay.
+The downstream owner migrated the command imports in `b571fdf`. Its seven
+archived test and feature files matched that commit and all 31 interaction
+tests passed. The branch now uses 2,464 net code lines and 19 non-plan files.
+Hosted assessment is pending.

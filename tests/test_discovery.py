@@ -1,4 +1,4 @@
-"""Inventory agreement and ownership regression witnesses."""
+"""Verify inventory agreement and ownership rules in discovery.reconcile."""
 
 import dataclasses
 
@@ -150,10 +150,17 @@ def test_overlapping_workflow_dependency() -> None:
 def test_unsafe_declarations(root: str) -> None:
     """Declared paths must be safe after JSON decoding."""
     inputs = ("bad\u202e/Cargo.lock",) if root == "." else PAIR
+    _assert_private_declaration(root, inputs, "\u202e")
+
+
+def _assert_private_declaration(
+    root: str, inputs: tuple[str, ...], private: str
+) -> None:
+    """Check that unsafe declarations fail without disclosing their names."""
     target = dataclasses.replace(TARGET, path=root, inputs=inputs)
     inventory = result(*PAIR, targets=(target,))
     assert d.Gap("unsafe_name") in inventory.diagnostics, "Unsafe name overlooked"
-    assert all("\u202e" not in gap.path for gap in inventory.diagnostics), (
+    assert all(private not in gap.path for gap in inventory.diagnostics), (
         "Unsafe path disclosed"
     )
 
@@ -202,3 +209,40 @@ def test_competing_manager_targets() -> None:
     assert d.Gap("duplicate", "package.json") in actual.diagnostics, (
         "Shared manifest admitted"
     )
+
+
+def test_distinct_nested_families() -> None:
+    """Keep explicit, disjoint Python and Cargo claims independent."""
+    files = ("sub/pyproject.toml", "sub/uv.lock")
+    target = dataclasses.replace(
+        TARGET, path="sub", inputs=files, profile="uv-locked-v1", identifier="sub"
+    )
+    actual = result(*PAIR, *files, targets=(TARGET, target))
+    assert actual.observed == tuple(sorted((*PAIR, *files))), "lost declared file"
+    assert not actual.diagnostics, "disjoint manifest families conflated"
+    omitted = result(*PAIR, *files)
+    expected = tuple(d.Gap("unexpected", name) for name in files)
+    assert omitted.diagnostics == expected, "unowned Python inputs missed"
+
+
+def test_backslash_declaration() -> None:
+    """Reject ambiguous separators before echoing policy paths."""
+    name = r"sub\Cargo.lock"
+    assert d.unsafe_name(name), "backslash accepted"
+    _assert_private_declaration(".", (name,), name)
+
+
+@pytest.mark.parametrize(
+    ("profile", "root", "path"),
+    [
+        ("terraform-v1", "app", "other/main.tf"),
+        ("github-actions-v1", ".", ".github/workflows/a.yml"),
+        ("github-actions-v1", "app", "app/main.tf.json"),
+        ("terraform-v1", ".github/workflows", ".github/workflows/a.yml"),
+    ],
+)
+def test_configuration_ownership(profile: str, root: str, path: str) -> None:
+    """Reject wrong roots independently of wrong configuration kinds."""
+    target = dataclasses.replace(TARGET, path=root, inputs=(path,), profile=profile)
+    actual = result(path, targets=(target,))
+    assert actual.diagnostics == (d.Gap("wrong_owner", path),), "owner accepted"

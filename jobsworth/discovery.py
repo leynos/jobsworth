@@ -1,4 +1,10 @@
-"""Reconcile supplied project paths without claiming execution coverage."""
+"""Reconcile declared inputs against observed paths for discover_command.
+
+The _PAIRS, _UNSUPPORTED and _WORKFLOWS tables define candidate names and
+ownership rules. Compare those claims with regular paths from discovery_files
+to expose missing, unexpected or ambiguous inputs. Execution coverage belongs
+to a separate assessment.
+"""
 
 import collections
 import dataclasses

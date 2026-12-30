@@ -1,4 +1,8 @@
-"""Filesystem boundary and command integration tests."""
+"""Exercise discovery_files limits and discover_command integration.
+
+Check descriptor safety, entry and path budgets, and the status and JSON
+reported when a project cannot be reconciled.
+"""
 
 import json
 import os
@@ -75,13 +79,18 @@ def test_invalid_config(
     output = capsys.readouterr()
     assert "secret" not in output.out, "disclosed path"
     assert not output.err, "unexpected configuration stderr"
+    _assert_invalid_configuration(output.out)
+
+
+def _assert_invalid_configuration(stdout: str) -> None:
+    """Require the same failure envelope for invalid roots and policies."""
     expected = {
         "schema_version": 1,
         "observed": [],
         "coverage": "unverified",
         "diagnostics": [{"code": "invalid_configuration", "path": ""}],
     }
-    assert json.loads(output.out) == expected, "wrong configuration envelope"
+    assert json.loads(stdout) == expected, "wrong configuration envelope"
 
 
 def test_no_follow(tmp_path: pathlib.Path) -> None:
@@ -284,3 +293,27 @@ def test_read_only_queries(tmp_path: pathlib.Path) -> None:
     writes = os.O_ACCMODE | os.O_CREAT | os.O_TRUNC | os.O_APPEND
     for call in opener.call_args_list:
         assert not call.args[1] & writes, "mutation requested"
+
+
+def test_backslash_entry(tmp_path: pathlib.Path) -> None:
+    """Reject ambiguous separators without exposing the directory entry."""
+    (tmp_path / r"sub\Cargo.lock").touch()
+    assert fs.enumerate_inputs(tmp_path) == ((), (d.Gap("unsafe_name"),)), (
+        "unsafe entry was ignored or disclosed"
+    )
+
+
+def test_empty_root(tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Prevent accidental enumeration of the process working directory."""
+    from unittest import mock
+
+    project(tmp_path)
+    config = str(tmp_path / "jobsworth.toml")
+    source = mock.Mock(side_effect=AssertionError("unexpected enumeration"))
+    _, status = cli.discover("", config=config, source=source)
+    assert status == 3, "missing root admitted"
+    source.assert_not_called()
+    with pytest.raises(SystemExit) as exc:
+        cli.run_discovery("", config=config)
+    assert exc.value.code == 3, "wrong empty-root status"
+    _assert_invalid_configuration(capsys.readouterr().out)

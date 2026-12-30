@@ -339,7 +339,10 @@ diagnostic. Interruption returns 130 silently.
 - `terraform-v1` covers direct .tf and .tf.json filenames. Use
   `github-actions-v1` at .github/workflows for direct .yml and .yaml files.
   Other YAML files, binary Bun locks, workspace markers and nested project
-  roots of the same family need separate ownership or profile evidence.
+  roots of the same family need separate ownership or profile evidence. A
+  declared Cargo pair at the root and a separately declared uv pair under
+  `sub/` can agree because the manifest families and file claims are disjoint.
+  Without the nested declaration, both uv inputs are unexpected.
 - The command opens regular files to check access without reading contents.
   A denied open gives `unreadable`. A dependency YAML file inside the workflow
   directory gives `ambiguous_kind` even with a dependency owner. It cannot

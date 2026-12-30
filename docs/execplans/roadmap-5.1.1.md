@@ -111,13 +111,14 @@ pairs Cargo.toml and Cargo.lock (cargo-locked-v1), pyproject.toml and uv.lock
 exactly one corresponding bun.lock, package-lock.json or pnpm-lock.yaml
 (bun-locked-v1, npm-locked-v1 or pnpm-locked-v1), .tf and .tf.json
 (terraform-v1), and direct .github/workflows YAML (github-actions-v1). Other
-YAML, nested manifests, go.work, pnpm-workspace.yaml, yarn.lock, bun.lockb and
-unsupported ownership are incomplete. Other ordinary files, including
-jobsworth.toml, have no ambient claim. A configuration path is never exempted
-from candidate rules. Root Git metadata files and directories are skipped.
-Nested Git metadata, symlinks, special files, inaccessible files and unsafe
-names are incomplete. No atomic snapshot claim. Never output control, surrogate
-or bidi filenames. A directory cannot satisfy a file claim.
+YAML, nested manifests without established ownership, go.work,
+pnpm-workspace.yaml, yarn.lock, bun.lockb and unsupported ownership are
+incomplete. Other ordinary files, including jobsworth.toml, have no ambient
+claim. A configuration path is never exempted from candidate rules. Root Git
+metadata files and directories are skipped. Nested Git metadata, symlinks,
+special files, inaccessible files and unsafe names are incomplete. No atomic
+snapshot claim. Never output control, surrogate or bidi filenames. A directory
+cannot satisfy a file claim.
 
 Check status zero with coverage unverified and no diagnostics, two with sorted
 missing, unexpected or duplicate input diagnostics, and three with invalid
@@ -301,3 +302,29 @@ Wheel SHA-256
 tests invoke the console script for exits zero, two and three. For exit four,
 an isolated installed interpreter injects an internal failure at the traversal
 boundary and invokes the same entry point. No production fault flag is needed.
+
+## Revision note 9
+
+Review 8208230620 found that the shorthand about nested manifests omitted the
+ownership condition from the decision above. Keep the existing behaviour. Two
+nested roots that use the same manifest family still need workspace evidence.
+Explicit Cargo and uv pairs with disjoint owners can agree, but omitting the
+nested uv declaration must report both files as unexpected. This only concerns
+inventory, not workspace admission or execution coverage.
+
+Exercise the backslash, root and configuration profile guards independently. No
+new adapter or runtime dependency is needed. Retain the discovery command
+protocol used by the shadow candidate.
+
+Hosted runs 52666427654 and 52666427518 passed for `6228836`. The next
+candidate retained the executable syntax trees of all four production modules.
+Two shared diagnostic helpers removed duplication in the tests. The revision
+uses 1,317 net code and fixture lines against `f5ddcf2`.
+
+Tree `6ce2d11234f6aa2d246229ed195e47e4a0f3a63f` passed all nine Make gates and
+staged CodeScene. Both test runs passed 575 cases. SlipCover measured 5,914 of
+6,154 lines (96.10 percent). Branch coverage remains unverified. Five
+independent mutations exposed lost separator, owner, profile, empty-root and
+nested-family guards. The installed wheel with SHA-256
+`71910021ab31eab959f20f05ab25371c77352b8e4d3164dbae69d204564fab46` matched all
+29 source modules and repeated the previous command controls.

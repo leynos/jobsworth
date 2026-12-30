@@ -1,4 +1,4 @@
-"""Installed policy validation command.
+"""Register the installed policy validation and discovery commands.
 
 For example, ``jobsworth policy check policy.toml`` prints a JSON result.
 """

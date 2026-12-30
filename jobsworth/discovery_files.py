@@ -1,4 +1,9 @@
-"""Linux filesystem adapter for bounded project inventory reads."""
+"""Supply bounded Linux file observations for discovery.reconcile.
+
+Walk no-follow descriptors to depth 32, at most 20,000 entries and 1 MiB of
+relative path bytes. Probe readability without consuming observed content and
+pass traversal gaps to the command alongside regular paths.
+"""
 
 import contextlib
 import dataclasses

@@ -558,3 +558,23 @@ Branch coverage remains unverified. A fresh CPython 3.14.7 installation matched
 `3f203d50b1c9f0772a1fa485c2f6337640d4307ca895840530dd5a98910b839e`. Against
 7224d5b the diff uses 1,614 net code, feature and snapshot lines across 20
 non-plan files in total.
+
+## Revision 21 qualification provenance
+
+The initial nine Make targets included standalone spelling. They did not
+establish the private test input location or the release build. The gate
+specialist repeated the contractual sequence on c4fe996, tree
+`c8253a3aec120e065b73c417fcee84529324f28c`, unchanged before and after the run.
+The specialist ran make fmt, check-fmt, lint, typecheck, test
+PYTEST_XDIST_WORKERS=6, audit, markdownlint, nixie and build-release
+sequentially. All passed. The private temporary directory and pytest base were
+on tmpfs under /dev/shm with the parent mode 0700. All 838 tests and one
+snapshot passed. The release build produced a source archive and wheel locally.
+Nothing was published.
+
+The nine gate logs and setup log verified against the leased manifest
+`j78contract/gates.sha256`, SHA-256
+`2468453051a7aa3468670d59d212f3c0c80441cf9739121ef258185451d67ff9`. The earlier
+installed replay used tree `2b72966509acaf4e72427308df937d1e712fb348`. Its only
+difference from the qualified commit was this plan. This receipt also changes
+only the plan.

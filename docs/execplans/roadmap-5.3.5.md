@@ -25,8 +25,10 @@ Report failed checks, unresolved conflicts and unknowns.
 - [x] Address the
       [review](https://github.com/leynos/jobsworth/pull/93#issuecomment-8210144228)
       with a second build including PR 83 and separately verified imports.
-- [ ] Obtain renewed review. The missing audit command still fails the
-      complete preview criterion.
+- [x] Receive the
+      [renewed assessment](https://github.com/leynos/jobsworth/pull/93#issuecomment-8210808711)
+      of `4837415`. Replay every fixture consumer on the retained wheel.
+- [ ] Qualify the complete command surface. Audit remains absent.
 
 ## Verification and proof sketch
 
@@ -108,3 +110,18 @@ collection without installing the source package.
 Both targeted runs passed 317 tests. The second preview still lacks audit. Keep
 the roadmap open for complete command coverage, scanner qualification, consumer
 evidence, the hosted matrix and release approval.
+
+## Measured wheel follow-up
+
+Reapply the retained indexed patch in one checkout and repeat the ordered
+integration in another. Check all conflict stages and reuse only recorded
+resolutions. Compare trees and patches before running any test. Install the
+retained wheel by hash without rebuilding. Keep the existing test cases and
+subprocess runner. Change only fixture provisioning in the external replay.
+
+Selecting by fixture name initially selected zero cases. Reject that run.
+Selecting the twelve command cases and the standalone discovery import test
+covered all thirteen users of the fixture. The fresh runtime matched the wheel
+before and after the replay. Every case passed. This closes the measured wheel
+question for the recorded digest only. Release and complete preview
+qualification remain open.

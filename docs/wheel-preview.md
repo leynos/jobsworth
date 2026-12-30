@@ -203,7 +203,7 @@ four modules failed collection because `tests` was unavailable. Append a
 directory containing only a `tests` symlink to the checkout tests to
 `sys.path`. All 317 passed with one snapshot. All 40 loaded Jobsworth modules
 resolved inside the installed package after pytest returned. Twelve entry-point
-cases used a fixture that independently built and installed its own wheel.
+cases and one standalone import test shared a fixture that built its own wheel.
 Those subprocesses cannot attest to the recorded digest of the local build.
 
 ### Installed assertions and timing
@@ -244,3 +244,59 @@ the code. No scanner or hosted work was timed.
 | policy explain    | 466.06              | 316.74–955.82         |
 | explain           | 402.98              | 308.12–621.19         |
 | discover          | 672.49              | 323.50–1175.25        |
+
+### Direct replay of the measured wheel
+
+The
+[renewed assessment](https://github.com/leynos/jobsworth/pull/93#issuecomment-8210808711)
+prompted a separate run against the retained second wheel. Reapplying the
+leased patch in a clean checkout reproduced the second tree. A second checkout
+repeated the ordered integration. All eighteen conflict stage entries matched.
+Restoring just the conflicted paths from the recorded intermediate and final
+trees reproduced both tree IDs and the entire patch byte for byte. This checks
+automatic merges and saved resolutions. It does not independently establish the
+correctness of the manual decisions.
+
+Use the second wheel SHA-256 from the table above. In a fresh offline CPython
+3.14.7 runtime, supply its absolute wheel path followed by
+`--hash=sha256:<digest>` in a one-line requirements file. Install that file and
+the hashed runtime export together using
+`uv pip install --offline --require-hashes`. The package check passed. The
+entry-point test module SHA-256 was
+`51fc919352c0121f30722ee7b1b13db1b3f6c83e5171cf8f6947bf55c004451c`.
+
+From the separate test environment above, let `script` be the absolute Path to
+the new runtime's installed console script. Supply the following plugin to
+`pytest.main` to replace only the build fixture's provisioning.
+
+```python
+def retained_script():
+    yield script
+
+
+class RetainedWheel:
+    @pytest.hookimpl(tryfirst=True)
+    def pytest_fixture_setup(self, fixturedef, request):
+        if fixturedef.argname == "installed_jobsworth":
+            fixturedef.func = retained_script
+```
+
+Select `tests/test_policy_entrypoint.py` with
+`-k 'test_installed_ or test_standalone_discovery_domain'`. Selecting by
+fixture name alone yielded zero cases and failed the count check. Require
+thirteen selected cases, each requesting the fixture. Record each real
+subprocess invocation and reject any executable except the installed script or
+its sibling interpreter with `-I -c`. Check the script interpreter, test
+module, wheel digest and all 45 package module bytes before and after.
+
+| Cases in collection order                                                | Observed exit statuses |
+| ------------------------------------------------------------------------ | ---------------------- |
+| Help, valid policy, invalid policy                                       | 0, 0, 3                |
+| Discovery, extra input, invalid configuration, injected failure          | 0, 2, 3, 4             |
+| Explanation, changed report, wrong ID, missing arguments, unknown option | 0, 2, 2, 3, 3          |
+| Standalone discovery import                                              | 0                      |
+
+All thirteen passed with fifteen unrelated tests deselected. Eleven calls used
+the console script. The discovery failure injection and standalone import used
+its interpreter. No wheel was rebuilt. Exact repetition depends on retaining
+the wheel and replay materials. Audit remains absent.

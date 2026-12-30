@@ -352,3 +352,41 @@ def test_required_root_peer(*, unresolved: bool) -> None:
     result = _observe(lock, manifest, {"a": _entry("a")})
     assert result.missing_edges == (("", "b"),), "required root peer omitted"
     assert result.slots[0].runtime, "known slot hidden"
+
+
+def test_empty_declarations() -> None:
+    """Omitted groups are empty, but null and non-empty declarations differ."""
+    packages = {"a": _entry("a")}
+    root = {"name": "demo", "dependencies": {"a": "*"}}
+    empty = root | {"devDependencies": {}}
+    expected = _observe(root, root, packages)
+    assert expected.slots, "positive inventory missing"
+    assert _observe(root, empty, packages) == expected, "empty manifest group"
+    assert _observe(empty, root, packages) == expected, "empty lock group"
+    for invalid in (None, [], {"extra": "*"}):
+        manifest = root | {"devDependencies": invalid}
+        _assert_rejected(_observe(root, manifest, packages), "manifest")
+
+
+def test_required_without_packages() -> None:
+    """Retain missing roots even when no dependency resolved."""
+    root = {"name": "demo", "dependencies": {"a": "*"}}
+    result = _observe(root, root, {})
+    assert result.gaps == ("missing-edge",), "missing root"
+    assert result.missing_edges == (("", "a"),), "lost root edge"
+    blank = {"name": "demo", "dependencies": {}}
+    _assert_rejected(_observe(blank, blank, {}), "empty")
+
+
+def test_only_optional_omissions() -> None:
+    """Preserve unrelated slots and their missing edges after omissions."""
+    root = {"name": "demo", "optionalDependencies": {"a": "*"}}
+    result = _observe(root, root, {"b": _entry("b", "c")})
+    assert result.gaps == ("missing-edge", "unclassified", "unknown-registry"), (
+        "wrong gaps"
+    )
+    assert result.missing_edges == (("b", "c"),), "lost child edge"
+    (slot,) = result.slots
+    assert slot.path == "b", "unclassified slot discarded"
+    assert not slot.runtime, "unexpected runtime"
+    assert not slot.development, "unexpected development"

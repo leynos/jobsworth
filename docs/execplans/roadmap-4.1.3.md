@@ -277,3 +277,81 @@ staged CodeScene delta is clear. SlipCover 1.1.0 recorded 5,205 of 5,412 lines
 (96.18 percent). Its pytest hook warning leaves branch coverage unverified. The
 change uses 1,334 code and feature lines across six files. Hosted checks and
 4.1.2 integration remain outstanding.
+
+## Revision note 11
+
+Assessment 8207487801 on f5ddcf2 identified an empty-map comparison and two
+zero-resolution paths. All three failed before repair. Compare missing groups
+as empty maps, validate declarations before considering the filtered root sets,
+and allow the existing graph walk to emit missing edges on empty slot maps.
+Reuse its diagnostic collection even when optional omissions leave only
+unclassified slots. The positive controls retain a required missing root and an
+unrelated slot with its own missing edge. Malformed declarations still fail.
+Generated JSON documents exercise key permutations, quoted punctuation, nested
+scoped lookup and invalid slot spellings. The user guide includes the public
+byte adapter.
+
+## Revision note 12
+
+The two-worker Make sequence passed all eight gates, including 521 tests.
+Staged CodeScene was clear. Six isolated changes failed the intended tests,
+including removal of the invalid slot insertion. The pinned Simulacat replay
+retained 113 runtime-only, 524 development-only and 39 shared slots, plus 23
+unresolved peers with uncertain optionality. This revision uses 1,467 net code
+and feature lines across seven files and ten non-plan files in all.
+
+An initial instrumented run exceeded the inherited document refresh deadline.
+Worker-based instrumentation yielded empty XML and was discarded. Two serial
+attempts also exceeded the 200 ms deadline under contention. One example took
+267 ms and then 76 ms on replay. The isolated property passed with its saved
+examples. The final serial SlipCover 1.1.0 replay placed document refresh first
+with private temporary storage and unchanged deadlines. Sorted collection
+identifiers matched the default order's multiset of 521 tests. All 521 passed,
+covering 5,294 of 5,504 lines (96.18 percent), excluding only the virtual
+environment. Branch coverage remains unverified. Receipts are under
+`bun-profile/empty` in the leased evidence directory. Hosted review and full
+ecosystem integration remain outstanding.
+
+## Revision note 13
+
+Review of 66693eb identified five unguarded admission cases. Reuse the existing
+lock and tuple parameter tables, graph fixture and patch test. Independent
+copies removed each of six checks in turn. Unknown lock keys, unknown workspace
+fields, undeclared optional peers, non-string root names and empty root names
+each produced exactly one regression. A sixth mutation accepted zero-byte
+patches. That fixture already lacks registry identity, so its exact expected
+gaps are `patch` and `unknown-registry`. No patch digest is available. The
+malformed declaration cases publish no slots.
+
+The pinned Simulacat replay again matched the independent closure across all
+676 slots. There were 113 runtime-only, 524 development-only and 39 shared
+slots, plus 23 uncertain peers. The root-name mismatch and unknown registry
+remain visible. The supplied patch digest changed when its bytes changed. This
+is inventory evidence only.
+
+All 77 focused cases passed. The one-worker test suite passed 526 cases. The
+local lint gate failed on duplication. Staged CodeScene was clear. The separate
+SlipCover run passed 526 tests and measured 5,307 of 5,517 lines (96.19
+percent). Branch coverage remains unverified. The change uses 1,483 net code
+and feature lines across seven files and ten non-plan files in all. The leased
+`bun-recheck` receipts include the isolated mutations and the pilot replay.
+
+## Revision note 14
+
+The initial summary overstated the local result. The raw local lint log for
+383ebfd and
+[hosted run 52670821171](https://github.com/leynos/jobsworth/actions/runs/52670821171)
+both reported the same repeated operation and assertions. The hosted checkout
+was 2e2b0e0, merging head 383ebfd into b571fdf. A local merge-tree calculation
+reproduced its tree 99daefb1. Both trees contained the same test blob 88e4bc7.
+
+The lock, tuple and malformed-name tests now share one document rejection
+helper. It also checks that no missing-edge or uncertain-peer observations
+escape rejection. The 77 focused cases passed and each of the six isolated
+guard removals still failed its intended case. No suppression was added.
+
+The repair passed all eight sequential Make gates. The lint log explicitly
+records the Nose 0.20.0 duplication pass. Staged CodeScene was clear. Both the
+one-worker test run and the separate coverage run passed 526 cases. SlipCover
+measured 5,304 of 5,514 lines (96.19 percent). Branch coverage remains
+unverified. The revised total is 1,482 net code and feature lines.

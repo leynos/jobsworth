@@ -73,6 +73,8 @@ def check_classes(graph: bytes) -> None:
 @pytest.mark.parametrize(
     ("key", "value", "reason"),
     [
+        ("extra", 1, "generation"),
+        ("workspaces", {"": _ROOT | {"extra": "*"}}, "ownership"),
         ("configVersion", True, "generation"),
         ("lockfileVersion", 2, "generation"),
         ("workspaces", {"": _ROOT, "sub": {}}, "ownership"),
@@ -82,13 +84,18 @@ def check_classes(graph: bytes) -> None:
 )
 def test_bad_lock(key: str, value: object, reason: str) -> None:
     """Reject malformed input atomically."""
+    _reject_document(_lock() | {key: value}, _ROOT, reason)
+
+
+def _reject_document(lock: object, manifest: object, reason: str) -> None:
+    """Require one exact rejection and no derived inventory or edge evidence."""
     result = inventory(
-        "bun.lock",
-        json.dumps(_lock() | {key: value}).encode(),
-        json.dumps(_ROOT).encode(),
+        "bun.lock", json.dumps(lock).encode(), json.dumps(manifest).encode()
     )
     assert result.gaps == (reason,), "wrong admission diagnostic"
     assert not result.slots, "partial inventory leaked"
+    assert not result.missing_edges, "rejected document produced missing edges"
+    assert not result.uncertain_peers, "rejected document produced uncertain peers"
 
 
 def _closure(bits: list[bool]) -> list[list[bool]]:
@@ -177,6 +184,9 @@ def test_patch() -> None:
     assert "patch" in inventory("bun.lock", raw, manifest).gaps, (
         "missing patch accepted"
     )
+    empty = inventory("bun.lock", raw, manifest, {"fix.patch": b""})
+    assert empty.gaps == ("patch", "unknown-registry"), "empty patch was admitted"
+    assert empty.slots[0].patch_digest is None, "empty patch received a digest"
     first = inventory("bun.lock", raw, manifest, {"fix.patch": b"one"})
     second = inventory("bun.lock", raw, manifest, {"fix.patch": b"two"})
     assert first.gaps == ("unknown-registry",), "opaque patch not bound"
@@ -291,6 +301,7 @@ def test_single_class(kind: str | None) -> None:
 @pytest.mark.parametrize(
     ("field", "value", "reason"),
     [
+        (2, {"optionalPeers": ["absent"]}, "metadata"),
         (0, "a@latest", "version"),
         (1, None, "registry"),
         (2, {"alien": 1}, "metadata"),
@@ -302,11 +313,7 @@ def test_invalid_record(field: int, value: object, reason: str) -> None:
     record = _slot("a")
     record[field] = value
     data = _lock() | {"packages": {"a": record}}
-    result = inventory(
-        "bun.lock", json.dumps(data).encode(), json.dumps(_ROOT).encode()
-    )
-    assert result.gaps == (reason,), "incorrect tuple diagnostic"
-    assert not result.slots, "incorrect tuple diagnostic"
+    _reject_document(data, _ROOT, reason)
 
 
 def test_unreferenced_patch() -> None:
@@ -319,3 +326,11 @@ def test_unreferenced_patch() -> None:
     )
     assert result.gaps == ("patch",), "undeclared patch ignored"
     assert not result.slots, "partial patch inventory"
+
+
+@pytest.mark.parametrize("name", ["", 17])
+def test_invalid_root_name(name: object) -> None:
+    """Matching declarations cannot make a malformed root identity valid."""
+    root = _ROOT | {"name": name}
+    lock = _lock() | {"workspaces": {"": root}}
+    _reject_document(lock, root, "manifest")

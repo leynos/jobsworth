@@ -37,7 +37,7 @@ paths only and never include file contents or exception values.
 - [x] 2026-12-29. Reconcile roadmap and typed configuration.
 - [x] 2026-12-29. Challenge and publish the checkpoint.
 - [x] 2026-12-29. Implement and qualify the inventory.
-- [ ] Verify hosted qualification.
+- [x] 2026-12-30. Verify hosted qualification of `3fdc93e` on `f5ddcf2`.
 
 ## Surprises & discoveries
 
@@ -328,3 +328,29 @@ independent mutations exposed lost separator, owner, profile, empty-root and
 nested-family guards. The installed wheel with SHA-256
 `71910021ab31eab959f20f05ab25371c77352b8e4d3164dbae69d204564fab46` matched all
 29 source modules and repeated the previous command controls.
+
+## Revision note 10
+
+For
+[review 8208703035](https://github.com/leynos/jobsworth/pull/82#issuecomment-8208703035),
+verified successful
+[lint and test](https://github.com/leynos/jobsworth/actions/runs/52670264144)
+and
+[action validation](https://github.com/leynos/jobsworth/actions/runs/52670264126)
+runs for `3fdc93e` on `f5ddcf2`. CodeScene passed on that head. The difference
+from the earlier locally qualified tree `6ce2d112` was 13 lines of plan
+receipts only. Both 575-test logs and all five guard mutation logs were
+rechecked. No approval or hosted result transfers to a new head.
+
+The ordinary merge of Bun parent `823bd0d` into `3fdc93e` produced predicted
+tree `bc8f0ace0797863e6dbad6a9d28792f7ba2344cd`. The two sides retained every
+changed source and test byte. All three guides retained the parent text and the
+exact discovery additions. The recovery bundle passed verification.
+
+The merged tree passed all nine Make gates and staged CodeScene. Both test runs
+passed 585 cases. SlipCover measured 6,013 of 6,256 lines (96.12 percent). No
+branch coverage is claimed. The installed wheel with SHA-256
+`4bb2779d1ba6c35f448563631b1c8188cbd840c326757cd224e670abc32453bc` matched all
+29 source modules and reproduced the discovery controls. Exact inventory still
+leaves coverage unverified. Profile admission and native execution remain
+separate. Leased receipts are under `inputs511/merge-823bd0d`.

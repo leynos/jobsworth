@@ -134,7 +134,7 @@ def records(value: object) -> dict[str, Record]:
     dict[str, Record]
     """
     packages = mapping(value)
-    require(0 < len(packages) <= _MAX_SLOTS, "limit")
+    require(len(packages) <= _MAX_SLOTS, "limit")
     result = {k: _record(k, v) for k, v in packages.items()}
     require(sum(len(r.edges) for r in result.values()) <= _MAX_EDGES, "limit")
     return result

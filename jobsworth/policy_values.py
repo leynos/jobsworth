@@ -160,6 +160,24 @@ def hostname(value: object, at: str, *, code: str = "invalid_repository") -> Non
     matching_text(value, rf"(?=.{{1,253}}\Z){label}(?:\.{label})*", at, code=code)
 
 
+def checkov_rule(value: object, at: str) -> None:
+    """Admit a qualified file rule, for example ``checkov:CKV_A``.
+
+    Parameters
+    ----------
+    value : object
+        Candidate scanner-qualified rule identifier.
+    at : str
+        Diagnostic location of the field in the input document.
+
+    Notes
+    -----
+    The shared text validator raises ``InvalidDocumentError`` at ``at``
+    if the value is not a string matching the qualified rule grammar.
+    """
+    matching_text(value, r"checkov:[A-Za-z0-9_]+", at)
+
+
 def path(value: object, at: str, *, is_file: bool = False) -> None:
     """Admit a canonical relative path, for example ``path('.', '/')``.
 

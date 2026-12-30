@@ -305,3 +305,12 @@ one explicit instant. For example, an accepted version from one registry does
 not authorize that version from another. An expired or withdrawn grant remains
 visible alongside independent matches. A missing source leaves a gap, even with
 no grants. This library does not collect evidence or provide an audit command.
+
+## Interpreting configuration coverage
+
+The library can compare supplied file and check pairs with normalized records.
+A passed or failed check proves execution within that supplied inventory. A
+failed check still needs a separate finding decision. Skips, parser errors,
+empty inventories, unexpected checks, duplicate evidence and missing checks
+prevent complete coverage. This comparison alone does not establish that
+Checkov processed a file. Native integration remains outstanding.

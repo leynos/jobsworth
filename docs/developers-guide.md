@@ -434,3 +434,38 @@ A known target mismatch can coexist with unknown repository authority. The
 combined scope status excludes the grant, while the independent scope_unknown
 gap keeps decision completeness false. Known exclusions alone leave no evidence
 gap.
+
+## Reconciling supplied configuration evidence
+
+Use `jobsworth.check_coverage.reconcile_checks` once per canonical target and
+report. Pass tuples of `CheckPair` requirements and `CheckRecord` observations.
+Keep all strings exact. Use a relative slash-separated path, a qualified rule
+such as `checkov:CKV_A`, a state (`passed`, `failed`, `skipped` or
+`parsing_error`) and a non-root JSON pointer. For a file-level parser error
+without a rule, retain the record with an empty rule. Missing identity and the
+parser error will both be visible.
+
+The caller must supply bounded, typed inputs and independently verify
+inventory, file processing, provenance and pointer resolution. The result
+retains both multisets in canonical order. Diagnostic keys such as `check:0`
+index the private sorted `pairs` tuple for this result only. Never publish the
+private records or use these ordinals as authorization selectors. The coverage
+status alone cannot authorize a finding. Repeated resource-level executions of
+one pair remain ambiguous pending native qualification.
+
+For configuration coordinates, both file policy and execution evidence use
+`policy_values.path` in file mode and `policy_values.checkov_rule`. These pure
+validators reject surrounding whitespace and control characters. Rule names
+after `checkov:` contain only ASCII letters, digits and underscores. Inventory
+paths additionally exclude colons and whitespace-padded traversal segments.
+Keep each diagnostic with its capability key, including every key that shares a
+report pointer.
+
+Treat `check_coverage` as the adapter from supplied configuration records to
+the shared coverage model. Its input types retain the original coordinate,
+pointer and outcome strings, even for malformed evidence. The adapter checks
+syntax, identifies repeated references and maps those fields to opaque keys,
+observations and diagnostics. Keep vendor rule grammar and JSON pointer syntax
+at this boundary. The shared `outcomes.summarize` function receives only domain
+observations, diagnostics and required keys. A caller must still combine this
+coverage result with policy decisions and other evidence.

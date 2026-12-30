@@ -31,7 +31,8 @@ existing health and failure checks unchanged.
 ## Progress
 
 - [x] 2026-12-30 03:54 UTC. Verify pinned inputs and isolate worktrees.
-- [ ] Compare inventory, controls and documented limitations.
+- [x] 2026-12-30 03:57 UTC. Compare inventory, controls and documented
+      limitations.
 - [ ] Gate, publish and verify the evidence.
 
 ## Surprises & discoveries
@@ -70,7 +71,9 @@ commit if necessary.
 
 ## Outcomes & retrospective
 
-Pending offline replay. No replacement is proposed.
+The [replay](../podbot-inventory.md) matched 508 identities. All six controls
+passed. A missing complete block still parses, so a trusted input digest is
+necessary. No replacement is proposed.
 
 ## Revision note
 

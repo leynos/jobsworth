@@ -763,3 +763,31 @@ Record both identifiers privately after success. Publication also succeeds for
 rejected grants and missing source facts. Inspect `result.decision` for
 occurrence eligibility and consult the independent coverage record for scan
 status. A missing report coordinate prevents publication.
+
+## Selected package decisions
+
+Use `jobsworth.package_evaluation.evaluate_selected_package` to apply the
+selection to each occurrence. Reuse acquisition across the report, but derive
+the target for every call. `LocalPolicy` keeps the local repository and its
+ledgers together. The returned `SelectedPackageDecision` retains the
+occurrence, UTC instant and policy trace even when acquisition withholds
+composition. Admission errors propagate to the caller. The shared admission and
+decision functions also serve the existing package evaluator.
+
+## Verify selected policy during publication
+
+Use `SelectedPackagePolicy.reference` for both retention and selected
+publication. The version-one reference joins the prefix `selected-v1`, mode,
+central commit (or a hyphen for local-only) and lower-case SHA-256 hex with
+colons. The existing canonical JSON encoder serializes an object containing
+ordered `documents` pairs of path and algorithm-qualified digest, snapshot
+`groups` and `local` from dataclasses.asdict on LocalPolicy. Missing central
+documents and groups use empty arrays. A change to this encoding requires a
+version decision. Cache hit state is intentionally excluded.
+
+The trusted publisher uses `PolicyReceipt` to check the reference at the same
+verified read as the time and report. It projects the original decision and
+publishes the index last. Keep this low-level API private to trusted callers.
+Replay accepts the historical receipt without recomputing current policy.
+Retain original local bytes separately. Comments and whitespace in local policy
+are outside the effective policy reference.

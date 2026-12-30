@@ -5,9 +5,11 @@ The [terms of reference](terms-of-reference.md) define goals G1–G6. The
 [ADR 0001](adrs/adr-0001-scanner-and-policy-boundary.md) fixes Python 3.14,
 Trivy, and Checkov. **Tasks 1.2.1, 1.2.2 and 3.1.1 have local acceptance
 evidence. Task 3.1.2 has local Git evidence only. Remote live transport remains
-unqualified. Task 3.2.2 remains open for integration of composed policy with
-occurrence decisions.** Each phase tests an idea through review-sized tasks
-with explicit success conditions. There are no date commitments.
+unqualified. Task 3.2.2 has library acceptance evidence for
+[supplied package occurrences](execplans/roadmap-3.2.2-occurrence.md). Audit
+command integration and consumer adoption remain open.** Each phase tests an
+idea through review-sized tasks with explicit success conditions. There are no
+date commitments.
 
 ## 1. Prove scanner and policy contracts
 
@@ -80,7 +82,7 @@ or general policy language.
 - [ ] 3.2.1. Implement global, repository, and centrally defined group
       scopes. Requires 2.1.3 and 3.1.1. **Success:** unrelated repositories
       never receive scoped grants; ordering cannot change results.
-- [ ] 3.2.2. Implement local grants, named withdrawals, and central
+- [x] 3.2.2. Implement local grants, named withdrawals, and central
       guardrails. Requires 3.2.1. **Success:** overlapping grants remain
       visible, withdrawal affects only its named grant, and disabled local
       grants cannot authorize.

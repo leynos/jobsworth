@@ -35,10 +35,10 @@ failure. Revert this feature to restore separate calls.
 ## Milestones
 
 - [x] Record the design challenge and checkpoint the plan.
-- [ ] Integrate the current publication and selection branches. Compare the
+- [x] Integrate the current publication and selection branches. Compare the
   merged evaluator with the independently verified preview.
-- [ ] Implement the bridge and verify replay, refusal and provenance.
-- [ ] Verify a fresh wheel, document limits and publish a draft on #100.
+- [x] Implement the bridge and verify replay, refusal and provenance.
+- [x] Verify a fresh wheel and document limits for the draft on #100.
 
 Allow 650 net code and feature lines in eight files and 120 guide lines in
 three files beyond the integrated parents. Exclude this plan. Reuse existing
@@ -68,3 +68,40 @@ Changing cache hit status alone must preserve the reference. Only the trusted
 selected publisher establishes this binding. An opaque receipt from the legacy
 interface cannot attest how it was produced. Document and test that trust
 boundary without changing older records.
+
+## Integration evidence
+
+Merge #102 at 650f6fa over #100 at 7ef9014. The merged evaluator matched the
+independently checked ad014363 preview byte for byte. Preserve both guide
+sections and the predecessor's deferred cache import. Use the existing
+canonical encoder, digest helper, consistency predicate and publication path.
+The first test run failed on the missing selected publisher. The new legacy
+test demonstrated that the unselected path could publish a contradictory
+decision for a selected receipt. Reserve the prefix for new writes while
+preserving historical replay. The 119 focused publication and retention cases
+passed. Disabling the initial reference check caused the local and central
+identity tests to fail.
+
+## Candidate qualification
+
+The bridge adds 449 net lines across five production and test files beyond the
+integrated predecessor. Reuse the receipt read and the canonical encoder. Keep
+the reference comparison pure and validate the report coordinates before
+deriving the identifier so type narrowing survives. The first CodeScene report
+flagged the selection check despite its successful exit. Extracting the full
+commit comparison cleared the finding. Removing reference matching before this
+refactor broke three cases covering local identity, authority and withdrawal.
+
+Tree `af27ec5407c939e096ac156a7fa25de3ba85a4ac` passed the sequential Make
+gates above and staged CodeScene. Both test runs passed 1,078 cases and two
+snapshots. SlipCover measured 9,973 of 10,323 tracked lines including tests.
+The vendored gate was absent from the report. The pytest rewrite warning
+remains and branch coverage is unverified.
+
+The fresh CPython 3.14 wheel had SHA-256
+`991624c152495fba14e896448ef73848188823b7c897f496ab1429ca36c7ec83`. It passed
+536 installed checks including one snapshot. A separate installed console probe
+used disposable Git history with a named withdrawal. The CLI matched the direct
+projection before expiry, at expiry and when replaying the first decision. Only
+the exact expiry case denied acceptance. This evidence covers a local
+candidate. Hosted checks and review are tracked on the PR.

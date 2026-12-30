@@ -36,7 +36,21 @@ class SelectedPolicy:
     diagnostic: str | None
 
 
-def _consistent(selection: AuthoritySelection) -> bool:
+def _matches_commit(selection: AuthoritySelection, commit: str) -> bool:
+    """Require the full snapshot identifier, rejecting e.g. abbreviated pins.
+
+    Returns
+    -------
+    bool
+        Whether the selection names this exact full commit.
+    """
+    return (
+        selection.commit == commit
+        and re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", commit) is not None
+    )
+
+
+def consistent_selection(selection: AuthoritySelection) -> bool:
     """Check acquisition invariants, e.g. only pins defer revocation checks.
 
     Returns
@@ -44,14 +58,15 @@ def _consistent(selection: AuthoritySelection) -> bool:
     bool
         Whether a successful selection has coherent provenance.
     """
+    if selection.diagnostic is not None:
+        return False
     if selection.mode == "local-only":
         return selection == AuthoritySelection("local-only", None)
     snapshot = selection.snapshot
     return (
         selection.mode in {"live", "pinned"}
         and snapshot is not None
-        and selection.commit == snapshot.commit
-        and re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", snapshot.commit) is not None
+        and _matches_commit(selection, snapshot.commit)
         and selection.cache in {"hit", "published"}
         and selection.document is None
         and selection.revocation_unchecked is (selection.mode == "pinned")
@@ -90,7 +105,7 @@ def compose_selection(
         return SelectedPolicy(selection, None, "publication-pending")
     if selection.diagnostic is not None:
         return SelectedPolicy(selection, None, selection.diagnostic)
-    if not _consistent(selection):
+    if not consistent_selection(selection):
         return SelectedPolicy(selection, None, "invalid-selection")
 
     snapshot = selection.snapshot

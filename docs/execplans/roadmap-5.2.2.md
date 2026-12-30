@@ -230,3 +230,42 @@ remains unverified. An isolated import confirmed the domain loads without the
 adapter and both public constructors refer to the same value class. The change
 uses 311 net code and feature lines across five files and eight files in all.
 This receipt changes only the plan.
+
+## Integrate the reviewed Cargo binding
+
+The predecessor moved to cb3e299. Retain the single domain class and the
+adapter alias. Transfer the reviewed attribute documentation to the domain
+class. The adapter still owns the other three records and all admission checks.
+Retain the pytest workspace fixture, reuse both source identities and exercise
+the original positive, negative and incompatible cases. Keep the independent
+graph oracle unchanged. Resolve the two conflicts using the archived projection
+that passed 123 focused cases. Compare the public interface and the #79 trial
+merge, then repeat the gates on the real tree. The verified bundle retains
+d195988 for recovery.
+
+The integrated tree `408fd8fc5ce787a7c1f6cfc4f3ca938fb3405bd3` passed 154
+tests. Serial and one-worker SlipCover measured 1,153 of 1,203 tracked lines,
+including tests. Both the binder and predicate had full line coverage. The
+pre-existing three multiline ancestry assertions reported six uncovered lines
+in their continuations and failure text. Name each result and the expected
+route before comparing them. Preserve the three verdicts, exact counterexample
+and all original messages. Measure the same scope again.
+
+A redundant local alias exceeded the lint limit. Pass the fixture directly. The
+three isolated mutations changed a proven or unknown verdict or reversed the
+surviving path. Each triggered the same assertion message before and after the
+rewrite. The unchanged oracle still checks the graph semantics.
+
+Tree `e71c07b25ac2287d383de91b85e8a510d6d9a8cf` passed staged CodeScene and all
+nine Make gates. The suite and a one-worker SlipCover run each passed 154
+tests. The latter covered 1,157 of 1,203 lines in 15 tracked files (96.18
+percent). The branch hook warning remains. The change uses 316 net code and
+feature lines across nine files including documentation.
+
+The rebuilt wheel SHA-256 remained
+`87081083c2cfbd668fbd30cbd0d9aad852a82d5e88735f8701f6b82aedbabe8b`. All four
+installed modules matched the archive and source on CPython 3.14.7. The domain
+imported independently. Both graph names refer to the same class, and all
+public Cargo record fields retained their documentation. Trial integration with
+cd87a6a produced tree `69d5599f20b86d0d195160b17033448c038ed0db` and passed 213
+focused tests. Only this plan receipt follows qualification.

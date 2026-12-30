@@ -200,8 +200,8 @@ facts.
 
 Each package includes its opaque Cargo ID, name, version, source, absolute
 manifest path and activated features. A null source requires an independently
-matched local manifest path. Use only a complete resolution filtered to the
-requested platform with all dependency kinds. Runtime-only graphs are
+matched local manifest path. Supply the complete resolution for the requested
+platform. `CargoSelection.kinds` must be `"all"`. Runtime-only graphs are
 unsupported. Paths currently require absolute POSIX spelling.
 
 The adapter checks the graph projection of format 1. Each expanded edge needs a

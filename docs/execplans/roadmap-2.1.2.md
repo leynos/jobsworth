@@ -1,7 +1,7 @@
 # Bind Cargo lock identities to selected packages (2.1.2)
 
 Status is locally verified for supplied identities. Hosted checks passed at
-`2784fed`. The documentation revision needs its own hosted checks. Native
+`cd87a6a`. The integration revision needs its own hosted checks. Native
 capture, consumer graph qualification and full task acceptance remain open.
 
 ## Purpose / big picture
@@ -12,7 +12,7 @@ another source's identity.
 
 ## Constraints
 
-Build on #68 at d195988. Follow ADR 0001, design sections 4 and 6, terms G4 and
+Build on #68 at cd83875. Follow ADR 0001, design sections 4 and 6, terms G4 and
 G5. Keep 2.1.2 open for 2.1.1 and native integration. No scanner, consumer
 execution, resolution, dependency changes or authorization. Use pure Python
 3.14 and the existing bind_metadata receipt boundary.
@@ -300,3 +300,39 @@ particular consumer graph had been selected.
 [act79]: https://github.com/leynos/jobsworth/actions/runs/52674347709
 
 [cs79]: https://codescene.io/projects/89744/delta/results/9117161
+
+## Offline Cargo selection replay
+
+On 30 December 2026 the merge of #68 at `cd83875` into `cd87a6a` produced tree
+`c1514fe90ef056f5815a10de9439569a1a8c9dd6` before this note. The disposable
+fixture used Cargo 1.101.0 and three empty libraries with no build scripts,
+registry or Git dependencies. No consumer resolution was attempted.
+
+To reproduce, use edition 2021 and version 1.0.0 throughout. Make the root
+`probe` a resolver 2 workspace with member `core` and exclusion `extra`. Depend
+on `probe-core` at `core` and optional `probe-extra` at `extra`. Set
+`extended = ["dep:probe-extra"]` in the root features. Create the local lock
+once and capture two reports without changing it.
+
+```sh
+cargo generate-lockfile --offline
+cargo metadata --offline --locked --format-version 1 --filter-platform x86_64-unknown-linux-gnu > basic.json
+cargo metadata --offline --locked --format-version 1 --filter-platform x86_64-unknown-linux-gnu \
+  --features extended > extended.json
+```
+
+The version 4 lock digest was
+`facc9f80b307b867b4124ec21847d10967c6e417c536ff5c0eb301886e8eb905`. Construct
+expected packages from the fixture paths and declared names, without reading
+them back from the reports. Each identifier is `path+` followed by the absolute
+directory URI and `#NAME@1.0.0`. Use both workspace members as roots. Only the
+extended selection adds the optional package and enables the root feature. Bind
+each report digest to its own selection. Cross each capture with both requested
+selections and exercise three references per pair.
+
+All twelve assertions passed. The core manifest matched both corresponding
+captures. The optional manifest matched only the extended capture. Its absence
+from the basic graph yielded unknown because lock bytes alone cannot identify a
+local path. Omitting its manifest always gave unknown. All six crossed requests
+gave unknown, including the shared core. This tests the existing binding
+boundary and leaves actual Axinite selection outstanding.

@@ -175,6 +175,14 @@ local grants. Subject bans and general local overrides are deferred.
 
 ## 6. Cargo ancestry
 
+The [Cargo binding adapter](developers-guide.md#binding-supplied-cargo-evidence)
+accepts bounded Cargo format 1 bytes, an expected selection and an
+independently trusted `Capture`. The receipt binds the SHA-256 digest of those
+bytes to the exact invocation selection, including feature switches. A missing
+receipt, changed selection, digest mismatch or malformed graph yields unknown.
+Only a complete binding supplies the selected roots and adjacency to ancestry
+evaluation. Capture integration and consumer qualification remain pending.
+
 Where Axinite-style exceptions need it, obtain complete source-qualified Cargo
 metadata for the selected target, roots, features, and platform.
 `all_paths_through_any` means every root-to-vulnerable-package path crosses an

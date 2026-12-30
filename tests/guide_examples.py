@@ -5,10 +5,15 @@ The guide checks in test_guide_examples exercise malformed boundaries.
 test_docs_refresh and test_policy_entrypoint run the selected examples.
 """
 
+import importlib.util
 import re
+import typing as typ
 from pathlib import Path
 
 from markdown_it import MarkdownIt
+
+if typ.TYPE_CHECKING:
+    from types import ModuleType
 
 _GUIDE = Path(__file__).resolve().parents[1] / "docs/users-guide.md"
 _MARKER = re.compile(r"<!-- tested-example: ([a-z0-9-]+) -->")
@@ -75,3 +80,29 @@ def _checked_identifier(lines: list[str], start: int, end: int, markup: str) -> 
         msg = f"Missing matching closing fence: {marker[1]}"
         raise ValueError(msg)
     return marker[1]
+
+
+def run_example(directory: Path, name: str, **inputs: object) -> ModuleType:
+    """Run a trusted guide example with supplied application inputs.
+
+    Returns
+    -------
+    ModuleType
+        The executed module, including results such as
+        `run_example(tmp_path, "https-authority").selection` under test mocks.
+
+    Raises
+    ------
+    ImportError
+        Python cannot load the temporary program.
+    """
+    script = directory / "guide.py"
+    script.write_text(example(name), encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("guide", script)
+    if spec is None or spec.loader is None:
+        msg = "Cannot load the guide example"
+        raise ImportError(msg)
+    module = importlib.util.module_from_spec(spec)
+    vars(module).update(inputs)
+    spec.loader.exec_module(module)
+    return module

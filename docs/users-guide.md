@@ -133,3 +133,60 @@ matching rules and directory options.
 Run `make clean` to remove local build and cache outputs, including `.venv`,
 `.uv-cache`, `.uv-tools`, Python cache directories, coverage outputs, and Rust
 `target` output when the Rust extension is enabled.
+
+## Validate policy documents
+
+Run `jobsworth policy check jobsworth.toml jobsworth.exceptions.toml` to
+validate consumer configuration and local or central exception ledgers. The
+installed wheel supplies the `jobsworth` command on Python 3.14. The command
+writes one JSON object to stdout with `schema_version = 1`, a `valid` boolean
+and `diagnostics`. Diagnostics contain the zero-based document position, a
+schema-owned location and a static error code. Invalid or unreadable policy
+exits with status 3. Unexpected runtime failure exits with status 4 and
+publishes no policy value. Standard error names only the broad category
+(`ValueError`, `OSError` or `Exception`). The JSON on stdout is unchanged.
+Interruption exits with status 130. An invocation without arguments produces a
+missing-document diagnostic. Valid structure exits zero and does not authorize
+an exception or claim scanner coverage.
+
+When adding this command to an existing project, run it alongside the existing
+audit. Pass the configuration and all applicable ledgers together so duplicate
+IDs across files are visible. Check the process status before reading version 1
+JSON. Fix rejected fields at the reported document and location, then rerun the
+same command. Keep existing expiry, removal and coverage checks in place even
+when structural validation passes.
+
+Every supplied document rejects unknown fields, including nested fields. Ledger
+namespace and ID pairs must be unique across the invocation. All stored states
+(`draft`, `active`, `withdrawn`) require complete metadata. Dates are quoted
+ISO-8601 offset timestamps with at most six fractional second digits. Unquoted
+TOML datetimes are rejected to avoid precision loss in TOML parsing. Temporal
+ordering and lifetime eligibility are planned for a separate lifecycle
+evaluator.
+
+An authority declaration is mandatory. Explicit local-only validation uses
+`[authority]` with `mode = "local-only"` alone. Live and pinned declarations
+require repository, ref and path as shown in the design. This command checks
+those fields without fetching Git authority. Exact timestamp offsets require
+hours below 24 and minutes below 60. File paths identify a file and cannot be
+`.`. File rule identifiers include the nonempty `checkov:` qualified rule.
+
+Package version syntax is checked with PyPA Packaging for `python` and `pypi`,
+and strict Semantic Versioning for `cargo`, `npm`, `pnpm` and `bun`. The `go`
+spelling admits a leading `v` before a strict Semantic Versioning value.
+Unknown ecosystem spellings fail explicitly. Wildcards such as `1.x` and `1.X`
+fail; an exact prerelease such as `1.2.3-x` remains valid. These are policy
+schema spellings and syntax rules. Scanner profile qualification and source
+binding remain separate roadmap work.
+
+Package names are checked by ecosystem. Python grants require normalized names
+such as `friendly-bard`; alternate spellings are rejected. Cargo keeps case and
+Unicode identifier spelling, with hyphens and continuation joiners. npm, pnpm
+and Bun keep exact legacy case and scoped names. A scoped package may start
+with an underscore (`@scope/_pkg`) but cannot start with a period
+(`@scope/.pkg`). Go keeps module path case and rejects a leading hyphen. No
+codec silently merges these occurrence identities. Invalid names produce
+`invalid_name` without echoing the rejected value. Repository hosts require
+lowercase DNS labels, with no empty labels or leading/trailing hyphens. These
+are syntax checks; source identity and scanner coverage require separate
+qualification.

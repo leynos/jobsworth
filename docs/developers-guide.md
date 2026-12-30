@@ -178,6 +178,71 @@ online by the helper: warm the cache once with `uv tool run` on that source.
 The helper was verified here with uv 0.13.7, which names the offline reason for
 a cold cache; an older uv needs that warm-up before the first `make` run.
 
+## Policy admission boundary
+
+`jobsworth.policy` holds immutable configuration, ledger, grant and selector
+models. Constructors enforce scope, authority and inventory invariants.
+`admit_document` checks qualified-ID uniqueness across validated ledgers.
+`jobsworth.policy.admit_ids` updates the caller's seen set atomically and raises
+`PolicyViolationError` on duplicates within or across ledgers.
+`Ledger.qualified_ids` exposes their immutable namespace/ID view in record
+order. `jobsworth.toml_adapter.decode_document` converts TOML text to a typed
+`Configuration` or `Ledger`. `check_documents` in that adapter returns sorted
+immutable `Diagnostic` records for a document list. Those records and
+source-pointer rendering live in `jobsworth.policy_diagnostics`. Domain
+`PolicyViolationError` errors contain logical field coordinates. The adapter
+maps them to schema-owned pointers without adding document locations to models.
+These operations perform no filesystem, scanner, Git or clock operations. The
+CLI reads files and serializes diagnostic records. Its private
+`_read_documents` helper preserves argument positions for unreadable files.
+Only the CLI uses placeholders to align read errors with decoder output. Static
+codes and schema-owned locations exclude arbitrary keys and parser excerpts.
+Authority adapters retain the snapshot commit alongside the decoded ledger.
+
+The installed `jobsworth policy check` command enters through `main()` in
+`jobsworth/cli.py`. Status 0 means structurally valid policy, 3 means invalid
+or unreadable input, 4 means unexpected internal failure and 130 means
+interruption. Preserve the command's status when consuming the JSON output.
+
+`make build-release` uses the development-only `build` frontend to produce
+source and wheel distributions. Install the locked development group first. The
+installed wheel requires Python 3.14, Cyclopts, Packaging and semantic-version.
+Version admission delegates to those established parsers.
+
+Policy tests combine exact diagnostic assertions, generated independent
+selector oracles, executable valid/invalid BDD scenarios and an installed
+wheel. Its fixture explicitly provisions exported, locked runtime requirements
+with hash verification. The built wheel then installs offline without fetching
+dependencies, and `uv pip check` verifies its metadata against the installed
+set. Installed CLI scenarios run outside the checkout. Qualified `@bdd.given`,
+`@bdd.when` and `@bdd.then` decorators register runtime steps. Existing Vulture
+decorator registrations cover these entry points without excluding their bodies
+or unrelated helpers.
+
+`jobsworth.policy_values` holds the shared structural field validators.
+Failures raise `InvalidDocumentError` with a location and error code.
+
+- `table` checks required and permitted fields.
+- `nonempty_text` checks individual strings and `texts` checks selector arrays.
+- `choice` checks closed vocabularies and `identifier` checks ID components.
+- `hostname` checks DNS labels and lengths. `repository` checks repository
+  identity, including the host.
+- `path` checks canonical relative paths. `timestamp` checks offset instants.
+- `matching_text` matches a whole string against an implementation-owned
+  expression. Documents cannot supply regular expressions or commands.
+
+The existing field-table validator defaults to no optional fields and a root
+location. Required-only wire shapes reuse those defaults. Nested shapes supply
+their location and shapes with optional fields supply those fields explicitly.
+
+`jobsworth.policy_match` applies ecosystem grammars and delegates version
+parsing to Packaging and semantic-version. Its `decode_match` builds an exact
+package or file selector and raises `InvalidDocumentError` for invalid fields
+or inconsistent selectors. The standard-library-only `jobsworth.policy`
+constructors protect cross-field policy constraints. Tests keep the shared
+ledger text and its mutation matrix in a declarative TOML fixture. Direct model
+tests require no serialized documents.
+
 ## Binding supplied Cargo evidence
 
 Use `jobsworth.cargo_graph.bind_metadata` as the sole adapter between supplied
@@ -217,3 +282,12 @@ leaves. Resolve occurrences and approved ancestors within that capture only. An
 absent receipt, incompatible selection or malformed graph returns `None`.
 Propagate this as unknown. Do not infer success from absent graph evidence. The
 capture adapter and audit integration remain pending task 2.1.2.
+
+Use `jobsworth.cargo_graph.inspect_binding` when the caller must distinguish
+unknown outcomes. Supply the same bounded input, selection and capture as
+`bind_metadata`. A successful call returns a `CargoGraph`. On failure the
+result is a nonempty string, so check the type rather than truthiness. The
+first failing stage returns one of `missing_capture`, `selection_mismatch`,
+`digest_mismatch`, `invalid_context`, `malformed_json` or `invalid_schema`.
+Every reason means unknown. Keep raw values out of diagnostics. The
+compatibility entry point maps all six reasons to `None`.

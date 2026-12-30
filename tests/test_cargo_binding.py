@@ -23,6 +23,7 @@ from jobsworth.cargo_graph import (
     CargoGraph,
     CargoSelection,
     bind_metadata,
+    inspect_binding,
 )
 
 scenarios("features/cargo_binding.feature")
@@ -261,3 +262,44 @@ def test_invalid_json_member(cargo_metadata: bytes, prefix: bytes) -> None:
     """Reject repeated keys and non-standard numbers in a complete graph."""
     raw = cargo_metadata.replace(b"{", prefix, 1)
     assert bind_workspace(raw) is None, "Invalid JSON member accepted"
+
+
+def test_unowned_resolution() -> None:
+    """An additional disconnected leaf still requires a package record."""
+    doc, nodes = _records("nodes")
+    nodes.append({
+        "id": "ghost#x@1.0.0",
+        "features": [],
+        "dependencies": [],
+        "deps": [],
+    })
+    raw = json.dumps(doc).encode()
+    assert bind_workspace(raw) is None, "Unowned resolution accepted"
+
+
+@pytest.mark.parametrize("feature", ["", " ", 7])
+def test_bad_requested_feature(feature: object) -> None:
+    """A matching receipt does not legitimize an invalid feature name."""
+    selection = dc.replace(SELECTION)
+    object.__setattr__(selection, "features", frozenset({feature}))
+    raw = workspace_bytes()
+    capture = receipt(raw, selection)
+    assert bind_metadata(raw, selection, capture) is None, "Invalid feature accepted"
+
+
+def test_binding_reasons() -> None:
+    """Distinguish admission stages without exposing untrusted content."""
+    raw = workspace_bytes()
+    valid = receipt(raw)
+    other = dc.replace(SELECTION, platform="other")
+    invalid = dc.replace(SELECTION, roots=frozenset())
+    assert inspect_binding(raw, SELECTION, None) == "missing_capture", "Missing receipt"
+    assert inspect_binding(raw, other, valid) == "selection_mismatch", "Wrong request"
+    assert inspect_binding(raw + b" ", SELECTION, valid) == "digest_mismatch", "Digest"
+    assert inspect_binding(raw, invalid, receipt(raw, invalid)) == "invalid_context", (
+        "Empty roots"
+    )
+    assert inspect_binding(b"{", SELECTION, receipt(b"{")) == "malformed_json", "JSON"
+    assert inspect_binding(b"{}", SELECTION, receipt(b"{}")) == "invalid_schema", (
+        "Empty object"
+    )

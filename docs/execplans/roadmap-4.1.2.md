@@ -399,3 +399,35 @@ an npm root link and an unsupported pnpm workspace key. The leased `js-guards`
 directory retains the controls. Against 31397e0 the totals are 1,889 net code
 and feature lines, zero net configuration lines and 66 guide lines across 17
 non-plan files. No ceiling changed.
+
+## Revision 6, importer and resolution guards
+
+Assessment 8208244817 found no further implementation defect. It requested the
+exact two-worker Make run. The associated testing review identified two missing
+witnesses. Removing each guard independently in memory left all 74 previous
+JavaScript tests green. The importer case now keeps both declarations at
+`^2.0.0` and the pin at `1.0.0`, so the specifier equality check cannot explain
+the rejection. A second case adds an unknown resolution field. Both reuse the
+single-package fixture, preserving existing default metadata.
+
+Each removed guard now fails its own new assertion and leaves the other ten
+binding tests passing. All 76 JavaScript cases pass without mutation. The leased
+`js-bindings` receipts retain the probe and before and after results. The
+installed wheel and runtime sources have no changes in this revision.
+
+The first fixture extension exceeded the four-argument lint limit. Pass the
+snapshot map as one value, preserving all previous defaults. The repeated
+format, lint, type, audit, Markdown, Mermaid and release build checks passed,
+as did the staged CodeScene check. The exact two-worker gate ran as follows and
+reported two workers and 599 passing tests in 26.31 seconds.
+
+```sh
+TMPDIR=/dev/shm/jobsworth-js-bindings-r6b.SZUu4i \
+  PYTEST_ADDOPTS=--basetemp=/dev/shm/jobsworth-js-bindings-r6b.SZUu4i/pytest \
+  make test PYTEST_XDIST_WORKERS=2
+```
+
+The independent single-process SlipCover run passed the same 599 tests and
+covered 6,088 of 6,329 lines (96.19%). Branch coverage remains unverified. The
+rebuilt wheel digest matches revision 5. The change totals 1,912 net code and
+feature lines across 17 non-plan files against 31397e0. No ceiling changed.

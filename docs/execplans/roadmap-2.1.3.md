@@ -15,8 +15,8 @@ Preserve ADR 0001. Treat required coverage separately from blocking findings.
 
 ## Tolerances (exception triggers)
 
-Escalate beyond 500 net code lines, eight files, a new runtime dependency or
-any change to the status contract.
+Escalate beyond 1,000 net code lines, 16 files, a new runtime dependency or any
+change to the status contract.
 
 ## Risks
 
@@ -83,8 +83,12 @@ coverage mutations and generated permutations with pytest and Hypothesis.
 
 ### Formal verification decision
 
-Finite exhaustive cases and permutation properties suffice for this bounded
-decision table. No additional compiler or proof assumptions are needed.
+The precedence table is finite. Enumerating its status combinations proves only
+that table. Independent count-based models sample arbitrary inventories and
+package sequences without assuming finite string domains. Additional proof
+tools would have to model the Python data classes and tuple sorting without
+removing reliance on those implementations. Use the existing decision table. No
+additional compiler or proof assumptions are needed.
 
 ### Suggested BDD features
 
@@ -105,7 +109,7 @@ rewriting either history. Preserve both developers' guide additions. Stop on
 unexpected conflicts, aborting only this merge. Gate and push the revised plan
 checkpoint before writing code. Account against that integrated parent using
 `git diff --numstat`. M1 used 246 code and feature lines and five files. The
-original 500-line and eight-file ceilings still apply.
+original 500-line and eight-file ceilings applied until the PR 70 review.
 
 Add `summarize_packages` in `jobsworth/package_outcomes.py`. The caller
 supplies required keys, independent observations, a sequence of capability key
@@ -233,3 +237,37 @@ property took 1,212.91 ms and then 0.90 ms with two workers. One worker
 retained the 200 ms deadline and passed all 544 tests. SlipCover reported 5,030
 of 5,233 lines (96.12%) with the branch hook warning still present. The staged
 CodeScene delta was clear.
+
+## Revision for PR 70 review
+
+Merge the evaluated parent c83de3f into 5664cf9. The predicted and actual
+pre-edit tree matched c7838ae. The recovery bundle verified in leased
+`outcomes70r` evidence.
+
+The existing 474 code lines leave 26 for two independent properties and the
+user guide requires a ninth file. Under the owner's standing instruction double
+500 to 1,000 lines and eight to 16 files. Reuse Hypothesis, the existing
+decision fixtures, and standard tuple counts. Keep one test module for both
+generated oracles rather than duplicating strategies or inventing a new fixture
+framework. No extra dependencies or process adapters.
+
+The public Exit integer values remain stable for downstream callers. Treat
+declaration order as logical precedence, independently of numeric encoding. No
+code here terminates a process. The predecessor now translates timestamp text
+in package admission. Keep that conversion out of this module.
+
+The duplication gate identified a production-shaped generator in the first
+oracle. Replace it with state-specific grouping and explicit expected reasons.
+Extract that grouping to remove the subsequent CodeScene complexity finding.
+The final staged delta was clear. All nine Make gates passed including 559
+tests on one worker. The first coverage run hit the inherited documentation
+deadline. The final separate SlipCover 1.1.0 run passed 559 tests at the
+original deadline and covered 5,179 of 5,387 lines (96.14%) including tests.
+Branch coverage remains unverified.
+
+Four isolated mutations removed missing-key detection, ignored one duplicate,
+ignored the second instant or discarded the capability from the coordinate.
+Each failed the intended count assertion. Overlays passed 113 matrix cases from
+034da30 and 37 coverage cases from 6f48fd0. Leased evidence is under
+`outcomes70r`. Relative to c83de3f the candidate adds 601 code and feature
+lines, 43 guide lines and nine non-plan files. Hosted verification is pending.

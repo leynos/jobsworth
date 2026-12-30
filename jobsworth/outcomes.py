@@ -18,7 +18,7 @@ class Coverage(enum.StrEnum):
 
 
 class Exit(enum.IntEnum):
-    """Ordered process statuses, for example Exit.INVALID for bad policy."""
+    """Severity in declaration order, with stable numeric values for callers."""
 
     CLEAR = 0
     BLOCKING = 1
@@ -103,5 +103,7 @@ def summarize(
         if item.state is not Coverage.COMPLETE
     )
     reasons.extend(diagnostics)
-    status = max((reason.status for reason in reasons), default=Exit.CLEAR)
+    status = max(
+        (reason.status for reason in reasons), key=tuple(Exit).index, default=Exit.CLEAR
+    )
     return Outcome(status, tuple(sorted(observations)), tuple(sorted(reasons)))

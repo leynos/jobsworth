@@ -1,6 +1,7 @@
 """Reject malformed cache envelopes and incomplete Git object witnesses."""
 
 import base64
+import dataclasses
 import json
 import typing as typ
 
@@ -8,6 +9,7 @@ import pytest
 from test_policy_cache import make_cache, make_proof, object_id
 
 from jobsworth import cache_files
+from jobsworth.cache_files import FileOperations, ProofCache
 from jobsworth.policy_cache import GitProof, ProofError
 
 type AuthorityFields = tuple[str, str, str, str]
@@ -197,7 +199,7 @@ def test_private_entry_required(
     with pytest.raises(ProofError, match="unsafe-cache-entry"):
         cache.load("authority", proof.commit, "policy.toml")
 
-    monkeypatch.setattr(cache_files, "ENCODED_LIMIT", 1)
+    monkeypatch.setattr("jobsworth.cache_codec.ENCODED_LIMIT", 1)
     with pytest.raises(ProofError, match="cache-size"):
         cache.store("authority", "policy.toml", proof)
 
@@ -230,9 +232,7 @@ def test_tree_walk_rejects_nonregular_leaf() -> None:
         )
 
 
-def test_interruption_after_replace_remains_interruption(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_interruption_after_replace_remains_interruption(tmp_path: Path) -> None:
     """Cleanup of an already renamed temporary file cannot mask interruption."""
     from test_authority_modes import Source
 
@@ -253,23 +253,22 @@ def test_interruption_after_replace_remains_interruption(
         replacement(src, dst, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(cache_files.os, "replace", interrupted_replace)
+    cache = ProofCache(
+        cache.root, operations=FileOperations(replace=interrupted_replace)
+    )
     with pytest.raises(KeyboardInterrupt):
         cache.store("authority", "index.toml", source.proof)
     restored = cache.load("authority", source.proof.commit, "index.toml")
     assert restored is not None, "Readers may retain the fully published generation"
 
 
-def test_cache_detects_growth_after_metadata_admission(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_cache_detects_growth_after_metadata_admission(tmp_path: Path) -> None:
     """File growth between metadata inspection and reading remains bounded."""
     from jobsworth.cache_files import _is_safe_cache_file
 
     proof = make_proof()
     cache = make_cache(tmp_path, proof)
     entry = next(cache.root.iterdir())
-    monkeypatch.setattr(cache_files, "ENCODED_LIMIT", entry.stat().st_size)
 
     def grow_after_stat(info: cache_files.os.stat_result) -> bool:
         """Inject a writer's append after the real metadata check.
@@ -281,17 +280,20 @@ def test_cache_detects_growth_after_metadata_admission(
         """
         admitted = _is_safe_cache_file(info)
         assert admitted, "The original cache entry must satisfy every metadata check"
-        entry.write_bytes(entry.read_bytes() + b"x")
+        with entry.open("ab") as stream:
+            stream.truncate(cache_files.ENCODED_LIMIT + 1)
         return admitted
 
-    monkeypatch.setattr(cache_files, "_is_safe_cache_file", grow_after_stat)
+    cache = ProofCache(
+        cache.root, operations=FileOperations(inspect_entry=grow_after_stat)
+    )
     with pytest.raises(ProofError, match="cache-size"):
         cache.load("authority", proof.commit, "policy.toml")
 
 
 @pytest.mark.parametrize("stage", ["mkstemp", "fsync", "replace"])
 def test_failed_publication_retains_previous_generation(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stage: str
+    tmp_path: Path, stage: str
 ) -> None:
     """A failure before replacement preserves the previous complete bytes."""
     proof = make_proof()
@@ -313,8 +315,8 @@ def test_failed_publication_retains_previous_generation(
         message = "injected publication failure"
         raise OSError(message)
 
-    port = cache_files.tempfile if stage == "mkstemp" else cache_files.os
-    monkeypatch.setattr(port, stage, fail_publish)
+    operations = dataclasses.replace(FileOperations(), **{stage: fail_publish})
+    cache = ProofCache(cache.root, operations=operations)
     with pytest.raises(OSError, match="injected publication failure"):
         cache.store("authority", "policy.toml", updated)
     assert entry.read_bytes() == before, "Keep the previous complete generation"
@@ -343,7 +345,7 @@ def test_public_load_requires_every_policy_blob(tmp_path: Path, missing: str) ->
 
 def test_public_load_refuses_fifo_without_waiting(tmp_path: Path) -> None:
     """Nonblocking admission rejects a FIFO before any read or writer wait."""
-    from jobsworth.cache_files import _key
+    from jobsworth.cache_codec import _key
 
     cache = make_cache(tmp_path)
     cache_files.os.mkfifo(cache.root / _key("authority", "a" * 40, "index.toml"), 0o600)

@@ -355,10 +355,13 @@ checksums alone cannot establish this membership. Encoded envelopes are capped
 at 32 MiB, decoded proof bytes at 16 MiB, each object at 1 MiB and the object
 count at 512. The policy snapshot retains its independent 8 MiB limit.
 
-The cache adapter uses Linux directory descriptors and `/proc/self/fd` for
-staging. Other platform support is unqualified. The cache port raises an
-explicit failure for corrupt evidence; `acquire_authority` converts expected
-failures to incomplete selections. It never silently changes authority mode.
+The Linux adapter checks ownership with `os.getuid()` and stages entries
+through directory descriptors under `/proc/self/fd`. Each `ProofCache` binds
+its own `FileOperations` so failure tests exercise real descriptors without
+changing process-wide functions. Other platform support is unqualified. The
+cache port raises an explicit failure for corrupt evidence; `acquire_authority`
+converts expected failures to incomplete selections. It never silently changes
+authority mode.
 
 `AuthoritySelection.status` is `complete` or `incomplete`. Incomplete results
 carry no snapshot, a stable `diagnostic`, a document ordinal when available and
@@ -379,16 +382,19 @@ steps and to the `ProofCache` facade. The default uses the TOML adapter.
 Pending data is internal to the trusted process. Never deserialize pending
 records from a client or treat them as authority selections.
 
-The `VerifiedCache` facade in `jobsworth/cache_files.py` validates before
+The `VerifiedCache` facade in `jobsworth/verified_cache.py` validates before
 publication and after retrieval. The injected `EnvelopeStorage` handles opaque
-bytes. `ProofCache` wires the private file adapter. The envelope codec is
-`jobsworth/cache_codec.py`. Membership and Git object validation belong to
-`jobsworth/policy_cache.py` and `jobsworth/git_proof_codec.py`.
+bytes. `ProofCache` wires the private file adapter in
+`jobsworth/cache_files.py`. The `jobsworth/cache_codec.py` codec owns both
+directions and binds the same format version to the key and envelope.
+Membership and Git object validation belong to `jobsworth/policy_cache.py` and
+`jobsworth/git_proof_codec.py`.
 
-The mode query accepts `MembershipServices` for policy admission and document
-membership collection. Pass the same pair as `admit=services` to
-`acquire_authority` to customize both steps. The application wiring in
-`cache_files.py` selects defaults and translates filesystem errors. The default
+Pass explicit `services=membership_services()` to both the mode query and
+publication. The application edge in `jobsworth/authority_wiring.py` supplies
+the admission and collection pair and the filesystem error boundary. Supply
+`admit=services` to `acquire_authority` to customize both steps. The command
+remains available from `jobsworth.authority_modes`. The default
 `git_membership` adapter in `jobsworth/policy_cache.py` alone requires raw Git
 object reads.
 

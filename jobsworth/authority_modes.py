@@ -3,6 +3,7 @@
 authority.py validates; git_authority.py reads; policy_cache.py proves cache pins.
 """
 
+import collections.abc as cabc
 import dataclasses
 import re
 import typing as typ
@@ -13,13 +14,23 @@ from jobsworth.authority_types import (
     AuthoritySnapshot,
     canonical_path,
 )
-from jobsworth.cache_files import (
-    Admission,
-    MembershipServices,
-    membership_services,
-    translate_filesystem_errors,
-)
+from jobsworth.authority_wiring import acquire_authority as acquire_authority
 from jobsworth.policy_cache import ProofError
+
+if typ.TYPE_CHECKING:
+    import contextlib
+
+type Admission = cabc.Callable[[AuthorityObjects, str, str], AuthoritySnapshot]
+type Collector = cabc.Callable[[AuthorityObjects, AuthoritySnapshot], AuthorityObjects]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class MembershipServices:
+    """Supply admission and membership ports for a single acquisition."""
+
+    admit: Admission
+    collect: Collector
+    boundary: cabc.Callable[[str], contextlib.AbstractContextManager[None]]
 
 
 class SnapshotCache(typ.Protocol):
@@ -73,27 +84,6 @@ class PendingPublication:
     binding: AuthorityRequest
 
 
-def acquire_authority(
-    request: AuthorityRequest,
-    source: AuthorityObjects,
-    cache: SnapshotCache,
-    *,
-    admit: Admission | MembershipServices | None = None,
-) -> AuthoritySelection:
-    """Query and publish a cold proof, e.g. for a newly resolved live ref.
-
-    Returns
-    -------
-    AuthoritySelection
-        A verified selection or an incomplete result without central grants.
-    """
-    services = membership_services(admit)
-    result = query_authority(request, source, cache, services=services)
-    if isinstance(result, PendingPublication):
-        return publish_proof(result, cache, admit=services.admit)
-    return result
-
-
 def _failure(
     mode: str, commit: str | None, error: Exception, outcome: str
 ) -> AuthoritySelection:
@@ -119,7 +109,7 @@ def publish_proof(
     pending: PendingPublication,
     cache: SnapshotCache,
     *,
-    admit: Admission | None = None,
+    services: MembershipServices,
 ) -> AuthoritySelection:
     """Replay the pending proof before writing, without resolving a live ref again.
 
@@ -134,8 +124,8 @@ def publish_proof(
         _validate_central_request(request.mode, request.authority, request.index)
         if request.mode == "pinned":
             _require_exact_commit(request.ref, commit)
-        with translate_filesystem_errors("cache-publish-failed"):
-            admission = membership_services(admit).admit
+        with services.boundary("cache-publish-failed"):
+            admission = services.admit
             snapshot = admission(pending.proof, commit, request.index)
             _check_replay(pending, snapshot)
             cache.store(request.authority, request.index, pending.proof)
@@ -169,7 +159,7 @@ def query_authority(
     source: AuthorityObjects,
     cache: SnapshotCache,
     *,
-    services: MembershipServices | None = None,
+    services: MembershipServices,
 ) -> AuthoritySelection | PendingPublication:
     """Read without publishing, e.g. return pending evidence on a cache miss.
 
@@ -188,15 +178,13 @@ def query_authority(
         return AuthoritySelection(mode, None, diagnostic=diagnostic)
     try:
         _validate_central_request(mode, request.authority, request.index)
-        with translate_filesystem_errors("source-filesystem-error"):
+        with services.boundary("source-filesystem-error"):
             commit = source.resolve(request.ref) if mode == "live" else request.ref
     except (ProofError, AuthorityError) as error:
         return _failure(mode, None, error, "bypassed")
     if re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", commit) is None:
         return AuthoritySelection(mode, None, diagnostic="full-commit-required")
-    return _read_selected(
-        request, commit, _Membership(source, membership_services(services)), cache
-    )
+    return _read_selected(request, commit, _Membership(source, services), cache)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -234,8 +222,9 @@ def _read_selected(
     AuthoritySelection | PendingPublication
         Cached admission, a structured failure or pending proof.
     """
+    services = membership.services
     try:
-        with translate_filesystem_errors("cache-load-failed"):
+        with services.boundary("cache-load-failed"):
             proof = cache.load(request.authority, commit, request.index)
             if proof is not None:
                 snapshot = membership.services.admit(proof, commit, request.index)
@@ -249,7 +238,7 @@ def _read_selected(
     except (ProofError, AuthorityError) as error:
         return _failure(request.mode, commit, error, "rejected")
     try:
-        with translate_filesystem_errors("source-filesystem-error"):
+        with services.boundary("source-filesystem-error"):
             return membership.collect(request, commit)
     except (ProofError, AuthorityError) as error:
         return _failure(request.mode, commit, error, "miss")

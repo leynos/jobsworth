@@ -1,4 +1,13 @@
-"""Wire the TOML decoder into the public acquire_snapshot API."""
+"""Wire the TOML decoder into the public acquire_snapshot API.
+
+This public policy acquisition entry point resolves one ref and validates
+the index and every ledger at that commit. It returns one immutable
+AuthoritySnapshot through authority_transaction.SnapshotTransaction.
+The authority_types module owns limits and the AuthorityObjects port.
+git_authority.LocalGitAuthority supplies local objects. Decoding uses
+authority_index.decode_index for the index and policy models admitted
+through toml_adapter for ledger documents.
+"""
 
 from jobsworth.authority_index import decode_index
 from jobsworth.authority_transaction import SnapshotTransaction

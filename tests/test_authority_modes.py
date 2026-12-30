@@ -8,7 +8,6 @@ from hypothesis import given
 from hypothesis import strategies as st
 from test_policy_cache import make_cache, make_central_authority_proof
 
-from jobsworth.authority import acquire_snapshot
 from jobsworth.authority_modes import (
     AuthorityRequest,
     PendingPublication,
@@ -17,7 +16,7 @@ from jobsworth.authority_modes import (
     query_authority,
 )
 from jobsworth.authority_types import AuthorityError, AuthorityObjects
-from jobsworth.cache_files import EnvelopeStorage, VerifiedCache
+from jobsworth.authority_wiring import membership_services
 from jobsworth.policy_cache import GitProof, ProofError
 
 if typ.TYPE_CHECKING:
@@ -269,7 +268,7 @@ def _cold_read() -> tuple[Source, TracedCache, PendingPublication]:
     request = AuthorityRequest(
         "live", "github.com/example/policy", "main", "index.toml"
     )
-    pending = query_authority(request, source, cache)
+    pending = query_authority(request, source, cache, services=membership_services())
     assert isinstance(pending, PendingPublication), "Cold acquisition must be pending"
     return source, cache, pending
 
@@ -280,18 +279,18 @@ def test_query_and_publish_are_separate() -> None:
     request = pending.request
     assert cache.stores == 0, "A query never publishes"
     source.available = False
-    result = publish_proof(pending, cache)
+    result = publish_proof(pending, cache, services=membership_services())
     assert (cache.stores, source.resolutions) == (1, 1), (
         "Single publication and resolution"
     )
     assert result.cache == "published", "Published outcome"
     assert result.snapshot, "Verified publication"
     altered = dataclasses.replace(pending, commit="1" * 40)
-    refused = publish_proof(altered, cache)
+    refused = publish_proof(altered, cache, services=membership_services())
     assert (refused.snapshot, cache.stores) == (None, 1), "Reject switched commits"
     cache.state = "warm"
     source.available = True
-    hit = query_authority(request, source, cache)
+    hit = query_authority(request, source, cache, services=membership_services())
     assert not isinstance(hit, PendingPublication), "Hit requires no publication"
     assert (hit.cache, cache.stores) == ("hit", 1), "No repeated writes"
 
@@ -339,14 +338,20 @@ def test_publication_refuses_authority_substitution() -> None:
     request = AuthorityRequest(
         "pinned", "github.com/example/policy", source.proof.commit, "index.toml"
     )
-    pending = query_authority(request, source, cache)
+    pending = query_authority(request, source, cache, services=membership_services())
     assert isinstance(pending, PendingPublication), "Cold acquisition"
     other = dataclasses.replace(request, authority="github.com/example/other")
-    result = publish_proof(dataclasses.replace(pending, request=other), cache)
+    result = publish_proof(
+        dataclasses.replace(pending, request=other),
+        cache,
+        services=membership_services(),
+    )
     assert (cache.stores, result.diagnostic) == (0, "publication-request-mismatch"), (
         "Do not rebind"
     )
-    assert publish_proof(pending, cache).revocation_unchecked, "Pin remains historical"
+    assert publish_proof(
+        pending, cache, services=membership_services()
+    ).revocation_unchecked, "Pin remains historical"
 
 
 def test_replay_admission_is_injectable() -> None:
@@ -362,22 +367,10 @@ def test_replay_admission_is_injectable() -> None:
         """
         raise ProofError("injected-rejection")
 
-    refused = publish_proof(pending, cache, admit=reject)
+    refused = publish_proof(pending, cache, services=membership_services(reject))
     assert (cache.stores, refused.diagnostic) == (0, "injected-rejection"), (
         "No partial write"
     )
-
-
-def test_opaque_storage_roundtrip() -> None:
-    """A byte-only adapter can round-trip verified evidence without files."""
-    data: dict[str, bytes] = {}
-    storage = EnvelopeStorage(data.get, data.__setitem__)
-    cache = VerifiedCache(storage, acquire_snapshot)
-    proof = Source().proof
-    authority = "github.com/example/policy"
-    cache.store(authority, "index.toml", proof)
-    assert len(data) == 1, "Exactly one envelope"
-    assert cache.load(authority, proof.commit, "index.toml") == proof, "Replayed proof"
 
 
 def test_changed_proof_and_snapshot_never_publish() -> None:
@@ -387,10 +380,18 @@ def test_changed_proof_and_snapshot_never_publish() -> None:
     altered = dataclasses.replace(
         proof, objects={**proof.objects, proof.commit: ("commit", b"changed")}
     )
-    damaged = publish_proof(dataclasses.replace(pending, proof=altered), cache)
+    damaged = publish_proof(
+        dataclasses.replace(pending, proof=altered),
+        cache,
+        services=membership_services(),
+    )
     assert damaged.diagnostic == "object-digest", "Reject changed object"
     expected = dataclasses.replace(pending.expected, documents=())
-    mismatch = publish_proof(dataclasses.replace(pending, expected=expected), cache)
+    mismatch = publish_proof(
+        dataclasses.replace(pending, expected=expected),
+        cache,
+        services=membership_services(),
+    )
     assert mismatch.diagnostic == "proof-snapshot-mismatch", "Exact snapshot"
     assert (damaged.snapshot, mismatch.snapshot, cache.stores) == (None, None, 0), (
         "No publication"

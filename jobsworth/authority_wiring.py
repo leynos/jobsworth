@@ -1,16 +1,20 @@
-"""Compose policy admission, Git collection and filesystem failure handling.
+"""Compose policy admission, verified local storage and authority commands.
 
-The public command retains the original acquisition API. Resolve concrete
-adapters only when wiring an acquisition so pure queries need no Git adapter.
+ProofCache binds the Linux storage adapter to the default TOML admission.
+The mode query depends only on explicit services and does not import this
+application boundary.
 """
 
 import typing as typ
 from contextlib import contextmanager
 
+from jobsworth.cache_storage import FileOperations, file_storage
 from jobsworth.policy_cache import ProofError
+from jobsworth.verified_cache import VerifiedCache
 
 if typ.TYPE_CHECKING:
     import collections.abc as cabc
+    from pathlib import Path
 
     from jobsworth.authority_modes import (
         Admission,
@@ -104,3 +108,19 @@ def acquire_authority(
     if isinstance(result, PendingPublication):
         return publish_proof(result, cache, services=services)
     return result
+
+
+class ProofCache(VerifiedCache):
+    """Wire a verified policy cache to private local storage."""
+
+    def __init__(
+        self,
+        root: Path,
+        *,
+        admit: Admission = default_admission,
+        operations: FileOperations | None = None,
+    ) -> None:
+        """Configure without I/O, e.g. ProofCache(private_directory)."""
+        self.root = root
+        files = FileOperations() if operations is None else operations
+        super().__init__(file_storage(root, files), admit)

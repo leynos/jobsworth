@@ -1,7 +1,7 @@
 # Verify cached policy and explicit authority modes (3.1.2)
 
-Status is PARTIAL. The M12 local Git candidate passed local qualification with
-downstream candidate `0a8d8e0`. Remote live transport is unqualified and the
+Status is PARTIAL. The M13 local Git candidate passed local qualification with
+downstream candidate `1daeff6`. Remote live transport is unqualified and the
 roadmap remains unchecked. Hosted assessment is separate. The branch is
 `roadmap-3.1.2`, based on `30c1bb5b6c99db4c04a33ce44f25490627ab5335`. The
 tracked plan is `docs/execplans/roadmap-3.1.2.md`.
@@ -189,6 +189,7 @@ not implied implementation permission to weaken verification.
 - [x] M10 integrate revised composition admission and authority validation.
 - [x] M11 exercise generated envelope identities and exact byte limits.
 - [x] M12 integrate updated authority, scope and composition controls.
+- [x] M13 discriminate pin rejections and isolate Linux cache storage.
 - [ ] Qualify bounded remote live transport.
 
 ## Surprises & discoveries
@@ -1582,3 +1583,47 @@ matched all 27 modules of the wheel with SHA-256
 `6fc65140f777811648cd15e3341fccbcc011308ac71b6501fb6d8a6c4741eefd`. Draft
 revocation replay and 31 interaction tests passed with the seven archived files
 verified against `0a8d8e0`. Hosted checks remain separate.
+
+## M13. Pin admission and injected file operations
+
+[Review 8210653983](https://github.com/leynos/jobsworth/pull/73#issuecomment-8210653983)
+identified two missing controls. A malformed pin must fail with
+`full-commit-required` before any source or cache operation. A changed
+full-width publication pin must fail specifically at the resolved commit check
+before any store. Reuse the authority substitution witness, valid source and
+counting cache. Exercise each new test against a separate omitted check,
+preserving every existing rejection and successful publication.
+
+Entry metadata must follow the same injected operation as directory metadata.
+Reject an unexpected owner independently at each level. Exercise directory
+creation, opens and descriptor-relative staging with the actual Linux adapter.
+Keep the existing cache constructor for downstream callers while moving policy
+selection out of the byte storage adapter. Preserve query and command
+separation. Run focused tests before and after repair, then the full gates,
+wheel replay and archived interaction suite. Recovery starts at `ac83495`.
+
+### M13 qualification
+
+Isolated copies of `ac83495` omitted one guard at a time. Removing the
+full-commit check made both malformed pins fail the new assertion with
+`pin-mismatch`. Omitting the publication guard produced
+`publication-request-mismatch`. The unmodified implementation passed both
+controls. Before repair the injected second metadata failure never fired, and
+the two owner controls lacked an injection point. Both descriptors now close on
+an entry metadata failure. Renaming a real directory during staging keeps the
+generation in the original directory.
+
+Reuse the existing `EnvelopeStorage` callbacks and `FileOperations` for the
+Linux adapter in `cache_storage`. Keep `cache_files` as a compatibility import
+for existing callers. The authority composition root now binds `ProofCache` to
+admission. The task uses 2,777 net code lines in 21 non-plan files against
+`30c1bb5`. No ceiling changed.
+
+Tree `b5cf40122bb0b1a149b326dbf63772756a9c08db` passed staged CodeScene, 94
+focused tests (88 before the change), all nine Make gates and 596 tests.
+SlipCover replayed 596 tests and measured 5,161 of 5,344 lines (96.58%)
+including tests. Branch coverage remains unverified. The fresh installation
+matched all 28 modules of wheel SHA-256
+`50fa9f1d665c180d25ee54693f7476693aedb0de97984dbb3fc1b5d46d539eff`. Draft
+revocation replay and 31 interaction cases using the seven archived files from
+`1daeff6` passed. Hosted checks remain separate.

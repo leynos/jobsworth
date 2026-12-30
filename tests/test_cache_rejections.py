@@ -1,13 +1,15 @@
 """Reject malformed cache envelopes and incomplete Git object witnesses."""
 
 import base64
+import dataclasses
 import json
+import os
 import typing as typ
 
 import pytest
 from test_policy_cache import make_cache, make_proof, object_id
 
-from jobsworth import cache_files
+from jobsworth import cache_storage
 from jobsworth.cache_files import FileOperations, ProofCache
 from jobsworth.git_membership import GitProof
 from jobsworth.policy_cache import ProofError
@@ -239,7 +241,7 @@ def test_interruption_after_replace_remains_interruption(tmp_path: Path) -> None
 
     source = Source()
     cache = make_cache(tmp_path)
-    replacement = cache_files.os.replace
+    replacement = os.replace
 
     def interrupted_replace(
         src: str, dst: str, *, src_dir_fd: int, dst_dir_fd: int
@@ -265,13 +267,13 @@ def test_interruption_after_replace_remains_interruption(tmp_path: Path) -> None
 
 def test_cache_detects_growth_after_metadata_admission(tmp_path: Path) -> None:
     """File growth between metadata inspection and reading remains bounded."""
-    from jobsworth.cache_files import _is_safe_cache_file
+    from jobsworth.cache_storage import _is_safe_cache_file
 
     proof = make_proof()
     cache = make_cache(tmp_path, proof)
     entry = next(cache.root.iterdir())
 
-    def grow_after_stat(info: cache_files.os.stat_result) -> bool:
+    def grow_after_stat(info: os.stat_result) -> bool:
         """Inject a writer's append after the real metadata check.
 
         Returns
@@ -282,7 +284,7 @@ def test_cache_detects_growth_after_metadata_admission(tmp_path: Path) -> None:
         admitted = _is_safe_cache_file(info)
         assert admitted, "The original cache entry must satisfy every metadata check"
         with entry.open("ab") as stream:
-            stream.truncate(cache_files.ENCODED_LIMIT + 1)
+            stream.truncate(cache_storage.ENCODED_LIMIT + 1)
         return admitted
 
     cache = ProofCache(
@@ -317,8 +319,77 @@ def test_public_load_refuses_fifo_without_waiting(tmp_path: Path) -> None:
     from jobsworth.cache_codec import cache_key
 
     cache = make_cache(tmp_path)
-    cache_files.os.mkfifo(
-        cache.root / cache_key("authority", "a" * 40, "index.toml"), 0o600
-    )
+    os.mkfifo(cache.root / cache_key("authority", "a" * 40, "index.toml"), 0o600)
     with pytest.raises(ProofError, match="unsafe-cache-entry"):
         cache.load("authority", "a" * 40, "index.toml")
+
+
+@pytest.mark.parametrize("width", [12, 64])
+def test_bad_pin_never_touches_ports(width: int) -> None:
+    """A short pin or a non-hex digit in a long pin fails before lookup."""
+    from test_authority_modes import Source, TracedCache
+
+    from jobsworth.authority_modes import AuthorityRequest
+    from jobsworth.authority_wiring import acquire_authority
+
+    source = Source()
+    cache = TracedCache("warm", source.proof)
+    ref = source.proof.commit[:12] if width == 12 else "a" * 63 + "z"
+    request = AuthorityRequest("pinned", "github.com/example/policy", ref, "index.toml")
+    result = acquire_authority(request, source, cache)
+    assert (result.status, result.diagnostic, result.snapshot) == (
+        "incomplete",
+        "full-commit-required",
+        None,
+    ), "Refuse an invalid pin at request admission"
+    assert (source.resolutions, source.reads, cache.loads, cache.stores) == (
+        0,
+        0,
+        0,
+        0,
+    ), "Never consult ports for a malformed pin"
+
+
+def test_publication_refuses_authority_substitution() -> None:
+    """An independently valid authority cannot adopt another pending proof."""
+    from test_authority_modes import Source, TracedCache
+
+    from jobsworth.authority_modes import (
+        AuthorityRequest,
+        PendingPublication,
+        publish_proof,
+        query_authority,
+    )
+    from jobsworth.authority_wiring import membership_services
+
+    source = Source()
+    cache = TracedCache("cold", source.proof)
+    request = AuthorityRequest(
+        "pinned", "github.com/example/policy", source.proof.commit, "index.toml"
+    )
+    pending = query_authority(request, source, cache, services=membership_services())
+    assert isinstance(pending, PendingPublication), "Cold acquisition"
+    other = dataclasses.replace(request, authority="github.com/example/other")
+    result = publish_proof(
+        dataclasses.replace(pending, request=other),
+        cache,
+        services=membership_services(),
+    )
+    assert (cache.stores, result.diagnostic) == (0, "publication-request-mismatch"), (
+        "Do not rebind"
+    )
+    switched = dataclasses.replace(request, ref="1" * 64)
+    refused = publish_proof(
+        dataclasses.replace(pending, request=switched),
+        cache,
+        services=membership_services(),
+    )
+    assert (refused.diagnostic, refused.cache, refused.snapshot, cache.stores) == (
+        "resolved-commit-mismatch",
+        "publication-failed",
+        None,
+        0,
+    ), "Refuse a different full commit before replay or publication"
+    assert publish_proof(
+        pending, cache, services=membership_services()
+    ).revocation_unchecked, "Pin remains historical"

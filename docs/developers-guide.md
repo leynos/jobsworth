@@ -415,8 +415,10 @@ records from a client or treat them as authority selections.
 
 The `VerifiedCache` facade in `jobsworth/verified_cache.py` validates before
 publication and after retrieval. The injected `EnvelopeStorage` handles opaque
-bytes. `ProofCache` wires the private file adapter in
-`jobsworth/cache_files.py`. The `jobsworth/cache_codec.py` codec owns both
+bytes. `ProofCache` in `jobsworth/authority_wiring.py` binds admission to
+`file_storage` in `jobsworth/cache_storage.py`. The earlier
+`jobsworth.cache_files` import path remains available to consumers. The storage
+adapter does not select policy. The `jobsworth/cache_codec.py` codec owns both
 directions and binds the same format version to the key and envelope.
 Membership and Git object validation belong to `jobsworth/git_membership.py` and
 `jobsworth/git_proof_codec.py`.
@@ -441,6 +443,13 @@ The Git adapter defines `GitProof` values. Verified storage uses the cache
 codec's `cache_key`, `encode_envelope` and `decode_envelope` functions. Import
 `acquire_authority` from `jobsworth.authority_wiring` when migrating callers of
 the earlier draft re-export.
+
+Inject `FileOperations` per cache to exercise directory creation, relative
+opens, metadata and owner checks, stream construction, publication and cleanup.
+Both metadata checks compare the expected user ID before accepting the
+descriptor. On Linux, `FileOperations.stage` directs the temporary file factory
+to the pinned directory through `/proc/self/fd`. This preserves the directory
+binding if its path moves during staging.
 
 The private cache adapter owns each directory and entry descriptor in
 `_owned_descriptor` before reading metadata or wrapping a stream. The stream

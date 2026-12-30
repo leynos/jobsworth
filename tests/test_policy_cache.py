@@ -1,6 +1,7 @@
 """Exercise Git membership proofs independently of policy decisions."""
 
 import base64
+import errno
 import hashlib
 import json
 import typing as typ
@@ -186,8 +187,9 @@ def test_cache_rejects_symlink_entry(tmp_path: Path) -> None:
     (tmp_path / "cache" / cache_key("authority", "a" * 40, "index.toml")).symlink_to(
         target
     )
-    with pytest.raises(OSError, match="Too many levels of symbolic links"):
+    with pytest.raises(OSError, match=rf"\[Errno {errno.ELOOP}\]") as caught:
         cache.load("authority", "a" * 40, "index.toml")
+    assert caught.value.errno == errno.ELOOP, "Reject the link before reading"
 
 
 def test_concurrent_cache_writers_publish_complete_entries(tmp_path: Path) -> None:
@@ -326,6 +328,7 @@ def test_pure_query_imports_without_concrete_adapters(
         "git_membership",
         "git_proof_codec",
         "cache_files",
+        "cache_storage",
     ):
         monkeypatch.delattr(jobsworth, name, raising=False)
         module = f"jobsworth.{name}"

@@ -1,9 +1,10 @@
 # Verify policy authority and lifecycle interactions (3.2.3)
 
-Local Git policy interaction qualification is complete for the M10 merge of
-`0a8d8e0` with cache predecessor `ac83495`. The tested tree before this plan
-update was `a261851dabd6b161607f420b3ad5442e8f2069c9`. Hosted checks on the
-merge, remote authority and consumer qualification remain open.
+Local Git policy interaction qualification is complete through M11. The tested
+M11 tree is `64c9bb442311870e335d8a0f2d3cfe9b9f7bbfd2`, formed by integrating
+cache predecessor `c35b4cd` into `1daeff6`. M10 history is recorded below.
+Hosted checks passed for the published candidate. Remote authority and consumer
+qualification remain open.
 
 ## Purpose and context
 
@@ -621,3 +622,16 @@ changes only the plan. Hosted checks remain separate.
 Revision note, 2026-12-30. M8 retained the cache descriptor ownership repair
 from M7. The 31 downstream cases passed after the command moved to the
 application boundary. The merge receipt appears under Outcomes.
+
+## Review reconciliation, 2026-12-30
+
+M11 replayed all 31 interaction cases against the typed composition and cache
+integration. Both full test runs passed 646 tests. The qualified tree
+`64c9bb442311870e335d8a0f2d3cfe9b9f7bbfd2` passed the sequential Make gates,
+staged CodeScene delta and SlipCover. SlipCover measured 5,805 of 6,031 lines
+(96.25 percent). Its pytest hook warning leaves branch coverage unverified. The
+archived evidence bundle is in the leased marathon evidence area under
+`marathon-5037/74-m11`. Hosted checks passed on the published head. No scanner,
+remote authority, or consumer qualification is established by these local
+interaction tests. Keep the roadmap item unchecked pending those dependent
+tasks.

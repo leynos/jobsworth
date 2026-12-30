@@ -124,7 +124,7 @@ Task 1.2.1 implements strict structural validation, static safe diagnostics,
 cross-document qualified-ID uniqueness and the installed Cyclopts command.
 Temporal eligibility remains assigned to 1.2.2. Source validation is pure and
 the CLI performs filesystem reads at its adapter boundary. The review repair
-uses 2,352 net code lines, 150 configuration lines and 145 documentation lines
+uses 2,365 net code lines, 150 configuration lines and 145 documentation lines
 across 20 non-plan files against main 560fa553. Every Python file is under 400
 lines. Earlier receipts below retain their exact historical candidates. The
 original 900-line estimate and later 1,100-line ceiling were revised by the

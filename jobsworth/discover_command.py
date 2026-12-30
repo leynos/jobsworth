@@ -11,7 +11,7 @@ import json
 import pathlib
 import typing as typ
 
-from jobsworth import discovery, discovery_files, policy, toml_adapter
+from jobsworth import discovery, discovery_files, discovery_io, policy, toml_adapter
 
 
 def _document(inventory: discovery.Inventory) -> dict[str, object]:
@@ -35,13 +35,15 @@ type Source = cabc.Callable[
 ]
 
 
-type ConfigurationFailure = typ.Literal["io", "parse", "wrong_kind"]
+type ConfigurationFailure = (
+    discovery_io.ReadFailure | typ.Literal["io", "parse", "wrong_kind"]
+)
 
 
 def admit_configuration(
     path: str, reader: Reader
 ) -> policy.Configuration | ConfigurationFailure:
-    """Keep admission failures distinct until the private output boundary.
+    """Return a precise internal reason for callers diagnosing admission.
 
     Returns
     -------
@@ -51,6 +53,8 @@ def admit_configuration(
     try:
         text = reader(pathlib.Path(path))
         document = toml_adapter.decode_document(text)
+    except discovery_io.ConfigurationReadError as error:
+        return error.reason
     except OSError:
         return "io"
     except ValueError, RecursionError, toml_adapter.InvalidDocumentError:
@@ -73,9 +77,10 @@ def discover(
         For example, an unreadable configuration yields an empty result and 3.
     """
     configuration = admit_configuration(
-        config, discovery_files.read_configuration if reader is None else reader
+        config, discovery_io.read_configuration if reader is None else reader
     )
     if not root or not isinstance(configuration, policy.Configuration):
+        # The public protocol conceals even whether a private file exists.
         inventory = discovery.Inventory((), (discovery.Gap("invalid_configuration"),))
         status = 3
     else:

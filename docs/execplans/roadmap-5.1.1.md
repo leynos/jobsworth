@@ -600,3 +600,35 @@ Rebuilding with the integrated lock produced the identical wheel digest
 isolated tests archive passed 79 discovery cases. Eight entry-point fixtures
 failed setup because they build their own wheel and the archive contained only
 tests. All eight passed from the full a7ee1a8 source archive.
+
+## Revision note 18
+
+The architecture review names the preceding revision. Its production modules
+match d8f94cf. The reader previously raised a bare value error on a FIFO, an
+oversized file or a changed length, so admission labelled each as a parse
+failure. The two new regression cases failed before the typed reader error
+existed. Preserve its value-error ancestry and empty message for existing
+callers. Share one closed set of read reasons with admission. Expose the
+specific reason to internal callers of the diagnostic query. Keep the public
+inventory envelope unchanged because disclosing which private file check failed
+would reveal authority information.
+
+The command now imports its reader directly from the descriptor adapter. Keep
+the traversal aliases and explicit opener override for compatibility. Document
+precedence and check the aliases by identity. Closed entry kinds constrain
+dispatch. The outer CLI must choose the error envelope when argument parsing
+fails before a command runs.
+
+All 88 focused discovery and entry-point cases passed, including installed
+wheel replay, read-only descriptor checks and snapshot comparisons. Focused
+Ruff and ty passed. Against 73842da the task uses 1,744 code and fixture lines,
+15 non-plan files and no new dependencies. No limit changed.
+
+Both runs passed 790 cases and one snapshot. All Make gates passed after
+correcting the revision reference flagged by spelling. The correction only
+affected documentation. Staged CodeScene found no issues. SlipCover measured
+8,014 of 8,338 tracked lines including tests, excluding the unmeasured vendored
+script. Branch coverage remains unverified. The CPython 3.14.7 wheel from
+44dbbe6 matched all 40 modules. SHA-256 was
+`713d6e47fd223a1a12f5f387cede780477f1984e40e466d4ad98dcacf24eb440`. Dependency
+compatibility and all 80 installed discovery cases passed.

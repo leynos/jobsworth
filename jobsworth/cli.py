@@ -95,6 +95,8 @@ def main(argv: list[str] | None = None) -> None:
         With status four for an unexpected execution failure.
     """
     arguments = sys.argv[1:] if argv is None else argv
+    # Cyclopts can reject options before a command runs. Only this outer
+    # boundary can select the right private envelope for those failures.
     command = arguments[0] if arguments else ""
     try:
         _dispatch(arguments)

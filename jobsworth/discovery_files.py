@@ -2,7 +2,8 @@
 
 Walk no-follow descriptors to depth 32, at most 20,000 entries and 1 MiB of
 relative path bytes. Probe readability without consuming observed content and
-pass traversal gaps to the command alongside regular paths.
+pass traversal gaps to the command alongside regular paths. Retain the
+Opener and read_configuration aliases for existing adapter callers only.
 """
 
 import dataclasses
@@ -49,12 +50,16 @@ def _readable(parent: int, name: str, access: FileAccess) -> bool:
         return False
 
 
-def _admit(parent: int, name: str, path: str, access: FileAccess) -> str:
+type _RecordKind = typ.Literal["file", "unsafe_entry", "unreadable", "unsafe_name"]
+type _EntryKind = _RecordKind | typ.Literal["skip", "directory"]
+
+
+def _admit(parent: int, name: str, path: str, access: FileAccess) -> _EntryKind:
     """Classify a directory entry without following a link.
 
     Returns
     -------
-    str
+    _EntryKind
         For example, only a regular root metadata file or directory yields skip.
     """
     if discovery.unsafe_name(name):
@@ -114,7 +119,7 @@ class _Walk:
         if min(self.remaining, self.budget) < 0:
             raise _LimitError
 
-    def record(self, parent: int, name: str, path: str, kind: str) -> None:
+    def record(self, parent: int, name: str, path: str, kind: _RecordKind) -> None:
         """Record a regular manifest or a diagnostic for an unsafe entry."""
         if kind == "file":
             self.paths.append(path)
@@ -151,6 +156,9 @@ def enumerate_inputs(
     access: FileAccess = DEFAULT_ACCESS,
 ) -> tuple[tuple[str, ...], tuple[discovery.Gap, ...]]:
     """Collect regular paths without detecting concurrent modifications.
+
+    An explicit opener overrides access.opener, including for a supplied
+    probe. Other descriptor operations remain those of the selected access.
 
     Returns
     -------

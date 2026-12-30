@@ -542,7 +542,11 @@ takes precedence for compatibility. A custom readability probe still receives
 the selected opener. The traversal module re-exports the bounded configuration
 reader. It checks encoding and size without admitting TOML.
 
-The `discover_command.admit_configuration` query returns a configuration or the
-reason `io`, `parse` or `wrong_kind`. Check the result type before use. The
-command maps every rejection to the same `invalid_configuration` gap and status
+Import `read_configuration` and `Opener` from `discovery_io` for new callers.
+The reader raises `ConfigurationReadError`, a `ValueError` with an empty
+message, for a non-regular file, an oversized file or a change in size. The
+`discover_command.admit_configuration` query returns a configuration or the
+specific reason `non_regular`, `oversized`, `size_changed`, `io`, `parse` or
+`wrong_kind`. Check the result type before use. The command maps every
+rejection to the same `invalid_configuration` gap and status
 3. Do not expose details of the private authority document.

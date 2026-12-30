@@ -11,6 +11,7 @@ import pytest
 from jobsworth import discover_command as command
 from jobsworth import discovery as d
 from jobsworth import discovery_files as fs
+from jobsworth import discovery_io as io
 
 
 def test_configuration_changed_size(tmp_path: pathlib.Path) -> None:
@@ -20,8 +21,18 @@ def test_configuration_changed_size(tmp_path: pathlib.Path) -> None:
     initial = path.stat()
     path.write_bytes(b"x")
     access = fs.FileAccess(fstat=lambda _: initial)
-    with pytest.raises(ValueError, match=r"^$"):
-        fs.read_configuration(path, access=access)
+
+    def read(candidate: pathlib.Path) -> str:
+        """Read using a stale descriptor size.
+
+        Returns
+        -------
+        str
+            The admitted text if the length matches.
+        """
+        return io.read_configuration(candidate, access=access)
+
+    _assert_read_failure(path, read, "size_changed")
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -173,3 +184,29 @@ def test_supplied_probe(tmp_path: pathlib.Path) -> None:
     result = fs.enumerate_inputs(tmp_path, opener=opener, probe=probe, access=access)
     probe.assert_called_once_with(mock.ANY, "uv.lock", opener)
     assert result[1] == (d.Gap("unreadable", "uv.lock"),), "Probe denial lost"
+
+
+def _assert_read_failure(
+    path: pathlib.Path, reader: command.Reader, expected: str
+) -> None:
+    """Check the typed cause separately from the public diagnostic."""
+    with pytest.raises(io.ConfigurationReadError, match=r"^$") as caught:
+        reader(path)
+    assert caught.value.reason == expected, "File observation lost its cause"
+    reason = command.admit_configuration(str(path), reader)
+    assert reason == expected, "Admission reclassified a file failure"
+    result, status = command.discover(str(path.parent), config=str(path), reader=reader)
+    assert status == 3, "Private error status changed"
+    assert result.diagnostics == (d.Gap("invalid_configuration"),), "Cause leaked"
+
+
+def test_rejected_files(tmp_path: pathlib.Path) -> None:
+    """Special files and oversized files are independent of document syntax."""
+    pipe = tmp_path / "private-pipe"
+    os.mkfifo(pipe)
+    _assert_read_failure(pipe, io.read_configuration, "non_regular")
+    oversized = tmp_path / "private-oversized"
+    oversized.write_bytes(b"x" * ((1 << 20) + 1))
+    _assert_read_failure(oversized, io.read_configuration, "oversized")
+    assert fs.read_configuration is io.read_configuration, "Reader alias drifted"
+    assert fs.Opener is io.Opener, "Opener alias drifted"

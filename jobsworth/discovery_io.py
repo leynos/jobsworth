@@ -59,6 +59,18 @@ def open_directory(path: pathlib.Path, opener: Opener) -> cabc.Generator[int]:
         os.close(descriptor)
 
 
+type ReadFailure = typ.Literal["non_regular", "oversized", "size_changed"]
+
+
+class ConfigurationReadError(ValueError):
+    """Distinguish rejected input files without disclosing paths or values."""
+
+    def __init__(self, reason: ReadFailure) -> None:
+        """Keep a fixed cause, e.g. oversized, separate from exception text."""
+        super().__init__()
+        self.reason = reason
+
+
 def read_configuration(
     path: pathlib.Path,
     *,
@@ -74,17 +86,25 @@ def read_configuration(
 
     Raises
     ------
-    ValueError
-        If the input is special, oversized or changes size.
+    ConfigurationReadError
+        With reason non_regular for a special file, oversized above the byte
+        limit, or size_changed when the bytes read differ from the stated size.
+
+    Notes
+    -----
+    An explicit opener overrides only access.opener for compatibility.
+    Descriptor metadata still comes from access.fstat.
     """
     opener = access.opener if opener is None else opener
     with open_directory(path.parent, opener) as parent:
         descriptor = opener(path.name, FILE_FLAGS, dir_fd=parent)
     with os.fdopen(descriptor, "rb") as stream:
         info = access.fstat(descriptor)
-        if not stat.S_ISREG(info.st_mode) or info.st_size > BYTE_LIMIT:
-            raise ValueError
+        if not stat.S_ISREG(info.st_mode):
+            raise ConfigurationReadError("non_regular")
+        if info.st_size > BYTE_LIMIT:
+            raise ConfigurationReadError("oversized")
         raw = stream.read(BYTE_LIMIT + 1)
         if len(raw) != info.st_size:
-            raise ValueError
+            raise ConfigurationReadError("size_changed")
     return raw.decode("utf-8")

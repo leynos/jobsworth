@@ -390,6 +390,7 @@ protected-base execution remain separate qualification obligations.
 
 The discovery file adapter shares no-follow descriptor operations with the
 bounded configuration reader through `discovery_io`. A query can replace the
-operations for that invocation alone. The admission query distinguishes
-unreadable files, invalid documents and ledgers supplied as configuration. Only
-the command boundary collapses those reasons into one private failure.
+operations for that invocation alone. The admission query distinguishes access
+failures, non-regular files, oversized files, changed lengths, invalid
+documents and ledgers supplied as configuration. Only the command boundary
+collapses those reasons into one private failure.

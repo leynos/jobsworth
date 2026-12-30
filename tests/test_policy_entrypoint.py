@@ -1,4 +1,9 @@
-"""Exercise the installed wheel's public policy command outside the source tree."""
+"""Verify the installed policy and discovery commands in isolated environments.
+
+Check the policy diagnostics and discovery inventory protocol through the
+wheel entry point. Import the standalone discovery domain separately to
+prove that reconciliation does not load command or filesystem adapters.
+"""
 
 import json
 import os

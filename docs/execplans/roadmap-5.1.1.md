@@ -507,3 +507,25 @@ At formatted tree `e3afdd0bbdd32a9260557c3492e2480cf5551b88`, all nine Make
 gates passed. Both ordinary and instrumented runs passed 776 tests. SlipCover
 recorded 7,850 of 8,167 measured lines including tests. Branch coverage remains
 unverified. Only this receipt changed after qualification.
+
+## Revision note 16
+
+Compare the retained qualification tree e3afdd0 with the published commit
+0dbada0. Only this plan differs. Both revisions have the same jobsworth subtree
+`b9e0a175a825ad4dae490aa54b36129793d4ecad` and tests subtree
+`4c49c89928a9016dff39807cf0f9250ee22fe474`. Reproduce the comparison from the
+published commit with `git rev-parse 0dbada0:jobsworth 0dbada0:tests`. At that
+commit, lint-test run 52698265420, act-validation run 52698265408 and CodeScene
+delta 9119153 passed.
+
+Integrate the public manifest tests from f342dd7. Update the scope of the entry
+point test module to include the installed discovery protocol and standalone
+domain import. The three inherited modules flagged in the prior documentation
+check remain unchanged. No runtime or workflow pin changed.
+
+At formatted tree `abd77c6e9886d4929965170567761106e097e1ee`, all nine Make
+gates and CodeScene passed. Ordinary and instrumented runs each passed 782
+cases. SlipCover measured 7,892 of 8,213 tracked lines including tests. Branch
+coverage remains unverified. Only this receipt changed afterwards. The runtime
+subtree remains identical to 0dbada0. The updated tests subtree is
+`b8db2e50a5e50fbad3b78d830027a7642f65e6e2`.

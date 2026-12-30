@@ -367,3 +367,23 @@ def test_public_edge_states() -> None:
     assert observed.edges == (("c", False), ("d", True), ("e", None)), (
         "edge optionality was lost in the public view"
     )
+
+
+@pytest.mark.parametrize("first", ["^1", "^2"])
+def test_bun_manifest_duplicates(first: str) -> None:
+    """Reject repeated dependency names before returning any sibling slots."""
+    lock = _lock()
+    lock["workspaces"] = {"": {**_ROOT, "dependencies": {"a": "^1", "c": "^1"}}}
+    raw = json.dumps(lock).encode()
+    manifest = (
+        b'{"name":"demo","dependencies":{"a":"^1","c":"^1"},'
+        b'"devDependencies":{"b":"1.0.0"}}'
+    )
+    control = inventory("bun.lock", raw, manifest)
+    assert {slot.name for slot in control.slots if slot.runtime} == {"a", "c"}, (
+        "valid runtime siblings missing"
+    )
+    duplicate = manifest.replace(b'"a":"^1"', f'"a":"{first}","a":"^1"'.encode())
+    result = inventory("bun.lock", raw, duplicate)
+    assert result.gaps == ("duplicate",), "duplicate manifest diagnostic lost"
+    assert not result.slots, "partial Bun inventory escaped"

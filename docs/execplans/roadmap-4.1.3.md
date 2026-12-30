@@ -460,3 +460,21 @@ With the permanent matrix, all nine Make gates passed. The ordinary and
 instrumented runs each passed 697 tests. SlipCover 1.1.0 recorded 7,038 of
 7,321 lines including tests. Branch coverage remains unverified. The change
 uses 1,732 net code and feature lines and 14 non-plan files against d1cc2b0.
+
+## Revision note 19
+
+Retain the decoder matrix, including the pnpm YAML lock reader. Exercise JSON
+package manifests independently through inventory, admit_npm and admit_pnpm.
+Reuse the existing lock builders and include a valid sibling dependency in each
+control. Prepend an equal or conflicting declaration so that a decoder silently
+keeping the last value would still see a valid manifest. Require the exact
+profile diagnostic and no partial rows or slots. Both the original twelve
+controls and the six new paired cases passed in the focused run.
+
+Removing the duplicate key guard in an isolated archive failed all six public
+entry cases. Restoring it passed all six. On formatted tree
+`784b13f262ac84648f26b4fc67f8c394ba330e09`, all nine Make gates and CodeScene
+passed. Both ordinary and instrumented runs passed 703 tests. SlipCover
+measured 7,080 of 7,367 lines across 79 tracked files including tests. Branch
+coverage remains unverified. The change uses 1,790 net code and feature lines
+and 14 non-plan files against d1cc2b0.

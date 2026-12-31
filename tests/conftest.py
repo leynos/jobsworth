@@ -9,6 +9,7 @@ seeds a revision for test_authority and test_policy_entrypoint.
 
 import typing as typ
 
+import hypothesis as hyp
 import pytest
 
 from jobsworth.git_authority import LocalGitAuthority
@@ -16,6 +17,11 @@ from tests import authority_support as support
 
 if typ.TYPE_CHECKING:
     from pathlib import Path
+
+# A busy host can stall any example, so elapsed time says nothing about the
+# property. pytest-timeout still stops a test that hangs.
+hyp.settings.register_profile("jobsworth", deadline=None)
+hyp.settings.load_profile("jobsworth")
 
 
 @pytest.fixture

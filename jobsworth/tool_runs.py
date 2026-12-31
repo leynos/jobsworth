@@ -6,6 +6,8 @@ neither tool output nor exception text can reach a diagnostic.
 """
 
 import dataclasses as dc
+import pathlib
+import tempfile
 import typing as typ
 
 import cuprum
@@ -32,7 +34,7 @@ class ToolCall:
     environment : tuple[tuple[str, str], ...]
         The complete environment. Nothing is inherited.
     directory : Path
-        Working directory, which should be private and empty.
+        Working directory, which must hold nothing that the tool would read.
     timeout : float
         Seconds before the tool and its children are stopped.
     output_limit : int
@@ -47,6 +49,22 @@ class ToolCall:
     directory: Path
     timeout: float
     output_limit: int
+
+
+def is_staging_in(source: Path) -> bool:
+    """Check whether temporary files would be written to an audited tree.
+
+    Returns
+    -------
+    bool
+        True, for example, when TMPDIR names a directory inside the tree.
+
+    Notes
+    -----
+    OSError propagates when there is no usable temporary directory or tree.
+    """
+    staging = pathlib.Path(tempfile.gettempdir()).resolve(strict=True)
+    return staging.is_relative_to(source.resolve(strict=True))
 
 
 def _execute(call: ToolCall, stdout: Path, stderr: Path) -> bool:

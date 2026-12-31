@@ -15,7 +15,7 @@ from fixtures.trivy_witness import report as native
 from hypothesis import strategies as st
 from pytest_bdd import given, scenario, then, when
 
-from jobsworth import trivy_collection
+from jobsworth import source_files
 from jobsworth.cargo_binding import Inventory, Reference
 from jobsworth.source_files import file_digest
 from jobsworth.trivy_collection import (
@@ -41,6 +41,8 @@ class Bench:
         self.root = root
         self.database = root / "cache" / "db"
         self.database.mkdir(parents=True)
+        self.source = root / "source"
+        (self.source / "nested").mkdir(parents=True)
         (self.database / "trivy.db").write_bytes(b"advisories")
         self.describe(FEED)
         self.timeout = 20.0
@@ -67,7 +69,7 @@ class Bench:
         """
         scanner = Scanner(self.program, self.root / "cache", self.timeout)
         pin = ScannerPin("0.77.0", file_digest(self.program, 4096))
-        return collect_lock(lock, scanner, pin)
+        return collect_lock(lock, self.source, scanner, pin)
 
 
 @pytest.fixture
@@ -128,7 +130,7 @@ def test_isolated_scan(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
         ("truncate -s 40 ../report.json", ("malformed-report",)),
         ("truncate -s 33554433 ../report.json", ("report-unreadable",)),
         ('echo >>"$DB/trivy.db"', ("scanner-changed",)),
-        ('rm "$DB/metadata.json"', ("scanner-changed",)),
+        ('mv "$DB/trivy.db" "$DB/moved"', ("scanner-changed",)),
     ],
 )
 def test_scan_fault(bench: Bench, after: str, problems: tuple[str, ...]) -> None:
@@ -183,37 +185,59 @@ def test_unidentified_feed(bench: Bench, metadata: object) -> None:
     assert not (bench.root / "ran").exists(), "the scanner ran regardless"
 
 
-def test_replaced_scanner(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A swap straight after verification cannot yield complete evidence."""
+@pytest.mark.parametrize("name", ["trivy", "cache"])
+def test_swapped_link(bench: Bench, monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    """The verified files are used even if a link moves elsewhere meanwhile."""
+    seen = bench.root / "seen"
+    bench.script(f'cat ../cache/db/trivy.db >"{seen}"')
+    genuine = bench.root / "genuine"
+    (bench.root / name).rename(genuine)
+    (bench.root / name).symlink_to(genuine)
+    impostor = bench.root / "impostor"
+    (impostor / "db").mkdir(parents=True)
+    (impostor / "db" / "trivy.db").write_bytes(b"nothing")
+    if name == "trivy":
+        impostor = stand_in(bench.root / "other", f'echo swapped >"{seen}"')
 
-    def replace_after_digest(path: Path, limit: int) -> str:
-        """Verify the original scanner, then put another file in its place.
+    def swing(path: Path, limit: int) -> str:
+        """Verify a file, then point the operator's link at the impostor.
 
         Returns
         -------
         str
-            The digest of the file that was replaced.
+            The digest of the file that was verified.
         """
         verified = file_digest(path, limit)
-        if path == bench.program:
-            path.unlink()
-            bench.script("true")
+        if verified == expected:
+            (bench.root / name).unlink()
+            (bench.root / name).symlink_to(impostor)
         return verified
 
-    monkeypatch.setattr(trivy_collection, "file_digest", replace_after_digest)
-    assert bench.collect().problems == ("scanner-changed",), "a swap was missed"
+    expected = file_digest(
+        genuine if name == "trivy" else genuine / "db/trivy.db", 4096
+    )
+    pin = ScannerPin("0.77.0", file_digest(bench.program, 4096))
+    monkeypatch.setattr(source_files, "file_digest", swing)
+    collected = collect_lock(
+        LOCK, bench.source, Scanner(bench.program, bench.root / "cache"), pin
+    )
+    assert (bench.root / name).resolve() == impostor, "the link was never moved"
+    assert not collected.problems, "verified files were refused"
+    assert seen.read_bytes() == b"advisories", "an unverified file was used"
 
 
+@pytest.mark.parametrize(
+    ("location", "problem"),
+    [("source/nested", "temporary-in-source"), ("absent", "trivy-setup-failed")],
+)
 def test_unusable_temporary_directory(
-    bench: Bench, monkeypatch: pytest.MonkeyPatch
+    bench: Bench, monkeypatch: pytest.MonkeyPatch, location: str, problem: str
 ) -> None:
-    """A failure to stage the lock is a named problem, not an exception."""
-    monkeypatch.setattr(tempfile, "tempdir", str(bench.root / "absent"))
-    collected = bench.collect()
-    assert (collected.problems, collected.report) == (
-        ("trivy-setup-failed",),
-        None,
-    ), "a setup failure was not reported"
+    """The scan neither writes to the source tree nor raises an exception."""
+    monkeypatch.setattr(tempfile, "tempdir", str(bench.root / location))
+    bench.script(f'touch "{bench.root}/ran"')
+    assert bench.collect() == Collection((problem,)), "unusable location accepted"
+    assert not (bench.root / "ran").exists(), "the scanner ran regardless"
 
 
 def test_missing_database(bench: Bench) -> None:
@@ -226,12 +250,12 @@ def test_unpinned_scanner(bench: Bench) -> None:
     """Another executable is refused before it can run."""
     bench.script(f'touch "{bench.root}/ran"')
     scanner = Scanner(bench.program, bench.root / "cache")
-    assert collect_lock(LOCK, scanner).problems == ("trivy-unpinned",), (
+    assert collect_lock(LOCK, bench.source, scanner).problems == ("trivy-unpinned",), (
         "an unknown executable was accepted"
     )
     assert not (bench.root / "ran").exists(), "an unknown executable ran"
     bench.program.unlink()
-    assert collect_lock(LOCK, scanner).problems == ("trivy-missing",), (
+    assert collect_lock(LOCK, bench.source, scanner).problems == ("trivy-missing",), (
         "a missing executable was accepted"
     )
 

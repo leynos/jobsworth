@@ -1,14 +1,11 @@
 """Check that source reads stay bounded, regular and below their root."""
 
 import os
-import typing as typ
+from pathlib import Path
 
 import pytest
 
 from jobsworth.source_files import file_digest, read_member
-
-if typ.TYPE_CHECKING:
-    from pathlib import Path
 
 
 @pytest.fixture
@@ -76,6 +73,17 @@ def test_digest_over_limit(root: Path) -> None:
     """One excess byte refuses the file before it is read."""
     with pytest.raises(OSError, match="limit"):
         file_digest(root / "nested" / "lock", 3)
+
+
+def test_digest_of_growing_file() -> None:
+    """Bytes are counted as they are read, so growth cannot pass the limit.
+
+    A file in /proc reports a size of zero, but still has contents.
+    """
+    growing = Path("/proc/self/status")
+    assert growing.stat().st_size == 0, "the witness reports its real size"
+    with pytest.raises(OSError, match="limit"):
+        file_digest(growing, 4)
 
 
 @pytest.mark.parametrize("relative", ["nested/lock", "link"])

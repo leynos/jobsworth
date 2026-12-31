@@ -16,8 +16,8 @@ from pathlib import Path
 from jobsworth.cargo_lock import inventory
 from jobsworth.explanation_json import decode_json, digest, members
 from jobsworth.report_store import REPORT_LIMIT
-from jobsworth.source_files import file_digest, read_member
-from jobsworth.tool_runs import ERROR_LIMIT, ToolCall, run_tool
+from jobsworth.source_files import HeldFile, hold, read_member
+from jobsworth.tool_runs import ERROR_LIMIT, ToolCall, is_staging_in, run_tool
 from jobsworth.trivy_report import Finding, ReportError, decode_report
 
 if typ.TYPE_CHECKING:
@@ -42,6 +42,9 @@ _ARGUMENTS = (
     "--scanners=vuln",
     "--pkg-types=library",
     "--format=json",
+    "--cache-dir=../cache",
+    "--output=../report.json",
+    "../lock",
 )
 
 
@@ -149,50 +152,40 @@ def _stamp(record: dict[str, object], name: str) -> str:
     return value
 
 
-def _identify_feed(directory: Path) -> Feed | None:
-    """Digest the database and read its published version and times.
+def _describe_feed(raw: bytes, database: str) -> Feed | None:
+    """Read the database's published version and times.
 
     Returns
     -------
     Feed | None
-        None for a missing, malformed or unsupported database.
+        None for malformed metadata or an unsupported database.
     """
     try:
-        raw = read_member(directory, "metadata.json", _FEED_LIMIT)
         record = members(decode_json(raw))
         if type(record["Version"]) is not int or record["Version"] != _FEED_VERSION:
             return None
         return Feed(
             identity=f"trivy-db:{_FEED_VERSION}:{_stamp(record, 'UpdatedAt')}",
-            database=file_digest(directory / "trivy.db", _DATABASE_LIMIT),
+            database=database,
             metadata=digest(raw),
             next_update=_stamp(record, "NextUpdate"),
         )
-    except OSError, ValueError, KeyError, RecursionError:
+    except ValueError, KeyError, RecursionError:
         return None
 
 
-def _states(paths: tuple[Path, ...]) -> tuple[tuple[int, ...], ...] | None:
-    """Fingerprint files cheaply, because hashing the database takes seconds.
+@dc.dataclass(frozen=True, slots=True)
+class _Scan:
+    """Verified files and original inputs for one scan."""
 
-    Returns
-    -------
-    tuple[tuple[int, ...], ...] | None
-        Inode, size and change times, or None if a file is missing.
-    """
-    try:
-        states = [path.stat() for path in paths]
-    except OSError:
-        return None
-    return tuple(
-        (item.st_dev, item.st_ino, item.st_size, item.st_mtime_ns, item.st_ctime_ns)
-        for item in states
-    )
+    program: HeldFile
+    database: HeldFile
+    metadata: bytes
+    lock: bytes
+    timeout: float
 
 
-def _scan(
-    work: Path, lock: bytes, scanner: Scanner
-) -> tuple[bytes | None, tuple[str, ...]]:
+def _scan(work: Path, scan: _Scan) -> tuple[bytes | None, tuple[str, ...]]:
     """Scan a private directory that holds only the lock.
 
     A manifest beside the lock would make Trivy omit development packages.
@@ -202,22 +195,19 @@ def _scan(
     tuple[bytes | None, tuple[str, ...]]
         The report, if one was written, and any execution problems.
     """
-    (work / "lock").mkdir()
-    (work / "lock" / "Cargo.lock").write_bytes(lock)
-    (work / "run").mkdir()
+    for name in ("lock", "run", "cache/db"):
+        (work / name).mkdir(parents=True)
+    (work / "lock" / "Cargo.lock").write_bytes(scan.lock)
+    (work / "cache" / "db" / "metadata.json").write_bytes(scan.metadata)
+    (work / "cache" / "db" / "trivy.db").symlink_to(scan.database.path)
     # Relative names keep the private directory out of the report.
     call = ToolCall(
         label="trivy",
-        program=scanner.program.absolute(),
-        arguments=(
-            *_ARGUMENTS,
-            f"--cache-dir={scanner.cache.absolute()}",
-            "--output=../report.json",
-            "../lock",
-        ),
+        program=scan.program.path,
+        arguments=_ARGUMENTS,
         environment=(("PATH", "/usr/bin"), ("HOME", "/nonexistent")),
         directory=work / "run",
-        timeout=scanner.timeout,
+        timeout=scan.timeout,
         output_limit=ERROR_LIMIT,
     )
     failure = run_tool(call, work / "stdout", work / "stderr")
@@ -228,9 +218,7 @@ def _scan(
         return None, (*problems, "report-unreadable")
 
 
-def _scan_privately(
-    lock: bytes, scanner: Scanner
-) -> tuple[bytes | None, tuple[str, ...]]:
+def _scan_privately(scan: _Scan) -> tuple[bytes | None, tuple[str, ...]]:
     """Own the scan's directory, reporting a failure to create or remove it.
 
     Returns
@@ -240,9 +228,12 @@ def _scan_privately(
     """
     try:
         with tempfile.TemporaryDirectory(prefix="jobsworth-trivy-") as temporary:
-            return _scan(Path(temporary), lock, scanner)
+            raw, problems = _scan(Path(temporary), scan)
     except OSError:
         return None, ("trivy-setup-failed",)
+    if not (scan.program.is_unchanged and scan.database.is_unchanged):
+        problems = (*problems, "scanner-changed")
+    return raw, problems
 
 
 def _check_report(
@@ -269,28 +260,54 @@ def _check_report(
     return report.findings, tuple(problems)
 
 
-def _admit(scanner: Scanner, pin: ScannerPin) -> str | None:
-    """Refuse any executable other than the pinned build before running it.
+def _collect(
+    lock: bytes, scanner: Scanner, program: HeldFile
+) -> tuple[bytes | None, tuple[str, ...], Feed | None]:
+    """Identify the database and scan with exactly that database.
+
+    Returns
+    -------
+    tuple[bytes | None, tuple[str, ...], Feed | None]
+        The report, any problems and the database if it was identified.
+    """
+    directory = scanner.cache / "db"
+    try:
+        metadata = read_member(directory, "metadata.json", _FEED_LIMIT)
+        with hold(directory / "trivy.db", _DATABASE_LIMIT) as database:
+            feed = _describe_feed(metadata, database.digest)
+            if feed is None:
+                return None, ("feed-invalid",), None
+            scan = _Scan(program, database, metadata, lock, scanner.timeout)
+            return *_scan_privately(scan), feed
+    except OSError:
+        return None, ("feed-invalid",), None
+
+
+def _staging_problem(source: Path) -> str | None:
+    """Refuse to place temporary files in the audited tree.
 
     Returns
     -------
     str | None
-        A problem name, or None for the pinned scanner.
+        A problem name, for example "temporary-in-source", or None.
     """
     try:
-        actual = file_digest(scanner.program, _PROGRAM_LIMIT)
+        return "temporary-in-source" if is_staging_in(source) else None
     except OSError:
-        return "trivy-missing"
-    return None if actual == pin.digest else "trivy-unpinned"
+        return "trivy-setup-failed"
 
 
-def collect_lock(lock: bytes, scanner: Scanner, pin: ScannerPin = TRIVY) -> Collection:
+def collect_lock(
+    lock: bytes, source: Path, scanner: Scanner, pin: ScannerPin = TRIVY
+) -> Collection:
     """Scan one lock, for example reporting a silent partial scan by name.
 
     Parameters
     ----------
     lock : bytes
         Original ``Cargo.lock`` contents.
+    source : Path
+        Audited tree. It is not read, and nothing is written below it.
     scanner : Scanner
         Local scanner and database. Neither is downloaded or updated.
     pin : ScannerPin
@@ -305,19 +322,16 @@ def collect_lock(lock: bytes, scanner: Scanner, pin: ScannerPin = TRIVY) -> Coll
     rows = inventory(lock)
     if rows is None:
         return Collection(("lock-invalid",))
-    directory = scanner.cache / "db"
-    files = (scanner.program, directory / "trivy.db", directory / "metadata.json")
-    # Record the files before digesting them, so that a later swap is noticed.
-    before = _states(files)
-    refusal = _admit(scanner, pin)
-    if refusal is not None:
-        return Collection((refusal,))
-    feed = _identify_feed(directory)
-    if feed is None or before is None:
-        return Collection(("feed-invalid",))
-    raw, problems = _scan_privately(lock, scanner)
-    if _states(files) != before:
-        problems = (*problems, "scanner-changed")
+    problem = _staging_problem(source)
+    if problem is not None:
+        return Collection((problem,))
+    try:
+        with hold(scanner.program, _PROGRAM_LIMIT) as program:
+            if program.digest != pin.digest:
+                return Collection(("trivy-unpinned",))
+            raw, problems, feed = _collect(lock, scanner, program)
+    except OSError:
+        return Collection(("trivy-missing",))
     if raw is None:
         return Collection(problems, feed=feed)
     findings, faults = _check_report(raw, rows, pin)

@@ -122,16 +122,18 @@ def test_isolated_capture(shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:
     """Cargo runs offline and locked, away from the project's settings."""
     monkeypatch.setenv("CARGO_BUILD_TARGET", "ambient")
     log = shop.root / "log"
-    shop.after = f'{{ printf "%s\\n" "$@"; echo --; ls -A; echo --; env; }} >"{log}"'
+    shop.after = f'{{ printf "%s\\n" "$@"; echo --; pwd; echo --; env; }} >"{log}"'
     assert shop.capture().problems == (), "the witness capture failed"
-    arguments, listing, environment = log.read_text(encoding="utf-8").split("--\n")
+    arguments, directory, environment = log.read_text(encoding="utf-8").split("--\n")
     assert {
         "--locked",
         "--offline",
         "--all-features",
         f"--manifest-path={shop.tree}/Cargo.toml",
     } <= {*arguments.splitlines()}, "the resolution was not fixed"
-    assert not listing.strip(), "Cargo did not start in an empty directory"
+    # Cargo reads settings from every parent, and only the root has none that
+    # another user could add.
+    assert directory == "/\n", "Cargo could read ambient settings"
     assert "CARGO_BUILD_TARGET" not in environment, "ambient setting reached Cargo"
     assert f"PATH={shop.root}:/usr/bin" in environment, "rustc cannot be found"
 
@@ -187,24 +189,6 @@ def test_altered_document(
     assert captured.metadata == json.dumps(shop.document).encode(), (
         "the original document was not kept"
     )
-
-
-@pytest.mark.parametrize("name", ["config", "config.toml"])
-def test_ambient_configuration(
-    shop: Shop, monkeypatch: pytest.MonkeyPatch, name: str
-) -> None:
-    """Cargo must not run below a directory that configures it."""
-    temporary = shop.root / "outer" / "inner"
-    temporary.mkdir(parents=True)
-    monkeypatch.setattr(tempfile, "tempdir", str(temporary))
-    assert shop.capture().problems == (), "the witness location was refused"
-    (shop.root / "outer" / ".cargo").mkdir()
-    (shop.root / "outer" / ".cargo" / name).touch()
-    shop.after = f'touch "{shop.root}/ran"'
-    assert shop.capture().problems == ("cargo-ambient-config",), (
-        "ambient configuration was accepted"
-    )
-    assert not (shop.root / "ran").exists(), "Cargo ran regardless"
 
 
 @pytest.mark.parametrize(

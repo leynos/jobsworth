@@ -11,7 +11,6 @@ check on it, so the operator must choose a trustworthy Cargo executable.
 
 import dataclasses as dc
 import hashlib
-import os
 import tempfile
 import typing as typ
 from pathlib import Path
@@ -21,7 +20,7 @@ from jobsworth.cargo_graph import inspect_binding
 from jobsworth.cargo_json import decode_metadata
 from jobsworth.cargo_lock import inventory
 from jobsworth.source_files import read_member
-from jobsworth.tool_runs import ToolCall, run_tool
+from jobsworth.tool_runs import ToolCall, is_staging_in, run_tool
 
 LOCK_LIMIT = 8 * 1024 * 1024
 METADATA_LIMIT = 32 * 1024 * 1024
@@ -139,26 +138,13 @@ def _bind(raw: bytes, root: Path, lock: bytes) -> CargoCapture:
     return CargoCapture((), raw, receipt)
 
 
-def _ambient(work: Path) -> str | None:
-    """Look for settings that Cargo would read from a parent directory.
-
-    Returns
-    -------
-    str | None
-        "cargo-ambient-config" if there are any, even unreadable ones.
-    """
-    settings = (
-        parent / ".cargo" / name
-        for parent in (work, *work.parents)
-        for name in ("config", "config.toml")
-    )
-    return "cargo-ambient-config" if any(map(os.path.lexists, settings)) else None
-
-
 def _run(
     work: Path, root: Path, tool: CargoTool
 ) -> tuple[bytes | None, tuple[str, ...]]:
-    """Run Cargo from an empty directory, so no project setting applies.
+    """Run Cargo from the root directory, so no project setting applies.
+
+    Cargo reads configuration from every parent of its working directory. Other
+    users could add some above a temporary directory, but not to the root.
 
     Returns
     -------
@@ -166,7 +152,6 @@ def _run(
         The document, if one was written, and any execution problems.
     """
     program = tool.program.absolute()
-    (work / "run").mkdir()
     call = ToolCall(
         label="cargo",
         program=program,
@@ -176,13 +161,11 @@ def _run(
             ("HOME", "/nonexistent"),
             ("CARGO_HOME", str(tool.home.absolute())),
         ),
-        directory=work / "run",
+        directory=Path("/"),
         timeout=tool.timeout,
         output_limit=METADATA_LIMIT,
     )
-    failure = _ambient(work) or run_tool(call, work / "metadata.json", work / "stderr")
-    # Another user could add configuration to a shared parent during the run.
-    failure = failure or _ambient(work)
+    failure = run_tool(call, work / "metadata.json", work / "stderr")
     if failure is not None:
         return None, (failure,)
     return read_member(work, "metadata.json", METADATA_LIMIT), ()
@@ -197,10 +180,10 @@ def _run_privately(root: Path, tool: CargoTool) -> tuple[bytes | None, tuple[str
         The run's result, or no document and "cargo-setup-failed".
     """
     try:
-        if Path(tempfile.gettempdir()).resolve().is_relative_to(root):
+        if is_staging_in(root):
             return None, ("temporary-in-source",)
         with tempfile.TemporaryDirectory(prefix="jobsworth-cargo-") as temporary:
-            return _run(Path(temporary).resolve(), root, tool)
+            return _run(Path(temporary), root, tool)
     except OSError:
         return None, ("cargo-setup-failed",)
 

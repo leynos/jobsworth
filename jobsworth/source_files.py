@@ -2,21 +2,24 @@
 
 read_member serves collectors that need one member of a source tree or private
 working directory. file_digest streams an operator-supplied file, such as a
-scanner or its database, that is too large to hold in memory.
+scanner or its database, that is too large to hold in memory. hold keeps such a
+file open, so that a tool uses exactly the bytes that were digested.
 """
 
 import contextlib
+import dataclasses as dc
 import hashlib
 import os
 import stat
 import typing as typ
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 if typ.TYPE_CHECKING:
-    from pathlib import Path
+    import collections.abc as cabc
 
 _READ = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 _EXCESS = "file exceeds limit"
+_CHUNK = 1024 * 1024
 
 
 def _parts(relative: str) -> tuple[str, ...]:
@@ -44,24 +47,17 @@ def _parts(relative: str) -> tuple[str, ...]:
     return path.parts
 
 
-def _regular_size(descriptor: int) -> int:
-    """Measure an open file, refusing directories, pipes and devices.
-
-    Returns
-    -------
-    int
-        Its current size in bytes, for example zero for an empty file.
+def _require_regular(descriptor: int) -> None:
+    """Refuse an open directory, pipe or device.
 
     Raises
     ------
     OSError
         If the descriptor is not a regular file.
     """
-    info = os.fstat(descriptor)
-    if not stat.S_ISREG(info.st_mode):
+    if not stat.S_ISREG(os.fstat(descriptor).st_mode):
         msg = "not a regular file"
         raise OSError(msg)
-    return info.st_size
 
 
 def _contents(descriptor: int, limit: int) -> bytes:
@@ -77,7 +73,7 @@ def _contents(descriptor: int, limit: int) -> bytes:
     OSError
         If the file exceeds the limit.
     """
-    _regular_size(descriptor)
+    _require_regular(descriptor)
     with os.fdopen(descriptor, "rb", closefd=False) as stream:
         data = stream.read(limit + 1)
     if len(data) > limit:
@@ -123,8 +119,9 @@ def read_member(root: Path, relative: str, limit: int) -> bytes:
 def file_digest(path: Path, limit: int) -> str:
     """Identify an operator's file without loading it whole.
 
-    Links are followed. A special file is refused rather than opened for a
-    blocking read, because no tool deadline applies here.
+    Links are followed. A special file is refused instead of blocking, because
+    no tool deadline applies here. Counting the bytes read also stops a file
+    that grows while it is read.
 
     Returns
     -------
@@ -137,7 +134,64 @@ def file_digest(path: Path, limit: int) -> str:
         If the path is unreadable, special or larger than the limit in bytes.
     """
     descriptor = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
-    with os.fdopen(descriptor, "rb") as stream:
-        if _regular_size(descriptor) > limit:
-            raise OSError(_EXCESS)
-        return "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
+    result = hashlib.sha256()
+    total = 0
+    with os.fdopen(descriptor, "rb", buffering=0) as stream:
+        _require_regular(descriptor)
+        while chunk := stream.read(_CHUNK):
+            total += len(chunk)
+            if total > limit:
+                raise OSError(_EXCESS)
+            result.update(chunk)
+    return f"sha256:{result.hexdigest()}"
+
+
+def _state(path: Path) -> tuple[int, ...]:
+    """Fingerprint a file cheaply, because hashing the database takes seconds.
+
+    Returns
+    -------
+    tuple[int, ...]
+        Its inode, size and change times.
+    """
+    info = path.stat()
+    return (
+        info.st_dev,
+        info.st_ino,
+        info.st_size,
+        info.st_mtime_ns,
+        info.st_ctime_ns,
+    )
+
+
+@dc.dataclass(frozen=True, slots=True)
+class HeldFile:
+    """An open file, whose path keeps naming the bytes that were verified."""
+
+    path: Path
+    state: tuple[int, ...]
+    digest: str
+
+    @property
+    def is_unchanged(self) -> bool:
+        """True unless the verified file itself was written, moved or unlinked."""
+        return _state(self.path) == self.state
+
+
+@contextlib.contextmanager
+def hold(path: Path, limit: int) -> cabc.Generator[HeldFile]:
+    """Open and verify a file so that no later swap can substitute another.
+
+    Yields
+    ------
+    HeldFile
+        A path through this process's descriptor. A child process can open or
+        execute it, for example "/proc/42/fd/7".
+    """
+    descriptor = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+    try:
+        held = Path(f"/proc/{os.getpid()}/fd/{descriptor}")
+        state = _state(held)
+        yield HeldFile(held, state, file_digest(held, limit))
+    finally:
+        os.close(descriptor)

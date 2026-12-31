@@ -13,7 +13,7 @@ from jobsworth.explanation_json import (
     canonical,
     occurrence_id,
 )
-from jobsworth.explanation_schema import verify_record
+from jobsworth.explanation_schema import VerifiedRecord, verify_record
 
 if typ.TYPE_CHECKING:
     from jobsworth.package_evaluation import GrantAssessment, PackageDecision
@@ -80,7 +80,17 @@ def explain_record(occurrence: str, sidecar: bytes, report: bytes) -> bytes:
     for invalid encoding, ValueError for malformed data and RecursionError
     for excessive nesting.
     """
-    verified = verify_record(occurrence, sidecar, report)
+    return render_verified(verify_record(occurrence, sidecar, report))
+
+
+def render_verified(verified: VerifiedRecord) -> bytes:
+    """Project an admitted decision after any additional provenance checks.
+
+    Returns
+    -------
+    bytes
+        Canonical private JSON, including rejections for an expired grant.
+    """
     return canonical({
         **verified.fields,
         "accepted": evaluation.any_grant_matches(verified.outcomes),

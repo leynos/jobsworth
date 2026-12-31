@@ -392,3 +392,19 @@ Private files use mode 0600. Publication requires a directory sync before the
 receipt can be linked and another before success is reported. Old objects are
 verified on retry. Successful publication preserves bytes without
 authenticating the writer or attesting to scanner coverage.
+
+### Historical decision binding
+
+The
+[retained decision adapter](developers-guide.md#bind-the-trusted-decision-record)
+connects private publication to `explain`. A canonical version-one index binds
+four labelled digests, one each for the receipt, sidecar, coverage and
+diagnostics. The caller preserves the index digest independently. Replay checks
+the entire chain before returning the existing explanation. It never interprets
+a stored value as a filesystem path.
+
+A report can support several decisions. The receipt and sidecar must agree on
+the exact evaluation instant. The sidecar has no policy revision field. A
+trusted publisher must select the correct receipt even when two revisions share
+a report and evaluation instant. Changing that selection changes the index
+digest. Integrity checks cannot authenticate the publisher.

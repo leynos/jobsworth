@@ -612,6 +612,13 @@ audited project. It runs from `/`, because Cargo reads settings from its
 working directory and every parent. If `/.cargo` exists at all, the capture
 stops with `cargo-configured`, because its contents could change.
 
+`Collection.feed` identifies the database. Its `identity` combines the schema
+version and publication time, `database` and `metadata` are the digests of the
+two files, and `next_update` is the publisher's planned replacement time.
+`trivy_feed.describe_feed` accepts only schema version 2, with `UpdatedAt` and
+`NextUpdate` times that name a zone. Anything else gives `feed-invalid`, so the
+evidence is incomplete. Check this schema again when changing the Trivy pin.
+
 The scanner and its database must belong to root or the current user, and
 nobody else may be able to write to them. An open descriptor fixes which file
 is used, but its owner can still write to it. Such a write during a scan is

@@ -276,9 +276,10 @@ lock is the independent check, and a dishonest Cargo executable is outside this
 boundary.
 
 Any failure, change to an input or unknown report member makes the evidence
-incomplete. Jobsworth records the database's publication time and digest, but
-sets no maximum age because no limit has been agreed. Binding findings to
-sources and the `jobsworth audit` command remain open.
+incomplete. Jobsworth accepts only version 2 of the database's metadata. It
+records the publication time and digest, but sets no maximum age because no
+limit has been agreed. Binding findings to sources and the `jobsworth audit`
+command remain open.
 
 ## 7. CI and failure semantics
 

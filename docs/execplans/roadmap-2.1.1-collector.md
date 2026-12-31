@@ -214,7 +214,7 @@ and the database's is
 `8fc6aee6ac06632189d18e6b1a30ded7aec23b5baca0c7223c8a9976ed11a135`. Cargo
 1.100.1 made the capture. The private evidence manifest has SHA-256
 `19b6c7a2e3bcd1ca15d4bec8133667c19f521ed55ba796d259070205fb4dffcf`. This
-receipt changes only the plan.
+receipt changed only the plan, and a later commit changed only documentation.
 
 Trivy itself never produced a partial inventory for an admitted lock, so that
 case is proved with a stand-in scanner. Roadmap tasks 1.1.1 and 2.1.1 stay

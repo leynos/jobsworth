@@ -563,6 +563,90 @@ two invocations produce identical bytes, a change to either switch makes the
 capture incompatible. The adapter checks this through `bind_metadata` before
 projecting packages into the domain selection.
 
+## Collect native Cargo evidence
+
+`trivy_collection.collect_lock` and `cargo_capture.capture_workspace` run the
+external tools behind an audit. Both return their problems as static names
+beside whatever evidence they obtained. Treat evidence as complete only when
+`problems` is empty. Neither function evaluates policy or writes to the source
+tree, and neither uses the network.
+
+```python
+from pathlib import Path
+
+from jobsworth.cargo_capture import CargoTool, capture_workspace
+from jobsworth.trivy_collection import Scanner, collect_lock
+
+tree = Path("/work/consumer")
+lock = (tree / "Cargo.lock").read_bytes()
+scan = collect_lock(lock, tree, Scanner(Path("/opt/trivy"), Path("/var/cache/trivy")))
+graph = capture_workspace(
+    tree, lock, CargoTool(Path("/opt/rust/bin/cargo"), Path("/var/cache/cargo")), tree
+)
+print(*scan.problems, *graph.problems)
+```
+
+`collect_lock` accepts one Trivy build, identified by version and executable
+digest in `trivy_collection.TRIVY`. To change it, verify the release archive's
+checksum and signature, then repeat the native qualification, because
+`trivy_report` accepts only the report members which that version writes. Tests
+may pass another `ScannerPin`. Never expose it as an operator option.
+
+The collector stages the lock alone. With `Cargo.toml` beside the lock, Trivy
+omits development-only packages without a warning. The reported packages must
+equal the lock's rows as a multiset, because Trivy exits zero for a malformed
+or missing lock. A finding names no package source, so it cannot be matched to
+a grant until it has been bound to the lock.
+
+`capture_workspace` needs Cargo from a real toolchain directory, with `rustc`
+beside it. A rustup proxy fails because the tool receives no home directory.
+The capture covers every member, feature, platform and dependency kind. Cargo
+supplies the package inventory, so only the lock provides an independent check
+on it. Cargo still reads `config.toml` from the supplied Cargo home, which is
+therefore trusted and must be outside the source tree. The last argument is
+that whole tree, which can be larger than the workspace. The caller must keep
+the tree and its parent directories unchanged during the capture. Cargo accepts
+only a path, so it would follow a directory that was replaced and later
+restored, and only the lock is checked for changes. It reads none from the
+audited project. It runs from `/`, because Cargo reads settings from its
+working directory and every parent. If `/.cargo` exists at all, the capture
+stops with `cargo-configured`, because its contents could change.
+
+`Collection.feed` identifies the database. Its `identity` combines the schema
+version and publication time, `database` and `metadata` are the digests of the
+two files, and `next_update` is the publisher's planned replacement time.
+`trivy_feed.describe_feed` accepts only schema version 2, with `UpdatedAt` and
+`NextUpdate` times that name a zone. Anything else gives `feed-invalid`, so the
+evidence is incomplete. Check this schema again when changing the Trivy pin.
+
+The scanner and its database must belong to root or the current user, and
+nobody else may be able to write to them. An open descriptor fixes which file
+is used, but its owner can still write to it. Such a write during a scan is
+reported as `scanner-changed`. Cargo's compiler cache is disabled, because it
+would write to an existing `target` directory.
+
+Both collectors stage their files in the `staging` directory of their tool,
+which defaults to `TMPDIR` or `/tmp`. It must be outside the source tree, and
+no other user may be able to replace it or a parent. Use the path that
+`tool_runs.resolve_staging` returns, because a link in the original path could
+change. Never choose a location with `tempfile.gettempdir`, which writes a
+probe file before the location can be checked.
+
+Reuse these two helpers instead of adding others:
+
+- `source_files.read_member` reads one bounded regular file below a trusted
+  directory without following links. Use it for any file named by policy or by
+  the audited project. `file_digest` streams large operator-supplied files.
+  `hold` also keeps one open, so that a tool uses the bytes that were digested
+  even if its path changes. For a source member, take `member_state` before a
+  tool runs and pass it to `is_current` afterwards. This also reports a change
+  that was undone.
+- `tool_runs.run_tool` runs one evidence tool with a replaced environment, a
+  private directory, output limits and a deadline that also stops child
+  processes. Output is measured after the run, so a disk quota is left to the
+  host. Authority reads keep using `GitCommands`, which bounds and interprets
+  Git's own output.
+
 ## Supplied package evaluation
 
 Use `jobsworth.package_evaluation.evaluate_package` for one normalized package

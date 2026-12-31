@@ -378,6 +378,54 @@ If `lock` is `None`, binding returns `UNKNOWN`. Only `SELECTED` supplies an
 identifier. Keep it with the capture that established it. A different feature
 switch can invalidate that capture even when the bytes are unchanged.
 
+## Native Cargo evidence library
+
+The Python functions `jobsworth.trivy_collection.collect_lock` and
+`jobsworth.cargo_capture.capture_workspace` collect evidence for one Cargo
+workspace without changing it or using the network. They need Linux on x86-64,
+Trivy 0.77.0 with its database already downloaded, and Cargo from a real
+toolchain directory with every locked package in its home.
+
+Nobody may change the source tree, or replace it or a parent directory, while
+these functions run. They report a changed lock, but cannot detect every other
+change. Use a checkout that nothing else can write to.
+
+Both return a `problems` tuple. Evidence is complete only when it is empty,
+even if a report was also returned. These are the only names that it can hold:
+
+| Problem                                                      | Meaning                                                                      |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `lock-invalid`                                               | The lock is malformed or uses an unsupported form                            |
+| `source-unreadable`                                          | The workspace cannot be read, or is outside the source tree                  |
+| `source-changed`                                             | `Cargo.lock` is missing, or differs from the supplied bytes                  |
+| `temporary-in-source`                                        | The staging directory is inside the source tree                              |
+| `temporary-unprotected`                                      | Another user could replace the staging directory                             |
+| `trivy-setup-failed`, `cargo-setup-failed`                   | The staging directory could not be used                                      |
+| `trivy-missing`, `cargo-missing`                             | The executable could not be started                                          |
+| `trivy-failed`, `cargo-failed`                               | The tool could not finish, or returned an error status                       |
+| `trivy-timeout`, `cargo-timeout`                             | The tool exceeded its time limit                                             |
+| `trivy-output-limit`, `cargo-output-limit`                   | The tool wrote too much output                                               |
+| `trivy-unusable`                                             | Trivy is unreadable, or another user can write to it                         |
+| `trivy-unpinned`, `trivy-version`                            | Trivy is not the accepted build                                              |
+| `feed-invalid`                                               | The database is missing, invalid, or writable by another user                |
+| `scanner-changed`                                            | Trivy or its database changed during the scan                                |
+| `report-unreadable`                                          | Trivy wrote no usable report file                                            |
+| `malformed-report`, `malformed-package`, `malformed-finding` | The report does not have the expected structure                              |
+| `missing-result`, `unexpected-result`                        | The report does not describe exactly one Cargo lock                          |
+| `unexpected-field`                                           | The report has an unknown member, which could mean that findings were hidden |
+| `unlisted-finding`                                           | A finding names a package that the report does not list                      |
+| `incomplete-inventory`                                       | The scanned packages differ from the lock                                    |
+| `cargo-configured`                                           | `/.cargo` exists, so its settings could affect the result                    |
+| `cargo-home-in-source`                                       | The Cargo home is inside the source tree                                     |
+| `cargo-metadata-invalid`                                     | Cargo's description of the workspace is invalid                              |
+| `cargo-workspace-mismatch`                                   | The directory is a member of a larger workspace                              |
+| `cargo-lock-mismatch`                                        | Cargo resolved a package that is not in the lock                             |
+
+This additive pre-release library needs no migration. No command uses these
+functions yet. The
+[developers' guide](developers-guide.md#collect-native-cargo-evidence) shows
+how to call them and lists what each tool must provide.
+
 ## Audit outcome aggregation library
 
 This additive pre-release library needs no migration.

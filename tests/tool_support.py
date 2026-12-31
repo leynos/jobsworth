@@ -5,6 +5,8 @@ real processes, so that timeouts, exit statuses and environments are genuine.
 They also use it to act between the verification of a file and its use.
 """
 
+import contextlib
+import signal
 import typing as typ
 
 from jobsworth import source_files
@@ -50,3 +52,13 @@ def after_check(
         return verified
 
     monkeypatch.setattr(source_files, "file_digest", verify)
+
+
+@contextlib.contextmanager
+def interruptible() -> cabc.Generator[None]:
+    """Restore interrupts, which a shell disables for its background jobs."""
+    inherited = signal.signal(signal.SIGINT, signal.default_int_handler)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, inherited)

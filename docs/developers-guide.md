@@ -599,14 +599,16 @@ The capture covers every member, feature, platform and dependency kind. Cargo
 supplies the package inventory, so only the lock provides an independent check
 on it. Cargo still reads `config.toml` from the supplied Cargo home, but not
 from the audited project. It runs from `/`, because Cargo reads settings from
-its working directory and every parent. A configuration file in `/.cargo` stops
-the capture with `cargo-configured`.
+its working directory and every parent. If `/.cargo` exists at all, the capture
+stops with `cargo-configured`, because its contents could change.
 
 The scanner and its database must belong to root or the current user, and
 nobody else may be able to write to them. An open descriptor fixes which file
 is used, but its owner can still write to it. Such a write during a scan is
-reported as `scanner-changed`. Both collectors also refuse a temporary
-directory inside the source tree. Set `TMPDIR` to another location in that case.
+reported as `scanner-changed`. Both collectors stage their files in `TMPDIR`,
+or in `/tmp` by default, and refuse a location inside the source tree. Choose
+it with `tool_runs.staging_directory`, because `tempfile` writes a probe file
+before a location can be checked.
 
 Reuse these two helpers instead of adding others:
 

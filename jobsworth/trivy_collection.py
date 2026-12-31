@@ -17,7 +17,7 @@ from jobsworth.cargo_lock import inventory
 from jobsworth.explanation_json import decode_json, digest, members
 from jobsworth.report_store import REPORT_LIMIT
 from jobsworth.source_files import HeldFile, hold, read_member
-from jobsworth.tool_runs import ERROR_LIMIT, ToolCall, is_staging_in, run_tool
+from jobsworth.tool_runs import ERROR_LIMIT, ToolCall, run_tool, staging_directory
 from jobsworth.trivy_report import Finding, ReportError, decode_report
 
 if typ.TYPE_CHECKING:
@@ -218,7 +218,7 @@ def _scan(work: Path, scan: _Scan) -> tuple[bytes | None, tuple[str, ...]]:
         return None, (*problems, "report-unreadable")
 
 
-def _scan_privately(scan: _Scan) -> tuple[bytes | None, tuple[str, ...]]:
+def _scan_privately(scan: _Scan, staging: Path) -> tuple[bytes | None, tuple[str, ...]]:
     """Own the scan's directory, reporting a failure to create or remove it.
 
     Returns
@@ -227,7 +227,9 @@ def _scan_privately(scan: _Scan) -> tuple[bytes | None, tuple[str, ...]]:
         The scan's result, or no report and "trivy-setup-failed".
     """
     try:
-        with tempfile.TemporaryDirectory(prefix="jobsworth-trivy-") as temporary:
+        with tempfile.TemporaryDirectory(
+            prefix="jobsworth-trivy-", dir=staging
+        ) as temporary:
             raw, problems = _scan(Path(temporary), scan)
     except OSError:
         return None, ("trivy-setup-failed",)
@@ -261,7 +263,7 @@ def _check_report(
 
 
 def _collect(
-    lock: bytes, scanner: Scanner, program: HeldFile
+    lock: bytes, scanner: Scanner, program: HeldFile, staging: Path
 ) -> tuple[bytes | None, tuple[str, ...], Feed | None]:
     """Identify the database and scan with exactly that database.
 
@@ -278,23 +280,9 @@ def _collect(
             if feed is None:
                 return None, ("feed-invalid",), None
             scan = _Scan(program, database, metadata, lock, scanner.timeout)
-            return *_scan_privately(scan), feed
+            return *_scan_privately(scan, staging), feed
     except OSError:
         return None, ("feed-invalid",), None
-
-
-def _staging_problem(source: Path) -> str | None:
-    """Refuse to place temporary files in the audited tree.
-
-    Returns
-    -------
-    str | None
-        A problem name, for example "temporary-in-source", or None.
-    """
-    try:
-        return "temporary-in-source" if is_staging_in(source) else None
-    except OSError:
-        return "trivy-setup-failed"
 
 
 def collect_lock(
@@ -322,14 +310,14 @@ def collect_lock(
     rows = inventory(lock)
     if rows is None:
         return Collection(("lock-invalid",))
-    problem = _staging_problem(source)
-    if problem is not None:
-        return Collection((problem,))
+    staging = staging_directory(source, "trivy")
+    if isinstance(staging, str):
+        return Collection((staging,))
     try:
         with hold(scanner.program, _PROGRAM_LIMIT) as program:
             if program.digest != pin.digest:
                 return Collection(("trivy-unpinned",))
-            raw, problems, feed = _collect(lock, scanner, program)
+            raw, problems, feed = _collect(lock, scanner, program, staging)
     except OSError:
         return Collection(("trivy-unusable",))
     if raw is None:

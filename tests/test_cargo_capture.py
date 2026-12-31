@@ -156,29 +156,37 @@ def test_unusable_temporary_directory(
     shop: Shop, monkeypatch: pytest.MonkeyPatch, location: str, problem: str
 ) -> None:
     """The capture neither writes to the source tree nor raises an exception."""
-    monkeypatch.setattr(tempfile, "tempdir", str(shop.root / location))
-    before = sorted(shop.tree.rglob("*"))
+    monkeypatch.setenv("TMPDIR", str(shop.root / location))
+    monkeypatch.setattr(tempfile, "tempdir", None)
+    before = shop.tree.stat().st_mtime_ns
     assert shop.capture().problems == (problem,), "unusable location accepted"
-    assert sorted(shop.tree.rglob("*")) == before, "the source tree was changed"
+    # Creating and removing a probe file would change the directory's time.
+    assert shop.tree.stat().st_mtime_ns == before, "the source tree was written"
 
 
-@pytest.mark.parametrize("name", ["config.toml", "config"])
+@pytest.mark.parametrize("target", ["shared", "absent"])
 def test_root_configuration(
-    shop: Shop, monkeypatch: pytest.MonkeyPatch, name: str
+    shop: Shop, monkeypatch: pytest.MonkeyPatch, target: str
 ) -> None:
-    """Settings in Cargo's own directory are refused before Cargo runs."""
+    """Even an empty settings directory is refused, because it could change.
+
+    Another user may be able to add settings to it, or to a link's target,
+    after any check of its contents. Only root can create the entry itself.
+    """
     anchor = shop.root / "anchor"
-    (anchor / ".cargo").mkdir(parents=True)
+    anchor.mkdir()
+    (shop.root / "shared").mkdir()
     monkeypatch.setattr(cargo_capture, "_ANCHOR", anchor)
-    shop.after = f'pwd >"{shop.root}/ran"'
-    assert not shop.capture().problems, "an empty directory was refused"
-    assert (shop.root / "ran").read_text(encoding="utf-8") == f"{anchor}\n", (
+    ran = shop.root / "ran"
+    shop.after = f'pwd >"{ran}"'
+    assert not shop.capture().problems, "a directory without settings was refused"
+    assert ran.read_text(encoding="utf-8") == f"{anchor}\n", (
         "Cargo ran in a directory that is not checked"
     )
-    (shop.root / "ran").unlink()
-    (anchor / ".cargo" / name).write_text("[build]\n", encoding="utf-8")
-    assert shop.capture().problems == ("cargo-configured",), "settings were accepted"
-    assert not (shop.root / "ran").exists(), "Cargo ran regardless"
+    ran.unlink()
+    (anchor / ".cargo").symlink_to(shop.root / target)
+    assert shop.capture().problems == ("cargo-configured",), "settings were possible"
+    assert not ran.exists(), "Cargo ran regardless"
 
 
 def test_missing_workspace(shop: Shop) -> None:

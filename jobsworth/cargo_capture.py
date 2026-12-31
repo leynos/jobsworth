@@ -11,6 +11,7 @@ check on it, so the operator must choose a trustworthy Cargo executable.
 
 import dataclasses as dc
 import hashlib
+import os
 import tempfile
 import typing as typ
 from pathlib import Path
@@ -20,13 +21,12 @@ from jobsworth.cargo_graph import inspect_binding
 from jobsworth.cargo_json import decode_metadata
 from jobsworth.cargo_lock import inventory
 from jobsworth.source_files import read_member
-from jobsworth.tool_runs import ToolCall, is_staging_in, run_tool
+from jobsworth.tool_runs import ToolCall, run_tool, staging_directory
 
 LOCK_LIMIT = 8 * 1024 * 1024
 METADATA_LIMIT = 32 * 1024 * 1024
 _TIMEOUT = 300.0
 _ANCHOR = Path("/")
-_CONFIGURATIONS = ("config", "config.toml")
 _PLATFORM = "all"
 _ARGUMENTS = (
     "metadata",
@@ -181,12 +181,16 @@ def _run_privately(root: Path, tool: CargoTool) -> tuple[bytes | None, tuple[str
     tuple[bytes | None, tuple[str, ...]]
         The run's result, or no document and, for example, "cargo-setup-failed".
     """
+    staging = staging_directory(root, "cargo")
+    if isinstance(staging, str):
+        return None, (staging,)
     try:
-        if is_staging_in(root):
-            return None, ("temporary-in-source",)
-        if any((_ANCHOR / ".cargo" / name).exists() for name in _CONFIGURATIONS):
+        # Its contents may be writable by others, but only root can create it.
+        if os.path.lexists(_ANCHOR / ".cargo"):
             return None, ("cargo-configured",)
-        with tempfile.TemporaryDirectory(prefix="jobsworth-cargo-") as temporary:
+        with tempfile.TemporaryDirectory(
+            prefix="jobsworth-cargo-", dir=staging
+        ) as temporary:
             return _run(Path(temporary), root, tool)
     except OSError:
         return None, ("cargo-setup-failed",)

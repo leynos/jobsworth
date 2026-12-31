@@ -6,8 +6,8 @@ neither tool output nor exception text can reach a diagnostic.
 """
 
 import dataclasses as dc
+import os
 import pathlib
-import tempfile
 import typing as typ
 
 import cuprum
@@ -17,6 +17,8 @@ if typ.TYPE_CHECKING:
     from pathlib import Path
 
 ERROR_LIMIT = 1024 * 1024
+# Collectors only create randomly named private directories here.
+_DEFAULT_STAGING = "/tmp"  # ruff: ignore[hardcoded-temp-file]
 
 
 @dc.dataclass(frozen=True, slots=True)
@@ -51,20 +53,25 @@ class ToolCall:
     output_limit: int
 
 
-def is_staging_in(source: Path) -> bool:
-    """Check whether temporary files would be written to an audited tree.
+def staging_directory(source: Path, label: str) -> Path | str:
+    """Choose where to create temporary directories for one audited tree.
+
+    The tempfile module would first write a probe file in each candidate, which
+    could itself be inside the tree.
 
     Returns
     -------
-    bool
-        True, for example, when TMPDIR names a directory inside the tree.
-
-    Notes
-    -----
-    OSError propagates when there is no usable temporary directory or tree.
+    Path | str
+        TMPDIR, or /tmp by default. A problem name, for example
+        "temporary-in-source", if that location cannot be used.
     """
-    staging = pathlib.Path(tempfile.gettempdir()).resolve(strict=True)
-    return staging.is_relative_to(source.resolve(strict=True))
+    named = pathlib.Path(os.environ.get("TMPDIR") or _DEFAULT_STAGING)
+    try:
+        staging = named.resolve(strict=True)
+        is_inside = staging.is_relative_to(source.resolve(strict=True))
+    except OSError:
+        return f"{label}-setup-failed"
+    return "temporary-in-source" if is_inside else staging
 
 
 def _execute(call: ToolCall, stdout: Path, stderr: Path) -> bool:

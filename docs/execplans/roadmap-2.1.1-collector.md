@@ -143,6 +143,10 @@ scanner.
   else may be able to write to them. The current user can already control the
   whole audit, so preventing that user's writes would gain nothing. The later
   check still reports them. The test limit rose by 50 lines.
+- The fourth assessment found two narrower gaps. Settings could appear in an
+  existing `/.cargo` after the check, so the capture now refuses that entry
+  even when it is empty. Python's `tempfile` writes a probe file while it
+  chooses a directory, so the collectors now read `TMPDIR` themselves.
 - `collect_lock` takes the audited tree, only to refuse a temporary directory
   inside it.
 - The owner's instruction to continue issue 117, whose slice S1 defines this

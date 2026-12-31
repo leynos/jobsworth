@@ -254,9 +254,15 @@ def test_unusable_temporary_directory(
     bench: Bench, monkeypatch: pytest.MonkeyPatch, location: str, problem: str
 ) -> None:
     """The scan neither writes to the source tree nor raises an exception."""
-    monkeypatch.setattr(tempfile, "tempdir", str(bench.root / location))
+    monkeypatch.setenv("TMPDIR", str(bench.root / location))
+    monkeypatch.setattr(tempfile, "tempdir", None)
+    before = (bench.source / "nested").stat().st_mtime_ns
     bench.script(f'touch "{bench.root}/ran"')
     assert bench.collect() == Collection((problem,)), "unusable location accepted"
+    # Creating and removing a probe file would change the directory's time.
+    assert (bench.source / "nested").stat().st_mtime_ns == before, (
+        "the source tree was written"
+    )
     assert not (bench.root / "ran").exists(), "the scanner ran regardless"
 
 

@@ -124,3 +124,12 @@ local audit ahead of remote authority. This branch replays the exclusive
 changes of #100 (`7ef9014` against #98) on `roadmap-2.2.2-retained-s1`. Source
 and test files came across unchanged. Earlier sections describe the original
 branch and its evidence.
+
+Commit `35c472f` (tree `2284482`) passed every Make gate locally with 1,088
+tests. Its wheel has SHA-256
+`70c8e3cc41ff39e06c4ee6a718b2a30aa47f234cef093a99650d71944490624c`. A fresh
+offline CPython 3.14.7 environment matched all 34 modules and passed 200
+package publication and retained replay tests against the installed package.
+The gate logs, wheel and test log are listed in a private manifest whose
+SHA-256 is `ed80b2658adb9a81668b23c5f462f458b7f34488c5a9d0687c4175e134e663b7`.
+This receipt changes only the plan.

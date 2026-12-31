@@ -193,7 +193,7 @@ duplicates and partial or failed states yield incomplete diagnostics. Pass
 blocking findings after policy evaluation. Keep accepted occurrences in the
 evidence store. The summary preserves all supplied diagnostics and observations
 in canonical order while choosing one exit according to the design. This pure
-library does not implement the audit command or authenticate evidence.
+library does not authenticate evidence.
 
 Use `jobsworth.package_outcomes.summarize_packages` to connect supplied package
 decisions to this calculation. Pass each decision with its observed capability
@@ -331,8 +331,8 @@ filtering. Fields outside the graph projection are outside this validation.
 A successful binding provides frozen roots and read-only adjacency including
 leaves. Resolve occurrences and approved ancestors within that capture only. An
 absent receipt, incompatible selection or malformed graph returns `None`.
-Propagate this as unknown. Do not infer success from absent graph evidence. The
-capture adapter and audit integration remain pending task 2.1.2.
+Propagate this as unknown. Do not infer success from absent graph evidence.
+`cargo_capture` supplies the capture for an audit.
 
 Use `jobsworth.cargo_graph.inspect_binding` when the caller must distinguish
 unknown outcomes. Supply the same bounded input, selection and capture as
@@ -646,6 +646,31 @@ Reuse these two helpers instead of adding others:
   processes. Output is measured after the run, so a disk quota is left to the
   host. Authority reads keep using `GitCommands`, which bounds and interprets
   Git's own output.
+
+## Coordinate an audit
+
+`audit.run_audit(policy, source, store, tools)` runs the workflow behind
+`jobsworth audit`. Each step has one owner:
+
+- `audit_policy.load_policy` admits the configuration and its ledger. Only this
+  module decides which authority and inputs an audit accepts.
+- `audit` collects evidence for each target, then chooses the status through
+  `package_outcomes.summarize_packages`.
+- `cargo_findings.bind_findings` gives each finding its locked source, or none
+  if the lock is ambiguous.
+- `audit_evaluation.Evaluation` stores native evidence, then evaluates and
+  stores each finding at one instant.
+- `audit_records` encodes the coverage record and the printed summary.
+- `audit_command` defines the command and its options.
+
+`AuditTools` carries the scanner pin and the clock, so that tests can replace
+them. Never expose either one as an option. To add a profile, extend
+`audit_policy` and `audit._examine` together. Until both support it, the audit
+must report it as unsupported.
+
+Tests should start from `tests/audit_bench.py::AuditBench`, whose only finding
+is accepted, and change one thing. It reads its policy and command from the
+users' guide.
 
 ## Supplied package evaluation
 

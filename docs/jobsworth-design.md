@@ -278,8 +278,25 @@ boundary.
 Any failure, change to an input or unknown report member makes the evidence
 incomplete. Jobsworth accepts only version 2 of the database's metadata. It
 records the publication time and digest, but sets no maximum age because no
-limit has been agreed. Binding findings to sources and the `jobsworth audit`
-command remain open.
+limit has been agreed.
+
+### 6.3. Local Cargo audit
+
+Decision recorded on 31 December 2026 for tasks 2.1.2 and 2.1.3.
+`jobsworth audit` admits a configuration and its local ledger before it runs
+any tool. The ledger is found beside the configuration, so a gate can keep both
+on a protected base while it scans proposed source. Live and pinned authority
+are refused until they can be resolved, and never fall back to local policy.
+
+Trivy names no package source. `cargo_findings.bind_findings` supplies one only
+if the lock holds exactly one row with that name and version. Otherwise, the
+source stays unknown, no grant can match, and the evidence is incomplete.
+
+The clock is read once, after every scan. Native evidence is stored before any
+decision that refers to it. Findings are evaluated even when evidence is
+incomplete, because they help diagnosis, but the status remains 2. Inputs,
+profiles and capabilities that the audit cannot examine also give status 2. Only
+`cargo-locked-v1` with `dependency-vulnerabilities` is supported.
 
 ## 7. CI and failure semantics
 
@@ -305,8 +322,9 @@ findings. Preserve all diagnostics even when only one exit code is returned.
 Proposed CLI: `jobsworth discover`, `jobsworth policy check`,
 `jobsworth policy explain`, `jobsworth audit`, and
 `jobsworth explain OCCURRENCE`. `jobsworth policy check` implements structural
-admission. The recorded explanation command verifies historical evidence. The
-other surfaces remain proposed.
+admission. `jobsworth audit` implements the local Cargo audit in section 6.3.
+The recorded explanation command verifies historical evidence. The other
+surfaces remain proposed.
 
 ## 8. Verification and migration
 

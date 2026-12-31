@@ -1,9 +1,10 @@
 """Read bounded regular files below a trusted directory without following links.
 
 read_member serves collectors that need one member of a source tree or private
-working directory. file_digest streams an operator-supplied file, such as a
-scanner or its database, that is too large to hold in memory. hold keeps such a
-file open, so that a tool uses exactly the bytes that were digested.
+working directory, and is_current reads it again after a tool has run.
+file_digest streams an operator-supplied file, such as a scanner or its
+database, that is too large to hold in memory. hold keeps such a file open, so
+that a tool uses exactly the bytes that were digested.
 """
 
 import contextlib
@@ -116,6 +117,20 @@ def read_member(root: Path, relative: str, limit: int) -> bytes:
         descriptor = os.open(name, _READ, dir_fd=directory)
         stack.callback(os.close, descriptor)
         return _contents(descriptor, limit)
+
+
+def is_current(root: Path, relative: str, expected: bytes) -> bool:
+    """Tell whether a member still has the contents that were read earlier.
+
+    Returns
+    -------
+    bool
+        False, for example, if the file changed or can no longer be read.
+    """
+    try:
+        return read_member(root, relative, len(expected)) == expected
+    except OSError:
+        return False
 
 
 def file_digest(path: Path, limit: int) -> str:

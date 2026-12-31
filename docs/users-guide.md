@@ -392,7 +392,7 @@ even if a report was also returned. These are the only names that it can hold:
 | Problem                                                      | Meaning                                                                      |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | `lock-invalid`                                               | The lock is malformed or uses an unsupported form                            |
-| `source-unreadable`                                          | The workspace cannot be read                                                 |
+| `source-unreadable`                                          | The workspace cannot be read, or is outside the source tree                  |
 | `source-changed`                                             | `Cargo.lock` is missing, or differs from the supplied bytes                  |
 | `temporary-in-source`                                        | The staging directory is inside the source tree                              |
 | `temporary-unprotected`                                      | Another user could replace the staging directory                             |

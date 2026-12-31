@@ -581,7 +581,7 @@ tree = Path("/work/consumer")
 lock = (tree / "Cargo.lock").read_bytes()
 scan = collect_lock(lock, tree, Scanner(Path("/opt/trivy"), Path("/var/cache/trivy")))
 graph = capture_workspace(
-    tree, lock, CargoTool(Path("/opt/rust/bin/cargo"), Path("/var/cache/cargo"))
+    tree, lock, CargoTool(Path("/opt/rust/bin/cargo"), Path("/var/cache/cargo")), tree
 )
 print(*scan.problems, *graph.problems)
 ```
@@ -603,7 +603,8 @@ beside it. A rustup proxy fails because the tool receives no home directory.
 The capture covers every member, feature, platform and dependency kind. Cargo
 supplies the package inventory, so only the lock provides an independent check
 on it. Cargo still reads `config.toml` from the supplied Cargo home, which is
-therefore trusted and must be outside the workspace. It reads none from the
+therefore trusted and must be outside the source tree. The last argument is
+that whole tree, which can be larger than the workspace. It reads none from the
 audited project. It runs from `/`, because Cargo reads settings from its
 working directory and every parent. If `/.cargo` exists at all, the capture
 stops with `cargo-configured`, because its contents could change.

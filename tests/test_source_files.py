@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from jobsworth.source_files import file_digest, hold, read_member
+from jobsworth.source_files import file_digest, hold, is_current, read_member
 
 
 @pytest.fixture
@@ -54,6 +54,24 @@ def test_unsafe_member(root: Path, relative: str) -> None:
     """Links, special files and escapes fail without blocking."""
     with pytest.raises(OSError, match=r".*"):
         read_member(root, relative, 4)
+
+
+@pytest.mark.parametrize(
+    ("relative", "expected", "is_same"),
+    [
+        ("nested/lock", b"four", True),
+        ("nested/lock", b"five", False),
+        ("nested/lock", b"fou", False),
+        ("nested/lock", b"fours", False),
+        ("missing", b"", False),
+        ("link", b"four", False),
+    ],
+)
+def test_current_member(
+    root: Path, relative: str, expected: bytes, *, is_same: bool
+) -> None:
+    """Only a readable member with exactly the same bytes is current."""
+    assert is_current(root, relative, expected) is is_same, "wrong comparison"
 
 
 def test_member_over_limit(root: Path) -> None:

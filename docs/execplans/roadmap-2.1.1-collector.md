@@ -161,6 +161,10 @@ covers running an external scanner.
 - The sixth assessment found that the collectors checked the resolved staging
   path but then used the original one, whose link could change. They now use
   only resolved paths, for the Cargo home too.
+- The audit's first assessment found that Cargo's home and staging directory
+  were checked against the workspace only. In a larger source tree, either one
+  could be inside the tree but outside the workspace. `capture_workspace` now
+  requires the whole tree, so that a caller cannot forget it.
 - A shell makes its background jobs ignore interrupts, and Python inherits
   that. Tests of an interrupt therefore restore the normal handler first. The
   product keeps the inherited choice, as other command-line tools do.
@@ -295,12 +299,13 @@ malformed copy of the lock to be incomplete.
 
 ```python
 read_member(root: Path, relative: str, limit: int) -> bytes
+is_current(root: Path, relative: str, expected: bytes) -> bool
 file_digest(path: Path, limit: int) -> str
 hold(path: Path, limit: int) -> Generator[HeldFile]
 run_tool(call: ToolCall, stdout: Path, stderr: Path) -> str | None
 decode_report(raw: bytes) -> TrivyReport
 collect_lock(lock: bytes, source: Path, scanner: Scanner, pin: ScannerPin = TRIVY) -> Collection
-capture_workspace(root: Path, lock: bytes, tool: CargoTool) -> CargoCapture
+capture_workspace(root: Path, lock: bytes, tool: CargoTool, source: Path) -> CargoCapture
 ```
 
 `run_tool` returns a problem name, or `None` for a successful run.

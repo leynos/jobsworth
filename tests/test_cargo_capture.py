@@ -24,6 +24,7 @@ class Shop:
         self.root = root
         self.tree = root / "tree"
         self.tree.mkdir()
+        self.source = self.tree
         (self.tree / "Cargo.lock").write_bytes(LOCK)
         self.document = workspace(self.tree)
         self.timeout = 20.0
@@ -43,7 +44,7 @@ class Shop:
         prepared.write_text(json.dumps(self.document), encoding="utf-8")
         program = stand_in(self.root / "cargo", f'cat "{prepared}"\n{self.after}')
         tool = CargoTool(program, self.home, self.timeout, self.staging)
-        return capture_workspace(self.tree, LOCK, tool)
+        return capture_workspace(self.tree, LOCK, tool, self.source)
 
 
 @pytest.fixture
@@ -203,10 +204,23 @@ def test_home_in_source(shop: Shop, name: str) -> None:
     assert not (shop.root / "ran").exists(), "Cargo ran regardless"
 
 
+def test_nested_workspace(shop: Shop, tmp_path_factory: pytest.TempPathFactory) -> None:
+    """Protection covers the whole source tree, not only the workspace."""
+    outside = tmp_path_factory.mktemp("outside")
+    shop.source = shop.root
+    assert shop.capture().problems == ("temporary-in-source",), "staging was accepted"
+    shop.staging = outside
+    assert shop.capture().problems == ("cargo-home-in-source",), "home was accepted"
+    shop.home = outside
+    assert shop.capture().problems == (), "a nested workspace was refused"
+    shop.source = outside
+    assert shop.capture().problems == ("source-unreadable",), "root left the source"
+
+
 def test_missing_workspace(shop: Shop) -> None:
     """A source directory that does not exist is a named problem."""
     tool = CargoTool(shop.root / "cargo", shop.root)
-    captured = capture_workspace(shop.root / "absent", LOCK, tool)
+    captured = capture_workspace(shop.root / "absent", LOCK, tool, shop.root)
     assert captured == CargoCapture(("source-unreadable",)), "missing tree accepted"
 
 
@@ -215,5 +229,5 @@ def test_unreadable_lock(shop: Shop) -> None:
     (shop.tree / "Cargo.lock").write_bytes(b"version = 4")
     shop.capture()
     tool = CargoTool(shop.root / "cargo", shop.root)
-    captured = capture_workspace(shop.tree, b"version = 4", tool)
+    captured = capture_workspace(shop.tree, b"version = 4", tool, shop.tree)
     assert captured.problems == ("lock-invalid",), "invalid lock accepted"

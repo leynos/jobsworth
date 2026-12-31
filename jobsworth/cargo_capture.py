@@ -20,10 +20,9 @@ from jobsworth.cargo_domain import Capture, CargoPackage, CargoSelection
 from jobsworth.cargo_graph import inspect_binding
 from jobsworth.cargo_json import decode_metadata
 from jobsworth.cargo_lock import inventory
-from jobsworth.source_files import read_member
+from jobsworth.source_files import is_current, read_member
 from jobsworth.tool_runs import ToolCall, resolve_staging, run_tool, staging_location
 
-LOCK_LIMIT = 8 * 1024 * 1024
 METADATA_LIMIT = 32 * 1024 * 1024
 _TIMEOUT = 300.0
 _ANCHOR = Path("/")
@@ -178,7 +177,9 @@ def _run(
     return read_member(work, "metadata.json", METADATA_LIMIT), ()
 
 
-def _run_privately(root: Path, tool: CargoTool) -> tuple[bytes | None, tuple[str, ...]]:
+def _run_privately(
+    root: Path, source: Path, tool: CargoTool
+) -> tuple[bytes | None, tuple[str, ...]]:
     """Own Cargo's directory, reporting a failure to create or remove it.
 
     Returns
@@ -186,13 +187,13 @@ def _run_privately(root: Path, tool: CargoTool) -> tuple[bytes | None, tuple[str
     tuple[bytes | None, tuple[str, ...]]
         The run's result, or no document and, for example, "cargo-setup-failed".
     """
-    staging = resolve_staging(tool.staging, root, "cargo")
+    staging = resolve_staging(tool.staging, source, "cargo")
     if isinstance(staging, str):
         return None, (staging,)
     try:
         # Cargo reads settings from its home and writes lock files there.
         home = tool.home.resolve()
-        if home.is_relative_to(root):
+        if home.is_relative_to(source):
             return None, ("cargo-home-in-source",)
         # Others may be able to write inside /.cargo, but only root can create it.
         if os.path.lexists(_ANCHOR / ".cargo"):
@@ -205,7 +206,9 @@ def _run_privately(root: Path, tool: CargoTool) -> tuple[bytes | None, tuple[str
         return None, ("cargo-setup-failed",)
 
 
-def capture_workspace(root: Path, lock: bytes, tool: CargoTool) -> CargoCapture:
+def capture_workspace(
+    root: Path, lock: bytes, tool: CargoTool, source: Path
+) -> CargoCapture:
     """Capture one workspace, for example reporting a stale lock as a failure.
 
     Parameters
@@ -216,6 +219,9 @@ def capture_workspace(root: Path, lock: bytes, tool: CargoTool) -> CargoCapture:
         Lock contents already read from the workspace.
     tool : CargoTool
         Local Cargo and its package cache. Nothing is downloaded.
+    source : Path
+        Whole audited tree, which can be larger than the workspace. Cargo's
+        home and temporary files must be outside it.
 
     Returns
     -------
@@ -223,15 +229,13 @@ def capture_workspace(root: Path, lock: bytes, tool: CargoTool) -> CargoCapture:
         The document and its receipt if ``problems`` is empty.
     """
     try:
-        workspace = root.resolve(strict=True)
+        workspace, tree = root.resolve(strict=True), source.resolve(strict=True)
     except OSError:
         return CargoCapture(("source-unreadable",))
-    raw, problems = _run_privately(workspace, tool)
-    try:
-        unchanged = read_member(workspace, "Cargo.lock", LOCK_LIMIT) == lock
-    except OSError:
-        unchanged = False
-    if not unchanged:
+    if not workspace.is_relative_to(tree):
+        return CargoCapture(("source-unreadable",))
+    raw, problems = _run_privately(workspace, tree, tool)
+    if not is_current(workspace, "Cargo.lock", lock):
         problems = (*problems, "source-changed")
     if raw is None or problems:
         return CargoCapture(problems, raw)

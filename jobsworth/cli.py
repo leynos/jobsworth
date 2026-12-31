@@ -14,8 +14,9 @@ import sys
 
 import cyclopts
 
-from jobsworth.explain_command import explain
+from jobsworth.explain_command import StoreFactory, explain
 from jobsworth.policy_diagnostics import Diagnostic
+from jobsworth.report_files import ReportFiles
 from jobsworth.toml_adapter import check_documents
 
 app = cyclopts.App(help="Validate Jobsworth policy documents.")
@@ -139,7 +140,20 @@ def _private_prefix(argv: list[str]) -> bool:
     return False
 
 
-def _dispatch(argv: list[str]) -> None:
+def _command_dependencies(
+    command: object, store_factory: StoreFactory
+) -> dict[str, StoreFactory]:
+    """Bind the store factory only to the registered historical reader.
+
+    Returns
+    -------
+    dict[str, StoreFactory]
+        Private arguments outside the parser, empty for policy commands.
+    """
+    return {"store_factory": store_factory} if command is explain else {}
+
+
+def _dispatch(argv: list[str], store_factory: StoreFactory) -> None:
     """Apply the diagnostic policy of the command selected by Cyclopts.
 
     Raises
@@ -152,7 +166,8 @@ def _dispatch(argv: list[str]) -> None:
         private = _private_prefix(argv)
         command, bound, _ = app.parse_args(argv, print_error=False, exit_on_error=False)
         private = command in _PRIVATE_COMMANDS
-        command(*bound.args, **bound.kwargs)
+        dependencies = _command_dependencies(command, store_factory)
+        command(*bound.args, **bound.kwargs, **dependencies)
     except cyclopts.CycloptsError as error:
         _usage_error(error, private=private)
     except SystemExit as error:
@@ -165,7 +180,7 @@ def _dispatch(argv: list[str]) -> None:
         raise SystemExit(4) from error
 
 
-def run(argv: list[str]) -> int:
+def run(argv: list[str], *, store_factory: StoreFactory = ReportFiles) -> int:
     """Dispatch an explicit argument vector using Cyclopts command selection.
 
     Returns
@@ -175,7 +190,7 @@ def run(argv: list[str]) -> int:
         returns 130. The vector excludes the executable name.
     """
     try:
-        _dispatch(argv)
+        _dispatch(argv, store_factory)
     except KeyboardInterrupt:
         return 130
     except SystemExit as error:

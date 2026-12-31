@@ -13,6 +13,7 @@ import typing as typ
 
 from .report_store import (
     RECEIPT_LIMIT,
+    RECORD_LIMIT,
     REPORT_LIMIT,
     RetentionError,
     validate_key,
@@ -45,9 +46,15 @@ def _object(kind: ObjectKind, key: str) -> tuple[str, int]:
         For unknown namespaces or malformed keys.
     """
     validate_key(key)
-    if kind not in {"report", "receipt"}:
-        raise RetentionError("object-kind")
-    limit = REPORT_LIMIT if kind == "report" else RECEIPT_LIMIT
+    match kind:
+        case "report":
+            limit = REPORT_LIMIT
+        case "record":
+            limit = RECORD_LIMIT
+        case "receipt" | "sidecar" | "coverage" | "diagnostics":
+            limit = RECEIPT_LIMIT
+        case _:
+            raise RetentionError("object-kind")
     return f"{kind}-{key.removeprefix('sha256:')}", limit
 
 

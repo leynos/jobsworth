@@ -312,12 +312,13 @@ size mismatch before returning any bytes.
 
 Instrument `acquire_snapshot` at the calling application's boundary. Record the
 static `AuthorityError` code and document ordinal when present. Enable debug
-logging on `jobsworth.git_commands` to collect individual failures. The adapter
+logging on `jobsworth.git_commands` to collect operation outcomes. The adapter
 supplies `operation`, `category`, `elapsed_s` and `timeout_s` without
 installing handlers. Operations are limited to `rev-parse`, `ls-tree`,
 `cat-file` and `other`. Exclude raw arguments, payloads, exception chains and
 unfiltered Cuprum events from public logs.
 
+- `success` records a completed query or a size-checked capture.
 - `git-timeout` signals a command timeout. `git-executable-missing` requires a
   missing file error naming the configured executable.
 - `git-object-unavailable` means Git returned a non-zero status. This alone
@@ -329,9 +330,10 @@ unfiltered Cuprum events from public logs.
 
 A snapshot contains the commit, original document paths, bytes, digests and
 normalized group membership. The caller must bind the authority identity and
-requested index path alongside it. Persistent caching, remote transport and
-live/pinned/local-only orchestration remain separate work in task 3.1.2. The
-local object-store tests establish no remote-live qualification claim.
+requested index path alongside it. The
+[policy authority cache](#policy-authority-cache) adds persistent caching and
+explicit live, pinned and local-only orchestration. Remote transport remains
+unsupported; local tests establish no remote-live qualification claim.
 
 The package requires `cuprum==0.2.0b2` at runtime. `jobsworth/git_commands.py`
 uses it for controlled Git plumbing; the pin and its resolved dependency graph
@@ -423,3 +425,115 @@ frozen `AuthorityIndex` from original authority bytes. It projects explicit
 permission and both required lifetime caps into composition controls.
 Acquisition and later immutable-byte replay share this interpretation. The
 domain receives immutable controls and performs no document decoding.
+
+## Policy authority cache
+
+The application service `acquire_authority` takes an explicit
+`AuthorityRequest` and domain-owned source and cache ports. The selected source
+is an existing local Git object store. Remote fetching requires separate
+qualification. Live mode resolves its ref once before reading any cache. An
+unavailable live source returns an incomplete selection with no snapshot, even
+when valid cached evidence exists. Pinned mode requires a full immutable commit
+and records that subsequent revocations have not been checked. Local-only mode
+accesses neither source nor cache.
+
+`ProofCache` construction only configures its path. `store` creates the private
+directory; `load` treats an absent directory as a cold miss. The directory is
+owned by the invoking account with mode 0700 and regular entries with mode
+0600. It publishes one complete immutable file through atomic replacement and
+syncs the file and directory. Readers retain one complete generation during
+concurrent publication. The parent path is supplied by the trusted caller.
+Temporary files left by process termination are unused and follow the
+operator's cache retention policy.
+
+Cache keys bind the authority identity, full commit, exact index path and
+format version. Raw Git objects are verified against their object identifiers
+and traversed from the requested commit through regular-file tree entries.
+Policy validation runs again against the resulting original bytes. Sidecar
+checksums alone cannot establish this membership. Encoded envelopes are capped
+at 32 MiB, decoded proof bytes at 16 MiB, each object at 1 MiB and the object
+count at 512. The policy snapshot retains its independent 8 MiB limit.
+
+The Linux adapter checks ownership with `os.getuid()` and stages entries
+through directory descriptors under `/proc/self/fd`. Each `ProofCache` binds
+its own `FileOperations` so failure tests exercise real descriptors without
+changing process-wide functions. Other platform support is unqualified. The
+cache port raises an explicit failure for corrupt evidence; `acquire_authority`
+converts expected failures to incomplete selections. It never silently changes
+authority mode.
+
+`AuthoritySelection.status` is `complete` or `incomplete`. Incomplete results
+carry no snapshot, a stable `diagnostic`, a document ordinal when available and
+the resolved `commit` when known. Filesystem failures use
+`source-filesystem-error`, `cache-load-failed` or `cache-publish-failed`.
+Interruption and programming failures propagate. For example,
+`AuthorityRequest("live", "github.com/example/policy", "main", "index.toml")`
+explicitly selects live local authority. Pass it with `LocalGitAuthority` and
+`ProofCache` to `acquire_authority`; inspect `status` before using its snapshot.
+
+### Cache commands and measurements
+
+In `jobsworth/authority_modes.py`, `query_authority` never writes. A cold read
+returns a pending proof. Only `publish_proof` replays that proof and stores it
+against the original request. The application command `acquire_authority`
+orchestrates these steps. Pass the same trusted admission callable at both
+steps and to the `ProofCache` facade. The default uses the TOML adapter.
+Pending data is internal to the trusted process. Never deserialize pending
+records from a client or treat them as authority selections.
+
+The `VerifiedCache` facade in `jobsworth/verified_cache.py` validates before
+publication and after retrieval. The injected `EnvelopeStorage` handles opaque
+bytes. `ProofCache` in `jobsworth/authority_wiring.py` binds admission to
+`file_storage` in `jobsworth/cache_storage.py`. The earlier
+`jobsworth.cache_files` import path remains available to consumers. The storage
+adapter does not select policy. The `jobsworth/cache_codec.py` codec owns both
+directions and binds the same format version to the key and envelope.
+Membership and Git object validation belong to `jobsworth/git_membership.py` and
+`jobsworth/git_proof_codec.py`.
+
+Pass explicit `services=membership_services()` to both the mode query and
+publication. The application edge in `jobsworth/authority_wiring.py` supplies
+the admission and collection pair. The storage adapter supplies the filesystem
+error boundary. Supply `admit=services` to `acquire_authority` to customize
+both steps. Import the command directly from `jobsworth.authority_wiring`. The
+default `git_membership` adapter in `jobsworth/git_membership.py` alone
+requires raw Git object reads.
+
+Use `Acquisition(...).run(request, source, cache)` for custom observation. The
+constructor accepts a monotonic seconds callable as `clock` and a trusted
+callback as `observe`. The latter receives the final selection and elapsed
+seconds. It replaces the default logging adapter in
+`jobsworth/authority_events.py`. Custom observers must protect the full
+selection from disclosure. The default adapter publishes only bounded fields
+and retains the original logger name.
+
+Observe `jobsworth.authority.selection` at the `acquire_authority` boundary,
+after publication when needed. The read-only query emits no selection event.
+Use only `mode` and `cache` as counter labels. Count `published`,
+`publication-failed` and `miss` as cold reads. Keep `operation`, `diagnostic`,
+`elapsed_s`, `revocation_unchecked` and `commit` (a short fingerprint) in
+restricted logs. Unknown modes and diagnostics become `other`. See
+[monitor acquisitions](users-guide.md#monitor-acquisitions) for the handler
+contract and [cache outcomes](users-guide.md#cache-outcomes) for definitions.
+
+The policy port in `jobsworth/policy_cache.py` supplies `ProofObjects` and the
+single `ProofError` shared by the codecs, storage boundary and mode service.
+The Git adapter defines `GitProof` values. Verified storage uses the cache
+codec's `cache_key`, `encode_envelope` and `decode_envelope` functions. Import
+`acquire_authority` from `jobsworth.authority_wiring` when migrating callers of
+the earlier draft re-export.
+
+Inject `FileOperations` per cache to exercise directory creation, relative
+opens, metadata and owner checks, stream construction, publication and cleanup.
+Both metadata checks compare the expected user ID before accepting the
+descriptor. On Linux, `FileOperations.stage` directs the temporary file factory
+to the pinned directory through `/proc/self/fd`. This preserves the directory
+binding if its path moves during staging.
+
+The private cache adapter owns each directory and entry descriptor in
+`_owned_descriptor` before reading metadata or wrapping a stream. The stream
+borrows its descriptor with `closefd=False`. Never retry a failed close on a
+descriptor number that the kernel can reuse. Unlinking a failed staging file is
+best effort. A cleanup error must preserve the initial publication error or
+interruption. If the filesystem refuses cleanup, a private staging file can
+remain. It is never read as the keyed generation.

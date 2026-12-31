@@ -75,37 +75,47 @@ def test_missing_output_is_not_missing_git(
     _check_event(caplog, "other", "git-execution-failed", 15)
 
 
-def test_missing_capture_event(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("operation", ["rev-parse", "cat-file"])
+def test_execution_event(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, operation: str
 ) -> None:
     """Keep failed output retrieval separate from executable lookup."""
     caplog.set_level(logging.DEBUG, logger="jobsworth.git_commands")
     runner = GitCommands(tmp_path, execute=mock.Mock(return_value=True))
+    if operation == "rev-parse":
+        runner.run(operation, "SECRET")
+        _check_event(caplog, operation, "success", 15)
+        return
     with pytest.raises(AuthorityError, match=r"^git-execution-failed$"):
         runner.capture("blob", "SECRET", 1)
     _check_event(caplog, "cat-file", "git-execution-failed", 15)
 
 
-def test_capture_rejects_mismatched_output(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("size", [6, 7])
+def test_capture_validation_event(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, size: int
 ) -> None:
     """A short capture cannot publish even when Git reports success."""
 
-    def short_capture(invocation: GitInvocation) -> bool:
-        """Simulate a successful subprocess with incomplete bytes.
+    def write_blob(invocation: GitInvocation) -> bool:
+        """Simulate a successful subprocess with known bytes.
 
         Returns
         -------
         bool
         """
         assert invocation.output is not None, "Use a private destination"
-        invocation.output.write_bytes(b"x")
+        invocation.output.write_bytes(b"SECRET")
         return True
 
     caplog.set_level(logging.DEBUG, logger="jobsworth.git_commands")
-    runner = GitCommands(tmp_path, execute=short_capture)
+    runner = GitCommands(tmp_path, execute=write_blob)
+    if size == 6:
+        assert runner.capture("blob", "a" * 40, size) == b"SECRET", "Unexpected bytes"
+        _check_event(caplog, "cat-file", "success", 15)
+        return
     with pytest.raises(AuthorityError, match="object-size-mismatch"):
-        runner.capture("blob", "a" * 40, 2)
+        runner.capture("blob", "a" * 40, size)
     _check_event(caplog, "cat-file", "object-size-mismatch", 15)
 
 

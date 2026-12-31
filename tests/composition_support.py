@@ -1,4 +1,9 @@
-"""Shared immutable policy witnesses and explicit composition context builders."""
+"""Build immutable witnesses for policy composition tests.
+
+Supply validated ledgers, scope facts and guardrails to policy_composition.
+The acquired_snapshot helper exercises authority acquisition so tests can
+compare a decoded snapshot with policy constructed directly.
+"""
 
 import dataclasses
 import typing as typ

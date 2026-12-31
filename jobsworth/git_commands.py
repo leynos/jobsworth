@@ -11,6 +11,7 @@ import logging
 import tempfile
 import time
 import typing as typ
+from contextlib import suppress
 from pathlib import Path
 
 from cuprum import (
@@ -199,14 +200,16 @@ class GitCommands:
                     self, ("cat-file", kind, object_id), MetadataSink(), destination
                 )
                 if destination.stat().st_size != size:
-                    _log_failure(
+                    _log_operation(
                         self.settings, "cat-file", started, "object-size-mismatch"
                     )
                     raise AuthorityError("object-size-mismatch")
-                return destination.read_bytes()
+                content = destination.read_bytes()
         except OSError:
-            _log_failure(self.settings, "cat-file", started, "git-execution-failed")
+            _log_operation(self.settings, "cat-file", started, "git-execution-failed")
             raise AuthorityError("git-execution-failed") from None
+        _log_operation(self.settings, "cat-file", started, "success")
+        return content
 
     def run(self, *arguments: str) -> str:
         """Query bounded metadata, for example an object size.
@@ -249,20 +252,24 @@ def _argv(git_dir: Path, arguments: tuple[str, ...]) -> tuple[str, ...]:
     )
 
 
-def _log_failure(
+def _log_operation(
     settings: GitSettings, operation: str, started: float, code: str
 ) -> None:
     """Log a fixed category, for example object-size-mismatch, without argv."""
     label = operation if operation in {"rev-parse", "ls-tree", "cat-file"} else "other"
-    logging.getLogger(__name__).debug(
-        "Authority Git operation failed",
-        extra={
-            "operation": label,
-            "category": code,
-            "elapsed_s": time.monotonic() - started,
-            "timeout_s": settings.timeout,
-        },
-    )
+    # A broken log handler must not change the result of a Git operation.
+    with suppress(Exception):
+        logging.getLogger(__name__).debug(
+            "Authority Git operation succeeded"
+            if code == "success"
+            else "Authority Git operation failed",
+            extra={
+                "operation": label,
+                "category": code,
+                "elapsed_s": time.monotonic() - started,
+                "timeout_s": settings.timeout,
+            },
+        )
 
 
 def _invoke(
@@ -295,7 +302,9 @@ def _invoke(
         )
     else:
         if successful and not sink.is_exceeded:
+            if destination is None:
+                _log_operation(commands.settings, operation, started, "success")
             return
         code = "metadata-limit" if sink.is_exceeded else "git-object-unavailable"
-    _log_failure(commands.settings, operation, started, code)
+    _log_operation(commands.settings, operation, started, code)
     raise AuthorityError(code) from None

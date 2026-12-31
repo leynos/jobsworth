@@ -247,12 +247,13 @@ failures without including policy contents. Its optional `document` ordinal is
 zero for the index and starts at one for referenced ledgers. Failed collection
 never returns a partial snapshot.
 
-Live authority resolution, pinned/cache modes and their orchestration remain
-separate task 3.1.2 work. They are not provided by this local-store API. The
-package uses the locked `cuprum==0.2.0b2` runtime dependency for controlled Git
-commands. This is additive pre-release library functionality; it changes no
-existing CLI invocation and requires no migration of stored policy. No next
-release version or publication is implied by these instructions.
+The [authority trust modes](#authority-trust-modes) layer adds live resolution
+and pinned cache replay to this local-store API. Remote fetching remains
+unsupported. The package uses the locked `cuprum==0.2.0b2` runtime dependency
+for controlled Git commands. This is additive pre-release library
+functionality; it changes no existing CLI invocation and requires no migration
+of stored policy. No next release version or publication is implied by these
+instructions.
 
 The local object adapter has been qualified with Git 2.52.0. Transport denial
 was also exercised directly with native Git 2.45.2 using the same fixed argv
@@ -310,3 +311,47 @@ invalid review or expiry timestamps on directly constructed grants. A valid
 withdrawal names a grant as `namespace:identifier`. An empty reasons tuple
 means composition found no restriction. Lifecycle and occurrence checks still
 determine whether a grant authorizes a finding.
+
+## Authority trust modes
+
+Policy authority integration currently exposes an internal application API for
+explicitly selected local Git stores. Remote network authority retrieval and
+the audit CLI remain unqualified. Live mode requires a successful ref
+resolution for every invocation. Cached policy cannot hide a live outage.
+Pinned mode uses one full immutable commit and reports that later revocations
+have not been checked. Local-only mode deliberately avoids central authority.
+No failure automatically selects local-only mode.
+
+Cached policy preserves original bytes and validates Git commit membership
+before reuse. Keep its private cache outside source trees and published
+artefacts. Operators choose cache retention separately from policy expiry. A
+retained cache entry never extends a grant's lifetime.
+
+See the [developer API example](developers-guide.md#policy-authority-cache) for
+explicit mode selection through `AuthorityRequest` and `acquire_authority`.
+Expected failures return an incomplete selection with no usable snapshot and a
+stable diagnostic; they never select another mode automatically.
+
+### Cache outcomes
+
+The `acquire_authority` application function exposes `cache` as `bypassed` when
+no lookup occurs, `hit` for a verified entry, `miss` when cold collection fails,
+`rejected` for refused cache reads, `published` after replacement or
+`publication-failed` on refusal. Filesystem failures report
+`source-filesystem-error`, `cache-load-failed` or `cache-publish-failed`. An
+incomplete result never provides a snapshot. A complete pinned result still
+carries `revocation_unchecked`. It only verifies the selected pin.
+
+### Monitor acquisitions
+
+Attach a Python logging handler to `jobsworth.authority_wiring` at INFO to
+receive `jobsworth.authority.selection` once per completed `acquire_authority`
+call. Failures use WARNING. Forward each record to your monitoring system and
+increment `jobsworth_authority_selections_total` using only `mode` and `cache`
+as labels. The application owns the counter. No exporter runs in Jobsworth.
+
+Keep `diagnostic`, `elapsed_s`, `operation`, `revocation_unchecked` and the
+short commit fingerprint in restricted logs. An unrecognized diagnostic or mode
+appears as `other`. Consult the returned selection for the decision. Callers
+using separate query and publication steps must count their own final
+selection. A pending proof is never a successful acquisition.

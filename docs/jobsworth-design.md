@@ -178,8 +178,40 @@ acquisition transaction. `LocalGitAuthority` in `jobsworth/git_authority.py`
 implements the port against an existing local object store without remote
 fetching. The index follows the example above without a `document_type`
 discriminator. Collection is bounded to 1 MiB per object, 8 MiB per snapshot
-and 128 referenced ledgers. Remote transport and cache modes remain separate
-from this locally qualified adapter.
+and 128 referenced ledgers. Remote transport remains unsupported.
+
+### Implemented authority modes and cache
+
+The application edge in `jobsworth/authority_wiring.py` selects policy
+admission and Git membership services and translates filesystem errors. The
+query and publication functions in `jobsworth/authority_modes.py` require
+explicit services. The command `acquire_authority` takes an explicit
+`AuthorityRequest` and domain-owned source and cache ports. Live mode resolves
+the authoritative local Git store once before cache lookup. An unavailable live
+source fails even with a warm cache. Pinned mode selects one full immutable
+commit and records that later revocations have not been checked. Valid cached
+pins remain eligible while their source is unavailable; invalid entries fail.
+Local-only mode accesses neither port. Expected evidence or filesystem failures
+return a structured incomplete selection with no snapshot and a stable
+diagnostic; interruption and programming failures propagate. No failure changes
+the mode.
+
+`ProofCache` binds authority identity, commit and canonical index path in a
+versioned JSON envelope. Base64-encoded raw commit, tree and blob objects
+retain original bytes. Public cache reads verify object hashes and exact
+tree-path membership, then revalidate the complete policy snapshot. Sidecar
+checksums alone cannot establish membership. Bounds are 32 MiB encoded, 16 MiB
+decoded, 1 MiB per object and 512 objects. The snapshot keeps its separate 8
+MiB limit.
+
+The adapter is qualified on Linux using directory descriptors and
+`/proc/self/fd`. It requires an account-owned private 0700 directory and
+regular 0600 entries; nonblocking admission rejects special files. Atomic
+replacement publishes complete generations while existing readers retain their
+original inode. The caller supplies the trusted parent path; operators manage
+retention separately from expiry. This format decision stays within the
+existing Git authority boundary and does not change ADR 0001. Remote live
+qualification is still absent.
 
 The immutable `AuthorityIndex` constructor owns path, count, group and
 guardrail invariants. The TOML adapter translates wire values. Before
@@ -361,3 +393,18 @@ preserved and lexical path/hostname restrictions are checked. Local-source
 resolution and version-to-module binding belong to profile qualification.
 Repository identities reject empty DNS labels and invalid label boundaries.
 These checks validate selectors without claiming scanner or source coverage.
+
+### Authority acquisition observations
+
+The command boundary emits `jobsworth.authority.selection` after completing any
+publication. A logging handler can derive the bounded counter
+`jobsworth_authority_selections_total` by mode and cache outcome. The query and
+storage layers never call an observer. The storage layer has no authority mode.
+Counting reads and writes there would count a cold acquisition twice.
+
+Events include monotonic elapsed seconds, a static operation and diagnostic,
+revocation status and the first 12 hexadecimal digits of SHA-256 over the ASCII
+commit identifier when available. They omit raw paths, references, policy
+documents and exception text. The fingerprint is for correlation only. Git
+debug events record success after a metadata query or verified capture. A log
+handler exception cannot undo a publication or change a Git result.

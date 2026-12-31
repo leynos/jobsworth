@@ -143,13 +143,13 @@ scanner.
 
 ## Outcomes & retrospective
 
-The change adds 1,083 production lines, 972 test lines and 74 documentation
+The change adds 1,152 production lines, 988 test lines and 77 documentation
 lines in 17 files including the two spelling files. Every Make gate passed with
-1,441 tests, and CodeScene CLI 1.0.67 found no issues.
+1,442 tests, and CodeScene CLI 1.0.67 found no issues.
 
-The wheel built from tree `3dc92be3` has SHA-256
-`1ccd367291922433d9d61ce75c26d26af64c88e7292f4b09279a5503d0a4ea8f`. In a fresh
-offline CPython 3.14.7 environment all 44 modules matched and the 127 collector
+The wheel built from tree `caff04b1` has SHA-256
+`e87fe8b56bb073808d4ebc9d0b44b8cddc4d6e227f61afe7335803cdaf69801a`. In a fresh
+offline CPython 3.14.7 environment all 44 modules matched and the 128 collector
 tests passed against the installed package. The same wheel then ran the real
 tools, with a hostile ignore file, configuration file and environment around it:
 
@@ -163,11 +163,11 @@ tools, with a hostile ignore file, configuration file and environment around it:
 
 The lock's SHA-256 is
 `11af1ebf20525d53d7455905129e327c758602b53921b032f743f175a54a68d3`. The native
-report's is `aad2f5008a6015c20fd80924f587a767b112f3a05cee98bb2153c782c57df3a6`,
+report's is `7eada65b7526fa9e442dc10bc76c679feb0f1d4d9b90cc5317d4d23c82ee6caa`,
 and the database's is
 `8fc6aee6ac06632189d18e6b1a30ded7aec23b5baca0c7223c8a9976ed11a135`. Cargo
 1.100.1 made the capture. The private evidence manifest has SHA-256
-`383c08d988d0546e2ab4aa778da4842ccb5d7765992bb37137fc5fc1ed9f315c`. This
+`4fd4afa38aac1881f863371fd747f14f453f4aee2be9d5be638225e7bab532b8`. This
 receipt changes only the plan.
 
 Trivy itself never produced a partial inventory for an admitted lock, so that

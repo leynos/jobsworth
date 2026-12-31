@@ -13,10 +13,17 @@ from threading import Barrier
 from unittest import mock
 
 import pytest
+from test_report_store import provenance
 
 from jobsworth.explanation_json import digest
 from jobsworth.report_files import ReportFiles
-from jobsworth.report_store import RECEIPT_LIMIT, REPORT_LIMIT, RetentionError
+from jobsworth.report_store import (
+    RECEIPT_LIMIT,
+    REPORT_LIMIT,
+    RetentionError,
+    recover,
+    retain,
+)
 
 if typ.TYPE_CHECKING:
     from pathlib import Path
@@ -95,6 +102,19 @@ def test_corrupt_retry(files: ReportFiles, private_root: Path) -> None:
         files.put("report", _KEY, _DATA)
     assert path.stat().st_ino == inode, "corruption replaced"
     assert path.read_bytes() == b"corrupt", "corruption overwritten"
+
+
+def test_missing_report(files: ReportFiles, private_root: Path) -> None:
+    """A valid receipt cannot recover its report from another capture."""
+    facts = provenance()
+    other = b"another capture"
+    key = retain(files, _DATA, facts)
+    retain(files, other, facts)
+    (private_root / _NAME).unlink()
+    assert files.get("receipt", key), "The receipt must remain readable"
+    assert files.get("report", digest(other)) == other, "The other capture was lost"
+    with pytest.raises(FileNotFoundError):
+        recover(files, key)
 
 
 @pytest.mark.parametrize(

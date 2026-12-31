@@ -44,6 +44,11 @@ workflow syntax with actionlint, composite actions with action-validator, and
 shell scripts with shellcheck. `make markdownlint` runs markdownlint-cli2 and
 the spelling gate. Spelling uses `typos-config-builder` with scope `all`.
 
+Property tests have no time limit for each example. `tests/conftest.py` loads a
+Hypothesis profile without a deadline, because a busy host can stall an example
+that has nothing wrong with it. `pytest-timeout` still stops any test that runs
+for longer than 30 seconds.
+
 Run `make audit` as the dependency vulnerability gate. It runs `pip-audit` for
 Python dependencies, and Rust-enabled projects also run `cargo audit` from the
 `rust_extension` crate directory.

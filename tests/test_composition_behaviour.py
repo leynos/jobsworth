@@ -21,6 +21,8 @@ from tests.guide_examples import example
 if typ.TYPE_CHECKING:
     from pathlib import Path
 
+    from jobsworth.authority_types import AuthoritySnapshot
+
 
 @bdd.scenario("features/policy_composition.feature", "Withdraw one overlapping grant")
 def test_withdrawal_scenario() -> None:
@@ -290,20 +292,45 @@ def test_lifetime_limits_match_elapsed_microseconds(
         )
 
 
-@pytest.mark.parametrize("allow_local", [True, False])
-def test_published_composition(tmp_path: Path, *, allow_local: bool) -> None:
-    """The published example preserves the permission in the acquired index."""
+def published_result(tmp_path: Path, snapshot: AuthoritySnapshot) -> CompositionResult:
+    """Run the unchanged guide program against one acquired snapshot.
+
+    Returns
+    -------
+    CompositionResult
+        The value bound by the published example.
+    """
     script = tmp_path / "composition.py"
     script.write_text(example("compose-policy"), encoding="utf-8")
     (local,) = local_grant()
-    snapshot = fixtures.acquired_snapshot(allow_local=allow_local)
     spec = importlib.util.spec_from_file_location("composition", script)
     assert spec is not None, "No module specification for the guide"
     assert spec.loader is not None, "No loader for the guide"
     module = importlib.util.module_from_spec(spec)
     vars(module).update(snapshot=snapshot, local_ledger=local)
     spec.loader.exec_module(module)
-    (entry,) = module.result.entries
+    return module.result
+
+
+@pytest.mark.parametrize("allow_local", [True, False])
+def test_published_composition(tmp_path: Path, *, allow_local: bool) -> None:
+    """The published example preserves the permission in the acquired index."""
+    snapshot = fixtures.acquired_snapshot(allow_local=allow_local)
+    (entry,) = published_result(tmp_path, snapshot).entries
     assert entry.qualified_id == "local:FIX", "The local identity changed"
     expected = () if allow_local else ("local_disabled",)
     assert entry.reasons == expected, "The guide lost the central guardrail"
+
+
+def test_published_composition_reads_central_grants(tmp_path: Path) -> None:
+    """The published example decodes a central grant from the same snapshot."""
+    snapshot = fixtures.acquired_snapshot(second_ledger=fixtures.CENTRAL_GRANT)
+    entries = {
+        entry.qualified_id: entry.reasons
+        for entry in published_result(tmp_path, snapshot).entries
+    }
+    # The guide's repository is outside the group and the grant spans 31 days.
+    assert entries == {
+        "central:FIXTURE": ("scope_unmatched", "lifetime_exceeded"),
+        "local:FIX": (),
+    }, "The guide lost a central grant, its group or its ceiling"

@@ -663,3 +663,14 @@ excluding the unreported vendored gate. The CPython 3.14.7 wheel matched all 19
 modules. All 164 installed composition, scope and lifecycle tests passed,
 including both guide examples with different permissions. The wheel SHA-256 was
 `9a408722d9f20f3b17654ef1a5e9b75a5050503a7c0037c7b32727c92ff73d47`.
+
+## Central grants in the published example
+
+The assessment of `2d0b440` noted that the guide test supplied two empty
+central ledgers. It proved that the program decodes them, without showing that
+a central grant survives. The published program now also runs against a
+snapshot whose second ledger holds the shared grant fixture. The result must
+keep that grant beside the local one, excluded by its group and its 31-day
+lifetime under the snapshot's own controls. Omitting the central ledgers from
+the composed input fails the new test. The program and production code are
+unchanged.

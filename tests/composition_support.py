@@ -8,6 +8,7 @@ from jobsworth import policy_scopes as scopes
 from jobsworth.authority import acquire_snapshot
 from jobsworth.policy_composition import CompositionContext, Guardrails
 from tests import test_authority as authority_fixtures
+from tests.authority_support import FIXTURES
 
 if typ.TYPE_CHECKING:
     from jobsworth.authority_types import AuthoritySnapshot
@@ -87,10 +88,15 @@ LOCAL_GRANT = dataclasses.replace(
     GRANT, scope=policy.Scope("local", (".",), ("cargo-v1",))
 )
 LOCAL_LEDGER = make_ledger((LOCAL_GRANT,), namespace="local", is_local=True)
+CENTRAL_GRANT = (FIXTURES / "authority-grant.toml").read_bytes()
 
 
 def acquired_snapshot(
-    *, allow_local: bool = True, max_days: int = 7, max_local_days: int = 9
+    *,
+    allow_local: bool = True,
+    max_days: int = 7,
+    max_local_days: int = 9,
+    second_ledger: bytes = authority_fixtures.LEDGER,
 ) -> AuthoritySnapshot:
     """Acquire original index and ledger bytes through the real public transaction.
 
@@ -116,6 +122,6 @@ def acquired_snapshot(
     source = authority_fixtures.MemoryAuthority({
         "index.toml": content,
         "first.toml": authority_fixtures.LEDGER,
-        "second.toml": authority_fixtures.LEDGER,
+        "second.toml": second_ledger,
     })
     return acquire_snapshot(source, "main", "index.toml")

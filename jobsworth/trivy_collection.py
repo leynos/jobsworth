@@ -144,10 +144,14 @@ def _stamp(record: dict[str, object], name: str) -> str:
     Raises
     ------
     ValueError
-        If the member is not text for a time with a zone.
+        If the member is text without a time and zone.
+
+    Notes
+    -----
+    TypeError propagates if the member is not text.
     """
-    value = record[name]
-    if not isinstance(value, str) or dt.datetime.fromisoformat(value).tzinfo is None:
+    value = typ.cast("str", record[name])
+    if dt.datetime.fromisoformat(value).tzinfo is None:
         raise ValueError
     return value
 
@@ -170,7 +174,7 @@ def _describe_feed(raw: bytes, database: str) -> Feed | None:
             metadata=digest(raw),
             next_update=_stamp(record, "NextUpdate"),
         )
-    except ValueError, KeyError, RecursionError:
+    except ValueError, TypeError, KeyError, RecursionError:
         return None
 
 

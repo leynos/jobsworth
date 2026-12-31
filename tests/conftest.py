@@ -1,8 +1,8 @@
 """Configure property tests and share isolated policy sources.
 
-Pytest loads this module before any test. It selects the Hypothesis profile for
-the whole suite, which sets no deadline for a single example.
-test_property_settings checks that profile.
+Pytest loads this module before any test. It registers and loads the jobsworth
+Hypothesis profile for the whole suite, which sets no deadline for a single
+example. test_property_settings checks that profile.
 
 The in-memory authority fixture records reads for test_authority,
 test_authority_index and test_authority_transaction. The git_repository and

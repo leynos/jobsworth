@@ -242,6 +242,22 @@ def test_interrupted_audit(bench: AuditBench, capsys: Capture) -> None:
     assert not (bench.root / "survived").exists(), "Cargo ran to completion"
 
 
+def test_internal_fault(
+    bench: AuditBench, monkeypatch: pytest.MonkeyPatch, capsys: Capture
+) -> None:
+    """An unexpected fault has its own status and discloses nothing."""
+
+    def fail() -> dt.datetime:
+        raise RuntimeError(str(bench.root))
+
+    monkeypatch.setattr("jobsworth.audit_command.utc_now", fail)
+    assert (cli.run(bench.arguments()), *capsys.readouterr()) == (
+        4,
+        "",
+        "internal_error\n",
+    ), "a fault was disclosed or took another status"
+
+
 @scenario(
     "features/audit.feature",
     "An accepted finding stops the gate again when its grant expires",

@@ -1,4 +1,8 @@
-"""Share isolated policy sources across authority acquisition tests.
+"""Configure property tests and share isolated policy sources.
+
+Pytest loads this module before any test. It registers and loads the jobsworth
+Hypothesis profile for the whole suite, which sets no deadline for a single
+example. test_property_settings checks that profile.
 
 The in-memory authority fixture records reads for test_authority,
 test_authority_index and test_authority_transaction. The git_repository and
@@ -9,6 +13,7 @@ seeds a revision for test_authority and test_policy_entrypoint.
 
 import typing as typ
 
+import hypothesis as hyp
 import pytest
 
 from jobsworth.git_authority import LocalGitAuthority
@@ -16,6 +21,11 @@ from tests import authority_support as support
 
 if typ.TYPE_CHECKING:
     from pathlib import Path
+
+# A busy host can stall any example, so elapsed time says nothing about the
+# property. pytest-timeout still stops a test that hangs.
+hyp.settings.register_profile("jobsworth", deadline=None)
+hyp.settings.load_profile("jobsworth")
 
 
 @pytest.fixture

@@ -165,6 +165,10 @@ covers running an external scanner.
   were checked against the workspace only. In a larger source tree, either one
   could be inside the tree but outside the workspace. `capture_workspace` now
   requires the whole tree, so that a caller cannot forget it.
+- The seventh assessment found that a lock could change and be restored while
+  Cargo ran. Its inode, size and change times are now compared as well as its
+  bytes. `hold` was not used, because it refuses the group-writable files that
+  are normal in a source tree.
 - A shell makes its background jobs ignore interrupts, and Python inherits
   that. Tests of an interrupt therefore restore the normal handler first. The
   product keeps the inherited choice, as other command-line tools do.
@@ -262,8 +266,10 @@ collisions.
   variables and an ignore file.
 - INV-5. Reads stay below the root. Method: links, a pipe, parent references,
   absolute paths and one byte over the limit.
-- INV-6. A lock or database that changes during collection is reported. Method:
-  stand-ins that modify each one.
+- INV-6. A lock, scanner or database that changes during collection is reported,
+  even if the change is undone. Method: stand-ins that modify each one, and one
+  that restores the lock. Member manifests are not watched, so nobody may edit
+  the source tree during a capture.
 - INV-7. A capture has a receipt only if its document describes this workspace
   and every resolved package is in the lock. Method: change one member of a
   passing document at a time.
@@ -299,7 +305,8 @@ malformed copy of the lock to be incomplete.
 
 ```python
 read_member(root: Path, relative: str, limit: int) -> bytes
-is_current(root: Path, relative: str, expected: bytes) -> bool
+is_current(root: Path, relative: str, expected: bytes, since: tuple[int, ...]) -> bool
+member_state(root: Path, relative: str) -> tuple[int, ...]
 file_digest(path: Path, limit: int) -> str
 hold(path: Path, limit: int) -> Generator[HeldFile]
 run_tool(call: ToolCall, stdout: Path, stderr: Path) -> str | None

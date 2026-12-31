@@ -119,20 +119,6 @@ def read_member(root: Path, relative: str, limit: int) -> bytes:
         return _contents(descriptor, limit)
 
 
-def is_current(root: Path, relative: str, expected: bytes) -> bool:
-    """Tell whether a member still has the contents that were read earlier.
-
-    Returns
-    -------
-    bool
-        False, for example, if the file changed or can no longer be read.
-    """
-    try:
-        return read_member(root, relative, len(expected)) == expected
-    except OSError:
-        return False
-
-
 def file_digest(path: Path, limit: int) -> str:
     """Identify an operator's file without loading it whole.
 
@@ -193,6 +179,40 @@ def _state(path: Path) -> tuple[int, ...]:
         info.st_mtime_ns,
         info.st_ctime_ns,
     )
+
+
+def member_state(root: Path, relative: str) -> tuple[int, ...]:
+    """Fingerprint a source member before a tool uses it.
+
+    Returns
+    -------
+    tuple[int, ...]
+        A value for ``is_current``, empty if the member cannot be read.
+    """
+    try:
+        return _state(root / relative)
+    except OSError:
+        return ()
+
+
+def is_current(
+    root: Path, relative: str, expected: bytes, since: tuple[int, ...]
+) -> bool:
+    """Tell whether a member held the same contents throughout a tool's run.
+
+    Comparing the bytes alone would miss a change that was undone, but undoing
+    it also alters the change time. The state is therefore read last.
+
+    Returns
+    -------
+    bool
+        False, for example, if the file changed or can no longer be read.
+    """
+    try:
+        is_same = read_member(root, relative, len(expected)) == expected
+    except OSError:
+        return False
+    return is_same and member_state(root, relative) == since
 
 
 @dc.dataclass(frozen=True, slots=True)

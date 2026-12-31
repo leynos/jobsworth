@@ -20,7 +20,7 @@ from jobsworth.cargo_domain import Capture, CargoPackage, CargoSelection
 from jobsworth.cargo_graph import inspect_binding
 from jobsworth.cargo_json import decode_metadata
 from jobsworth.cargo_lock import inventory
-from jobsworth.source_files import is_current, read_member
+from jobsworth.source_files import is_current, member_state, read_member
 from jobsworth.tool_runs import ToolCall, resolve_staging, run_tool, staging_location
 
 METADATA_LIMIT = 32 * 1024 * 1024
@@ -234,8 +234,9 @@ def capture_workspace(
         return CargoCapture(("source-unreadable",))
     if not workspace.is_relative_to(tree):
         return CargoCapture(("source-unreadable",))
+    before = member_state(workspace, "Cargo.lock")
     raw, problems = _run_privately(workspace, tree, tool)
-    if not is_current(workspace, "Cargo.lock", lock):
+    if not is_current(workspace, "Cargo.lock", lock, before):
         problems = (*problems, "source-changed")
     if raw is None or problems:
         return CargoCapture(problems, raw)

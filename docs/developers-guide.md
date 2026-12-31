@@ -628,7 +628,9 @@ Reuse these two helpers instead of adding others:
   directory without following links. Use it for any file named by policy or by
   the audited project. `file_digest` streams large operator-supplied files.
   `hold` also keeps one open, so that a tool uses the bytes that were digested
-  even if its path changes.
+  even if its path changes. For a source member, take `member_state` before a
+  tool runs and pass it to `is_current` afterwards. This also reports a change
+  that was undone.
 - `tool_runs.run_tool` runs one evidence tool with a replaced environment, a
   private directory, output limits and a deadline that also stops child
   processes. Output is measured after the run, so a disk quota is left to the

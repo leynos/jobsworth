@@ -110,13 +110,14 @@ def test_isolated_capture(shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:
         ("sleep 30", ("cargo-timeout",)),
         ("truncate -s 33554433 /proc/self/fd/1", ("cargo-output-limit",)),
         ("echo ']'", ("cargo-metadata-invalid",)),
-        ('echo "#" >>"$TREE/Cargo.lock"', ("source-changed",)),
-        ('rm "$TREE/Cargo.lock"; exit 1', ("cargo-failed", "source-changed")),
+        ('echo "#" >>"$LOCK"', ("source-changed",)),
+        ('echo >>"$LOCK"; truncate -s -1 "$LOCK"', ("source-changed",)),
+        ('rm "$LOCK"; exit 1', ("cargo-failed", "source-changed")),
     ],
 )
 def test_capture_fault(shop: Shop, after: str, problems: tuple[str, ...]) -> None:
     """One fault after an otherwise complete document prevents a receipt."""
-    shop.after = after.replace("$TREE", str(shop.tree))
+    shop.after = after.replace("$LOCK", f"{shop.tree}/Cargo.lock")
     shop.timeout = 1.0 if "sleep" in after else 20.0
     captured = shop.capture()
     assert (captured.problems, captured.receipt) == (problems, None), (

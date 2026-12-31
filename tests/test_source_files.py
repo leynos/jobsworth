@@ -5,7 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from jobsworth.source_files import file_digest, hold, is_current, read_member
+from jobsworth.source_files import (
+    file_digest,
+    hold,
+    is_current,
+    member_state,
+    read_member,
+)
 
 
 @pytest.fixture
@@ -58,11 +64,16 @@ def test_unsafe_member(root: Path, relative: str) -> None:
 
 def test_current_member(root: Path) -> None:
     """Only a readable member with exactly the same bytes is current."""
-    assert is_current(root, "nested/lock", b"four"), "an unchanged file was refused"
+    since = member_state(root, "nested/lock")
+    assert is_current(root, "nested/lock", b"four", since), (
+        "an unchanged file was refused"
+    )
     for data in (b"five", b"fou", b"fours"):
-        assert not is_current(root, "nested/lock", data), "a change was missed"
+        assert not is_current(root, "nested/lock", data, since), "a change was missed"
     for name in ("missing", "link"):
-        assert not is_current(root, name, b"four"), "an unsafe file was accepted"
+        assert not is_current(root, name, b"four", member_state(root, name)), (
+            "an unsafe file was accepted"
+        )
 
 
 def test_member_over_limit(root: Path) -> None:

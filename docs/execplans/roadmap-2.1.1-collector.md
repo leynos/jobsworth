@@ -5,7 +5,7 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis` and `Verification plan` must be
 kept up to date as work proceeds.
 
-Status: IN PROGRESS
+Status: COMPLETE
 
 Branch: `roadmap-2.1.1-collector`
 
@@ -76,7 +76,7 @@ scanner.
 - [x] 2026-12-31. EP-M1. Bounded source reads and isolated tool runs.
 - [x] 2026-12-31. EP-M2. Report decoding and Trivy collection.
 - [x] 2026-12-31. EP-M3. Cargo capture.
-- [ ] EP-M4. Real qualification, guides and gates.
+- [x] 2026-12-31. EP-M4. Real qualification, guides and gates.
 
 ## Surprises & discoveries
 
@@ -124,7 +124,40 @@ scanner.
 
 ## Outcomes & retrospective
 
-Pending.
+The change adds 982 production lines, 862 test lines and 70 documentation lines
+in 15 files, within the revised limits. Every Make gate passed with 1,424
+tests, and CodeScene CLI 1.0.67 found no issues. The first gate run did not
+check the spelling of new files, because that gate reads tracked files only. A
+second run, with every file tracked, needed the exception for Trivy's member
+names. No Python file changed between the runs.
+
+The wheel built from tree `dda37646` has SHA-256
+`c7a9852a8c732452a9abcc4717b2ca2e67c1044fbd34c3d9e94d22893d81efb2`. In a fresh
+offline CPython 3.14.7 environment all 44 modules matched and the 110 collector
+tests passed against the installed package. The same wheel then ran the real
+tools, with a hostile ignore file, configuration file and environment around it:
+
+- Axinite `e5e477b8` gave complete evidence for 999 packages and 5 workspace
+  members. It returned the three expected findings, and each one bound to a
+  selected crates.io package. The source tree was unchanged.
+- The source twin, clean and malformed locks gave one finding, no findings and
+  `lock-invalid` respectively.
+- A lock that did not match its manifest and a rustup proxy each gave
+  `cargo-failed`. Another executable in Trivy's place gave `trivy-unpinned`.
+
+The lock's SHA-256 is
+`11af1ebf20525d53d7455905129e327c758602b53921b032f743f175a54a68d3`. The native
+report's is `2d697647d78c057784cc9c6ac7d2da658644c3cdf0f41469a016a04894c3b210`,
+and the database's is
+`8fc6aee6ac06632189d18e6b1a30ded7aec23b5baca0c7223c8a9976ed11a135`. Cargo
+1.100.1 made the capture. The private evidence manifest has SHA-256
+`0de163efde6345f3d07f1f8e454c37dda50d4aacf45a6a650a384120586b6e4b`. This
+receipt changes only the plan.
+
+Trivy itself never produced a partial inventory for an admitted lock, so that
+case is proved with a stand-in scanner. Roadmap tasks 1.1.1 and 2.1.1 stay
+open: Python fixtures belong to slice S3, and the audit command must still
+retain these reports.
 
 ## Context and orientation
 

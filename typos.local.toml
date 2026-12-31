@@ -21,6 +21,8 @@ ignore = [
   # External environment variables retain their published spelling.
   '\bNO_COLOR\b',
   '\bCARGO_TERM_COLOR\b',
+  # Trivy's report members retain their published spelling.
+  '\bArtifact(?:Name|Type)\b',
 ]
 
 [files]

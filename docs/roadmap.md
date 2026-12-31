@@ -39,13 +39,13 @@ occurrence without accepting another version, source, or target.
 
 ### 2.1. Rust vertical slice
 
-- [ ] 2.1.1. Collect bounded Trivy evidence for one Cargo graph. Requires
+- [x] 2.1.1. Collect bounded Trivy evidence for one Cargo graph. Requires
       1.1.1. **Success:** reports are immutable and scanner failure, missing
       input, and truncation are incomplete.
-- [ ] 2.1.2. Bind source-qualified Cargo identities to native findings.
+- [x] 2.1.2. Bind source-qualified Cargo identities to native findings.
       Requires 2.1.1. **Success:** ambiguous same-name/version occurrences
       cannot inherit one another's grants.
-- [ ] 2.1.3. Implement local exception evaluation and `jobsworth audit`.
+- [x] 2.1.3. Implement local exception evaluation and `jobsworth audit`.
       Requires 1.2.2 and 2.1.2. **Success:** native evidence remains intact;
       coverage and findings produce distinct exit codes.
 

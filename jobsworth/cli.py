@@ -1,8 +1,9 @@
 """Define the installed ``jobsworth`` Cyclopts application.
 
-This module implements ``policy check`` and registers ``explain`` from
-``jobsworth.explain_command``. For ``explain``, ``main()`` uses ``_dispatch()``
-to suppress parser output and reports sanitized parser and internal errors.
+This module implements ``policy check`` and registers two private commands:
+``explain`` from ``jobsworth.explain_command`` and ``audit`` from
+``jobsworth.audit_command``. For both, ``main()`` uses ``_dispatch()`` to
+suppress parser output and reports sanitized parser and internal errors.
 
 For example, ``jobsworth policy check policy.toml`` prints a JSON result.
 """
@@ -14,12 +15,13 @@ import sys
 
 import cyclopts
 
+from jobsworth.audit_command import audit
 from jobsworth.explain_command import StoreFactory, explain
 from jobsworth.policy_diagnostics import Diagnostic
 from jobsworth.report_files import ReportFiles
 from jobsworth.toml_adapter import check_documents
 
-app = cyclopts.App(help="Validate Jobsworth policy documents.")
+app = cyclopts.App(help="Audit dependencies and validate Jobsworth policy.")
 policy = cyclopts.App(name="policy", help="Inspect policy documents without scanning.")
 app.command(policy)
 
@@ -89,7 +91,7 @@ def _report_policy(errors: list[Diagnostic], *, sort_keys: bool) -> None:
     )
 
 
-_PRIVATE_COMMANDS = (app.command(explain),)
+_PRIVATE_COMMANDS = (app.command(explain), app.command(audit))
 
 
 def _internal_error(error: Exception | SystemExit, *, private: bool) -> None:

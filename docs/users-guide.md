@@ -292,7 +292,8 @@ grant using its namespace and ID. It leaves other grants visible. Central
 permission can disable local exceptions while retaining their submitted records
 for explanation. Lifetime ceilings, when explicitly configured by policy
 owners, use exact instants without rounding. These library semantics are
-implemented independently of the pending scanner and audit command integration.
+implemented independently of the [audit command](#audit-a-cargo-workspace),
+which does not yet use central policy.
 
 Use the acquired `snapshot` from the local authority example and a validated
 local `Ledger` named `local_ledger`. The first snapshot document is the index.
@@ -421,8 +422,8 @@ even if a report was also returned. These are the only names that it can hold:
 | `cargo-workspace-mismatch`                                   | The directory is a member of a larger workspace                              |
 | `cargo-lock-mismatch`                                        | Cargo resolved a package that is not in the lock                             |
 
-This additive pre-release library needs no migration. No command uses these
-functions yet. The
+This additive pre-release library needs no migration. The [audit command](#audit-a-cargo-workspace) uses
+these functions. The
 [developers' guide](developers-guide.md#collect-native-cargo-evidence) shows
 how to call them and lists what each tool must provide.
 
@@ -445,7 +446,8 @@ The first applicable `Exit` wins, in descending priority. Interruption
 (`INVALID`, 3), incomplete coverage (`INCOMPLETE`, 2), blocking findings
 (`BLOCKING`, 1) and success (`CLEAR`, 0). All diagnostics remain available.
 
-The library does not authenticate evidence or implement the audit command. See
+The library does not authenticate evidence. The
+[audit command](#audit-a-cargo-workspace) uses it. See
 [aggregating audit outcomes](developers-guide.md#aggregating-audit-outcomes).
 
 ## Package decision library
@@ -458,7 +460,126 @@ the exact advisory, ecosystem, canonical name, resolved source and version at
 one explicit instant. For example, an accepted version from one registry does
 not authorize that version from another. An expired or withdrawn grant remains
 visible alongside independent matches. A missing source leaves a gap, even with
-no grants. This library does not collect evidence or provide an audit command.
+no grants. This library does not collect evidence. The
+[audit command](#audit-a-cargo-workspace) does.
+
+## Audit a Cargo workspace
+
+`jobsworth audit` scans one Cargo workspace, applies its reviewed exceptions
+and keeps the evidence. It needs Linux on x86-64 and these inputs:
+
+- Trivy 0.77.0. Any other executable is refused by its digest.
+- A Trivy cache directory that already contains `db/trivy.db`.
+- Cargo from a real toolchain directory, with `rustc` beside it. A rustup proxy
+  does not work.
+- A Cargo home outside the source tree that already holds every locked package.
+  The audit works offline, and Cargo still reads this directory's settings.
+- An [evidence directory](#private-report-storage) with mode 0700, outside the
+  source tree.
+
+Only root or the current user may be able to write to the Trivy files.
+Temporary files go to `TMPDIR`, or `/tmp` by default, which must also be
+outside the source tree. The audit downloads nothing, writes nothing to the
+source tree and ignores the project's own Trivy and Cargo settings.
+
+Declare the workspace in a configuration. List exactly its `Cargo.toml` and
+`Cargo.lock`.
+
+<!-- tested-example: audit-configuration -->
+```toml
+schema_version = 1
+repository = "github.com/example/project"
+local_exceptions = "exceptions.toml"
+
+[authority]
+mode = "local-only"
+
+[[targets]]
+id = "root"
+path = "."
+inputs = ["Cargo.toml", "Cargo.lock"]
+profile = "cargo-locked-v1"
+required_capabilities = ["dependency-vulnerabilities"]
+```
+
+The exception file is found beside the configuration, not in the source tree. A
+gate can therefore keep both on a protected branch while it scans proposed
+source. Each exception accepts one advisory for exact versions from one source,
+until its expiry:
+
+<!-- tested-example: audit-ledger -->
+```toml
+schema_version = 1
+document_type = "local-exceptions"
+namespace = "local"
+
+[[exceptions]]
+id = "SMALLVEC"
+state = "active"
+category = "vulnerability"
+owner = "team:example"
+reviewed_by = "team:example"
+issue = "https://example.invalid/1"
+rationale = "The affected function is not called"
+removal_criteria = "Upgrade smallvec"
+created_at = "2026-12-01T00:00:00Z"
+reviewed_at = "2026-12-01T00:00:00Z"
+expires_at = "2027-01-01T00:00:00Z"
+
+[exceptions.scope]
+kind = "local"
+target_paths = ["."]
+profiles = ["cargo-locked-v1"]
+
+[exceptions.match]
+identifier = "CVE-2021-25900"
+
+[exceptions.match.subject]
+type = "package"
+ecosystem = "cargo"
+name = "smallvec"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+versions = ["1.6.0"]
+```
+
+A workspace without exceptions still needs this file, with `exceptions = []`
+after `namespace`. Run the audit with every location named:
+
+<!-- tested-example: audit-command -->
+```sh
+jobsworth audit "$POLICY/jobsworth.toml" --source "$SOURCE" --evidence "$EVIDENCE" \
+  --trivy "$TRIVY" --trivy-db "$TRIVY_CACHE" --cargo "$CARGO" --cargo-home "$CARGO_HOME"
+```
+
+Use the exit status as the gate:
+
+| Exit | Meaning                                                        |
+| ---- | -------------------------------------------------------------- |
+| 0    | Evidence is complete, and every finding, if any, is accepted   |
+| 1    | Evidence is complete, and at least one finding is not accepted |
+| 2    | Evidence is incomplete, whatever was found                     |
+| 3    | The request, configuration or exception file is invalid        |
+| 4    | An internal error occurred                                     |
+| 130  | The audit was interrupted                                      |
+
+An exception stops working at its exact expiry instant. The host clock is read
+once, when all scans have finished, and no option can change it.
+
+Status 2 needs a repair, never an exception. If the lock holds two sources of
+the same package version, Trivy does not say which one is affected. The finding
+then has no source, so no exception can accept it, and the reason is
+`missing_source`. Other target profiles, capabilities and input files are not
+supported yet, and also give status 2. Live and pinned central authority give
+status 3. They never fall back to local exceptions.
+
+The command prints one JSON summary with its status, reasons and findings. It
+names dependencies and advisories, so keep it private. Each finding includes an
+`occurrence` and a `record`, which are the values that
+[replay](#replay-without-extracting-a-report) needs. A malformed command line
+prints only `invalid_request` on standard error.
+
+This command does not replace an existing gate. Run both, and compare their
+results, until the migration of that repository is complete.
 
 ## Explain a recorded decision
 
@@ -488,9 +609,10 @@ resolution. A writer who replaces a sidecar can change its claims. Obtain the
 record from trusted storage and never follow a path supplied inside it.
 
 Use regular files up to 1 MiB for the sidecar and 32 MiB for the report. The
-Linux reader refuses final symbolic links and special files. No native audit
-producer is available yet. The Python projection in the developers' guide
-creates a record from an existing package decision.
+Linux reader refuses final symbolic links and special files.
+[An audit](#audit-a-cargo-workspace) stores its decisions for the retained form
+below. The Python projection in the developers' guide creates a record from an
+existing package decision.
 
 ### Replay without extracting a report
 

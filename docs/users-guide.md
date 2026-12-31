@@ -334,3 +334,46 @@ invalid review or expiry timestamps on directly constructed grants. A valid
 withdrawal names a grant as `namespace:identifier`. An empty reasons tuple
 means composition found no restriction. Lifecycle and occurrence checks still
 determine whether a grant authorizes a finding.
+
+## Check supplied Cargo identities
+
+The library accepts a bounded version 4 Cargo lock inventory. A lock records
+possible package identities. It cannot establish which roots, features or
+platform were selected. The caller must supply those facts independently with a
+matching metadata capture.
+
+A selected result identifies one exact package within that capture. A lock-only
+result means the named external source is present in the lock but absent from
+the selected package set. Unknown means the supplied evidence cannot establish
+either outcome. For example, a missing Git revision or an ambiguous local
+manifest cannot identify a selected package. Unknown results cannot authorize
+exceptions. The library does not run Cargo or perform an audit.
+
+Unused Cargo patches are separate inventory entries. They never establish
+selection or lock-only status. Invalid semantic versions, malformed HTTPS
+authorities and contradictory active and unused rows invalidate the whole
+inventory. If two selected local packages share a manifest, binding remains
+unknown even when their names differ.
+
+Package names must begin with a Unicode identifier start or underscore. Later
+positions also allow hyphens and Unicode join controls. Names retain their
+exact spelling. A malformed name in any row invalidates admission. Use only
+metadata receipts from a trusted caller. Digest equality alone cannot identify
+the producer of a receipt.
+
+Call `jobsworth.cargo_lock.inventory` on the original lock bytes to inspect the
+inventory. For binding, supply a package reference, an independently chosen
+`CargoSelection` and authenticated `Evidence` containing the lock, metadata and
+capture receipt. For example, with those inputs already in hand:
+
+<!-- tested-example: cargo-binding -->
+```python
+from jobsworth.cargo_lock import bind_reference, inventory
+
+lock = inventory(evidence.lock)
+binding = bind_reference(reference, selection, evidence)
+```
+
+If `lock` is `None`, binding returns `UNKNOWN`. Only `SELECTED` supplies an
+identifier. Keep it with the capture that established it. A different feature
+switch can invalidate that capture even when the bytes are unchanged.

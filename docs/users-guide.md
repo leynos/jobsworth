@@ -482,6 +482,9 @@ Temporary files go to `TMPDIR`, or `/tmp` by default, which must also be
 outside the source tree. The audit downloads nothing, writes nothing to the
 source tree and ignores the project's own Trivy and Cargo settings.
 
+Use a checkout that nothing else changes or replaces during the audit. A
+changed manifest or lock gives status 2, but other changes may not be noticed.
+
 Declare the workspace in a configuration. List exactly its `Cargo.toml` and
 `Cargo.lock`.
 

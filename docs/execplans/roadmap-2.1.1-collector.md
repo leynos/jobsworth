@@ -173,6 +173,12 @@ plan covers running an external scanner.
   tests cover real faults, so the limit rose to 1,250 instead of losing them.
   The owner's standing instruction to continue without pausing covers this, and
   the pull request reports it.
+- The eighth assessment noted that a user who can rename the workspace could
+  replace it during a capture and restore it. The capture does not prevent
+  this. Refusing every parent that a group can write to would reject ordinary
+  checkouts where each user has a private group, and Cargo accepts only a path.
+  Whoever can replace a checkout can also choose what is audited, so a stable
+  source tree is an operator requirement, which both guides now state.
 - A shell makes its background jobs ignore interrupts, and Python inherits
   that. Tests of an interrupt therefore restore the normal handler first. The
   product keeps the inherited choice, as other command-line tools do.
@@ -272,8 +278,8 @@ collisions.
   absolute paths and one byte over the limit.
 - INV-6. A lock, scanner or database that changes during collection is reported,
   even if the change is undone. Method: stand-ins that modify each one, and one
-  that restores the lock. Member manifests are not watched, so nobody may edit
-  the source tree during a capture.
+  that restores the lock. Member manifests and directories are not watched, so
+  the operator must keep the tree and its parents unchanged during a capture.
 - INV-7. A capture has a receipt only if its document describes this workspace
   and every resolved package is in the lock. Method: change one member of a
   passing document at a time.

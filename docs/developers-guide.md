@@ -604,7 +604,10 @@ The capture covers every member, feature, platform and dependency kind. Cargo
 supplies the package inventory, so only the lock provides an independent check
 on it. Cargo still reads `config.toml` from the supplied Cargo home, which is
 therefore trusted and must be outside the source tree. The last argument is
-that whole tree, which can be larger than the workspace. It reads none from the
+that whole tree, which can be larger than the workspace. The caller must keep
+the tree and its parent directories unchanged during the capture. Cargo accepts
+only a path, so it would follow a directory that was replaced and later
+restored, and only the lock is checked for changes. It reads none from the
 audited project. It runs from `/`, because Cargo reads settings from its
 working directory and every parent. If `/.cargo` exists at all, the capture
 stops with `cargo-configured`, because its contents could change.

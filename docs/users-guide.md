@@ -386,6 +386,10 @@ workspace without changing it or using the network. They need Linux on x86-64,
 Trivy 0.77.0 with its database already downloaded, and Cargo from a real
 toolchain directory with every locked package in its home.
 
+Nobody may change the source tree, or replace it or a parent directory, while
+these functions run. They report a changed lock, but cannot detect every other
+change. Use a checkout that nothing else can write to.
+
 Both return a `problems` tuple. Evidence is complete only when it is empty,
 even if a report was also returned. These are the only names that it can hold:
 

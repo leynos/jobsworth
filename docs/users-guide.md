@@ -422,8 +422,8 @@ even if a report was also returned. These are the only names that it can hold:
 | `cargo-workspace-mismatch`                                   | The directory is a member of a larger workspace                              |
 | `cargo-lock-mismatch`                                        | Cargo resolved a package that is not in the lock                             |
 
-This additive pre-release library needs no migration. The [audit command](#audit-a-cargo-workspace) uses
-these functions. The
+This additive pre-release library needs no migration. The
+[audit command](#audit-a-cargo-workspace) uses these functions. The
 [developers' guide](developers-guide.md#collect-native-cargo-evidence) shows
 how to call them and lists what each tool must provide.
 
@@ -576,7 +576,11 @@ The command prints one JSON summary with its status, reasons and findings. It
 names dependencies and advisories, so keep it private. Each finding includes an
 `occurrence` and a `record`, which are the values that
 [replay](#replay-without-extracting-a-report) needs. A malformed command line
-prints only `invalid_request` on standard error.
+prints only `invalid_request` on standard error, and an internal error prints
+only `internal_error`. An interrupted audit prints nothing.
+
+A reason for missing evidence is usually a
+[collection problem](#native-cargo-evidence-library), written with underscores.
 
 This command does not replace an existing gate. Run both, and compare their
 results, until the migration of that repository is complete.

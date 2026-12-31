@@ -13,11 +13,11 @@ import typing as typ
 from jobsworth import audit_records as records
 from jobsworth.audit_evaluation import Evaluation
 from jobsworth.audit_policy import CARGO_PROFILE, cargo_inputs
-from jobsworth.cargo_capture import LOCK_LIMIT, CargoTool, capture_workspace
+from jobsworth.cargo_capture import CargoTool, capture_workspace
 from jobsworth.explanation_json import digest
 from jobsworth.outcomes import Coverage, Diagnostic, Exit, Observation
 from jobsworth.package_outcomes import summarize_packages
-from jobsworth.source_files import file_digest, read_member
+from jobsworth.source_files import file_digest, is_current, member_state, read_member
 from jobsworth.trivy_collection import TRIVY, Scanner, ScannerPin, collect_lock
 
 if typ.TYPE_CHECKING:
@@ -31,6 +31,7 @@ if typ.TYPE_CHECKING:
     from jobsworth.report_store import ReportStore
 
 _CAPABILITY = "dependency-vulnerabilities"
+_LOCK_LIMIT = 8 * 1024 * 1024
 _MANIFEST_LIMIT = 1024 * 1024
 _PROGRAM_LIMIT = 1024**3
 
@@ -143,15 +144,17 @@ def _examine(target: Target, source: Path, tools: AuditTools) -> records.TargetE
 
     Notes
     -----
-    OSError propagates if the manifest or lock cannot be read safely.
+    OSError propagates if the manifest or lock cannot be read before the scan.
+    A later change is only a problem, so the evidence is still kept.
     """
     manifest_name, lock_name = cargo_inputs(target)
+    before = member_state(source, manifest_name)
     manifest = read_member(source, manifest_name, _MANIFEST_LIMIT)
-    lock = read_member(source, lock_name, LOCK_LIMIT)
+    lock = read_member(source, lock_name, _LOCK_LIMIT)
     scan = collect_lock(lock, source, tools.scanner, tools.pin)
-    graph = capture_workspace(source / target.path, lock, tools.cargo)
+    graph = capture_workspace(source / target.path, lock, tools.cargo, source)
     problems = [*_unsupported(target), *scan.problems, *graph.problems]
-    if read_member(source, manifest_name, _MANIFEST_LIMIT) != manifest:
+    if not is_current(source, manifest_name, manifest, before):
         problems.append("source-changed")
     inputs = [
         (manifest_name, digest(manifest)),

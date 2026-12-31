@@ -142,19 +142,31 @@ def test_source_twin(bench: AuditBench, capsys: Capture) -> None:
     assert (item["accepted"], item["source"]) == (False, None), "a source was guessed"
 
 
-def _drop_manifest(bench: AuditBench) -> None:
-    """Remove a declared input."""
-    (bench.source / "Cargo.toml").unlink()
+def _manifest(bench: AuditBench) -> Path:
+    """Locate the workspace manifest.
+
+    Returns
+    -------
+    Path
+        A declared input of the witness target.
+    """
+    return bench.source / "Cargo.toml"
+
+
+def _undone(bench: AuditBench) -> str:
+    """Edit the manifest, then restore its bytes.
+
+    Returns
+    -------
+    str
+        Shell commands for the stand-in Cargo.
+    """
+    return f'echo >>"{_manifest(bench)}"; truncate -s -1 "{_manifest(bench)}"'
 
 
 def _expose_store(bench: AuditBench) -> None:
     """Let other users read the evidence directory."""
     (bench.root / "evidence").chmod(0o755)
-
-
-def _change_manifest(bench: AuditBench) -> None:
-    """Edit the manifest while Cargo runs."""
-    bench.cargo(f'echo "#" >>"{bench.source}/Cargo.toml"')
 
 
 @pytest.mark.parametrize(
@@ -166,8 +178,10 @@ def _change_manifest(bench: AuditBench) -> None:
             "incomplete_inventory",
         ),
         (lambda bench: bench.cargo("exit 1"), "cargo_failed"),
-        (_change_manifest, "source_changed"),
-        (_drop_manifest, "source_unreadable"),
+        (lambda bench: bench.cargo(f'echo >>"{_manifest(bench)}"'), "source_changed"),
+        (lambda bench: bench.cargo(_undone(bench)), "source_changed"),
+        (lambda bench: bench.cargo(f'rm "{_manifest(bench)}"'), "source_changed"),
+        (lambda bench: _manifest(bench).unlink(), "source_unreadable"),
         (_expose_store, "evidence_unretained"),
         (
             lambda bench: edit(
@@ -231,6 +245,27 @@ def test_invalid_request(bench: AuditBench, capsys: Capture, change: str) -> Non
     assert not bench.has_run, "a tool ran for a malformed request"
 
 
+def test_retained_partial_evidence(bench: AuditBench, capsys: Capture) -> None:
+    """Evidence that was collected before a source change is kept."""
+    bench.cargo(f'rm "{_manifest(bench)}"')
+    target = bench.audit(capsys)["targets"][0]
+    assert {"report", "metadata"} <= {*target["objects"]}, "native evidence was lost"
+    assert _explain(bench, target["findings"][0], capsys)["accepted"], (
+        "the decision was lost"
+    )
+
+
+def test_nested_workspace(bench: AuditBench, capsys: Capture) -> None:
+    """Cargo's home must be outside the source tree, not only the workspace."""
+    bench.nest()
+    assert reasons(bench.audit(capsys)) == (0, []), "a nested workspace was refused"
+    bench.home = bench.source / "vendor"
+    bench.home.mkdir()
+    status, named = reasons(bench.audit(capsys))
+    assert status == 2, "Cargo could read the project's settings"
+    assert "cargo_home_in_source" in named, "the fault was not named"
+
+
 def test_interrupted_audit(bench: AuditBench, capsys: Capture) -> None:
     """An interrupt stops the running tool and prints no result."""
     bench.cargo(f'sleep 0.2\nkill -INT "$PPID"\nsleep 5\ntouch "{bench.root}/survived"')
@@ -281,33 +316,36 @@ def reviewed(bench: AuditBench) -> None:
     ), "the witness has another expiry"
 
 
-@when("it is audited just before and exactly at the expiry", target_fixture="summaries")
+@when(
+    "it is audited just before, exactly at and just after the expiry",
+    target_fixture="summaries",
+)
 def audited(bench: AuditBench, capsys: Capture) -> list[dict[str, typ.Any]]:
-    """Audit twice, one microsecond apart.
+    """Audit three times, one microsecond apart.
 
     Returns
     -------
     list[dict[str, Any]]
-        Both summaries in order.
+        All summaries in order.
     """
     summaries = []
-    for instant in (EXPIRY - _TICK, EXPIRY):
+    for instant in (EXPIRY - _TICK, EXPIRY, EXPIRY + _TICK):
         bench.set_clock(instant)
         summaries.append(bench.audit(capsys))
     return summaries
 
 
-@then("the first audit is clear and the second one blocks")
+@then("only the first audit is clear")
 def blocked(summaries: list[dict[str, typ.Any]]) -> None:
     """Treat the expiry instant itself as already too late."""
-    assert [item["status"] for item in summaries] == [0, 1], "wrong expiry boundary"
+    assert [item["status"] for item in summaries] == [0, 1, 1], "wrong expiry boundary"
 
 
-@then("both decisions can still be explained")
+@then("every decision can still be explained")
 def explained(
     bench: AuditBench, summaries: list[dict[str, typ.Any]], capsys: Capture
 ) -> None:
     """Require each record to keep the decision made at its own instant."""
     items = [summary["targets"][0]["findings"][0] for summary in summaries]
     replayed = [_explain(bench, item, capsys)["accepted"] for item in items]
-    assert replayed == [True, False], "a later audit changed an earlier decision"
+    assert replayed == [True, False, False], "a later audit changed an earlier decision"

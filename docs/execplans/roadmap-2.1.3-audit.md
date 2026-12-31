@@ -5,7 +5,7 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis` and `Verification plan` must be
 kept up to date as work proceeds.
 
-Status: COMPLETE
+Status: IN PROGRESS
 
 Branch: `roadmap-2.1.3-audit`
 
@@ -74,7 +74,7 @@ too low.
 - [x] 2026-12-31. EP-M1. Admit policy for an audit.
 - [x] 2026-12-31. EP-M2. Bind native findings to locked sources.
 - [x] 2026-12-31. EP-M3. Evaluate, retain and summarize.
-- [x] 2026-12-31. EP-M4. Command, guides, installed qualification and gates.
+- [ ] EP-M4. Command, guides, installed qualification and gates.
 
 ## Surprises & discoveries
 
@@ -94,8 +94,12 @@ too low.
   help diagnosis. The status stays 2.
 - Store Cargo's metadata as a second native report object, named by digest in
   the coverage record. A decision's source can then be checked later.
-- Print one versioned JSON summary for every outcome after argument parsing. It
-  holds the record digests that `jobsworth explain` needs. It names
+- Print one versioned JSON summary for every result that the audit reaches,
+  which covers statuses 0 to 2 and refused policy. A malformed command line and
+  an internal error print only a fixed name on standard error, as the other
+  private commands do. An interrupt prints nothing. The first wording promised
+  a summary for these too, but none of them has a result to describe. The
+  summary holds the record digests that `jobsworth explain` needs. It names
   dependencies and advisories, so operators must treat it as private.
 - The first implementation reached about 1,070 production lines and breached the
   900-line tolerance. The estimate assumed one coordinating module, but it
@@ -106,6 +110,10 @@ too low.
 - Replace the scanner pin and clock in tests through the command module. Every
   behavioural test can then run the real command from its arguments to its exit
   status.
+- The first assessment found two faults. Cargo's home could be inside the source
+  tree but outside a nested workspace, so the capture now takes the whole tree.
+  A manifest that became unreadable during a scan discarded the evidence, so it
+  is now a named problem beside the evidence that was kept.
 - Take the test policy and command from the users' guide, so its examples are
   always the ones tested.
 - The owner's instruction to continue issue 117, whose slice S1 defines this

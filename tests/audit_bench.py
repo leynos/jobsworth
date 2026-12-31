@@ -19,7 +19,7 @@ from jobsworth import audit_command, cli
 from jobsworth.source_files import file_digest
 from jobsworth.trivy_collection import ScannerPin
 from tests.guide_examples import example
-from tests.tool_support import stand_in
+from tests.tool_support import edit, stand_in
 
 if typ.TYPE_CHECKING:
     from pathlib import Path
@@ -57,7 +57,8 @@ class AuditBench:
         for name in ("policy", "source", "trivy-db/db", "tools", "toolchain/bin"):
             (root / name).mkdir(parents=True)
         (root / "evidence").mkdir(mode=0o700)
-        self.source = root / "source"
+        self.source = self.workspace = root / "source"
+        self.home = root / "cargo-home"
         (self.source / "Cargo.lock").write_text(LOCK, encoding="utf-8")
         (self.source / "Cargo.toml").write_text("[package]\n", encoding="utf-8")
         self.configuration = root / "policy" / "jobsworth.toml"
@@ -82,10 +83,21 @@ class AuditBench:
 
     def cargo(self, after: str = "") -> None:
         """Describe the workspace, note the run, then go further."""
-        document = json.dumps(workspace(self.source))
+        document = json.dumps(workspace(self.workspace))
         (self.root / "metadata").write_text(document, encoding="utf-8")
         body = f'touch "{self.root}/ran"\ncat "{self.root}/metadata"\n{after}'
         stand_in(self.root / "toolchain" / "bin" / "cargo", body)
+
+    def nest(self) -> None:
+        """Move the workspace into a directory of a larger source tree."""
+        self.workspace = self.source / "app"
+        self.workspace.mkdir()
+        for name in ("Cargo.toml", "Cargo.lock"):
+            (self.source / name).rename(self.workspace / name)
+            edit(self.configuration, f'"{name}"', f'"app/{name}"')
+        edit(self.configuration, 'path = "."', 'path = "app"')
+        edit(self.ledger, '["."]', '["app"]')
+        self.cargo()
 
     def set_clock(self, instant: dt.datetime) -> None:
         """Fix the host clock, and note whether a tool ran before each reading."""
@@ -123,7 +135,7 @@ class AuditBench:
             TRIVY=self.root / "tools" / "trivy",
             TRIVY_CACHE=self.root / "trivy-db",
             CARGO=self.root / "toolchain" / "bin" / "cargo",
-            CARGO_HOME=self.root / "cargo-home",
+            CARGO_HOME=self.home,
         )
         # Unlike a shell, shlex keeps the newline of a continued line.
         program, *arguments = shlex.split(command.replace("\\\n", ""))

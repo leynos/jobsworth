@@ -187,6 +187,36 @@ requesting ledger bytes, the transaction calls `validated_contents` to enforce
 the same invariants independently of decoder behaviour. This does not attest
 that an arbitrary decoder represented the original bytes faithfully.
 
+### Snapshot-derived composition guardrails
+
+`snapshot_guardrails` derives local permission and both required lifetime caps
+from an acquired immutable snapshot. The adapter decodes the original index
+bytes with `authority_index.decode_index`, the same codec used during
+acquisition and immutable-byte replay. Callers must supply the central ledgers,
+groups and guardrails from one snapshot. The composition API accepts the
+context and ledgers separately and cannot detect a mix of snapshots. The
+adapter performs no additional lookup and adds no policy values. See the
+[developer guide](developers-guide.md#policy-composition) for the adapter call
+and its exact inputs.
+
+### Implemented policy composition
+
+The public entry point, `jobsworth.policy_composition.compose_policy`, accepts
+validated ledgers and an explicit context. It checks withdrawal names and
+prepares exact review-to-expiry intervals using the shared timestamp codec.
+Malformed intervals fail even when the policy sets no lifetime limit. The
+internal `composition_core.PreparedGrant` pairs the original grant and its
+origin with the duration. This keeps timestamp parsing out of the core and
+preserves the submitted values for explanations.
+
+The core retains every grant in qualified identifier order, together with its
+scope and guardrail reasons. A repeated withdrawal has the same effect as a
+single withdrawal. Unmatched names remain visible. For example, when a local
+ledger withdraws one of two overlapping central grants, the second still
+proceeds to lifecycle and occurrence checks. Composition alone cannot authorize
+an occurrence. See [policy composition](developers-guide.md#policy-composition)
+for the calling convention and exact limit comparisons.
+
 ## 6. Cargo ancestry
 
 The [Cargo binding adapter](developers-guide.md#binding-supplied-cargo-evidence)

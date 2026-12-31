@@ -317,3 +317,14 @@ retained command, publication and storage tests against the installed package.
 The gate logs, wheel and test log are listed in a private manifest whose
 SHA-256 is `b031ece5b436f64830b611017a33e4d152d77bf95dc509d596d9b9e566815dd1`.
 This receipt changes only the plan.
+
+The same wheel's `jobsworth` executable then ran as a separate process in both
+modes, with an empty environment and outside the checkout. Each exited zero
+with the same 362 bytes, whose SHA-256 is
+`83ba9a7ac319db9d632197a32dac5cd5e94f03344bd56cb756d1c477394b91db`. Changing
+the stored coverage gave exit 2, no standard output and only
+`incomplete_evidence damaged`. Restoring it restored the output. Mixing the two
+modes gave exit 3 and only `invalid_request`.
+
+CodeScene CLI 1.0.67 found no issues between `b92c0c5` and `ceaa87c`, and the
+hosted CodeScene check for `ceaa87c` passed.

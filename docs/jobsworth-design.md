@@ -246,6 +246,21 @@ visited set. Missing graph identity or incomplete context yields unknown. This
 proves dependency ancestry, **not** vulnerable-function unreachability.
 Preserve application-level removal tests during migration.
 
+### 6.1. Supplied Cargo reference binding
+
+Decision recorded on 30 December 2026 for task 2.1.2. The wire adapter
+`cargo_lock.inventory` projects bounded version 4 lock bytes into exact keys
+and unused patches. `cargo_lock.bind_reference` checks the lock digest and
+metadata receipt before translating the selection. Malformed input, missing
+evidence or disagreement yields an unknown binding.
+
+The pure domain function `cargo_binding.select_reference` consumes typed
+values. Every selected key must occur in the lock. A local package also
+requires the exact manifest path. A matching path cannot establish lock
+membership. An external source can be selected or lock-only. Ambiguity remains
+unknown. This boundary accepts supplied evidence only. Native capture and
+consumer qualification remain open.
+
 ## 7. CI and failure semantics
 
 The authoritative pull-request gate uses protected-base target configuration

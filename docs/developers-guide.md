@@ -484,3 +484,55 @@ frozen `AuthorityIndex` from original authority bytes. It projects explicit
 permission and both required lifetime caps into composition controls.
 Acquisition and later immutable-byte replay share this interpretation. The
 domain receives immutable controls and performs no document decoding.
+
+## Bind supplied Cargo references
+
+Use `jobsworth.cargo_lock.inventory` for the identity projection only. It
+bounds lock bytes to 8 MiB and rows to 32,768 and records the raw SHA-256. It
+admits version 4 package arrays with source-free local records or literal HTTPS
+registry and Git sources. Git sources need the full lowercase 40-character
+revision. Treat source strings as private evidence. The projection does not
+verify dependency lists, checksums or source availability.
+
+Call `bind_reference` with a `Reference`, independent `CargoSelection` and
+`Evidence` containing original lock and metadata bytes and the trusted receipt.
+The adapter limits metadata to 32 MiB and reuses `bind_metadata`. The supplied
+selection must already describe the exact graph. Every selected package must
+own a unique lock key. Local records need an exact manifest under the selected
+workspace. A local key shared across multiple manifests cannot establish
+identity. The returned package identifier belongs only to that capture.
+Preserve selection receipts alongside the result.
+
+The `unused_patches` set records version 4 `[[patch.unused]]` identities.
+Active and unused rows must be disjoint and share one total row limit. Neither
+set substitutes for the other. The source subset requires a DNS-style HTTPS
+host and optional valid nonzero port. Local manifest paths must be unique
+across all selected local packages, independent of lock keys.
+
+The bytes entry point in `cargo_lock` is an adapter. It checks Cargo package
+identifier starts and continuations, retaining literal Unicode spelling, and
+validates local POSIX manifest paths. The caller authenticates the capture
+independently. The adapter compares its digest and invocation context. Only
+after admission does it delegate to `cargo_binding.select_reference`. This
+domain function compares an admitted inventory, reference and validated
+selection directly. It does not interpret file formats or authenticate caller
+assertions. Never call it on unverified data.
+
+The adapter now projects each authenticated graph package into a
+`SelectedPackage`. Only local entries carry a `LocalManifest`, which validates
+the workspace-relative relationship and exact POSIX spelling. `Selection`
+rejects duplicate identifiers, lock keys and local paths before any index is
+built. Domain selection imports neither the graph nor the wire adapter. Both
+use the same unresolved result. Malformed inventory and contradictory selection
+evidence remain unknown to callers of `bind_reference`.
+
+Rejected lock bytes produce `None` from `inventory`. The `Binding` result from
+`bind_reference` carries a `State`. Only `SELECTED` sets `identifier`. A known
+unselected external source yields `LOCK_ONLY`. Any failed admission step yields
+`UNKNOWN`, which includes missing local path evidence.
+
+For each invocation, record the literal feature names separately from
+`CargoSelection.no_default_features` and `CargoSelection.all_features`. Even if
+two invocations produce identical bytes, a change to either switch makes the
+capture incompatible. The adapter checks this through `bind_metadata` before
+projecting packages into the domain selection.

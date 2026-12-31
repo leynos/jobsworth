@@ -27,7 +27,6 @@ from jobsworth.trivy_collection import (
 from tests.tool_support import after_check, stand_in
 
 if typ.TYPE_CHECKING:
-    import collections.abc as cabc
     from pathlib import Path
 
 _COMPLETE = native(result(ROWS, finding()))

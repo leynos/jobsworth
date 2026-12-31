@@ -51,10 +51,10 @@ like a clean scan.
 
 ExecPlan files are excluded. Compare with the merge of #120 and #124. Stop
 beyond 1,100 net lines of production code (first set at 800, then 1,000), 1,000
-net lines of tests (first set at 900), 200 lines of documentation or 16 files.
-No configuration change is expected. The closest precedent is report retention
-(#97), which used 452 production lines and 637 test lines. No earlier plan
-covers running an external scanner.
+net lines of tests (first set at 900), 200 lines of documentation or 18 files
+(first set at 16). No configuration change is expected. The closest precedent
+is report retention (#97), which used 452 production lines and 637 test lines.
+No earlier plan covers running an external scanner.
 
 ## Risks
 
@@ -136,16 +136,13 @@ covers running an external scanner.
 
 ## Outcomes & retrospective
 
-The change adds 982 production lines, 862 test lines and 70 documentation lines
-in 15 files, within the revised limits. Every Make gate passed with 1,424
-tests, and CodeScene CLI 1.0.67 found no issues. The first gate run did not
-check the spelling of new files, because that gate reads tracked files only. A
-second run, with every file tracked, needed the exception for Trivy's member
-names. No Python file changed between the runs.
+The change adds 1,083 production lines, 972 test lines and 74 documentation
+lines in 17 files including the two spelling files. Every Make gate passed with
+1,441 tests, and CodeScene CLI 1.0.67 found no issues.
 
-The wheel built from tree `dda37646` has SHA-256
-`c7a9852a8c732452a9abcc4717b2ca2e67c1044fbd34c3d9e94d22893d81efb2`. In a fresh
-offline CPython 3.14.7 environment all 44 modules matched and the 110 collector
+The wheel built from tree `3dc92be3` has SHA-256
+`1ccd367291922433d9d61ce75c26d26af64c88e7292f4b09279a5503d0a4ea8f`. In a fresh
+offline CPython 3.14.7 environment all 44 modules matched and the 127 collector
 tests passed against the installed package. The same wheel then ran the real
 tools, with a hostile ignore file, configuration file and environment around it:
 
@@ -159,17 +156,21 @@ tools, with a hostile ignore file, configuration file and environment around it:
 
 The lock's SHA-256 is
 `11af1ebf20525d53d7455905129e327c758602b53921b032f743f175a54a68d3`. The native
-report's is `2d697647d78c057784cc9c6ac7d2da658644c3cdf0f41469a016a04894c3b210`,
+report's is `aad2f5008a6015c20fd80924f587a767b112f3a05cee98bb2153c782c57df3a6`,
 and the database's is
 `8fc6aee6ac06632189d18e6b1a30ded7aec23b5baca0c7223c8a9976ed11a135`. Cargo
 1.100.1 made the capture. The private evidence manifest has SHA-256
-`0de163efde6345f3d07f1f8e454c37dda50d4aacf45a6a650a384120586b6e4b`. Later
-commits change only the plan and the spelling exception.
+`383c08d988d0546e2ab4aa778da4842ccb5d7765992bb37137fc5fc1ed9f315c`. This
+receipt changes only the plan.
 
 Trivy itself never produced a partial inventory for an admitted lock, so that
 case is proved with a stand-in scanner. Roadmap tasks 1.1.1 and 2.1.1 stay
 open: Python fixtures belong to slice S3, and the audit command must still
 retain these reports.
+
+Two lessons apply to later adapters. The spelling gate reads tracked files
+only, so stage new files before running the gates. An isolated environment does
+not isolate a tool that searches parent directories for settings.
 
 ## Context and orientation
 

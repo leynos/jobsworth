@@ -178,8 +178,9 @@ and strict Semantic Versioning for `cargo`, `npm`, `pnpm` and `bun`. The `go`
 spelling admits a leading `v` before a strict Semantic Versioning value.
 Unknown ecosystem spellings fail explicitly. Wildcards such as `1.x` and `1.X`
 fail; an exact prerelease such as `1.2.3-x` remains valid. These are policy
-schema spellings and syntax rules. Scanner profile qualification and source
-binding remain separate roadmap work.
+schema spellings and syntax rules. The Cargo adapter can bind supplied metadata
+to a trusted selection. Scanner coverage and the source of each reported
+occurrence still need separate evidence.
 
 Package names are checked by ecosystem. Python grants require normalized names
 such as `friendly-bard`; alternate spellings are rejected. Cargo keeps case and
@@ -192,6 +193,29 @@ codec silently merges these occurrence identities. Invalid names produce
 lowercase DNS labels, with no empty labels or leading/trailing hyphens. These
 are syntax checks; source identity and scanner coverage require separate
 qualification.
+
+## Cargo metadata binding
+
+Use `jobsworth.cargo_graph.bind_metadata(raw, expected, capture)` to check
+supplied Cargo format 1 metadata. Enforce a byte limit before passing `raw`.
+Build the expected `CargoSelection` from trusted workspace and inventory facts.
+Authenticate the `Capture` independently. Deriving both from the same
+unverified input defeats the check.
+
+A `CargoGraph` describes the selected dependencies. Treat `None` as unknown.
+For the reason, call `inspect_binding` with the same arguments. It returns the
+graph on success or one of these diagnostics.
+
+- `missing_capture` means the independent receipt is absent.
+- `selection_mismatch` means the recorded selection differs from the request.
+- `digest_mismatch` means the bytes differ from the recorded digest.
+- `invalid_context` means the selection itself is invalid.
+- `malformed_json` means the adapter could not decode the document.
+- `invalid_schema` means the decoded facts fail structural or graph checks.
+
+See the [binding contract](developers-guide.md#binding-supplied-cargo-evidence)
+for feature flags, platform and source identity. The library does not invoke
+Cargo or establish that a capture came from a trusted process.
 
 ## Grant lifecycle
 
@@ -310,6 +334,49 @@ invalid review or expiry timestamps on directly constructed grants. A valid
 withdrawal names a grant as `namespace:identifier`. An empty reasons tuple
 means composition found no restriction. Lifecycle and occurrence checks still
 determine whether a grant authorizes a finding.
+
+## Check supplied Cargo identities
+
+The library accepts a bounded version 4 Cargo lock inventory. A lock records
+possible package identities. It cannot establish which roots, features or
+platform were selected. The caller must supply those facts independently with a
+matching metadata capture.
+
+A selected result identifies one exact package within that capture. A lock-only
+result means the named external source is present in the lock but absent from
+the selected package set. Unknown means the supplied evidence cannot establish
+either outcome. For example, a missing Git revision or an ambiguous local
+manifest cannot identify a selected package. Unknown results cannot authorize
+exceptions. The library does not run Cargo or perform an audit.
+
+Unused Cargo patches are separate inventory entries. They never establish
+selection or lock-only status. Invalid semantic versions, malformed HTTPS
+authorities and contradictory active and unused rows invalidate the whole
+inventory. If two selected local packages share a manifest, binding remains
+unknown even when their names differ.
+
+Package names must begin with a Unicode identifier start or underscore. Later
+positions also allow hyphens and Unicode join controls. Names retain their
+exact spelling. A malformed name in any row invalidates admission. Use only
+metadata receipts from a trusted caller. Digest equality alone cannot identify
+the producer of a receipt.
+
+Call `jobsworth.cargo_lock.inventory` on the original lock bytes to inspect the
+inventory. For binding, supply a package reference, an independently chosen
+`CargoSelection` and authenticated `Evidence` containing the lock, metadata and
+capture receipt. For example, with those inputs already in hand:
+
+<!-- tested-example: cargo-binding -->
+```python
+from jobsworth.cargo_lock import bind_reference, inventory
+
+lock = inventory(evidence.lock)
+binding = bind_reference(reference, selection, evidence)
+```
+
+If `lock` is `None`, binding returns `UNKNOWN`. Only `SELECTED` supplies an
+identifier. Keep it with the capture that established it. A different feature
+switch can invalidate that capture even when the bytes are unchanged.
 
 ## Audit outcome aggregation library
 

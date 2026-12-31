@@ -165,6 +165,33 @@ def test_installed_policy_cli(
         assert "Usage: jobsworth" in (result.stdout or ""), "Missing command usage"
 
 
+def test_installed_cargo_domain(installed_jobsworth: Path, tmp_path: Path) -> None:
+    """Import the installed domain before loading any adapter or test fixtures."""
+    probe = """
+import sys
+import sysconfig
+
+sys.path.insert(0, sysconfig.get_path("purelib"))
+import jobsworth.cargo_domain as domain
+
+forbidden = {
+    "jobsworth.cargo_json", "jobsworth.cargo_graph", "json", "hashlib", "pathlib"
+}
+loaded = forbidden.intersection(sys.modules)
+if loaded:
+    raise SystemExit(f"Unexpected domain imports: {sorted(loaded)}")
+
+import jobsworth.cargo_graph as adapter
+
+for name in ("CargoGraph", "CargoPackage", "CargoSelection", "Capture"):
+    if getattr(adapter, name) is not getattr(domain, name):
+        raise SystemExit(f"Different public class: {name}")
+"""
+    python = installed_jobsworth.with_name("python")
+    result = _run([str(python), "-I", "-S", "-c", probe], tmp_path)
+    assert result.exit_code == 0, f"Installed Cargo boundary failed: {result.stderr}"
+
+
 def test_published_authority(installed_jobsworth: Path, committed_policy: Path) -> None:
     """The shipped Python program prints the fixture commit using the wheel."""
     git(committed_policy, "branch", "-M", "main")

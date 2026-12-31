@@ -219,6 +219,24 @@ for the calling convention and exact limit comparisons.
 
 ## 6. Cargo ancestry
 
+The [Cargo binding adapter](developers-guide.md#binding-supplied-cargo-evidence)
+accepts Cargo format 1 bytes limited by the caller, an expected selection and
+an independently trusted `Capture`. The receipt binds the SHA-256 digest of
+those bytes to the exact invocation selection, including feature switches. A
+missing receipt, changed selection, digest mismatch or malformed graph yields
+unknown. Only a complete binding supplies the selected roots and adjacency to
+ancestry evaluation. Capture integration and consumer qualification remain
+pending.
+
+The binding unit checks the receipt and context before decoding. Its private
+wire adapter in `jobsworth.cargo_json` rejects ambiguous JSON. The caller
+enforces the byte limit before hashing or decoding. The schema adapter
+`jobsworth.cargo_graph` translates the document to typed identities and edges.
+The records and invariants in `jobsworth.cargo_domain` require all dependency
+kinds, exact package identities, workspace membership and a closed graph. The
+diagnostic query returns either the graph or a fixed failure reason. Only the
+graph is evidence for ancestry.
+
 Where Axinite-style exceptions need it, obtain complete source-qualified Cargo
 metadata for the selected target, roots, features, and platform.
 `all_paths_through_any` means every root-to-vulnerable-package path crosses an
@@ -227,6 +245,21 @@ roots; a surviving route is a counterexample. Cycles terminate through a
 visited set. Missing graph identity or incomplete context yields unknown. This
 proves dependency ancestry, **not** vulnerable-function unreachability.
 Preserve application-level removal tests during migration.
+
+### 6.1. Supplied Cargo reference binding
+
+Decision recorded on 30 December 2026 for task 2.1.2. The wire adapter
+`cargo_lock.inventory` projects bounded version 4 lock bytes into exact keys
+and unused patches. `cargo_lock.bind_reference` checks the lock digest and
+metadata receipt before translating the selection. Malformed input, missing
+evidence or disagreement yields an unknown binding.
+
+The pure domain function `cargo_binding.select_reference` consumes typed
+values. Every selected key must occur in the lock. A local package also
+requires the exact manifest path. A matching path cannot establish lock
+membership. An external source can be selected or lock-only. Ambiguity remains
+unknown. This boundary accepts supplied evidence only. Native capture and
+consumer qualification remain open.
 
 ## 7. CI and failure semantics
 

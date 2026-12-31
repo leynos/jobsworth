@@ -4,12 +4,15 @@ The in-memory authority fixture records reads for test_authority,
 test_authority_index and test_authority_transaction. The git_repository and
 git_source fixtures supply a disposable object store and local reader for
 test_authority and test_authority_properties. The committed_policy fixture
-seeds a revision for test_authority and test_policy_entrypoint.
+seeds a revision for test_authority and test_policy_entrypoint. The
+cargo_metadata fixture supplies immutable bytes to the Cargo binding
+scenarios and properties.
 """
 
 import typing as typ
 
 import pytest
+from fixtures.cargo_workspace import workspace_bytes
 
 from jobsworth.git_authority import LocalGitAuthority
 from tests import authority_support as support
@@ -75,3 +78,15 @@ def committed_policy(git_repository: Path, authority: support.MemoryAuthority) -
     (git_repository / "nested/ledger.toml").write_bytes(support.LEDGER)
     support.commit_changes(git_repository, "Initial policy")
     return git_repository
+
+
+@pytest.fixture(scope="module")
+def cargo_metadata() -> bytes:
+    """Provide one immutable document for independent per-test decoding.
+
+    Returns
+    -------
+    bytes
+        A format 1 workspace with two sources for the same package version.
+    """
+    return workspace_bytes()

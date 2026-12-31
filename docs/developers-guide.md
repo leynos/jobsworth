@@ -277,6 +277,67 @@ supply one evaluation instant for the complete evaluation. The integer-timeline
 property oracle and exact-boundary mutation witness exercise these contracts
 without introducing a second production evaluator.
 
+## Binding supplied Cargo evidence
+
+Import `CargoGraph`, `CargoPackage`, `CargoSelection` and `Capture` from
+`jobsworth.cargo_domain`. The adapter still exposes the same classes for
+compatibility. The domain checks dependency kinds, expected identities and
+closure independently of JSON, paths and hashing. Supply a complete document
+within the caller's byte limit. Neither public query nor the JSON decoder
+imposes that limit.
+
+The domain checks the selection in `require_context` before graph construction.
+`selected_graph` raises `CargoBindingError` on invalid context or graph facts.
+The adapter validates both receipt and expected context before decoding. It
+keeps JSON decoding failures distinct from inconsistent graph evidence.
+
+Use `jobsworth.cargo_graph.bind_metadata` as the sole adapter between supplied
+Cargo format 1 bytes and the ancestry graph. The caller must bound the bytes
+and independently authenticate a `Capture` containing their SHA-256 digest and
+invocation context. Construct the expected `CargoSelection` from trusted target
+and inventory evidence. Copying these facts out of the same unchecked document
+defeats the comparison.
+
+Supply the workspace path, selected member IDs, platform, feature flags,
+lockfile digest and complete package inventory. In `CargoSelection`, put only
+explicitly requested feature names in `features`. An empty set gives no
+explicit names. Record `--no-default-features` and `--all-features`
+independently as `no_default_features` and `all_features`. Each boolean
+defaults to false when its switch was absent. Preserve both when both were
+supplied. A literal feature named `all-features` never sets a switch. A
+producer that cannot establish the switches must provide no capture. Package
+features describe the observed resolution, independently of these invocation
+facts.
+
+Each package includes its opaque Cargo ID, name, version, source, absolute
+manifest path and activated features. A null source requires an independently
+matched local manifest path. Supply the complete resolution for the requested
+platform. `CargoSelection.kinds` must be `"all"`. Runtime-only graphs are
+unsupported. Paths currently require absolute POSIX spelling.
+
+The adapter checks the graph projection of format 1. Each expanded edge needs a
+nonblank name and destination ID and at least one dependency kind. Cargo
+represents a normal dependency with a null kind. Build and development edges use
+`build` and `dev`. Each kind supplies a null or nonblank target. The private
+edge reader checks every alias and kind before reducing the edge to a
+destination ID. The trusted capture producer remains responsible for target
+filtering. Fields outside the graph projection are outside this validation.
+
+A successful binding provides frozen roots and read-only adjacency including
+leaves. Resolve occurrences and approved ancestors within that capture only. An
+absent receipt, incompatible selection or malformed graph returns `None`.
+Propagate this as unknown. Do not infer success from absent graph evidence. The
+capture adapter and audit integration remain pending task 2.1.2.
+
+Use `jobsworth.cargo_graph.inspect_binding` when the caller must distinguish
+unknown outcomes. Supply the same bounded input, selection and capture as
+`bind_metadata`. A successful call returns a `CargoGraph`. On failure the
+result is a nonempty string, so check the type rather than truthiness. The
+first failing stage returns one of `missing_capture`, `selection_mismatch`,
+`digest_mismatch`, `invalid_context`, `malformed_json` or `invalid_schema`.
+Every reason means unknown. Keep raw values out of diagnostics. The
+compatibility entry point maps all six reasons to `None`.
+
 ## Central authority object acquisition
 
 `jobsworth.authority.acquire_snapshot` accepts a domain-owned object port,
@@ -444,6 +505,58 @@ frozen `AuthorityIndex` from original authority bytes. It projects explicit
 permission and both required lifetime caps into composition controls.
 Acquisition and later immutable-byte replay share this interpretation. The
 domain receives immutable controls and performs no document decoding.
+
+## Bind supplied Cargo references
+
+Use `jobsworth.cargo_lock.inventory` for the identity projection only. It
+bounds lock bytes to 8 MiB and rows to 32,768 and records the raw SHA-256. It
+admits version 4 package arrays with source-free local records or literal HTTPS
+registry and Git sources. Git sources need the full lowercase 40-character
+revision. Treat source strings as private evidence. The projection does not
+verify dependency lists, checksums or source availability.
+
+Call `bind_reference` with a `Reference`, independent `CargoSelection` and
+`Evidence` containing original lock and metadata bytes and the trusted receipt.
+The adapter limits metadata to 32 MiB and reuses `bind_metadata`. The supplied
+selection must already describe the exact graph. Every selected package must
+own a unique lock key. Local records need an exact manifest under the selected
+workspace. A local key shared across multiple manifests cannot establish
+identity. The returned package identifier belongs only to that capture.
+Preserve selection receipts alongside the result.
+
+The `unused_patches` set records version 4 `[[patch.unused]]` identities.
+Active and unused rows must be disjoint and share one total row limit. Neither
+set substitutes for the other. The source subset requires a DNS-style HTTPS
+host and optional valid nonzero port. Local manifest paths must be unique
+across all selected local packages, independent of lock keys.
+
+The bytes entry point in `cargo_lock` is an adapter. It checks Cargo package
+identifier starts and continuations, retaining literal Unicode spelling, and
+validates local POSIX manifest paths. The caller authenticates the capture
+independently. The adapter compares its digest and invocation context. Only
+after admission does it delegate to `cargo_binding.select_reference`. This
+domain function compares an admitted inventory, reference and validated
+selection directly. It does not interpret file formats or authenticate caller
+assertions. Never call it on unverified data.
+
+The adapter now projects each authenticated graph package into a
+`SelectedPackage`. Only local entries carry a `LocalManifest`, which validates
+the workspace-relative relationship and exact POSIX spelling. `Selection`
+rejects duplicate identifiers, lock keys and local paths before any index is
+built. Domain selection imports neither the graph nor the wire adapter. Both
+use the same unresolved result. Malformed inventory and contradictory selection
+evidence remain unknown to callers of `bind_reference`.
+
+Rejected lock bytes produce `None` from `inventory`. The `Binding` result from
+`bind_reference` carries a `State`. Only `SELECTED` sets `identifier`. A known
+unselected external source yields `LOCK_ONLY`. Any failed admission step yields
+`UNKNOWN`, which includes missing local path evidence.
+
+For each invocation, record the literal feature names separately from
+`CargoSelection.no_default_features` and `CargoSelection.all_features`. Even if
+two invocations produce identical bytes, a change to either switch makes the
+capture incompatible. The adapter checks this through `bind_metadata` before
+projecting packages into the domain selection.
 
 ## Supplied package evaluation
 

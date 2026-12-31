@@ -1,0 +1,299 @@
+"""Translate supplied Cargo metadata to validated domain records.
+
+The caller limits the raw input size. This adapter verifies receipt digests,
+parses the wire document and delegates graph invariants to cargo_domain.
+Opaque identifiers are local to one capture.
+"""
+
+import hashlib
+import typing as typ
+from pathlib import PurePosixPath
+
+from jobsworth.cargo_domain import (
+    Capture,
+    CargoBindingError,
+    CargoGraph,
+    CargoPackage,
+    CargoSelection,
+    require_context,
+    selected_graph,
+)
+from jobsworth.cargo_json import decode_metadata
+
+
+class _InvalidMetadataError(ValueError):
+    """A structural or identity requirement was violated."""
+
+
+def _require(*, condition: bool) -> None:
+    """Reject missing evidence, for example an absent root set.
+
+    Raises
+    ------
+    _InvalidMetadataError
+        If the required evidence is absent or invalid.
+    """
+    if not condition:
+        raise _InvalidMetadataError
+
+
+def _text(value: object) -> str:
+    """Reject unknown identities, for example a blank package source.
+
+    Returns
+    -------
+    str
+        The original nonblank text.
+
+    Raises
+    ------
+    _InvalidMetadataError
+        If the required evidence is absent or invalid.
+    """
+    if isinstance(value, str) and value.strip():
+        return value
+    raise _InvalidMetadataError
+
+
+def _path(value: object) -> str:
+    """Require a canonical absolute path, for example '/work/Cargo.toml'.
+
+    Returns
+    -------
+    str
+        The unchanged absolute path.
+    """
+    path = _text(value)
+    parsed = PurePosixPath(path)
+    _require(
+        condition=parsed.is_absolute()
+        and ".." not in parsed.parts
+        and str(parsed) == path
+    )
+    return path
+
+
+def _fields(value: object) -> dict[str, object]:
+    """Require a JSON object, for example a resolve node.
+
+    Returns
+    -------
+    dict[str, object]
+        The JSON object.
+
+    Raises
+    ------
+    _InvalidMetadataError
+        If the required evidence is absent or invalid.
+    """
+    if isinstance(value, dict):
+        return {_text(k): v for k, v in value.items()}
+    raise _InvalidMetadataError
+
+
+def _items(value: object) -> list[object]:
+    """Require an explicit array, including for example an empty edge list.
+
+    Returns
+    -------
+    list[object]
+        The array elements in document order.
+
+    Raises
+    ------
+    _InvalidMetadataError
+        If the required evidence is absent or invalid.
+    """
+    if isinstance(value, list):
+        return list(value)
+    raise _InvalidMetadataError
+
+
+def _names(value: object) -> frozenset[str]:
+    """Check a unique string array, for example activated features.
+
+    Returns
+    -------
+    frozenset[str]
+        The unique names.
+    """
+    items = _items(value)
+    names = frozenset(_text(item) for item in items)
+    _require(condition=len(items) == len(names))
+    return names
+
+
+def _index(value: object) -> dict[str, dict[str, object]]:
+    """Index records by opaque ID, rejecting duplicate nodes for example.
+
+    Returns
+    -------
+    dict[str, dict[str, object]]
+        The record for each distinct package ID.
+    """
+    items = _items(value)
+    records = [_fields(item) for item in items]
+    index = {_text(item["id"]): item for item in records}
+    _require(condition=len(index) == len(records))
+    return index
+
+
+def _package(package: dict[str, object], node: dict[str, object]) -> CargoPackage:
+    """Retain the manifest identity of a local package with null source.
+
+    Returns
+    -------
+    CargoPackage
+        The combined package and node identity.
+    """
+    source = package["source"]
+    return CargoPackage(
+        _text(package["id"]),
+        _text(package["name"]),
+        _text(package["version"]),
+        None if source is None else _text(source),
+        _path(package["manifest_path"]),
+        _names(node["features"]),
+    )
+
+
+def _dependency_id(value: object) -> str:
+    """Bind one expanded edge, including renamed dependencies such as aliases.
+
+    Returns
+    -------
+    str
+        The opaque destination ID after every kind record is validated.
+    """
+    edge = _fields(value)
+    _text(edge["name"])
+    kinds = _items(edge["dep_kinds"])
+    _require(condition=bool(kinds))
+    for raw in kinds:
+        record = _fields(raw)
+        kind = record["kind"]
+        _require(condition=kind is None or _text(kind) in {"dev", "build"})
+        if record["target"] is not None:
+            _text(record["target"])
+    return _text(edge["pkg"])
+
+
+def _destinations(node: dict[str, object]) -> frozenset[str]:
+    """Check both edge lists, allowing multiple aliases for one package.
+
+    Returns
+    -------
+    frozenset[str]
+        The set of outgoing package IDs.
+    """
+    targets = _names(node["dependencies"])
+    expanded = {_dependency_id(dep) for dep in _items(node["deps"])}
+    _require(condition=targets == expanded)
+    return targets
+
+
+def _graph(document: dict[str, object], selection: CargoSelection) -> CargoGraph:
+    """Bind the full resolution, including explicit leaves such as empty deps.
+
+    Returns
+    -------
+    CargoGraph
+        A closed graph over the selected roots.
+    """
+    version = document["version"]
+    _require(condition=type(version) is int and version == 1)
+    _require(condition=_path(document["workspace_root"]) == selection.workspace_root)
+    members = _names(document["workspace_members"])
+    packages = _index(document["packages"])
+    nodes = _index(_fields(document["resolve"])["nodes"])
+    _require(condition=packages.keys() == nodes.keys())
+    identities = {_package(pkg, nodes[key]) for key, pkg in packages.items()}
+    edges = {key: _destinations(node) for key, node in nodes.items()}
+    return selected_graph(selection, members, frozenset(identities), edges)
+
+
+def bind_metadata(
+    raw: bytes, expected: CargoSelection, capture: Capture | None
+) -> CargoGraph | None:
+    """Return unknown for missing, incompatible or malformed evidence.
+
+    For example, `bind_metadata(b"{}", expected, None)` returns `None`.
+    An explicit empty feature set is a valid selection.
+
+    Parameters
+    ----------
+    raw : bytes
+        Untrusted format 1 metadata. The caller must enforce a byte limit
+        before passing the complete document to this function.
+    expected : CargoSelection
+        Independently trusted request and expected package inventory.
+    capture : Capture or None
+        Trusted invocation receipt obtained independently of the document.
+        Missing evidence yields an unknown result.
+
+    Returns
+    -------
+    CargoGraph | None
+        The validated graph or None for unknown evidence.
+    """
+    outcome = inspect_binding(raw, expected, capture)
+    return outcome if isinstance(outcome, CargoGraph) else None
+
+
+type BindingFailure = typ.Literal[
+    "missing_capture",
+    "selection_mismatch",
+    "digest_mismatch",
+    "invalid_context",
+    "malformed_json",
+    "invalid_schema",
+]
+
+
+def inspect_binding(
+    raw: bytes, expected: CargoSelection, capture: Capture | None
+) -> CargoGraph | BindingFailure:
+    """Explain a binding failure without exposing supplied values.
+
+    Returns
+    -------
+    CargoGraph | BindingFailure
+        A complete graph or a fixed reason, for example missing_capture.
+    """
+    if capture is None:
+        return "missing_capture"
+    if capture.selection != expected:
+        return "selection_mismatch"
+    if hashlib.sha256(raw).hexdigest() != capture.digest:
+        return "digest_mismatch"
+    try:
+        # Equality alone admits integer flags because 0 == False and 1 == True.
+        require_context(expected)
+        require_context(capture.selection)
+    except CargoBindingError, TypeError:
+        return "invalid_context"
+    return _decode_graph(raw, expected)
+
+
+def _decode_graph(raw: bytes, expected: CargoSelection) -> CargoGraph | BindingFailure:
+    """Distinguish decoding failures from inconsistent graph evidence.
+
+    Returns
+    -------
+    CargoGraph | BindingFailure
+        A closed graph or a fixed reason, for example invalid_schema.
+    """
+    try:
+        document = decode_metadata(raw)
+    except ValueError, RecursionError, TypeError:
+        return "malformed_json"
+    try:
+        return _graph(_fields(document), expected)
+    except (
+        CargoBindingError,
+        _InvalidMetadataError,
+        KeyError,
+        RecursionError,
+        TypeError,
+    ):
+        return "invalid_schema"

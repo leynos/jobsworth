@@ -20,6 +20,8 @@ if typ.TYPE_CHECKING:
 _READ = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 _EXCESS = "file exceeds limit"
 _CHUNK = 1024 * 1024
+# With an access control list, the group bits also bound every named user.
+_SHARED_WRITE = stat.S_IWGRP | stat.S_IWOTH
 
 
 def _parts(relative: str) -> tuple[str, ...]:
@@ -146,6 +148,22 @@ def file_digest(path: Path, limit: int) -> str:
     return f"sha256:{result.hexdigest()}"
 
 
+def _require_private(descriptor: int) -> None:
+    """Refuse a file that another unprivileged user could rewrite in use.
+
+    An open descriptor fixes which file is used, but not its contents.
+
+    Raises
+    ------
+    OSError
+        If root or the current user is not the only possible writer.
+    """
+    info = os.fstat(descriptor)
+    if info.st_uid not in {0, os.geteuid()} or info.st_mode & _SHARED_WRITE:
+        msg = "file is writable by others"
+        raise OSError(msg)
+
+
 def _state(path: Path) -> tuple[int, ...]:
     """Fingerprint a file cheaply, because hashing the database takes seconds.
 
@@ -182,6 +200,9 @@ class HeldFile:
 def hold(path: Path, limit: int) -> cabc.Generator[HeldFile]:
     """Open and verify a file so that no later swap can substitute another.
 
+    Only root or the current user may be able to write the file. Such a write
+    during use is not prevented, so check ``is_unchanged`` afterwards.
+
     Yields
     ------
     HeldFile
@@ -190,6 +211,7 @@ def hold(path: Path, limit: int) -> cabc.Generator[HeldFile]:
     """
     descriptor = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
     try:
+        _require_private(descriptor)
         held = Path(f"/proc/{os.getpid()}/fd/{descriptor}")
         state = _state(held)
         yield HeldFile(held, state, file_digest(held, limit))

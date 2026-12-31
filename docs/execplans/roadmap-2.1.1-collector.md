@@ -51,9 +51,9 @@ like a clean scan.
 
 ExecPlan files are excluded. Compare with the merge of #120 and #124. Stop
 beyond 1,200 net lines of production code (first set at 800, then 1,000 and
-1,100), 1,050 net lines of tests (first set at 900, then 1,000), 200 lines of
-documentation or 18 files (first set at 16). No configuration change is
-expected. The closest precedent is report retention (#97), which used 452
+1,100), 1,100 net lines of tests (first set at 900, then 1,000 and 1,050), 200
+lines of documentation or 18 files (first set at 16). No configuration change
+is expected. The closest precedent is report retention (#97), which used 452
 production lines and 637 test lines. No earlier plan covers running an external
 scanner.
 
@@ -136,6 +136,13 @@ scanner.
   nothing. This needs no executable copy, which some hosts forbid in the
   temporary directory. The limits rose again, by 100 production lines and 50
   test lines.
+- The third assessment found two remaining gaps. Cargo's working directory,
+  `/`, can itself hold configuration, so the capture now refuses to run if it
+  does. A descriptor fixes which file is used but not its contents, so the
+  scanner and database must now belong to root or the current user, and nobody
+  else may be able to write to them. The current user can already control the
+  whole audit, so preventing that user's writes would gain nothing. The later
+  check still reports them. The test limit rose by 50 lines.
 - `collect_lock` takes the audited tree, only to refuse a temporary directory
   inside it.
 - The owner's instruction to continue issue 117, whose slice S1 defines this

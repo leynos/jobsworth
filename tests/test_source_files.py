@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from jobsworth.source_files import file_digest, read_member
+from jobsworth.source_files import file_digest, hold, read_member
 
 
 @pytest.fixture
@@ -92,3 +92,28 @@ def test_file_digest(root: Path, relative: str) -> None:
     assert file_digest(root / relative, 4) == (
         "sha256:04efaf080f5a3e74e1c29d1ca6a48569382cbbcd324e8d59d2b83ef21c039f00"
     ), "unexpected digest"
+
+
+@pytest.mark.parametrize(
+    ("mode", "accepted"), [(0o600, True), (0o755, True), (0o620, False), (0o602, False)]
+)
+def test_held_file_mode(root: Path, mode: int, accepted: object) -> None:
+    """Only the owner may be able to write a file while a tool uses it."""
+    path = root / "nested" / "lock"
+    path.chmod(mode)
+    if accepted:
+        with hold(path, 4) as held:
+            assert held.is_unchanged, "an untouched file was reported"
+        return
+    with pytest.raises(OSError, match="writable"), hold(path, 4):
+        pass
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root owns every witness")
+def test_held_file_owner(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Another unprivileged owner could change the mode and then the file."""
+    path = root / "nested" / "lock"
+    owner = path.stat().st_uid
+    monkeypatch.setattr(os, "geteuid", lambda: owner + 1)
+    with pytest.raises(OSError, match="writable"), hold(path, 4):
+        pass

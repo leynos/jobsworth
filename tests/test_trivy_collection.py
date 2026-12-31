@@ -44,6 +44,7 @@ class Bench:
         self.source = root / "source"
         (self.source / "nested").mkdir(parents=True)
         (self.database / "trivy.db").write_bytes(b"advisories")
+        (self.database / "trivy.db").chmod(0o600)
         self.describe(FEED)
         self.timeout = 20.0
         self.script()
@@ -226,6 +227,36 @@ def test_swapped_link(bench: Bench, monkeypatch: pytest.MonkeyPatch, name: str) 
     assert seen.read_bytes() == b"advisories", "an unverified file was used"
 
 
+@pytest.mark.parametrize("name", ["trivy", "cache/db/trivy.db"])
+def test_rewritten_file(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """A write into a verified file, unlike a swap, needs a second check."""
+    written = bench.root / name
+    expected = file_digest(written, 4096)
+
+    def rewrite(path: Path, limit: int) -> str:
+        """Verify a file, then add to the same inode.
+
+        Returns
+        -------
+        str
+            The digest from before the write.
+        """
+        verified = file_digest(path, limit)
+        if verified == expected:
+            with written.open("ab") as stream:
+                stream.write(b"\n")
+        return verified
+
+    monkeypatch.setattr(source_files, "file_digest", rewrite)
+    scanner = Scanner(bench.program, bench.root / "cache")
+    pin = ScannerPin("0.77.0", file_digest(bench.program, 4096))
+    assert collect_lock(LOCK, bench.source, scanner, pin).problems == (
+        "scanner-changed",
+    ), "the write went unnoticed"
+
+
 @pytest.mark.parametrize(
     ("location", "problem"),
     [("source/nested", "temporary-in-source"), ("absent", "trivy-setup-failed")],
@@ -255,7 +286,7 @@ def test_unpinned_scanner(bench: Bench) -> None:
     )
     assert not (bench.root / "ran").exists(), "an unknown executable ran"
     bench.program.unlink()
-    assert collect_lock(LOCK, bench.source, scanner).problems == ("trivy-missing",), (
+    assert collect_lock(LOCK, bench.source, scanner).problems == ("trivy-unusable",), (
         "a missing executable was accepted"
     )
 

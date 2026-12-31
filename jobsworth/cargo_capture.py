@@ -25,6 +25,8 @@ from jobsworth.tool_runs import ToolCall, is_staging_in, run_tool
 LOCK_LIMIT = 8 * 1024 * 1024
 METADATA_LIMIT = 32 * 1024 * 1024
 _TIMEOUT = 300.0
+_ANCHOR = Path("/")
+_CONFIGURATIONS = ("config", "config.toml")
 _PLATFORM = "all"
 _ARGUMENTS = (
     "metadata",
@@ -143,8 +145,8 @@ def _run(
 ) -> tuple[bytes | None, tuple[str, ...]]:
     """Run Cargo from the root directory, so no project setting applies.
 
-    Cargo reads configuration from every parent of its working directory. Other
-    users could add some above a temporary directory, but not to the root.
+    Cargo reads configuration from its working directory and every parent.
+    Other users could add some above a temporary directory, but not to the root.
 
     Returns
     -------
@@ -161,7 +163,7 @@ def _run(
             ("HOME", "/nonexistent"),
             ("CARGO_HOME", str(tool.home.absolute())),
         ),
-        directory=Path("/"),
+        directory=_ANCHOR,
         timeout=tool.timeout,
         output_limit=METADATA_LIMIT,
     )
@@ -177,11 +179,13 @@ def _run_privately(root: Path, tool: CargoTool) -> tuple[bytes | None, tuple[str
     Returns
     -------
     tuple[bytes | None, tuple[str, ...]]
-        The run's result, or no document and "cargo-setup-failed".
+        The run's result, or no document and, for example, "cargo-setup-failed".
     """
     try:
         if is_staging_in(root):
             return None, ("temporary-in-source",)
+        if any((_ANCHOR / ".cargo" / name).exists() for name in _CONFIGURATIONS):
+            return None, ("cargo-configured",)
         with tempfile.TemporaryDirectory(prefix="jobsworth-cargo-") as temporary:
             return _run(Path(temporary), root, tool)
     except OSError:

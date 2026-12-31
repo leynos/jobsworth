@@ -331,7 +331,7 @@ def collect_lock(
                 return Collection(("trivy-unpinned",))
             raw, problems, feed = _collect(lock, scanner, program)
     except OSError:
-        return Collection(("trivy-missing",))
+        return Collection(("trivy-unusable",))
     if raw is None:
         return Collection(problems, feed=feed)
     findings, faults = _check_report(raw, rows, pin)

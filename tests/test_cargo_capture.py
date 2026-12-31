@@ -7,6 +7,7 @@ import typing as typ
 import pytest
 from fixtures.trivy_witness import FORK, LOCK, REGISTRY
 
+from jobsworth import cargo_capture
 from jobsworth.cargo_binding import Reference, State
 from jobsworth.cargo_capture import CargoCapture, CargoTool, capture_workspace
 from jobsworth.cargo_lock import Evidence, bind_reference
@@ -203,6 +204,25 @@ def test_unusable_temporary_directory(
     before = sorted(shop.tree.rglob("*"))
     assert shop.capture().problems == (problem,), "unusable location accepted"
     assert sorted(shop.tree.rglob("*")) == before, "the source tree was changed"
+
+
+@pytest.mark.parametrize("name", ["config.toml", "config"])
+def test_root_configuration(
+    shop: Shop, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """Settings in Cargo's own directory are refused before Cargo runs."""
+    anchor = shop.root / "anchor"
+    (anchor / ".cargo").mkdir(parents=True)
+    monkeypatch.setattr(cargo_capture, "_ANCHOR", anchor)
+    shop.after = f'pwd >"{shop.root}/ran"'
+    assert not shop.capture().problems, "an empty directory was refused"
+    assert (shop.root / "ran").read_text(encoding="utf-8") == f"{anchor}\n", (
+        "Cargo ran in a directory that is not checked"
+    )
+    (shop.root / "ran").unlink()
+    (anchor / ".cargo" / name).write_text("[build]\n", encoding="utf-8")
+    assert shop.capture().problems == ("cargo-configured",), "settings were accepted"
+    assert not (shop.root / "ran").exists(), "Cargo ran regardless"
 
 
 def test_missing_workspace(shop: Shop) -> None:

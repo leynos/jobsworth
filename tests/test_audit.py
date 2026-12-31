@@ -248,6 +248,13 @@ def test_internal_fault(
     """An unexpected fault has its own status and discloses nothing."""
 
     def fail() -> dt.datetime:
+        """Fail with a private path in the message.
+
+        Raises
+        ------
+        RuntimeError
+            Always.
+        """
         raise RuntimeError(str(bench.root))
 
     monkeypatch.setattr("jobsworth.audit_command.utc_now", fail)

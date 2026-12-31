@@ -48,8 +48,10 @@ def _has_survivor(call: ToolCall) -> bool:
     bool
         Whether such a process left its file.
     """
-    time.sleep(2.5)
-    return (call.directory / "survivor").exists()
+    survivor, deadline = call.directory / "survivor", time.monotonic() + 2.5
+    while time.monotonic() < deadline and not survivor.exists():
+        time.sleep(0.1)
+    return survivor.exists()
 
 
 def test_isolated_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

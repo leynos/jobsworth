@@ -535,3 +535,57 @@ The immutable decision and historical reader share the domain functions
 corresponding grant rejection. Domain tests and generated sidecar projections
 compare the complete ordered traces and derived outcomes. Neither command
 trusts a sidecar to authorize an audit.
+
+## Retain a supplied report
+
+Use `jobsworth.report_store.retain` to publish a report and a separate
+version-one receipt. Keep the receipt digest alongside the trusted decision,
+coverage and diagnostics. The receipt binds scanner identity and version,
+document and feed revisions, source and named input digests, policy revision
+and one UTC evaluation instant. Supply a complete immutable policy revision,
+including the local ledger identity if applicable. These are assertions by the
+caller. The storage adapter cannot establish their truth.
+
+For example, the following offline round trip uses synthetic evidence and an
+existing private directory outside the source tree.
+
+```python
+import datetime as dt
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from jobsworth.explanation_json import digest
+from jobsworth.report_files import ReportFiles
+from jobsworth.report_store import Provenance, recover, retain
+
+with TemporaryDirectory() as directory:
+    parent = Path(directory)
+    source = parent / "source"
+    source.mkdir()
+    root = parent / "private"
+    root.mkdir(mode=0o700)
+    root.chmod(0o700)
+    store = ReportFiles(root, source)
+    facts = Provenance(
+        scanner="fixture",
+        version="1",
+        document="schema-1",
+        feed="snapshot-1",
+        source=digest(b"revision"),
+        inputs=(("Cargo.lock", digest(b"input")),),
+        policy=digest(b"policy"),
+        evaluated_at=dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
+    )
+    key = retain(store, b"{}\n", facts)
+    assert recover(store, key) == (b"{}\n", facts)
+```
+
+The `ReportStore` port separates publication from retrieval. Unlike the
+replaceable authority cache, a report object cannot be superseded. The
+`ReportFiles` adapter uses unnamed files, a single hard link per object and
+directory synchronization after each link. A retry verifies existing bytes and
+synchronizes again. Report and receipt filenames have distinct prefixes
+followed by the lower-case SHA-256 hex digest. Reading verifies the exact
+receipt encoding and both object digests. A missing file raises `OSError`.
+Invalid evidence raises `RetentionError`. Treat either as incomplete and retain
+other diagnostics. Do not retry with a different receipt.

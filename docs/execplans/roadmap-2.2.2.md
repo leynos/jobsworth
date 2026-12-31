@@ -590,3 +590,8 @@ tests, so the recorded-decision tests and their snapshot moved to
 limit. The sanitization test now covers private exception names at the new
 dispatch boundary. Earlier sections describe the original branch and its
 evidence.
+
+The replacement passed every Make gate locally with 924 tests. Hosted CI passed
+with 96.49 percent coverage, and hosted CodeScene and act validation passed.
+Branch coverage remains unverified, because SlipCover cannot activate its
+pytest hook.

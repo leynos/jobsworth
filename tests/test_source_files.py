@@ -103,10 +103,17 @@ def test_held_file_mode(root: Path, mode: int, accepted: object) -> None:
     path.chmod(mode)
     if accepted:
         with hold(path, 4) as held:
-            assert held.is_unchanged, "an untouched file was reported"
+            assert held.is_unchanged(), "an untouched file was reported"
         return
     with pytest.raises(OSError, match="writable"), hold(path, 4):
         pass
+
+
+def test_released_file(root: Path) -> None:
+    """A state that can no longer be read is a change, not an exception."""
+    with hold(root / "nested" / "lock", 4) as held:
+        pass
+    assert not held.is_unchanged(), "a closed file was confirmed"
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root owns every witness")

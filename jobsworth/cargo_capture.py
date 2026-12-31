@@ -21,7 +21,7 @@ from jobsworth.cargo_graph import inspect_binding
 from jobsworth.cargo_json import decode_metadata
 from jobsworth.cargo_lock import inventory
 from jobsworth.source_files import read_member
-from jobsworth.tool_runs import ToolCall, run_tool, staging_directory
+from jobsworth.tool_runs import ToolCall, check_staging, run_tool, staging_location
 
 LOCK_LIMIT = 8 * 1024 * 1024
 METADATA_LIMIT = 32 * 1024 * 1024
@@ -50,11 +50,14 @@ class CargoTool:
         Cargo home holding the packages named by the lock.
     timeout : float
         Seconds allowed for one capture.
+    staging : Path
+        Where private temporary directories are created, by default TMPDIR.
     """
 
     program: Path
     home: Path
     timeout: float = _TIMEOUT
+    staging: Path = dc.field(default_factory=staging_location)
 
 
 @dc.dataclass(frozen=True, slots=True)
@@ -162,6 +165,8 @@ def _run(
             ("PATH", f"{program.parent}:/usr/bin"),
             ("HOME", "/nonexistent"),
             ("CARGO_HOME", str(tool.home.absolute())),
+            # Otherwise Cargo writes to an existing target directory.
+            ("CARGO_CACHE_RUSTC_INFO", "0"),
         ),
         directory=_ANCHOR,
         timeout=tool.timeout,
@@ -181,15 +186,18 @@ def _run_privately(root: Path, tool: CargoTool) -> tuple[bytes | None, tuple[str
     tuple[bytes | None, tuple[str, ...]]
         The run's result, or no document and, for example, "cargo-setup-failed".
     """
-    staging = staging_directory(root, "cargo")
-    if isinstance(staging, str):
-        return None, (staging,)
+    problem = check_staging(tool.staging, root, "cargo")
+    if problem is not None:
+        return None, (problem,)
     try:
-        # Its contents may be writable by others, but only root can create it.
+        # Cargo reads settings from its home and writes lock files there.
+        if tool.home.resolve().is_relative_to(root):
+            return None, ("cargo-home-in-source",)
+        # Others may be able to write inside /.cargo, but only root can create it.
         if os.path.lexists(_ANCHOR / ".cargo"):
             return None, ("cargo-configured",)
         with tempfile.TemporaryDirectory(
-            prefix="jobsworth-cargo-", dir=staging
+            prefix="jobsworth-cargo-", dir=tool.staging
         ) as temporary:
             return _run(Path(temporary), root, tool)
     except OSError:

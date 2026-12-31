@@ -148,20 +148,18 @@ def file_digest(path: Path, limit: int) -> str:
     return f"sha256:{result.hexdigest()}"
 
 
-def _require_private(descriptor: int) -> None:
-    """Refuse a file that another unprivileged user could rewrite in use.
+def is_protected(info: os.stat_result) -> bool:
+    """Check that only root or the current user can replace or rewrite an entry.
 
-    An open descriptor fixes which file is used, but not its contents.
-
-    Raises
-    ------
-    OSError
-        If root or the current user is not the only possible writer.
+    Returns
+    -------
+    bool
+        True, for example, for a file with mode 0644 that the user owns, or for
+        a directory whose sticky bit protects each user's own entries.
     """
-    info = os.fstat(descriptor)
-    if info.st_uid not in {0, os.geteuid()} or info.st_mode & _SHARED_WRITE:
-        msg = "file is writable by others"
-        raise OSError(msg)
+    is_sticky = stat.S_ISDIR(info.st_mode) and bool(info.st_mode & stat.S_ISVTX)
+    is_shared = bool(info.st_mode & _SHARED_WRITE) and not is_sticky
+    return info.st_uid in {0, os.geteuid()} and not is_shared
 
 
 def _state(path: Path) -> tuple[int, ...]:
@@ -190,10 +188,18 @@ class HeldFile:
     state: tuple[int, ...]
     digest: str
 
-    @property
     def is_unchanged(self) -> bool:
-        """True unless the verified file itself was written, moved or unlinked."""
-        return _state(self.path) == self.state
+        """Check again after use, treating an unreadable state as a change.
+
+        Returns
+        -------
+        bool
+            False if the file itself was written, moved or unlinked.
+        """
+        try:
+            return _state(self.path) == self.state
+        except OSError:
+            return False
 
 
 @contextlib.contextmanager
@@ -208,10 +214,18 @@ def hold(path: Path, limit: int) -> cabc.Generator[HeldFile]:
     HeldFile
         A path through this process's descriptor. A child process can open or
         execute it, for example "/proc/42/fd/7".
+
+    Raises
+    ------
+    OSError
+        If the file is unreadable, special, too large or writable by others.
     """
     descriptor = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
     try:
-        _require_private(descriptor)
+        # The descriptor fixes which file is used, but not its contents.
+        if not is_protected(os.fstat(descriptor)):
+            msg = "file is writable by others"
+            raise OSError(msg)
         held = Path(f"/proc/{os.getpid()}/fd/{descriptor}")
         state = _state(held)
         yield HeldFile(held, state, file_digest(held, limit))

@@ -8,16 +8,21 @@ when it examined nothing.
 
 import collections
 import dataclasses as dc
-import datetime as dt
 import tempfile
 import typing as typ
 from pathlib import Path
 
 from jobsworth.cargo_lock import inventory
-from jobsworth.explanation_json import decode_json, digest, members
 from jobsworth.report_store import REPORT_LIMIT
 from jobsworth.source_files import HeldFile, hold, read_member
-from jobsworth.tool_runs import ERROR_LIMIT, ToolCall, run_tool, staging_directory
+from jobsworth.tool_runs import (
+    ERROR_LIMIT,
+    ToolCall,
+    check_staging,
+    run_tool,
+    staging_location,
+)
+from jobsworth.trivy_feed import Feed, describe_feed
 from jobsworth.trivy_report import Finding, ReportError, decode_report
 
 if typ.TYPE_CHECKING:
@@ -26,7 +31,6 @@ if typ.TYPE_CHECKING:
 _FEED_LIMIT = 4096
 _PROGRAM_LIMIT = 1024**3
 _DATABASE_LIMIT = 16 * 1024**3
-_FEED_VERSION = 2
 _TIMEOUT = 300.0
 _ARGUMENTS = (
     "fs",
@@ -83,32 +87,14 @@ class Scanner:
         Trivy cache directory, containing ``db/trivy.db`` and its metadata.
     timeout : float
         Seconds allowed for one scan.
+    staging : Path
+        Where private temporary directories are created, by default TMPDIR.
     """
 
     program: Path
     cache: Path
     timeout: float = _TIMEOUT
-
-
-@dc.dataclass(frozen=True, slots=True)
-class Feed:
-    """Identify the vulnerability database used for a scan.
-
-    Attributes
-    ----------
-    identity : str
-        Schema version and publication time, for example
-        ``trivy-db:2:2026-12-31T07:08:14Z``.
-    database, metadata : str
-        SHA-256 identifiers of the two database files.
-    next_update : str
-        When the publisher expected to replace this database.
-    """
-
-    identity: str
-    database: str
-    metadata: str
-    next_update: str
+    staging: Path = dc.field(default_factory=staging_location)
 
 
 @dc.dataclass(frozen=True, slots=True)
@@ -131,51 +117,6 @@ class Collection:
     report: bytes | None = None
     findings: tuple[Finding, ...] = ()
     feed: Feed | None = None
-
-
-def _stamp(record: dict[str, object], name: str) -> str:
-    """Read a publication time without changing its precision.
-
-    Returns
-    -------
-    str
-        The original text, for example "2026-12-31T07:08:14Z".
-
-    Raises
-    ------
-    ValueError
-        If the member is text without a time and zone.
-
-    Notes
-    -----
-    TypeError propagates if the member is not text.
-    """
-    value = typ.cast("str", record[name])
-    if dt.datetime.fromisoformat(value).tzinfo is None:
-        raise ValueError
-    return value
-
-
-def _describe_feed(raw: bytes, database: str) -> Feed | None:
-    """Read the database's published version and times.
-
-    Returns
-    -------
-    Feed | None
-        None for malformed metadata or an unsupported database.
-    """
-    try:
-        record = members(decode_json(raw))
-        if type(record["Version"]) is not int or record["Version"] != _FEED_VERSION:
-            return None
-        return Feed(
-            identity=f"trivy-db:{_FEED_VERSION}:{_stamp(record, 'UpdatedAt')}",
-            database=database,
-            metadata=digest(raw),
-            next_update=_stamp(record, "NextUpdate"),
-        )
-    except ValueError, TypeError, KeyError, RecursionError:
-        return None
 
 
 @dc.dataclass(frozen=True, slots=True)
@@ -237,7 +178,7 @@ def _scan_privately(scan: _Scan, staging: Path) -> tuple[bytes | None, tuple[str
             raw, problems = _scan(Path(temporary), scan)
     except OSError:
         return None, ("trivy-setup-failed",)
-    if not (scan.program.is_unchanged and scan.database.is_unchanged):
+    if not (scan.program.is_unchanged() and scan.database.is_unchanged()):
         problems = (*problems, "scanner-changed")
     return raw, problems
 
@@ -267,7 +208,7 @@ def _check_report(
 
 
 def _collect(
-    lock: bytes, scanner: Scanner, program: HeldFile, staging: Path
+    lock: bytes, scanner: Scanner, program: HeldFile
 ) -> tuple[bytes | None, tuple[str, ...], Feed | None]:
     """Identify the database and scan with exactly that database.
 
@@ -280,11 +221,11 @@ def _collect(
     try:
         metadata = read_member(directory, "metadata.json", _FEED_LIMIT)
         with hold(directory / "trivy.db", _DATABASE_LIMIT) as database:
-            feed = _describe_feed(metadata, database.digest)
+            feed = describe_feed(metadata, database.digest)
             if feed is None:
                 return None, ("feed-invalid",), None
             scan = _Scan(program, database, metadata, lock, scanner.timeout)
-            return *_scan_privately(scan, staging), feed
+            return *_scan_privately(scan, scanner.staging), feed
     except OSError:
         return None, ("feed-invalid",), None
 
@@ -314,14 +255,14 @@ def collect_lock(
     rows = inventory(lock)
     if rows is None:
         return Collection(("lock-invalid",))
-    staging = staging_directory(source, "trivy")
-    if isinstance(staging, str):
-        return Collection((staging,))
+    problem = check_staging(scanner.staging, source, "trivy")
+    if problem is not None:
+        return Collection((problem,))
     try:
         with hold(scanner.program, _PROGRAM_LIMIT) as program:
             if program.digest != pin.digest:
                 return Collection(("trivy-unpinned",))
-            raw, problems, feed = _collect(lock, scanner, program, staging)
+            raw, problems, feed = _collect(lock, scanner, program)
     except OSError:
         return Collection(("trivy-unusable",))
     if raw is None:

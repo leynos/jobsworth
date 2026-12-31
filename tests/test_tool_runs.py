@@ -1,12 +1,13 @@
 """Check that external tools run isolated and never fail silently."""
 
 import os
+import tempfile
 import time
 import typing as typ
 
 import pytest
 
-from jobsworth.tool_runs import ToolCall, run_tool
+from jobsworth.tool_runs import ToolCall, check_staging, run_tool, staging_location
 from tests.tool_support import stand_in
 
 if typ.TYPE_CHECKING:
@@ -94,3 +95,31 @@ def test_missing_program(tmp_path: Path) -> None:
     assert run_tool(call, tmp_path / "out", tmp_path / "err") == "example-missing", (
         "missing program was accepted"
     )
+
+
+def test_staging_location(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """TMPDIR is read without the probe file that tempfile would write there."""
+    monkeypatch.setattr(tempfile, "tempdir", None)
+    monkeypatch.setitem(os.environ, "TMPDIR", str(tmp_path))
+    before = tmp_path.stat().st_mtime_ns
+    assert staging_location() == tmp_path, "the operator's choice was ignored"
+    assert tmp_path.stat().st_mtime_ns == before, "the location was written"
+    monkeypatch.setitem(os.environ, "TMPDIR", "")
+    assert staging_location().parts == ("/", "tmp"), "wrong default"
+
+
+@pytest.mark.parametrize(
+    ("mode", "problem"),
+    [(0o755, None), (0o1777, None), (0o777, "temporary-unprotected")],
+)
+def test_replaceable_staging(tmp_path: Path, mode: int, problem: str | None) -> None:
+    """A parent in which others can rename entries is refused.
+
+    They could otherwise put a link into the source tree there after the check.
+    """
+    parent = tmp_path / "parent"
+    (parent / "staging").mkdir(parents=True)
+    (tmp_path / "source").mkdir()
+    parent.chmod(mode)
+    found = check_staging(parent / "staging", tmp_path / "source", "tool")
+    assert found == problem, "wrong protection"

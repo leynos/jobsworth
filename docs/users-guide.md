@@ -378,6 +378,21 @@ If `lock` is `None`, binding returns `UNKNOWN`. Only `SELECTED` supplies an
 identifier. Keep it with the capture that established it. A different feature
 switch can invalidate that capture even when the bytes are unchanged.
 
+## Native Cargo evidence library
+
+The Python functions `jobsworth.trivy_collection.collect_lock` and
+`jobsworth.cargo_capture.capture_workspace` collect evidence for one Cargo
+workspace without changing it or using the network. They need Linux on x86-64,
+Trivy 0.77.0 with its database already downloaded, and Cargo from a real
+toolchain directory with every locked package in its home.
+
+Both return a `problems` tuple. Evidence is complete only when it is empty,
+even if a report was also returned. For example, `trivy-unpinned` means that
+another scanner was supplied, and `incomplete-inventory` means that the scan
+missed a package. No command uses these functions yet. The
+[developers' guide](developers-guide.md#collect-native-cargo-evidence) shows
+how to call them and lists what each tool must provide.
+
 ## Audit outcome aggregation library
 
 This additive pre-release library needs no migration.

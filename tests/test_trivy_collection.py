@@ -6,7 +6,6 @@ boundary as in a genuine run.
 
 import json
 import os
-import tempfile
 import typing as typ
 
 import hypothesis as hyp
@@ -49,6 +48,7 @@ class Bench:
         (self.database / "trivy.db").chmod(0o600)
         self.describe(FEED)
         self.timeout = 20.0
+        self.staging = root
         self.script()
 
     def describe(self, metadata: object) -> None:
@@ -70,7 +70,7 @@ class Bench:
         Collection
             The real collector's result.
         """
-        scanner = Scanner(self.program, self.root / "cache", self.timeout)
+        scanner = Scanner(self.program, self.root / "cache", self.timeout, self.staging)
         pin = ScannerPin("0.77.0", file_digest(self.program, 4096))
         return collect_lock(lock, self.source, scanner, pin)
 
@@ -251,11 +251,10 @@ def test_rewritten_file(
     [("source/nested", "temporary-in-source"), ("absent", "trivy-setup-failed")],
 )
 def test_unusable_temporary_directory(
-    bench: Bench, monkeypatch: pytest.MonkeyPatch, location: str, problem: str
+    bench: Bench, location: str, problem: str
 ) -> None:
     """The scan neither writes to the source tree nor raises an exception."""
-    monkeypatch.setenv("TMPDIR", str(bench.root / location))
-    monkeypatch.setattr(tempfile, "tempdir", None)
+    bench.staging = bench.root / location
     before = (bench.source / "nested").stat().st_mtime_ns
     bench.script(f'touch "{bench.root}/ran"')
     assert bench.collect() == Collection((problem,)), "unusable location accepted"

@@ -13,6 +13,8 @@ import typing as typ
 import cuprum
 from cuprum.context import EnvMode
 
+from jobsworth.source_files import is_protected
+
 if typ.TYPE_CHECKING:
     from pathlib import Path
 
@@ -53,25 +55,40 @@ class ToolCall:
     output_limit: int
 
 
-def staging_directory(source: Path, label: str) -> Path | str:
-    """Choose where to create temporary directories for one audited tree.
+def staging_location() -> pathlib.Path:
+    """Read the operator's choice of temporary directory.
 
-    The tempfile module would first write a probe file in each candidate, which
-    could itself be inside the tree.
+    The tempfile module would write a probe file in each candidate, which could
+    itself be inside an audited tree.
 
     Returns
     -------
-    Path | str
-        TMPDIR, or /tmp by default. A problem name, for example
-        "temporary-in-source", if that location cannot be used.
+    Path
+        TMPDIR, or /tmp by default. It has not been checked.
     """
-    named = pathlib.Path(os.environ.get("TMPDIR") or _DEFAULT_STAGING)
+    return pathlib.Path(os.environ.get("TMPDIR") or _DEFAULT_STAGING)
+
+
+def check_staging(staging: Path, source: Path, label: str) -> str | None:
+    """Refuse a location that is, or could become, part of the audited tree.
+
+    Another user who could rename a parent directory could replace it with a
+    link into the tree. In a sticky directory such as /tmp, they cannot.
+
+    Returns
+    -------
+    str | None
+        A problem name, for example "temporary-in-source", or None.
+    """
     try:
-        staging = named.resolve(strict=True)
-        is_inside = staging.is_relative_to(source.resolve(strict=True))
+        resolved = staging.resolve(strict=True)
+        is_inside = resolved.is_relative_to(source.resolve(strict=True))
+        parents = (resolved, *resolved.parents)
+        if not is_inside and all(is_protected(path.stat()) for path in parents):
+            return None
     except OSError:
         return f"{label}-setup-failed"
-    return "temporary-in-source" if is_inside else staging
+    return "temporary-in-source" if is_inside else "temporary-unprotected"
 
 
 def _execute(call: ToolCall, stdout: Path, stderr: Path) -> bool:

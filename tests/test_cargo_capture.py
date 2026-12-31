@@ -1,7 +1,6 @@
 """Exercise Cargo capture through real processes and altered documents."""
 
 import json
-import tempfile
 import typing as typ
 
 import pytest
@@ -29,6 +28,8 @@ class Shop:
         self.document = workspace(self.tree)
         self.timeout = 20.0
         self.after = ""
+        self.home = root / "home"
+        self.staging = root
 
     def capture(self) -> CargoCapture:
         """Run the real collector with the current document.
@@ -41,7 +42,7 @@ class Shop:
         prepared = self.root / "prepared"
         prepared.write_text(json.dumps(self.document), encoding="utf-8")
         program = stand_in(self.root / "cargo", f'cat "{prepared}"\n{self.after}')
-        tool = CargoTool(program, self.root / "home", self.timeout)
+        tool = CargoTool(program, self.home, self.timeout, self.staging)
         return capture_workspace(self.tree, LOCK, tool)
 
 
@@ -92,6 +93,7 @@ def test_isolated_capture(shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:
     # another user could add.
     assert directory == "/\n", "Cargo could read ambient settings"
     assert "CARGO_BUILD_TARGET" not in environment, "ambient setting reached Cargo"
+    assert "CARGO_CACHE_RUSTC_INFO=0" in environment, "Cargo could write to target"
     assert f"PATH={shop.root}:/usr/bin" in environment, "rustc cannot be found"
 
 
@@ -152,12 +154,9 @@ def test_altered_document(
     ("location", "problem"),
     [("tree", "temporary-in-source"), ("absent", "cargo-setup-failed")],
 )
-def test_unusable_temporary_directory(
-    shop: Shop, monkeypatch: pytest.MonkeyPatch, location: str, problem: str
-) -> None:
+def test_unusable_temporary_directory(shop: Shop, location: str, problem: str) -> None:
     """The capture neither writes to the source tree nor raises an exception."""
-    monkeypatch.setenv("TMPDIR", str(shop.root / location))
-    monkeypatch.setattr(tempfile, "tempdir", None)
+    shop.staging = shop.root / location
     before = shop.tree.stat().st_mtime_ns
     assert shop.capture().problems == (problem,), "unusable location accepted"
     # Creating and removing a probe file would change the directory's time.
@@ -187,6 +186,17 @@ def test_root_configuration(
     (anchor / ".cargo").symlink_to(shop.root / target)
     assert shop.capture().problems == ("cargo-configured",), "settings were possible"
     assert not ran.exists(), "Cargo ran regardless"
+
+
+@pytest.mark.parametrize("name", ["tree/vendor", "link"])
+def test_home_in_source(shop: Shop, name: str) -> None:
+    """A Cargo home below the workspace would admit the project's settings."""
+    (shop.tree / "vendor").mkdir()
+    (shop.root / "link").symlink_to(shop.tree / "vendor")
+    shop.home = shop.root / name
+    shop.after = f'touch "{shop.root}/ran"'
+    assert shop.capture().problems == ("cargo-home-in-source",), "home was accepted"
+    assert not (shop.root / "ran").exists(), "Cargo ran regardless"
 
 
 def test_missing_workspace(shop: Shop) -> None:

@@ -59,9 +59,16 @@ class GrantAssessment:
     reasons: tuple[str, ...]
 
     @property
+    def outcome(self) -> GrantOutcome:
+        """Expose the facts needed for replay, including scope exclusion."""
+        return GrantOutcome(
+            scope_matched=self.entry.scope.status == "matched", reasons=self.reasons
+        )
+
+    @property
     def is_match(self) -> bool:
         """True for an eligible exact grant, including a version alternative."""
-        return self.entry.scope.status == "matched" and not self.reasons
+        return self.outcome.is_match
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -77,12 +84,12 @@ class PackageDecision:
     @property
     def is_accepted(self) -> bool:
         """Preserve any independent match, for example after a named withdrawal."""
-        return any(item.is_match for item in self.assessments)
+        return any_grant_matches(tuple(item.outcome for item in self.assessments))
 
     @property
     def is_complete(self) -> bool:
         """Check supplied facts only, for example detect a missing resolved source."""
-        return not self.evidence_gaps
+        return evidence_complete(self.evidence_gaps)
 
 
 def _evidence_gaps(
@@ -228,6 +235,19 @@ def evaluate_package(
     return _decide(_PackageAdmission(occurrence, policy_input), instant)
 
 
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class GrantOutcome:
+    """Immutable eligibility facts for a current or historical assessment."""
+
+    scope_matched: bool
+    reasons: tuple[str, ...]
+
+    @property
+    def is_match(self) -> bool:
+        """Exclude an unmatched target even in the absence of other reasons."""
+        return self.scope_matched and not self.reasons
+
+
 def _decide(admitted: _PackageAdmission, instant: dt.datetime) -> PackageDecision:
     """Evaluate bound evidence at a single UTC instant.
 
@@ -258,3 +278,25 @@ def _decide(admitted: _PackageAdmission, instant: dt.datetime) -> PackageDecisio
     return PackageDecision(
         occurrence, instant, assessments, gaps, admitted.unmatched_withdrawals
     )
+
+
+def any_grant_matches(matches: tuple[GrantOutcome, ...]) -> bool:
+    """Check independent matches without cancelling overlaps.
+
+    Returns
+    -------
+    bool
+        False for an empty policy, true for one match alongside a rejection.
+    """
+    return any(item.is_match for item in matches)
+
+
+def evidence_complete(gaps: tuple[str, ...]) -> bool:
+    """Evaluate the supplied facts separately from grant matching.
+
+    Returns
+    -------
+    bool
+        False for missing source identity even with no applicable grants.
+    """
+    return not gaps

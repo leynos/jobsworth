@@ -7,6 +7,7 @@ workflow opt-in without executing a workflow.
 
 import json
 import os
+import shlex
 import shutil
 import sys
 import typing as typ
@@ -19,6 +20,7 @@ from cuprum import ExecutionContext, Program, ProgramCatalogue, sh
 from cuprum.context.env_overlay import EnvMode
 
 from tests.authority_support import git
+from tests.cli_support import IDENTIFIER, POINTER, REPORT, recorded_decision
 from tests.guide_examples import example
 
 if typ.TYPE_CHECKING:
@@ -213,3 +215,42 @@ def run_published_make() -> tuple[bool, bool]:
 def verify_make_flag(make_output: tuple[bool, bool]) -> None:
     """Verify that only the published opt-in enables the workflow."""
     assert make_output == (True, False), "Expected conditional workflow validation"
+
+
+@pytest.mark.parametrize(
+    ("request_kind", "expected"),
+    [("valid", 0), ("changed", 2), ("wrong_id", 2), ("missing", 3), ("unknown", 3)],
+)
+def test_installed_explanation(
+    installed_jobsworth: Path, tmp_path: Path, request_kind: str, expected: int
+) -> None:
+    """Run the published command, checking its streams outside the source tree."""
+    report = tmp_path / "original.json"
+    sidecar = tmp_path / "decision.json"
+    sidecar.write_bytes(recorded_decision())
+    report.write_bytes(REPORT + (b" " if request_kind == "changed" else b""))
+    identifier = "wrong" if request_kind == "wrong_id" else IDENTIFIER
+    published = example("explain-decision").replace("$OCCURRENCE", identifier)
+    program, *options = shlex.split(published)
+    assert program == "jobsworth", "The guide must run the installed command"
+    arguments = {
+        "missing": ["explain"],
+        "unknown": ["explain", "--secret-canary"],
+    }.get(request_kind, options)
+    result = _run([str(installed_jobsworth), *arguments], tmp_path)
+    assert result.exit_code == expected, "Unexpected installed explanation status"
+    if expected:
+        reason = "incomplete_evidence" if expected == 2 else "invalid_request"
+        assert not result.stdout, "Failure produced an explanation"
+        assert (result.stderr or "").strip() == reason, "Unexpected private diagnostic"
+        return
+    assert not result.stderr, "Successful replay produced diagnostics"
+    value = json.loads(result.stdout or "")
+    assert value["occurrence"] == identifier, "Wrong recorded location"
+    assert value["accepted"], "Recorded acceptance changed"
+    assert value["complete"], "Completeness changed"
+    assert value["pointer"] == POINTER, "Pointer changed"
+    assert [entry["reasons"] for entry in value["grants"]] == [[], ["draft"]], (
+        "Grant reasons lost"
+    )
+    assert "confidential" not in (result.stdout or ""), "Report content leaked"

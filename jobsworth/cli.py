@@ -1,4 +1,8 @@
-"""Installed policy validation command.
+"""Define the installed ``jobsworth`` Cyclopts application.
+
+This module implements ``policy check`` and registers ``explain`` from
+``jobsworth.explain_command``. For ``explain``, ``main()`` uses ``_dispatch()``
+to suppress parser output and reports sanitized parser and internal errors.
 
 For example, ``jobsworth policy check policy.toml`` prints a JSON result.
 """
@@ -10,6 +14,7 @@ import sys
 
 import cyclopts
 
+from jobsworth.explain_command import explain
 from jobsworth.policy_diagnostics import Diagnostic
 from jobsworth.toml_adapter import check_documents
 
@@ -43,27 +48,18 @@ def check(*files: str) -> None:
         if error.document not in unreadable
     )
     errors.sort()
-    print(
-        json.dumps(
-            {
-                "schema_version": 1,
-                "valid": not errors,
-                "diagnostics": [dataclasses.asdict(error) for error in errors],
-            },
-            sort_keys=True,
-        )
-    )
+    _report_policy(errors, sort_keys=True)
     if errors:
         raise SystemExit(3)
 
 
 def _read_documents(files: tuple[str, ...]) -> tuple[list[str], list[Diagnostic]]:
-    """Preserve input positions even when a document cannot be read.
+    """Read policy inputs in positional order.
 
     Returns
     -------
     tuple[list[str], list[Diagnostic]]
-        Texts with placeholders and diagnostics for missing or unreadable inputs.
+        Documents and read failures. An unreadable path keeps its index.
     """
     documents = []
     errors = []
@@ -78,36 +74,118 @@ def _read_documents(files: tuple[str, ...]) -> tuple[list[str], list[Diagnostic]
     return documents, errors
 
 
-def main() -> None:
-    """Run the installed command with a sanitized final error boundary.
+def _report_policy(errors: list[Diagnostic], *, sort_keys: bool) -> None:
+    """Emit the existing policy envelope, preserving each caller's key order."""
+    print(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "valid": not errors,
+                "diagnostics": [dataclasses.asdict(error) for error in errors],
+            },
+            sort_keys=sort_keys,
+        )
+    )
 
-    For example, an unexpected runtime failure returns status four without
-    publishing an exception value. Standard value and I/O errors emit
-    ValueError and OSError respectively on stderr. Other failures emit
-    Exception. Interruption returns status 130 without a category.
+
+_PRIVATE_COMMANDS = (app.command(explain),)
+
+
+def _internal_error(error: Exception | SystemExit, *, private: bool) -> None:
+    """Emit the selected command's fixed error envelope without exception data."""
+    if private:
+        print("internal_error", file=sys.stderr)
+        return
+    _report_policy([Diagnostic(0, "/", "internal_error")], sort_keys=False)
+    # Subclass names may contain private data. Report only fixed categories.
+    category = next(
+        (kind for kind in (ValueError, OSError) if isinstance(error, kind)), Exception
+    )
+    print(category.__qualname__, file=sys.stderr)
+
+
+def _usage_error(error: cyclopts.CycloptsError, *, private: bool) -> None:
+    """Apply command privacy even when parsing fails before selection.
 
     Raises
     ------
     SystemExit
-        With status four for an unexpected execution failure.
+        For example, an unknown private option returns three without its value.
+    """
+    target = error.app.default_command if error.app is not None else None
+    if private or target in _PRIVATE_COMMANDS:
+        print("invalid_request", file=sys.stderr)
+        raise SystemExit(3) from error
+    print(error, file=sys.stderr)
+    raise SystemExit(1) from error
+
+
+def _private_prefix(argv: list[str]) -> bool:
+    """Identify a registered private command before the parser can fail.
+
+    Returns
+    -------
+    bool
+        True for a private command followed by any arguments. Stop at
+        the first unregistered token so file names cannot select privacy.
+    """
+    node = app
+    for token in argv:
+        if token not in node:
+            break
+        node = node[token]
+        if node.default_command is not None:
+            return node.default_command in _PRIVATE_COMMANDS
+    return False
+
+
+def _dispatch(argv: list[str]) -> None:
+    """Apply the diagnostic policy of the command selected by Cyclopts.
+
+    Raises
+    ------
+    SystemExit
+        With a fixed status and no private data, for example four on failure.
+    """
+    private = False
+    try:
+        private = _private_prefix(argv)
+        command, bound, _ = app.parse_args(argv, print_error=False, exit_on_error=False)
+        private = command in _PRIVATE_COMMANDS
+        command(*bound.args, **bound.kwargs)
+    except cyclopts.CycloptsError as error:
+        _usage_error(error, private=private)
+    except SystemExit as error:
+        if not isinstance(error.code, str):
+            raise
+        _internal_error(error, private=private)
+        raise SystemExit(4) from error
+    except Exception as error:
+        _internal_error(error, private=private)
+        raise SystemExit(4) from error
+
+
+def run(argv: list[str]) -> int:
+    """Dispatch an explicit argument vector using Cyclopts command selection.
+
+    Returns
+    -------
+    int
+        For example, an incomplete explanation returns two and an interruption
+        returns 130. The vector excludes the executable name.
     """
     try:
-        app()
+        _dispatch(argv)
     except KeyboardInterrupt:
-        sys.exit(130)
-    except Exception as error:
-        print(
-            json.dumps({
-                "schema_version": 1,
-                "valid": False,
-                "diagnostics": [
-                    dataclasses.asdict(Diagnostic(0, "/", "internal_error"))
-                ],
-            })
-        )
-        # Exception subclasses may carry private data even in their names.
-        category = next(
-            kind for kind in (ValueError, OSError, Exception) if isinstance(error, kind)
-        )
-        print(category.__qualname__, file=sys.stderr)
-        raise SystemExit(4) from error
+        return 130
+    except SystemExit as error:
+        return int(error.code or 0)
+    return 0
+
+
+def main() -> None:
+    """Forward process arguments once and exit with the command result.
+
+    For example, a successful recorded explanation exits with status zero.
+    """
+    sys.exit(run(sys.argv[1:]))

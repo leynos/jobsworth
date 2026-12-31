@@ -5,6 +5,7 @@ output streams to files and reports failure as a static problem name, so
 neither tool output nor exception text can reach a diagnostic.
 """
 
+import asyncio
 import dataclasses as dc
 import os
 import pathlib
@@ -94,18 +95,23 @@ def resolve_staging(staging: Path, source: Path, label: str) -> Path | str:
     return resolved if is_safe else "temporary-unprotected"
 
 
-def _execute(call: ToolCall, stdout: Path, stderr: Path) -> bool:
+async def _execute(call: ToolCall, stdout: Path, stderr: Path) -> bool:
     """Run the tool in its own process group and wait for it.
 
     Returns
     -------
     bool
         Whether the tool exited with status zero.
+
+    Raises
+    ------
+    CancelledError
+        If an interrupt arrived, even when the run completed regardless.
     """
     program = cuprum.Program(str(call.program))
     catalogue = cuprum.ProgramCatalogue.from_programs(program, name="evidence-tools")
     with cuprum.scoped(catalogue=catalogue):
-        result = cuprum.sh.make(program)(*call.arguments).run_sync(
+        result = await cuprum.sh.make(program)(*call.arguments).run(
             context=cuprum.ExecutionContext(
                 env=dict(call.environment),
                 env_mode=EnvMode.REPLACE,
@@ -119,6 +125,11 @@ def _execute(call: ToolCall, stdout: Path, stderr: Path) -> bool:
                 stderr=cuprum.StdioTarget.path(stderr),
             ),
         )
+    # asyncio delivers an interrupt as a cancellation. A library that absorbs
+    # one while a process starts or ends would otherwise hide the interrupt.
+    task = asyncio.current_task()
+    if task is not None and task.cancelling():
+        raise asyncio.CancelledError
     return result.ok
 
 
@@ -144,7 +155,7 @@ def run_tool(call: ToolCall, stdout: Path, stderr: Path) -> str | None:
     can write before then, so the host must supply any disk quota.
     """
     try:
-        succeeded = _execute(call, stdout, stderr)
+        succeeded = asyncio.run(_execute(call, stdout, stderr))
         excessive = (
             stdout.stat().st_size > call.output_limit
             or stderr.stat().st_size > ERROR_LIMIT

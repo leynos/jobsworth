@@ -161,6 +161,11 @@ covers running an external scanner.
 - The sixth assessment found that the collectors checked the resolved staging
   path but then used the original one, whose link could change. They now use
   only resolved paths, for the Cargo home too.
+- One run of the audit tests on a busy host lost an interrupt: the tool ran to
+  completion and the audit reported success. It did not recur in 500 attempts.
+  asyncio records an interrupt as a cancellation of the main task, so
+  `run_tool` now checks that record even after a successful run. A test absorbs
+  the cancellation on purpose.
 - `collect_lock` takes the audited tree, only to refuse a temporary directory
   inside it.
 - The owner's instruction to continue issue 117, whose slice S1 defines this

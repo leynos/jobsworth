@@ -1,10 +1,15 @@
 """Check that external tools run isolated and never fail silently."""
 
+import asyncio
+import contextlib
 import os
+import signal
 import tempfile
 import time
+import types
 import typing as typ
 
+import cuprum
 import pytest
 
 from jobsworth.tool_runs import ToolCall, resolve_staging, run_tool, staging_location
@@ -33,6 +38,18 @@ def _call(tmp_path: Path, body: str, timeout: float = 20) -> ToolCall:
         timeout=timeout,
         output_limit=1024,
     )
+
+
+def _has_survivor(call: ToolCall) -> bool:
+    """Wait for any process that outlived its run and writes after two seconds.
+
+    Returns
+    -------
+    bool
+        Whether such a process left its file.
+    """
+    time.sleep(2.5)
+    return (call.directory / "survivor").exists()
 
 
 def test_isolated_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -83,9 +100,36 @@ def test_stalled_run(tmp_path: Path) -> None:
     assert run_tool(call, tmp_path / "out", tmp_path / "err") == "example-timeout", (
         "stalled run was accepted"
     )
-    # An orphan would write after two seconds.
-    time.sleep(2.5)
-    assert not (call.directory / "survivor").exists(), "a child process survived"
+    assert not _has_survivor(call), "a child process survived"
+
+
+def test_interrupted_run(tmp_path: Path) -> None:
+    """An interrupt stops the tool instead of becoming a tool failure."""
+    call = _call(tmp_path, 'sleep 0.2; kill -INT "$PPID"; sleep 2; echo >survivor')
+    with pytest.raises(KeyboardInterrupt):
+        run_tool(call, tmp_path / "out", tmp_path / "err")
+    assert not _has_survivor(call), "the tool survived"
+
+
+def test_absorbed_interrupt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """An interrupt still ends the run if a library absorbs its cancellation."""
+
+    async def absorb(*_: object, **__: object) -> object:
+        """Swallow an interrupt, then report a successful run.
+
+        Returns
+        -------
+        object
+            A result whose tool exited with status zero.
+        """
+        signal.raise_signal(signal.SIGINT)
+        with contextlib.suppress(asyncio.CancelledError):
+            await asyncio.sleep(5)
+        return types.SimpleNamespace(ok=True)
+
+    monkeypatch.setattr(cuprum.SafeCmd, "run", absorb)
+    with pytest.raises(KeyboardInterrupt):
+        run_tool(_call(tmp_path, "exit 0"), tmp_path / "out", tmp_path / "err")
 
 
 def test_missing_program(tmp_path: Path) -> None:

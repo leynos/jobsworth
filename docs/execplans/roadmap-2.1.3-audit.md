@@ -5,7 +5,7 @@ This ExecPlan (execution plan) is a living document. The sections `Constraints`,
 `Outcomes & retrospective`, `Conformance basis` and `Verification plan` must be
 kept up to date as work proceeds.
 
-Status: IN PROGRESS
+Status: COMPLETE
 
 Branch: `roadmap-2.1.3-audit`
 
@@ -74,7 +74,7 @@ too low.
 - [x] 2026-12-31. EP-M1. Admit policy for an audit.
 - [x] 2026-12-31. EP-M2. Bind native findings to locked sources.
 - [x] 2026-12-31. EP-M3. Evaluate, retain and summarize.
-- [ ] EP-M4. Command, guides, installed qualification and gates.
+- [x] 2026-12-31. EP-M4. Command, guides, installed qualification and gates.
 
 ## Surprises & discoveries
 
@@ -123,11 +123,11 @@ too low.
 
 An installed `jobsworth audit` now scans one Cargo workspace, binds each
 finding to its locked source, applies local policy, retains the evidence and
-returns the real status. The change has 1,075 net production lines and 821 test
+returns the real status. The change has 1,078 net production lines and 871 test
 lines.
 
-At commit `2e118d0`, all eight gates passed with 1,515 tests, and `cs delta`
-found no issues. The wheel (SHA-256 `d1a9e07a…`) passed 54 audit tests in a
+At commit `94e976c`, all eight gates passed with 1,522 tests, and `cs delta`
+found no issues. The wheel (SHA-256 `3409e95c…`) passed 58 audit tests in a
 fresh CPython 3.14.7 environment, and all 51 modules matched the commit.
 
 The same wheel ran outside the source tree on Axinite at
@@ -149,10 +149,9 @@ database and Cargo 1.100.1. All grants were synthetic. Results:
 both source trees were unchanged. Exact expiry and status 4 are proved only by
 tests, because the real run cannot fix the clock or cause an internal fault.
 The native evidence manifest is
-`627c211c5e94bd75c9b8881f4ea2e8d2ce3873b96e66b4f12cca29568fc0ed59`.
+`cf22bc8cf3024ddc3036183216ac9ad121c881127a0384cb97328ef0af57341f`.
 
-The native run used the wheel from `9d7f670`. Only a test for status 4 followed
-it, and the wheel built at `2e118d0` is byte-identical.
+This receipt changes only the plan.
 
 The slice's main lesson is that a scanner's zero exit says little. The status
 is trustworthy only because coverage is checked separately from the findings.

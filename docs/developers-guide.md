@@ -598,16 +598,15 @@ beside it. A rustup proxy fails because the tool receives no home directory.
 The capture covers every member, feature, platform and dependency kind. Cargo
 supplies the package inventory, so only the lock provides an independent check
 on it. Cargo still reads `config.toml` from the supplied Cargo home, but not
-from the audited project. It runs from `/`, so a configuration file in
-`/.cargo` stops the capture with `cargo-configured`.
+from the audited project. It runs from `/`, because Cargo reads settings from
+its working directory and every parent. A configuration file in `/.cargo` stops
+the capture with `cargo-configured`.
 
 The scanner and its database must belong to root or the current user, and
 nobody else may be able to write to them. An open descriptor fixes which file
 is used, but its owner can still write to it. Such a write during a scan is
-reported as `scanner-changed`. It runs from the root directory, because Cargo
-reads settings from every parent of its working directory. Both collectors
-refuse a temporary directory inside the source tree. Set `TMPDIR` to another
-location in that case.
+reported as `scanner-changed`. Both collectors also refuse a temporary
+directory inside the source tree. Set `TMPDIR` to another location in that case.
 
 Reuse these two helpers instead of adding others:
 

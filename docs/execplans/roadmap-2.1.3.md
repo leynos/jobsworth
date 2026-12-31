@@ -352,3 +352,8 @@ local audit ahead of remote authority. This branch replays the exclusive
 changes of #70 (`fcdb064` against #75) on the replacement evaluation branch
 `roadmap-2.1.3-evaluation-s1`. Earlier sections describe the original branch
 and its evidence.
+
+The replacement at `ac99906` passed every Make gate locally with 820 tests.
+Hosted CI passed the same 820 tests with 96.42 percent coverage, and hosted
+CodeScene and act validation passed. Branch coverage remains unverified,
+because SlipCover could not activate its pytest hook.

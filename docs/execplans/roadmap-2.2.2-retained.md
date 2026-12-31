@@ -308,3 +308,12 @@ modules came across unchanged, except that `cli.py` does not register the
 policy review command from #85. The retained command test now expands the
 published guide command. Earlier sections describe the original branch and its
 evidence.
+
+Commit `053ab0a` (tree `6733cd1`) passed every Make gate locally with 1,075
+tests. Its wheel has SHA-256
+`3f87da67c7b6d4b14de759fa241b2da44e9f0c74a14be47a04874343e0403c58`. A fresh
+offline CPython 3.14.7 environment matched all 33 modules and passed 203
+retained command, publication and storage tests against the installed package.
+The gate logs, wheel and test log are listed in a private manifest whose
+SHA-256 is `b031ece5b436f64830b611017a33e4d152d77bf95dc509d596d9b9e566815dd1`.
+This receipt changes only the plan.

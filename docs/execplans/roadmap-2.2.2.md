@@ -595,3 +595,12 @@ The replacement passed every Make gate locally with 924 tests. Hosted CI passed
 with 96.49 percent coverage, and hosted CodeScene and act validation passed.
 Branch coverage remains unverified, because SlipCover cannot activate its
 pytest hook.
+
+Commit `9c5e4ab` (tree `995a3b2`) built the wheel with SHA-256
+`80af5eb724675327b95cf0e9f4644482d0ef4cd0fdec0fefaf5f0265dd667c80`. A fresh
+offline CPython 3.14.7 environment matched all 29 modules and passed 271
+recorded-decision, explanation, evaluation and policy tests against the
+installed package. The gate logs, wheel and test log are listed in a private
+manifest whose SHA-256 is
+`cbd71b797ed3147b85b8b26b27a44092c35464036676d09280c0c863023160c3`. This
+receipt changes only the plan.

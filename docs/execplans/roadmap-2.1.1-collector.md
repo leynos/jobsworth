@@ -158,6 +158,9 @@ covers running an external scanner.
   directory. The temporary-directory factory itself is not injected, because
   the location controls all of its behaviour. The two size limits rose by 100
   lines each for these repairs.
+- The sixth assessment found that the collectors checked the resolved staging
+  path but then used the original one, whose link could change. They now use
+  only resolved paths, for the Cargo home too.
 - `collect_lock` takes the audited tree, only to refuse a temporary directory
   inside it.
 - The owner's instruction to continue issue 117, whose slice S1 defines this

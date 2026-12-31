@@ -69,26 +69,29 @@ def staging_location() -> pathlib.Path:
     return pathlib.Path(os.environ.get("TMPDIR") or _DEFAULT_STAGING)
 
 
-def check_staging(staging: Path, source: Path, label: str) -> str | None:
+def resolve_staging(staging: Path, source: Path, label: str) -> Path | str:
     """Refuse a location that is, or could become, part of the audited tree.
 
-    Another user who could rename a parent directory could replace it with a
-    link into the tree. In a sticky directory such as /tmp, they cannot.
+    Another user who could rename a parent directory, or change a link in the
+    supplied path, could redirect it into the tree. Parents are checked, and
+    links are resolved once. In a sticky directory such as /tmp, users cannot
+    rename each other's entries.
 
     Returns
     -------
-    str | None
-        A problem name, for example "temporary-in-source", or None.
+    Path | str
+        The path to use instead of the supplied one. If it cannot be used, a
+        problem name, for example "temporary-in-source".
     """
     try:
         resolved = staging.resolve(strict=True)
-        is_inside = resolved.is_relative_to(source.resolve(strict=True))
+        if resolved.is_relative_to(source.resolve(strict=True)):
+            return "temporary-in-source"
         parents = (resolved, *resolved.parents)
-        if not is_inside and all(is_protected(path.stat()) for path in parents):
-            return None
+        is_safe = all(is_protected(path.stat()) for path in parents)
     except OSError:
         return f"{label}-setup-failed"
-    return "temporary-in-source" if is_inside else "temporary-unprotected"
+    return resolved if is_safe else "temporary-unprotected"
 
 
 def _execute(call: ToolCall, stdout: Path, stderr: Path) -> bool:

@@ -611,9 +611,10 @@ would write to an existing `target` directory.
 
 Both collectors stage their files in the `staging` directory of their tool,
 which defaults to `TMPDIR` or `/tmp`. It must be outside the source tree, and
-no other user may be able to replace it or a parent. Never choose a location
-with `tempfile.gettempdir`, which writes a probe file before the location can
-be checked.
+no other user may be able to replace it or a parent. Use the path that
+`tool_runs.resolve_staging` returns, because a link in the original path could
+change. Never choose a location with `tempfile.gettempdir`, which writes a
+probe file before the location can be checked.
 
 Reuse these two helpers instead of adding others:
 

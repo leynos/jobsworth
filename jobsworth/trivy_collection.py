@@ -18,7 +18,7 @@ from jobsworth.source_files import HeldFile, hold, read_member
 from jobsworth.tool_runs import (
     ERROR_LIMIT,
     ToolCall,
-    check_staging,
+    resolve_staging,
     run_tool,
     staging_location,
 )
@@ -255,9 +255,10 @@ def collect_lock(
     rows = inventory(lock)
     if rows is None:
         return Collection(("lock-invalid",))
-    problem = check_staging(scanner.staging, source, "trivy")
-    if problem is not None:
-        return Collection((problem,))
+    staging = resolve_staging(scanner.staging, source, "trivy")
+    if isinstance(staging, str):
+        return Collection((staging,))
+    scanner = dc.replace(scanner, staging=staging)
     try:
         with hold(scanner.program, _PROGRAM_LIMIT) as program:
             if program.digest != pin.digest:

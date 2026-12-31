@@ -79,6 +79,8 @@ def test_bound_capture(shop: Shop) -> None:
 def test_isolated_capture(shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:
     """Cargo runs offline and locked, away from the project's settings."""
     monkeypatch.setenv("CARGO_BUILD_TARGET", "ambient")
+    shop.home = shop.root / "link"
+    shop.home.symlink_to(shop.root / "home")
     log = shop.root / "log"
     shop.after = f'{{ printf "%s\\n" "$@"; echo --; pwd; echo --; env; }} >"{log}"'
     assert shop.capture().problems == (), "the witness capture failed"
@@ -93,6 +95,8 @@ def test_isolated_capture(shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:
     # another user could add.
     assert directory == "/\n", "Cargo could read ambient settings"
     assert "CARGO_BUILD_TARGET" not in environment, "ambient setting reached Cargo"
+    # A link checked earlier could since have been redirected.
+    assert f"CARGO_HOME={shop.root}/home\n" in environment, "home was not resolved"
     assert "CARGO_CACHE_RUSTC_INFO=0" in environment, "Cargo could write to target"
     assert f"PATH={shop.root}:/usr/bin" in environment, "rustc cannot be found"
 

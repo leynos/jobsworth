@@ -15,7 +15,6 @@ from fixtures.trivy_witness import report as native
 from hypothesis import strategies as st
 from pytest_bdd import given, scenario, then, when
 
-from jobsworth import source_files
 from jobsworth.cargo_binding import Inventory, Reference
 from jobsworth.source_files import file_digest
 from jobsworth.trivy_collection import (
@@ -25,7 +24,7 @@ from jobsworth.trivy_collection import (
     _check_report,
     collect_lock,
 )
-from tests.tool_support import stand_in
+from tests.tool_support import after_check, stand_in
 
 if typ.TYPE_CHECKING:
     import collections.abc as cabc
@@ -188,28 +187,6 @@ def test_unidentified_feed(bench: Bench, metadata: object) -> None:
     assert not (bench.root / "ran").exists(), "the scanner ran regardless"
 
 
-def _after_check(
-    monkeypatch: pytest.MonkeyPatch, path: Path, act: cabc.Callable[[], object]
-) -> None:
-    """Act in the moment between a file's verification and its use."""
-    expected = file_digest(path, 4096)
-
-    def verify(path: Path, limit: int) -> str:
-        """Verify any file, then act if it was the chosen one.
-
-        Returns
-        -------
-        str
-            The digest from before the action.
-        """
-        verified = file_digest(path, limit)
-        if verified == expected:
-            act()
-        return verified
-
-    monkeypatch.setattr(source_files, "file_digest", verify)
-
-
 @pytest.mark.parametrize("name", ["trivy", "cache"])
 def test_swapped_link(bench: Bench, monkeypatch: pytest.MonkeyPatch, name: str) -> None:
     """The verified files are used even if a link moves elsewhere meanwhile."""
@@ -230,7 +207,7 @@ def test_swapped_link(bench: Bench, monkeypatch: pytest.MonkeyPatch, name: str) 
         link.symlink_to(impostor)
 
     verified = genuine if name == "trivy" else genuine / "db" / "trivy.db"
-    _after_check(monkeypatch, verified, swing)
+    after_check(monkeypatch, verified, swing)
     assert not bench.collect().problems, "verified files were refused"
     assert link.resolve() == impostor, "the link was never moved"
     assert seen.read_bytes() == b"advisories", "an unverified file was used"
@@ -242,7 +219,7 @@ def test_rewritten_file(
 ) -> None:
     """A write into a verified file, unlike a swap, needs a second check."""
     path = bench.root / name
-    _after_check(monkeypatch, path, lambda: os.truncate(path, 4096))
+    after_check(monkeypatch, path, lambda: os.truncate(path, 4096))
     assert bench.collect().problems == ("scanner-changed",), "write went unnoticed"
 
 
@@ -263,6 +240,24 @@ def test_unusable_temporary_directory(
         "the source tree was written"
     )
     assert not (bench.root / "ran").exists(), "the scanner ran regardless"
+
+
+def test_swapped_staging(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A link that is redirected into the source tree after the check is unused."""
+    bench.staging = bench.root / "link"
+    bench.staging.symlink_to(bench.root)
+    nested = bench.source / "nested"
+    before = nested.stat().st_mtime_ns
+
+    def swing() -> None:
+        """Redirect the staging link."""
+        bench.staging.unlink()
+        bench.staging.symlink_to(nested)
+
+    after_check(monkeypatch, bench.program, swing)
+    assert not bench.collect().problems, "the checked location was not used"
+    assert bench.staging.resolve() == nested, "the link was never redirected"
+    assert nested.stat().st_mtime_ns == before, "the source tree was written"
 
 
 def test_missing_database(bench: Bench) -> None:

@@ -7,7 +7,7 @@ import typing as typ
 
 import pytest
 
-from jobsworth.tool_runs import ToolCall, check_staging, run_tool, staging_location
+from jobsworth.tool_runs import ToolCall, resolve_staging, run_tool, staging_location
 from tests.tool_support import stand_in
 
 if typ.TYPE_CHECKING:
@@ -109,17 +109,15 @@ def test_staging_location(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
 
 
 @pytest.mark.parametrize(
-    ("mode", "problem"),
-    [(0o755, None), (0o1777, None), (0o777, "temporary-unprotected")],
+    ("mode", "is_safe"), [(0o755, True), (0o1777, True), (0o777, False)]
 )
-def test_replaceable_staging(tmp_path: Path, mode: int, problem: str | None) -> None:
-    """A parent in which others can rename entries is refused.
-
-    They could otherwise put a link into the source tree there after the check.
-    """
-    parent = tmp_path / "parent"
-    (parent / "staging").mkdir(parents=True)
+def test_replaceable_staging(tmp_path: Path, mode: int, is_safe: object) -> None:
+    """Links are resolved once, and no other user may rename a parent."""
+    staging = tmp_path / "parent" / "staging"
+    staging.mkdir(parents=True)
     (tmp_path / "source").mkdir()
-    parent.chmod(mode)
-    found = check_staging(parent / "staging", tmp_path / "source", "tool")
-    assert found == problem, "wrong protection"
+    (tmp_path / "link").symlink_to(staging)
+    staging.parent.chmod(mode)
+    found = resolve_staging(tmp_path / "link", tmp_path / "source", "tool")
+    expected = staging.resolve() if is_safe else "temporary-unprotected"
+    assert found == expected, "wrong protection or an unresolved link"

@@ -30,6 +30,7 @@ def _call(tmp_path: Path, body: str, timeout: float = 20) -> ToolCall:
         environment=(("PATH", "/usr/bin"), ("KEPT", "yes")),
         directory=work,
         timeout=timeout,
+        output_limit=1024,
     )
 
 
@@ -54,13 +55,24 @@ def test_isolated_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     [
         ("exit 3", "example-failed"),
         ("kill -9 $$", "example-failed"),
+        ("head -c 1025 /dev/zero", "example-output-limit"),
+        ("head -c 1048577 /dev/zero >&2", "example-output-limit"),
     ],
 )
 def test_failed_run(tmp_path: Path, body: str, problem: str) -> None:
-    """A nonzero exit and a fatal signal are both failures."""
+    """A nonzero exit, a fatal signal and excess output are all failures."""
     call = _call(tmp_path, body)
     assert run_tool(call, tmp_path / "out", tmp_path / "err") == problem, (
         "failed run was accepted"
+    )
+
+
+def test_output_at_limits(tmp_path: Path) -> None:
+    """Exactly the permitted output is accepted on both streams."""
+    body = "head -c 1024 /dev/zero; head -c 1048576 /dev/zero >&2"
+    call = _call(tmp_path, body)
+    assert run_tool(call, tmp_path / "out", tmp_path / "err") is None, (
+        "permitted output was refused"
     )
 
 

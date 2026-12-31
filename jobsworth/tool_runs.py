@@ -14,6 +14,8 @@ from cuprum.context import EnvMode
 if typ.TYPE_CHECKING:
     from pathlib import Path
 
+ERROR_LIMIT = 1024 * 1024
+
 
 @dc.dataclass(frozen=True, slots=True)
 class ToolCall:
@@ -33,6 +35,9 @@ class ToolCall:
         Working directory, which should be private and empty.
     timeout : float
         Seconds before the tool and its children are stopped.
+    output_limit : int
+        Largest accepted standard output in bytes. Standard error has a fixed
+        limit of 1 MiB.
     """
 
     label: str
@@ -41,6 +46,7 @@ class ToolCall:
     environment: tuple[tuple[str, str], ...]
     directory: Path
     timeout: float
+    output_limit: int
 
 
 def _execute(call: ToolCall, stdout: Path, stderr: Path) -> bool:
@@ -84,15 +90,26 @@ def run_tool(call: ToolCall, stdout: Path, stderr: Path) -> str | None:
     Returns
     -------
     str | None
-        A problem name, or None after a zero exit. A zero exit does not show
-        that the tool examined its input.
+        A problem name, or None after a zero exit within both output limits.
+        That does not show that the tool examined its input.
+
+    Notes
+    -----
+    Output is measured after the run. Only the deadline limits how much a tool
+    can write before then, so the host must supply any disk quota.
     """
     try:
         succeeded = _execute(call, stdout, stderr)
+        excessive = (
+            stdout.stat().st_size > call.output_limit
+            or stderr.stat().st_size > ERROR_LIMIT
+        )
     except TimeoutError:
         return f"{call.label}-timeout"
     except FileNotFoundError, PermissionError:
         return f"{call.label}-missing"
     except OSError:
         return f"{call.label}-failed"
+    if excessive:
+        return f"{call.label}-output-limit"
     return None if succeeded else f"{call.label}-failed"

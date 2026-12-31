@@ -1,6 +1,7 @@
 """Exercise Cargo capture through real processes and altered documents."""
 
 import json
+import tempfile
 import typing as typ
 
 import pytest
@@ -139,8 +140,9 @@ def test_isolated_capture(shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:
     ("after", "problems"),
     [
         ("exit 101", ("cargo-failed",)),
+        ("head -c 1048577 /dev/zero >&2", ("cargo-output-limit",)),
         ("sleep 30", ("cargo-timeout",)),
-        ("truncate -s 33554433 /proc/self/fd/1", ("cargo-metadata-unreadable",)),
+        ("truncate -s 33554433 /proc/self/fd/1", ("cargo-output-limit",)),
         ("echo ']'", ("cargo-metadata-invalid",)),
         ('echo "#" >>"$TREE/Cargo.lock"', ("source-changed",)),
         ('rm "$TREE/Cargo.lock"; exit 1', ("cargo-failed", "source-changed")),
@@ -185,6 +187,38 @@ def test_altered_document(
     assert captured.metadata == json.dumps(shop.document).encode(), (
         "the original document was not kept"
     )
+
+
+@pytest.mark.parametrize("name", ["config", "config.toml"])
+def test_ambient_configuration(
+    shop: Shop, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """Cargo must not run below a directory that configures it."""
+    temporary = shop.root / "outer" / "inner"
+    temporary.mkdir(parents=True)
+    monkeypatch.setattr(tempfile, "tempdir", str(temporary))
+    assert shop.capture().problems == (), "the witness location was refused"
+    (shop.root / "outer" / ".cargo").mkdir()
+    (shop.root / "outer" / ".cargo" / name).touch()
+    shop.after = f'touch "{shop.root}/ran"'
+    assert shop.capture().problems == ("cargo-ambient-config",), (
+        "ambient configuration was accepted"
+    )
+    assert not (shop.root / "ran").exists(), "Cargo ran regardless"
+
+
+@pytest.mark.parametrize(
+    ("location", "problem"),
+    [("tree", "temporary-in-source"), ("absent", "cargo-setup-failed")],
+)
+def test_unusable_temporary_directory(
+    shop: Shop, monkeypatch: pytest.MonkeyPatch, location: str, problem: str
+) -> None:
+    """The capture neither writes to the source tree nor raises an exception."""
+    monkeypatch.setattr(tempfile, "tempdir", str(shop.root / location))
+    before = sorted(shop.tree.rglob("*"))
+    assert shop.capture().problems == (problem,), "unusable location accepted"
+    assert sorted(shop.tree.rglob("*")) == before, "the source tree was changed"
 
 
 def test_missing_workspace(shop: Shop) -> None:

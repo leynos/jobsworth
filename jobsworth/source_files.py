@@ -16,6 +16,7 @@ if typ.TYPE_CHECKING:
     from pathlib import Path
 
 _READ = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+_EXCESS = "file exceeds limit"
 
 
 def _parts(relative: str) -> tuple[str, ...]:
@@ -43,6 +44,26 @@ def _parts(relative: str) -> tuple[str, ...]:
     return path.parts
 
 
+def _regular_size(descriptor: int) -> int:
+    """Measure an open file, refusing directories, pipes and devices.
+
+    Returns
+    -------
+    int
+        Its current size in bytes, for example zero for an empty file.
+
+    Raises
+    ------
+    OSError
+        If the descriptor is not a regular file.
+    """
+    info = os.fstat(descriptor)
+    if not stat.S_ISREG(info.st_mode):
+        msg = "not a regular file"
+        raise OSError(msg)
+    return info.st_size
+
+
 def _contents(descriptor: int, limit: int) -> bytes:
     """Read a pinned file, rejecting one that is special or too large.
 
@@ -54,16 +75,13 @@ def _contents(descriptor: int, limit: int) -> bytes:
     Raises
     ------
     OSError
-        If the descriptor is not a regular file or exceeds the limit.
+        If the file exceeds the limit.
     """
-    if not stat.S_ISREG(os.fstat(descriptor).st_mode):
-        msg = "not a regular file"
-        raise OSError(msg)
+    _regular_size(descriptor)
     with os.fdopen(descriptor, "rb", closefd=False) as stream:
         data = stream.read(limit + 1)
     if len(data) > limit:
-        msg = "file exceeds limit"
-        raise OSError(msg)
+        raise OSError(_EXCESS)
     return data
 
 
@@ -102,13 +120,24 @@ def read_member(root: Path, relative: str, limit: int) -> bytes:
         return _contents(descriptor, limit)
 
 
-def file_digest(path: Path) -> str:
-    """Identify a file's exact bytes without loading it whole.
+def file_digest(path: Path, limit: int) -> str:
+    """Identify an operator's file without loading it whole.
+
+    Links are followed. A special file is refused rather than opened for a
+    blocking read, because no tool deadline applies here.
 
     Returns
     -------
     str
         A lower-case SHA-256 identifier, for example "sha256:04ef…".
+
+    Raises
+    ------
+    OSError
+        If the path is unreadable, special or larger than the limit in bytes.
     """
-    with path.open("rb") as stream:
+    descriptor = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+    with os.fdopen(descriptor, "rb") as stream:
+        if _regular_size(descriptor) > limit:
+            raise OSError(_EXCESS)
         return "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()

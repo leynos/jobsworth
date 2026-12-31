@@ -598,7 +598,9 @@ beside it. A rustup proxy fails because the tool receives no home directory.
 The capture covers every member, feature, platform and dependency kind. Cargo
 supplies the package inventory, so only the lock provides an independent check
 on it. Cargo still reads `config.toml` from the supplied Cargo home, but not
-from the audited project.
+from the audited project. The capture is refused if a parent of the temporary
+directory has a `.cargo/config.toml`, or if that directory is inside the source
+tree. Set `TMPDIR` to another location in either case.
 
 Reuse these two helpers instead of adding others:
 
@@ -606,8 +608,10 @@ Reuse these two helpers instead of adding others:
   directory without following links. Use it for any file named by policy or by
   the audited project. `file_digest` streams large operator-supplied files.
 - `tool_runs.run_tool` runs one evidence tool with a replaced environment, a
-  private directory and a deadline that also stops child processes. Authority
-  reads keep using `GitCommands`, which bounds and interprets Git's own output.
+  private directory, output limits and a deadline that also stops child
+  processes. Output is measured after the run, so a disk quota is left to the
+  host. Authority reads keep using `GitCommands`, which bounds and interprets
+  Git's own output.
 
 ## Supplied package evaluation
 

@@ -65,8 +65,22 @@ def test_member_over_limit(root: Path) -> None:
         read_member(root, "nested/lock", 3)
 
 
-def test_file_digest(root: Path) -> None:
-    """The streamed digest names the exact bytes and its algorithm."""
-    assert file_digest(root / "nested" / "lock") == (
+@pytest.mark.parametrize("relative", ["pipe", "nested", "missing"])
+def test_undigestible_file(root: Path, relative: str) -> None:
+    """A special file fails at once instead of blocking outside any deadline."""
+    with pytest.raises(OSError, match=r".*"):
+        file_digest(root / relative, 4)
+
+
+def test_digest_over_limit(root: Path) -> None:
+    """One excess byte refuses the file before it is read."""
+    with pytest.raises(OSError, match="limit"):
+        file_digest(root / "nested" / "lock", 3)
+
+
+@pytest.mark.parametrize("relative", ["nested/lock", "link"])
+def test_file_digest(root: Path, relative: str) -> None:
+    """An operator's file may be a link, and its digest names the exact bytes."""
+    assert file_digest(root / relative, 4) == (
         "sha256:04efaf080f5a3e74e1c29d1ca6a48569382cbbcd324e8d59d2b83ef21c039f00"
     ), "unexpected digest"

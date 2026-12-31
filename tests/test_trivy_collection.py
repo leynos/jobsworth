@@ -5,6 +5,7 @@ boundary as in a genuine run.
 """
 
 import json
+import tempfile
 import typing as typ
 
 import hypothesis as hyp
@@ -14,6 +15,7 @@ from fixtures.trivy_witness import report as native
 from hypothesis import strategies as st
 from pytest_bdd import given, scenario, then, when
 
+from jobsworth import trivy_collection
 from jobsworth.cargo_binding import Inventory, Reference
 from jobsworth.source_files import file_digest
 from jobsworth.trivy_collection import (
@@ -64,7 +66,7 @@ class Bench:
             The real collector's result.
         """
         scanner = Scanner(self.program, self.root / "cache", self.timeout)
-        pin = ScannerPin("0.77.0", file_digest(self.program))
+        pin = ScannerPin("0.77.0", file_digest(self.program, 4096))
         return collect_lock(lock, scanner, pin)
 
 
@@ -91,7 +93,7 @@ def test_complete_collection(bench: Bench) -> None:
     assert collected.feed.identity == "trivy-db:2:2026-12-31T07:08:14Z", (
         "wrong database identity"
     )
-    assert collected.feed.database == file_digest(bench.database / "trivy.db"), (
+    assert collected.feed.database == file_digest(bench.database / "trivy.db", 4096), (
         "wrong database digest"
     )
 
@@ -120,6 +122,7 @@ def test_isolated_scan(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
     ("after", "problems"),
     [
         ("exit 1", ("trivy-failed",)),
+        ("head -c 1048577 /dev/zero", ("trivy-output-limit",)),
         ("rm ../report.json", ("report-unreadable",)),
         ("rm ../report.json; exit 1", ("trivy-failed", "report-unreadable")),
         ("truncate -s 40 ../report.json", ("malformed-report",)),
@@ -180,6 +183,39 @@ def test_unidentified_feed(bench: Bench, metadata: object) -> None:
     assert not (bench.root / "ran").exists(), "the scanner ran regardless"
 
 
+def test_replaced_scanner(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A swap straight after verification cannot yield complete evidence."""
+
+    def replace_after_digest(path: Path, limit: int) -> str:
+        """Verify the original scanner, then put another file in its place.
+
+        Returns
+        -------
+        str
+            The digest of the file that was replaced.
+        """
+        verified = file_digest(path, limit)
+        if path == bench.program:
+            path.unlink()
+            bench.script("true")
+        return verified
+
+    monkeypatch.setattr(trivy_collection, "file_digest", replace_after_digest)
+    assert bench.collect().problems == ("scanner-changed",), "a swap was missed"
+
+
+def test_unusable_temporary_directory(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failure to stage the lock is a named problem, not an exception."""
+    monkeypatch.setattr(tempfile, "tempdir", str(bench.root / "absent"))
+    collected = bench.collect()
+    assert (collected.problems, collected.report) == (
+        ("trivy-setup-failed",),
+        None,
+    ), "a setup failure was not reported"
+
+
 def test_missing_database(bench: Bench) -> None:
     """Metadata alone does not identify any advisories."""
     (bench.database / "trivy.db").unlink()
@@ -213,6 +249,20 @@ _KEYS = st.builds(
     st.sampled_from(["1.0.0", "2.0.0"]),
     st.sampled_from([FORK, REGISTRY]),
 )
+
+
+def test_dropped_twin() -> None:
+    """Losing one of two equal rows is noticed without generated examples."""
+    rows = frozenset(Reference("alpha", "1.0.0", item) for item in (FORK, REGISTRY))
+    lock, pin = Inventory("a" * 64, rows), ScannerPin("0.77.0", "")
+    listed = ("alpha", "1.0.0")
+    outcomes = [
+        _check_report(native(result((listed,) * count)), lock, pin)[1]
+        for count in (1, 2, 3)
+    ]
+    assert outcomes == [("incomplete-inventory",), (), ("incomplete-inventory",)], (
+        "a twin was merged"
+    )
 
 
 @hyp.given(rows=st.frozensets(_KEYS, min_size=1), data=st.data())

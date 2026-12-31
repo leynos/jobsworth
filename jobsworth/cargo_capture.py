@@ -11,6 +11,7 @@ check on it, so the operator must choose a trustworthy Cargo executable.
 
 import dataclasses as dc
 import hashlib
+import os
 import tempfile
 import typing as typ
 from pathlib import Path
@@ -138,7 +139,25 @@ def _bind(raw: bytes, root: Path, lock: bytes) -> CargoCapture:
     return CargoCapture((), raw, receipt)
 
 
-def _run(root: Path, tool: CargoTool) -> tuple[bytes | None, tuple[str, ...]]:
+def _ambient(work: Path) -> str | None:
+    """Look for settings that Cargo would read from a parent directory.
+
+    Returns
+    -------
+    str | None
+        "cargo-ambient-config" if there are any, even unreadable ones.
+    """
+    settings = (
+        parent / ".cargo" / name
+        for parent in (work, *work.parents)
+        for name in ("config", "config.toml")
+    )
+    return "cargo-ambient-config" if any(map(os.path.lexists, settings)) else None
+
+
+def _run(
+    work: Path, root: Path, tool: CargoTool
+) -> tuple[bytes | None, tuple[str, ...]]:
     """Run Cargo from an empty directory, so no project setting applies.
 
     Returns
@@ -147,28 +166,43 @@ def _run(root: Path, tool: CargoTool) -> tuple[bytes | None, tuple[str, ...]]:
         The document, if one was written, and any execution problems.
     """
     program = tool.program.absolute()
-    with tempfile.TemporaryDirectory(prefix="jobsworth-cargo-") as temporary:
-        work = Path(temporary)
-        (work / "run").mkdir()
-        call = ToolCall(
-            label="cargo",
-            program=program,
-            arguments=(*_ARGUMENTS, f"--manifest-path={root / 'Cargo.toml'}"),
-            environment=(
-                ("PATH", f"{program.parent}:/usr/bin"),
-                ("HOME", "/nonexistent"),
-                ("CARGO_HOME", str(tool.home.absolute())),
-            ),
-            directory=work / "run",
-            timeout=tool.timeout,
-        )
-        failure = run_tool(call, work / "metadata.json", work / "stderr")
-        if failure is not None:
-            return None, (failure,)
-        try:
-            return read_member(work, "metadata.json", METADATA_LIMIT), ()
-        except OSError:
-            return None, ("cargo-metadata-unreadable",)
+    (work / "run").mkdir()
+    call = ToolCall(
+        label="cargo",
+        program=program,
+        arguments=(*_ARGUMENTS, f"--manifest-path={root / 'Cargo.toml'}"),
+        environment=(
+            ("PATH", f"{program.parent}:/usr/bin"),
+            ("HOME", "/nonexistent"),
+            ("CARGO_HOME", str(tool.home.absolute())),
+        ),
+        directory=work / "run",
+        timeout=tool.timeout,
+        output_limit=METADATA_LIMIT,
+    )
+    failure = _ambient(work) or run_tool(call, work / "metadata.json", work / "stderr")
+    # Another user could add configuration to a shared parent during the run.
+    failure = failure or _ambient(work)
+    if failure is not None:
+        return None, (failure,)
+    return read_member(work, "metadata.json", METADATA_LIMIT), ()
+
+
+def _run_privately(root: Path, tool: CargoTool) -> tuple[bytes | None, tuple[str, ...]]:
+    """Own Cargo's directory, reporting a failure to create or remove it.
+
+    Returns
+    -------
+    tuple[bytes | None, tuple[str, ...]]
+        The run's result, or no document and "cargo-setup-failed".
+    """
+    try:
+        if Path(tempfile.gettempdir()).resolve().is_relative_to(root):
+            return None, ("temporary-in-source",)
+        with tempfile.TemporaryDirectory(prefix="jobsworth-cargo-") as temporary:
+            return _run(Path(temporary).resolve(), root, tool)
+    except OSError:
+        return None, ("cargo-setup-failed",)
 
 
 def capture_workspace(root: Path, lock: bytes, tool: CargoTool) -> CargoCapture:
@@ -192,7 +226,7 @@ def capture_workspace(root: Path, lock: bytes, tool: CargoTool) -> CargoCapture:
         workspace = root.resolve(strict=True)
     except OSError:
         return CargoCapture(("source-unreadable",))
-    raw, problems = _run(workspace, tool)
+    raw, problems = _run_privately(workspace, tool)
     try:
         unchanged = read_member(workspace, "Cargo.lock", LOCK_LIMIT) == lock
     except OSError:

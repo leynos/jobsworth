@@ -5,6 +5,7 @@ boundary as in a genuine run.
 """
 
 import json
+import os
 import tempfile
 import typing as typ
 
@@ -28,6 +29,7 @@ from jobsworth.trivy_collection import (
 from tests.tool_support import stand_in
 
 if typ.TYPE_CHECKING:
+    import collections.abc as cabc
     from pathlib import Path
 
 _COMPLETE = native(result(ROWS, finding()))
@@ -186,44 +188,51 @@ def test_unidentified_feed(bench: Bench, metadata: object) -> None:
     assert not (bench.root / "ran").exists(), "the scanner ran regardless"
 
 
+def _after_check(
+    monkeypatch: pytest.MonkeyPatch, path: Path, act: cabc.Callable[[], object]
+) -> None:
+    """Act in the moment between a file's verification and its use."""
+    expected = file_digest(path, 4096)
+
+    def verify(path: Path, limit: int) -> str:
+        """Verify any file, then act if it was the chosen one.
+
+        Returns
+        -------
+        str
+            The digest from before the action.
+        """
+        verified = file_digest(path, limit)
+        if verified == expected:
+            act()
+        return verified
+
+    monkeypatch.setattr(source_files, "file_digest", verify)
+
+
 @pytest.mark.parametrize("name", ["trivy", "cache"])
 def test_swapped_link(bench: Bench, monkeypatch: pytest.MonkeyPatch, name: str) -> None:
     """The verified files are used even if a link moves elsewhere meanwhile."""
     seen = bench.root / "seen"
     bench.script(f'cat ../cache/db/trivy.db >"{seen}"')
-    genuine = bench.root / "genuine"
-    (bench.root / name).rename(genuine)
-    (bench.root / name).symlink_to(genuine)
+    link, genuine = bench.root / name, bench.root / "genuine"
+    link.rename(genuine)
+    link.symlink_to(genuine)
     impostor = bench.root / "impostor"
     (impostor / "db").mkdir(parents=True)
     (impostor / "db" / "trivy.db").write_bytes(b"nothing")
     if name == "trivy":
         impostor = stand_in(bench.root / "other", f'echo swapped >"{seen}"')
 
-    def swing(path: Path, limit: int) -> str:
-        """Verify a file, then point the operator's link at the impostor.
+    def swing() -> None:
+        """Point the operator's link at the impostor."""
+        link.unlink()
+        link.symlink_to(impostor)
 
-        Returns
-        -------
-        str
-            The digest of the file that was verified.
-        """
-        verified = file_digest(path, limit)
-        if verified == expected:
-            (bench.root / name).unlink()
-            (bench.root / name).symlink_to(impostor)
-        return verified
-
-    expected = file_digest(
-        genuine if name == "trivy" else genuine / "db/trivy.db", 4096
-    )
-    pin = ScannerPin("0.77.0", file_digest(bench.program, 4096))
-    monkeypatch.setattr(source_files, "file_digest", swing)
-    collected = collect_lock(
-        LOCK, bench.source, Scanner(bench.program, bench.root / "cache"), pin
-    )
-    assert (bench.root / name).resolve() == impostor, "the link was never moved"
-    assert not collected.problems, "verified files were refused"
+    verified = genuine if name == "trivy" else genuine / "db" / "trivy.db"
+    _after_check(monkeypatch, verified, swing)
+    assert not bench.collect().problems, "verified files were refused"
+    assert link.resolve() == impostor, "the link was never moved"
     assert seen.read_bytes() == b"advisories", "an unverified file was used"
 
 
@@ -232,29 +241,9 @@ def test_rewritten_file(
     bench: Bench, monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
     """A write into a verified file, unlike a swap, needs a second check."""
-    written = bench.root / name
-    expected = file_digest(written, 4096)
-
-    def rewrite(path: Path, limit: int) -> str:
-        """Verify a file, then add to the same inode.
-
-        Returns
-        -------
-        str
-            The digest from before the write.
-        """
-        verified = file_digest(path, limit)
-        if verified == expected:
-            with written.open("ab") as stream:
-                stream.write(b"\n")
-        return verified
-
-    monkeypatch.setattr(source_files, "file_digest", rewrite)
-    scanner = Scanner(bench.program, bench.root / "cache")
-    pin = ScannerPin("0.77.0", file_digest(bench.program, 4096))
-    assert collect_lock(LOCK, bench.source, scanner, pin).problems == (
-        "scanner-changed",
-    ), "the write went unnoticed"
+    path = bench.root / name
+    _after_check(monkeypatch, path, lambda: os.truncate(path, 4096))
+    assert bench.collect().problems == ("scanner-changed",), "write went unnoticed"
 
 
 @pytest.mark.parametrize(

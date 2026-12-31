@@ -6,6 +6,10 @@ Jobsworth reads.
 """
 
 import json
+import typing as typ
+
+if typ.TYPE_CHECKING:
+    from pathlib import Path
 
 REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
 FORK = f"git+https://example.com/smallvec#{'a' * 40}"
@@ -88,3 +92,47 @@ def report(*results: dict[str, object], **changes: object) -> bytes:
     }
     listed = {"Results": list(results)} if results else {}
     return json.dumps(envelope | listed | changes).encode()
+
+
+def workspace(root: Path) -> dict[str, typ.Any]:
+    """Describe the witness lock as Cargo would, with one unused fork.
+
+    Returns
+    -------
+    dict[str, Any]
+        A format 1 document that tests may alter once.
+    """
+    member, leaf = "path+file:///w#witness@0.1.0", f"{REGISTRY}#smallvec@1.6.0"
+    common = {"features": [], "dependencies": [], "deps": []}
+    edge = {
+        "pkg": leaf,
+        "name": "smallvec",
+        "dep_kinds": [{"kind": None, "target": None}],
+    }
+    return {
+        "version": 1,
+        "workspace_root": str(root),
+        "workspace_members": [member],
+        "packages": [
+            {
+                "id": member,
+                "name": "witness",
+                "version": "0.1.0",
+                "source": None,
+                "manifest_path": str(root / "Cargo.toml"),
+            },
+            {
+                "id": leaf,
+                "name": "smallvec",
+                "version": "1.6.0",
+                "source": REGISTRY,
+                "manifest_path": "/cache/smallvec/Cargo.toml",
+            },
+        ],
+        "resolve": {
+            "nodes": [
+                common | {"id": member, "dependencies": [leaf], "deps": [edge]},
+                common | {"id": leaf, "features": ["union"]},
+            ]
+        },
+    }

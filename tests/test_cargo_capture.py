@@ -5,7 +5,7 @@ import tempfile
 import typing as typ
 
 import pytest
-from fixtures.trivy_witness import FORK, LOCK, REGISTRY
+from fixtures.trivy_witness import FORK, LOCK, REGISTRY, workspace
 
 from jobsworth import cargo_capture
 from jobsworth.cargo_binding import Reference, State
@@ -17,50 +17,6 @@ if typ.TYPE_CHECKING:
     from pathlib import Path
 
 
-def _workspace(root: Path) -> dict[str, typ.Any]:
-    """Describe the witness lock as Cargo would, with one unused fork.
-
-    Returns
-    -------
-    dict[str, Any]
-        A format 1 document that tests may alter once.
-    """
-    member, leaf = "path+file:///w#witness@0.1.0", f"{REGISTRY}#smallvec@1.6.0"
-    common = {"features": [], "dependencies": [], "deps": []}
-    edge = {
-        "pkg": leaf,
-        "name": "smallvec",
-        "dep_kinds": [{"kind": None, "target": None}],
-    }
-    return {
-        "version": 1,
-        "workspace_root": str(root),
-        "workspace_members": [member],
-        "packages": [
-            {
-                "id": member,
-                "name": "witness",
-                "version": "0.1.0",
-                "source": None,
-                "manifest_path": str(root / "Cargo.toml"),
-            },
-            {
-                "id": leaf,
-                "name": "smallvec",
-                "version": "1.6.0",
-                "source": REGISTRY,
-                "manifest_path": "/cache/smallvec/Cargo.toml",
-            },
-        ],
-        "resolve": {
-            "nodes": [
-                common | {"id": member, "dependencies": [leaf], "deps": [edge]},
-                common | {"id": leaf, "features": ["union"]},
-            ]
-        },
-    }
-
-
 class Shop:
     """A stand-in Cargo beside a workspace with the witness lock."""
 
@@ -70,7 +26,7 @@ class Shop:
         self.tree = root / "tree"
         self.tree.mkdir()
         (self.tree / "Cargo.lock").write_bytes(LOCK)
-        self.document = _workspace(self.tree)
+        self.document = workspace(self.tree)
         self.timeout = 20.0
         self.after = ""
 

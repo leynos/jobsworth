@@ -316,3 +316,128 @@ first failing stage returns one of `missing_capture`, `selection_mismatch`,
 `digest_mismatch`, `invalid_context`, `malformed_json` or `invalid_schema`.
 Every reason means unknown. Keep raw values out of diagnostics. The
 compatibility entry point maps all six reasons to `None`.
+
+## Central authority object acquisition
+
+`jobsworth.authority.acquire_snapshot` accepts a domain-owned object port,
+resolves its reference once and validates the index and every central ledger
+before returning an immutable snapshot. The index follows design section 5
+without a document-type discriminator. Namespace, qualified grant IDs and
+centrally defined group references are checked across all documents. Group
+names and exact repository members are sorted deterministically. Duplicate
+members fail validation. Explicit guardrail values are preserved as policy
+data, and the sample lifetime limits have not been ratified as defaults.
+
+The public acquisition function is the composition root. The pure transaction
+receives object and document-decoder ports; it imports neither Git execution
+nor TOML codecs. The concrete decoder parses each document once per acquisition
+into an immutable `AuthorityIndex` or policy `Ledger`. Cross-document checks
+use typed grant identifiers and group selectors. All three central guardrail
+fields are required explicitly. Original byte evidence remains unchanged in the
+snapshot.
+
+`jobsworth.authority_index` owns UTF-8/TOML parsing and the closed section-5
+wire schema. Its `decode_index` constructs
+`jobsworth.authority_types.AuthorityIndex`. Use this domain constructor for
+every decoder. It enforces distinct canonical ledger paths, the 128-ledger
+bound, positive lifetime limits, Boolean permission and exact group membership.
+The constructor and transaction both call `AuthorityIndex.validated_contents`.
+This method returns the namespace, declared paths and sorted groups as
+immutable values before any ledger read. This checks even a decoder that
+skipped initialization, without parsing the index bytes twice. Invalid values
+fail at document zero. Ledger declaration order is preserved.
+
+The separate ledger wire shape is owned by
+`jobsworth.toml_adapter.decode_document`. The composition root connects both
+codecs; the index adapter does not invoke the ledger adapter. Parsing and
+wire-field validation belong to these adapters; grant authorization and
+snapshot-wide relationships do not. This division does not require relocating
+one adapter's parser into another adapter.
+
+`jobsworth.git_authority.LocalGitAuthority` reads an existing local Git object
+store. It performs no remote fetch. Unqualified names resolve in `refs/heads`,
+while `HEAD`, explicit references and full commit IDs remain explicit. Blob
+reads reject symlinks, gitlinks and noncanonical relative paths, preflight
+immutable object sizes and preserve original bytes outside the repository.
+Limits are 1 MiB per object, 8 MiB per snapshot and 128 referenced ledgers.
+Callers may lower the aggregate byte limit. Git replacement objects, lazy
+fetching, system/global configuration and hooks are disabled. Each plumbing
+command has a 15-second deadline. Git failures expose stable diagnostics.
+
+The local authority binds one `GitRunner` per object store. The Cuprum
+implementation uses immutable `GitSettings` supplied by trusted application
+wiring. Neither settings nor invocation callbacks come from policy. Reference
+qualification and regular tree entry parsing are pure. The runner captures
+object bytes in private temporary storage outside the checkout and rejects a
+size mismatch before returning any bytes.
+
+Instrument `acquire_snapshot` at the calling application's boundary. Record the
+static `AuthorityError` code and document ordinal when present. Enable debug
+logging on `jobsworth.git_commands` to collect individual failures. The adapter
+supplies `operation`, `category`, `elapsed_s` and `timeout_s` without
+installing handlers. Operations are limited to `rev-parse`, `ls-tree`,
+`cat-file` and `other`. Exclude raw arguments, payloads, exception chains and
+unfiltered Cuprum events from public logs.
+
+- `git-timeout` signals a command timeout. `git-executable-missing` requires a
+  missing file error naming the configured executable.
+- `git-object-unavailable` means Git returned a non-zero status. This alone
+  cannot distinguish a corrupt object from a missing one.
+- `object-size-mismatch` means captured bytes disagree with the preflight
+  size. Other execution or capture I/O failures use `git-execution-failed`.
+- `metadata-limit` marks bounded output overflow. `invalid-git-metadata`
+  reports a decoding failure.
+
+A snapshot contains the commit, original document paths, bytes, digests and
+normalized group membership. The caller must bind the authority identity and
+requested index path alongside it. Persistent caching, remote transport and
+live/pinned/local-only orchestration remain separate work in task 3.1.2. The
+local object-store tests establish no remote-live qualification claim.
+
+The package requires `cuprum==0.2.0b2` at runtime. `jobsworth/git_commands.py`
+uses it for controlled Git plumbing; the pin and its resolved dependency graph
+are recorded in `pyproject.toml` and `uv.lock`.
+
+GitCommands.run accepts metadata queries only. Use GitCommands.capture for
+preflighted object bytes. It owns the temporary file. The invocation helper
+shares failure translation and logging across both operations. Monotonic
+elapsed time serves diagnostics only. The output settings explicitly discard
+Git stderr in both modes.
+
+### Executable guide examples
+
+Use `tests.guide_examples.example` to load a marked example by identifier in
+integration tests and behavioural steps. The development dependency
+`markdown-it-py` locates fences. Close with the same character at least as many
+times as it opens. Keep the marker immediately above the opening fence.
+Exercise commands with controlled arguments and disposable inputs. The workflow
+example dry-runs the repository test recipe with and without the opt-in. It
+checks the pytest environment assignment without launching a workflow. The
+refresh test supplies the published preview option to the real CLI with an
+offline archive.
+
+## Exact scope evaluation
+
+Callers supply validated policy values implementing the read-only `Scope`
+protocol. Its members are `kind`, `repositories`, `groups`, `target_paths` and
+`profiles`. Supply canonical facts in `ScopeContext` through `repository`,
+`target_path`, `profile` and `local_repository`. A value of `None` means the
+fact is missing. Bind `local_repository` to the trusted repository identity for
+the local ledger, independently of the proposed source.
+
+A `global` scope allows any known repository. A `repository` scope lists exact
+repositories. A `local` scope requires equality with `local_repository`. A
+missing local binding yields unknown membership. For a `group` scope, pass
+`AuthoritySnapshot.groups` as the `groups` argument. Its type is
+`tuple[tuple[str, tuple[str, ...]], ...]`, pairing each group name with its
+member repositories. An undefined referenced group leaves membership unknown
+unless another referenced group establishes membership. A matched `ScopeResult`
+has an empty `reasons` tuple.
+
+`jobsworth.policy_scopes.match_scope` consumes immutable, validated scope
+values, canonical repository and target context, and central group facts. Its
+result is `matched`, `unmatched` or `unknown`, with every failed dimension
+listed in repository, target and profile order. Missing context is unknown. A
+known mismatch excludes scope even when another dimension is unknown. Global
+scope still requires complete target context. Scope eligibility is one
+condition used by policy composition. Occurrence acceptance remains separate.

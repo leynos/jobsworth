@@ -562,3 +562,15 @@ measured 2,671 of 2,774 tracked lines with the existing rewrite warning. All 12
 installed modules matched. All 129 Cargo tests passed on CPython 3.14.7,
 including resolution of the lazy alias. The wheel SHA-256 was
 `5600208ae08aeede6af740bd5b914e87d6580942974523775a4aa3cf5eabd405`.
+
+## Integration after the authority and scope landings
+
+Main advanced to `67179a1` with authority acquisition (#66) and exact scopes
+(#67). The merge conflicted in two places. The developers' guide keeps the
+Cargo binding section and both landed sections. `tests/conftest.py` keeps the
+landed authority fixtures and adds the module-scoped `cargo_metadata` fixture.
+The production modules are byte-identical to `2202e6f`.
+
+This change is the first Cargo dependency of the local audit slice in
+[issue 117](https://github.com/leynos/jobsworth/issues/117). The lock binding
+from #79 builds on it directly, without the ancestry predicate from #68.

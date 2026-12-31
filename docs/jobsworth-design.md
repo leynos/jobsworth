@@ -173,6 +173,20 @@ Withdrawing one grant does not withdraw another overlapping grant. Deleting a
 central grant is not a subject prohibition; central guardrails can disable
 local grants. Subject bans and general local overrides are deferred.
 
+The domain-owned `AuthorityObjects` port supplies immutable objects to the
+acquisition transaction. `LocalGitAuthority` in `jobsworth/git_authority.py`
+implements the port against an existing local object store without remote
+fetching. The index follows the example above without a `document_type`
+discriminator. Collection is bounded to 1 MiB per object, 8 MiB per snapshot
+and 128 referenced ledgers. Remote transport and cache modes remain separate
+from this locally qualified adapter.
+
+The immutable `AuthorityIndex` constructor owns path, count, group and
+guardrail invariants. The TOML adapter translates wire values. Before
+requesting ledger bytes, the transaction calls `validated_contents` to enforce
+the same invariants independently of decoder behaviour. This does not attest
+that an arbitrary decoder represented the original bytes faithfully.
+
 ## 6. Cargo ancestry
 
 The [Cargo binding adapter](developers-guide.md#binding-supplied-cargo-evidence)
@@ -270,6 +284,21 @@ guard,[^6] Podbot's audit target,[^7] and the typos-config-builder design.[^8]
 [^6]: <https://github.com/leynos/axinite/blob/fff22f8a137bcd01cba2b5729ae698afe41c2461/scripts/verify_audit_ignore_paths.py>
 [^7]: <https://github.com/leynos/podbot/blob/6e46a97fd0640bc7608674a31d5e05398da1afca/Makefile>
 [^8]: <https://github.com/leynos/typos-config-builder/blob/ed29c47f3308a6197ebd5fe6be34e25442105963/docs/typos-config-builder-design.md>
+
+## Implemented scope matching
+
+Local scope compares the repository with the trusted `local_repository`
+binding. A missing binding leaves membership unknown. Group scope uses the
+acquired snapshot's tuple of group names paired with member repository tuples.
+
+Task 3.2.1 exposes `match_scope` over the read-only `Scope` protocol. The
+caller supplies admitted policy values, target context and coherent central
+group definitions. A known mismatch returns `unmatched` even if another
+dimension is `unknown`. Only complete positive evidence returns `matched`.
+Within a group selector, one known member suffices. Without a known member, an
+undefined referenced group leaves membership unknown. See
+[exact scope evaluation](developers-guide.md#exact-scope-evaluation) for the
+ordered diagnostics. Occurrence authorization is a separate decision.
 
 ## Implemented structural policy admission
 

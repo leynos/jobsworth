@@ -1,0 +1,4 @@
+schema_version = 1
+document_type = "central-exceptions"
+namespace = "central"
+exceptions = []

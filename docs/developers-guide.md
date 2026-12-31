@@ -39,10 +39,11 @@ Ruff and `ty` run from isolated tools on Python 3.14; their versions are pinned
 to Ruff 0.17.8 and `ty` 0.0.56. `make check-fmt` and `make fmt` also check or
 apply Markdown table formatting with mdtablefix 0.6.1.
 
-`make lint-actions` validates YAML under `.github/` with yamllint 1.38.0,
-workflow syntax with actionlint, composite actions with action-validator, and
-shell scripts with shellcheck. `make markdownlint` runs markdownlint-cli2 and
-the spelling gate. Spelling uses `typos-config-builder` with scope `all`.
+`make yamllint`, part of `make lint`, checks every tracked YAML file with
+`yamllint --strict` (1.38.0). `make lint-actions` validates workflow syntax
+with actionlint, composite actions with action-validator, and shell scripts
+with shellcheck. `make markdownlint` runs markdownlint-cli2 and the spelling
+gate. Spelling uses `typos-config-builder` with scope `all`.
 
 Property tests have no time limit for each example. `tests/conftest.py` loads a
 Hypothesis profile without a deadline, because a busy host can stall an example

@@ -261,6 +261,25 @@ membership. An external source can be selected or lock-only. Ambiguity remains
 unknown. This boundary accepts supplied evidence only. Native capture and
 consumer qualification remain open.
 
+### 6.2. Native Cargo collection
+
+Decision recorded on 31 December 2026 for tasks 1.1.1 and 2.1.1. Trivy 0.77.0
+is the only accepted scanner build, identified by its executable digest.
+`trivy_collection.collect_lock` scans a private copy of the lock alone and
+requires the reported packages to match the lock's rows exactly. An exit status
+of zero is not evidence of coverage. Native report bytes are never changed.
+
+`cargo_capture.capture_workspace` records an offline, locked resolution of the
+whole workspace. This is the widest selection, so it cannot understate where a
+package is used. Cargo supplies both the graph and its package inventory. The
+lock is the independent check, and a dishonest Cargo executable is outside this
+boundary.
+
+Any failure, change to an input or unknown report member makes the evidence
+incomplete. Jobsworth records the database's publication time and digest, but
+sets no maximum age because no limit has been agreed. Binding findings to
+sources and the `jobsworth audit` command remain open.
+
 ## 7. CI and failure semantics
 
 The authoritative pull-request gate uses protected-base target configuration

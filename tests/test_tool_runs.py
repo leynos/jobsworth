@@ -1,0 +1,84 @@
+"""Check that external tools run isolated and never fail silently."""
+
+import os
+import time
+import typing as typ
+
+import pytest
+
+from jobsworth.tool_runs import ToolCall, run_tool
+from tests.tool_support import stand_in
+
+if typ.TYPE_CHECKING:
+    from pathlib import Path
+
+
+def _call(tmp_path: Path, body: str, timeout: float = 20) -> ToolCall:
+    """Describe a stand-in run in its own empty working directory.
+
+    Returns
+    -------
+    ToolCall
+        A complete invocation labelled as the example tool.
+    """
+    work = tmp_path / "work"
+    work.mkdir()
+    return ToolCall(
+        label="example",
+        program=stand_in(tmp_path / "tool", body),
+        arguments=("one two", "$HOME"),
+        environment=(("PATH", "/usr/bin"), ("KEPT", "yes")),
+        directory=work,
+        timeout=timeout,
+    )
+
+
+def test_isolated_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Only the listed environment, arguments and directory reach the tool."""
+    monkeypatch.setitem(os.environ, "TRIVY_IGNOREFILE", "ambient")
+    call = _call(tmp_path, 'pwd; printf "%s\\n" "$@"; env; echo problem >&2')
+    out, err = tmp_path / "out", tmp_path / "err"
+    assert run_tool(call, out, err) is None, "successful run reported a problem"
+    lines = out.read_text(encoding="utf-8").splitlines()
+    assert lines[:3] == [str(call.directory), "one two", "$HOME"], "changed invocation"
+    names = {line.partition("=")[0] for line in lines[3:]}
+    # The shell itself adds PWD, SHLVL and _.
+    assert names - {"PWD", "SHLVL", "_", "OLDPWD"} == {"PATH", "KEPT"}, (
+        "ambient environment reached the tool"
+    )
+    assert err.read_text(encoding="utf-8") == "problem\n", "lost diagnostics"
+
+
+@pytest.mark.parametrize(
+    ("body", "problem"),
+    [
+        ("exit 3", "example-failed"),
+        ("kill -9 $$", "example-failed"),
+    ],
+)
+def test_failed_run(tmp_path: Path, body: str, problem: str) -> None:
+    """A nonzero exit and a fatal signal are both failures."""
+    call = _call(tmp_path, body)
+    assert run_tool(call, tmp_path / "out", tmp_path / "err") == problem, (
+        "failed run was accepted"
+    )
+
+
+def test_stalled_run(tmp_path: Path) -> None:
+    """A deadline stops the tool and any process that it started."""
+    call = _call(tmp_path, "(sleep 2; echo late > survivor) & sleep 30", timeout=0.3)
+    assert run_tool(call, tmp_path / "out", tmp_path / "err") == "example-timeout", (
+        "stalled run was accepted"
+    )
+    # An orphan would write after two seconds.
+    time.sleep(2.5)
+    assert not (call.directory / "survivor").exists(), "a child process survived"
+
+
+def test_missing_program(tmp_path: Path) -> None:
+    """An absent executable is distinct from a tool that ran and failed."""
+    call = _call(tmp_path, "exit 0")
+    call.program.unlink()
+    assert run_tool(call, tmp_path / "out", tmp_path / "err") == "example-missing", (
+        "missing program was accepted"
+    )

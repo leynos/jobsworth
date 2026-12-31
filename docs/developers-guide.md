@@ -638,3 +638,26 @@ The `jobsworth.record_codec` module owns the canonical version-one index and
 verifies the four labelled references. Reuse it for retained decisions only.
 The existing receipt codec continues to own report provenance. The two file
 options bypass retained storage and keep the original diagnostics.
+
+### Publish a package evaluation
+
+For normalized observations, use `jobsworth.package_publication` to evaluate
+and publish together. Select the policy and receipt from the same trusted run.
+Given that run's aware instant, receipt key and supporting bytes, use the
+returned identifiers for replay.
+
+```python
+from jobsworth.package_publication import publish_package
+from jobsworth.retained_decision import replay_record
+
+result = publish_package(
+    store, occurrence, policy, evaluated_at=instant, receipt=key,
+    coverage=manifest, diagnostics=diagnostics,
+)
+rendered = replay_record(store, result.occurrence_id, result.record_digest)
+```
+
+Record both identifiers privately after success. Publication also succeeds for
+rejected grants and missing source facts. Inspect `result.decision` for
+occurrence eligibility and consult the independent coverage record for scan
+status. A missing report coordinate prevents publication.

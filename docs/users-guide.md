@@ -355,3 +355,18 @@ short commit fingerprint in restricted logs. An unrecognized diagnostic or mode
 appears as `other`. Consult the returned selection for the decision. Callers
 using separate query and publication steps must count their own final
 selection. A pending proof is never a successful acquisition.
+
+### Policy freshness and grant expiry
+
+Policy authority mode and grant lifetime are independent decisions. A live
+lookup must fail if its authoritative source cannot be resolved, even when a
+previous snapshot is cached. An explicit commit pin can replay a verified
+historical snapshot offline and records that revocation has not been checked.
+Explicit local-only operation uses local policy without consulting a central
+source or cache. The policy interaction suite exercises these modes against
+local Git.
+
+A cached grant still expires at its exact recorded UTC instant. Central removal
+of one grant and a local withdrawal naming that grant each leave other
+overlapping grants visible. Temporal eligibility and composition alone do not
+establish that a specific audit occurrence is accepted.

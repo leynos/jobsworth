@@ -537,3 +537,19 @@ descriptor number that the kernel can reuse. Unlinking a failed staging file is
 best effort. A cleanup error must preserve the initial publication error or
 interruption. If the filesystem refuses cleanup, a private staging file can
 remain. It is never read as the keyed generation.
+
+## Policy interaction verification
+
+The policy interaction tests use disposable local Git authorities and private
+verified caches. Selected snapshot bytes are decoded through `decode_document`
+before being passed to composition and lifecycle evaluation. Assertions bind
+results to the authority commit, document digests, explicit mode and fixed UTC
+instant. A central deletion, a named local withdrawal and expiry have separate
+witnesses, preserving overlapping grants throughout.
+
+Run the policy interaction and behavioural test modules through the development
+environment to replay these policy stages. They exercise the local
+authoritative Git adapter. Remote fetching and audit occurrence evaluation need
+their own qualification evidence. Explicit local-only selection reads no
+central ports and leaves the caller's supplied local ledgers available to
+composition.

@@ -262,6 +262,67 @@ supply one evaluation instant for the complete evaluation. The integer-timeline
 property oracle and exact-boundary mutation witness exercise these contracts
 without introducing a second production evaluator.
 
+## Binding supplied Cargo evidence
+
+Import `CargoGraph`, `CargoPackage`, `CargoSelection` and `Capture` from
+`jobsworth.cargo_domain`. The adapter still exposes the same classes for
+compatibility. The domain checks dependency kinds, expected identities and
+closure independently of JSON, paths and hashing. Supply a complete document
+within the caller's byte limit. Neither public query nor the JSON decoder
+imposes that limit.
+
+The domain checks the selection in `require_context` before graph construction.
+`selected_graph` raises `CargoBindingError` on invalid context or graph facts.
+The adapter validates both receipt and expected context before decoding. It
+keeps JSON decoding failures distinct from inconsistent graph evidence.
+
+Use `jobsworth.cargo_graph.bind_metadata` as the sole adapter between supplied
+Cargo format 1 bytes and the ancestry graph. The caller must bound the bytes
+and independently authenticate a `Capture` containing their SHA-256 digest and
+invocation context. Construct the expected `CargoSelection` from trusted target
+and inventory evidence. Copying these facts out of the same unchecked document
+defeats the comparison.
+
+Supply the workspace path, selected member IDs, platform, feature flags,
+lockfile digest and complete package inventory. In `CargoSelection`, put only
+explicitly requested feature names in `features`. An empty set gives no
+explicit names. Record `--no-default-features` and `--all-features`
+independently as `no_default_features` and `all_features`. Each boolean
+defaults to false when its switch was absent. Preserve both when both were
+supplied. A literal feature named `all-features` never sets a switch. A
+producer that cannot establish the switches must provide no capture. Package
+features describe the observed resolution, independently of these invocation
+facts.
+
+Each package includes its opaque Cargo ID, name, version, source, absolute
+manifest path and activated features. A null source requires an independently
+matched local manifest path. Supply the complete resolution for the requested
+platform. `CargoSelection.kinds` must be `"all"`. Runtime-only graphs are
+unsupported. Paths currently require absolute POSIX spelling.
+
+The adapter checks the graph projection of format 1. Each expanded edge needs a
+nonblank name and destination ID and at least one dependency kind. Cargo
+represents a normal dependency with a null kind. Build and development edges use
+`build` and `dev`. Each kind supplies a null or nonblank target. The private
+edge reader checks every alias and kind before reducing the edge to a
+destination ID. The trusted capture producer remains responsible for target
+filtering. Fields outside the graph projection are outside this validation.
+
+A successful binding provides frozen roots and read-only adjacency including
+leaves. Resolve occurrences and approved ancestors within that capture only. An
+absent receipt, incompatible selection or malformed graph returns `None`.
+Propagate this as unknown. Do not infer success from absent graph evidence. The
+capture adapter and audit integration remain pending task 2.1.2.
+
+Use `jobsworth.cargo_graph.inspect_binding` when the caller must distinguish
+unknown outcomes. Supply the same bounded input, selection and capture as
+`bind_metadata`. A successful call returns a `CargoGraph`. On failure the
+result is a nonempty string, so check the type rather than truthiness. The
+first failing stage returns one of `missing_capture`, `selection_mismatch`,
+`digest_mismatch`, `invalid_context`, `malformed_json` or `invalid_schema`.
+Every reason means unknown. Keep raw values out of diagnostics. The
+compatibility entry point maps all six reasons to `None`.
+
 ## Central authority object acquisition
 
 `jobsworth.authority.acquire_snapshot` accepts a domain-owned object port,

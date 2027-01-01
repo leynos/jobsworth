@@ -178,8 +178,9 @@ and strict Semantic Versioning for `cargo`, `npm`, `pnpm` and `bun`. The `go`
 spelling admits a leading `v` before a strict Semantic Versioning value.
 Unknown ecosystem spellings fail explicitly. Wildcards such as `1.x` and `1.X`
 fail; an exact prerelease such as `1.2.3-x` remains valid. These are policy
-schema spellings and syntax rules. Scanner profile qualification and source
-binding remain separate roadmap work.
+schema spellings and syntax rules. The Cargo adapter can bind supplied metadata
+to a trusted selection. Scanner coverage and the source of each reported
+occurrence still need separate evidence.
 
 Package names are checked by ecosystem. Python grants require normalized names
 such as `friendly-bard`; alternate spellings are rejected. Cargo keeps case and
@@ -192,6 +193,29 @@ codec silently merges these occurrence identities. Invalid names produce
 lowercase DNS labels, with no empty labels or leading/trailing hyphens. These
 are syntax checks; source identity and scanner coverage require separate
 qualification.
+
+## Cargo metadata binding
+
+Use `jobsworth.cargo_graph.bind_metadata(raw, expected, capture)` to check
+supplied Cargo format 1 metadata. Enforce a byte limit before passing `raw`.
+Build the expected `CargoSelection` from trusted workspace and inventory facts.
+Authenticate the `Capture` independently. Deriving both from the same
+unverified input defeats the check.
+
+A `CargoGraph` describes the selected dependencies. Treat `None` as unknown.
+For the reason, call `inspect_binding` with the same arguments. It returns the
+graph on success or one of these diagnostics.
+
+- `missing_capture` means the independent receipt is absent.
+- `selection_mismatch` means the recorded selection differs from the request.
+- `digest_mismatch` means the bytes differ from the recorded digest.
+- `invalid_context` means the selection itself is invalid.
+- `malformed_json` means the adapter could not decode the document.
+- `invalid_schema` means the decoded facts fail structural or graph checks.
+
+See the [binding contract](developers-guide.md#binding-supplied-cargo-evidence)
+for feature flags, platform and source identity. The library does not invoke
+Cargo or establish that a capture came from a trusted process.
 
 ## Grant lifecycle
 

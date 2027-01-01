@@ -310,3 +310,15 @@ invalid review or expiry timestamps on directly constructed grants. A valid
 withdrawal names a grant as `namespace:identifier`. An empty reasons tuple
 means composition found no restriction. Lifecycle and occurrence checks still
 determine whether a grant authorizes a finding.
+
+## Package decision library
+
+A blank package selector produces a missing-evidence reason. Only a known value
+that contradicts a grant also produces a mismatch reason.
+
+The package evaluation library explains supplied package records. It compares
+the exact advisory, ecosystem, canonical name, resolved source and version at
+one explicit instant. For example, an accepted version from one registry does
+not authorize that version from another. An expired or withdrawn grant remains
+visible alongside independent matches. A missing source leaves a gap, even with
+no grants. This library does not collect evidence or provide an audit command.

@@ -429,3 +429,35 @@ frozen `AuthorityIndex` from original authority bytes. It projects explicit
 permission and both required lifetime caps into composition controls.
 Acquisition and later immutable-byte replay share this interpretation. The
 domain receives immutable controls and performs no document decoding.
+
+## Supplied package evaluation
+
+Use `jobsworth.package_evaluation.evaluate_package` for one normalized package
+occurrence and a complete set of admitted policy ledgers. The caller supplies
+an offset-aware instant, verified report digest and pointer, exact normalized
+identity, and trusted local repository and authority facts. The evaluator binds
+composition to the occurrence's own repository, root and profile, then checks
+lifecycle and every literal selector. This prevents reuse of a composition
+built for a different target. No data is read from the filesystem or clock.
+
+The public function is the application boundary. It normalizes the instant to
+UTC and constructs one frozen, private admission record. Its constructor uses
+`package_admission.coordinates` once for the supplied occurrence and pairs each
+composed entry with its own `package_admission.grant_times` result. Callers
+cannot inject independent validity flags, times or a composition for a
+different target. The private domain decision consumes the bound facts without
+parsing timestamps, digests or pointers. The original strings remain available
+for replay. A blank selector is missing evidence and carries no known mismatch
+reason.
+
+Each assessment retains the original entry and all rejection reasons. The
+decision also preserves unmatched withdrawals and evidence gaps independently.
+An exact central match can coexist with unknown local scope. Such a decision
+has is_accepted true and is_complete false. Neither flag implies complete audit
+coverage. The caller must separately verify report membership, digest and
+provenance, the authority selection and every required capability.
+
+A known target mismatch can coexist with unknown repository authority. The
+combined scope status excludes the grant, while the independent scope_unknown
+gap keeps decision completeness false. Known exclusions alone leave no evidence
+gap.

@@ -349,8 +349,10 @@ min_confidence = 60
 # `also_copy` or guard themselves with a skipif. See the shared-actions
 # caller guide (docs/mutation-mutmut-workflow.md).
 source_paths = ["jobsworth/"]
-also_copy = ["docs/users-guide.md", "scripts/", ".github/", "Makefile", "pyproject.toml"]
+also_copy = ["docs/", "scripts/", ".github/", "Makefile", "pyproject.toml"]
 pytest_add_cli_args_test_selection = ["tests/"]
+# These tests build and install the wheel, which a mutated tree cannot provide.
+pytest_add_cli_args = ["--ignore=tests/test_policy_entrypoint.py"]
 
 [tool.pytest.ini_options]
 # Tests automatically killed after seconds elapsed

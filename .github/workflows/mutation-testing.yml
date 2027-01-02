@@ -35,6 +35,7 @@ jobs:
       # repository root, so no module prefix is stripped.
       paths: "jobsworth/"
       module-prefix-strip: ""
+      extra-args: "jobsworth.policy_authority.*"
       # Always >= 3.13 here: this job renders only when the project's
       # baseline interpreter satisfies the shared workflow's helper
       # scripts.
